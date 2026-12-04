@@ -7219,3 +7219,42 @@ input [type="image"]:focus {
         top: 310px;
     }
 }
+
+/* Holiday map */
+#frost-vignette {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(
+            ellipse at center,
+            rgba(12, 26, 43, 0) 52%,
+            rgba(12, 26, 43, 0.35) 82%,
+            rgba(12, 26, 43, 0.7) 100%
+        ),
+        radial-gradient(ellipse at center, rgba(220, 238, 255, 0) 70%, rgba(220, 238, 255, 0.28) 96%);
+}
+
+@keyframes holiday-pulse {
+    from {
+        background-color: #c9262f;
+        -webkit-box-shadow: 0 0 18px #f2c94c;
+    }
+    to {
+        background-color: #e0444c;
+        -webkit-box-shadow: 0 0 9px #ffd98a;
+    }
+}
+
+.btn-mode-holiday {
+    animation-name: holiday-pulse;
+    background-image: url(/img/gui/holiday-gift.svg);
+    border-bottom: 4px solid #1f6b3c !important;
+}
+
+@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+    .btn-mode-holiday {
+        border-bottom: 2px solid #1f6b3c !important;
+    }
+}

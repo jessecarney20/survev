@@ -43,6 +43,15 @@ export interface ObstacleDef {
         mirrorY?: boolean;
         mirrorX?: boolean;
         randomRotation?: boolean;
+        /** Soft light drawn over the obstacle with additive blending, slowly pulsing */
+        glow?: {
+            sprite: string;
+            scale: number;
+            alpha: number;
+            tint: number;
+            /** pulse speed in radians per second, 0 for a steady light */
+            pulse?: number;
+        };
     };
     sound: {
         bullet?: string;

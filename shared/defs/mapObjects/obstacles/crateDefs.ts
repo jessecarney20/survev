@@ -394,6 +394,26 @@ export const CrateDefs: Record<string, ObstacleDef> = {
     }),
     crate_01: createCrate({}),
     crate_01x: createCrate({ img: { sprite: "map-crate-01x.img" } }),
+    // Holiday map gift boxes: normal crate loot plus a holiday bonus roll
+    crate_gift_01: createCrate({
+        loot: [tierLoot("tier_world", 1, 1), tierLoot("tier_holiday_gift", 0, 1)],
+        map: { color: 0xc9262f },
+        explodeParticle: "giftBreak",
+        img: { sprite: "map-holiday-gift-01.img", residue: "map-holiday-gift-res-01.img" },
+    }),
+    crate_gift_02: createCrate({
+        loot: [tierLoot("tier_world", 1, 1), tierLoot("tier_holiday_gift", 0, 1)],
+        map: { color: 0x24804a },
+        explodeParticle: "giftBreak",
+        img: { sprite: "map-holiday-gift-02.img", residue: "map-holiday-gift-res-01.img" },
+    }),
+    crate_gift_03: createCrate({
+        health: 110,
+        loot: [tierLoot("tier_world", 2, 2), tierLoot("tier_holiday_gift", 1, 1)],
+        map: { color: 0x2d5fb8 },
+        explodeParticle: "giftBreak",
+        img: { sprite: "map-holiday-gift-03.img", residue: "map-holiday-gift-res-01.img" },
+    }),
     crate_02: createCrate({
         health: 140,
         loot: [tierLoot("tier_soviet", 3, 5)],

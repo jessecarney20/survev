@@ -2816,6 +2816,65 @@ const ParticleDefs: Record<string, ParticleDef> = {
             return util.rgbToInt(util.hsvToRgb(0, 0, util.random(0.9, 0.95)));
         },
     },
+    // Holiday map
+    footprint: {
+        image: ["part-footprint-01.img"],
+        zOrd: 9,
+        life: new Range(7, 9),
+        drag: new Range(0, 0),
+        rotVel: new Range(0, 0),
+        scale: { start: 0.32, end: 0.32 },
+        alpha: { start: 0.7, end: 0, lerp: new Range(0.6, 0.7) },
+        color: 0x7a8ea3,
+        ignoreValueAdjust: true,
+    },
+    snowPuff: {
+        image: ["part-snow-01.img", "part-smoke-02.img"],
+        life: new Range(0.4, 0.8),
+        drag: new Range(3, 6),
+        rotVel: new Range(Math.PI * 0.5, Math.PI),
+        scale: {
+            start: new Range(0.08, 0.16),
+            end: new Range(0.16, 0.26),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.9, end: 0, lerp: new Range(0, 1) },
+        color: 0xf2f6fa,
+    },
+    snowHoliday: {
+        image: ["part-snow-01.img"],
+        life: new Range(10, 15),
+        drag: new Range(0, 0),
+        rotVel: new Range(Math.PI * 0.25, Math.PI * 0.5),
+        scale: {
+            start: new Range(0.05, 0.16),
+            end: new Range(0.04, 0.12),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 1, end: 0, lerp: new Range(0.9, 1) },
+        alphaIn: { start: 0, end: 1, lerp: new Range(0, 0.05) },
+        color: function() {
+            return util.rgbToInt(util.hsvToRgb(0.58, util.random(0, 0.08), util.random(0.92, 1)));
+        },
+        ignoreValueAdjust: true,
+    },
+    giftBreak: {
+        image: ["part-sparkle-01.img", "part-woodchip-01.img"],
+        life: new Range(0.8, 1.4),
+        drag: new Range(2, 4),
+        rotVel: new Range(Math.PI * 1, Math.PI * 3),
+        scale: {
+            start: new Range(0.08, 0.16),
+            end: new Range(0.02, 0.05),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 1, end: 0, lerp: new Range(0.6, 1) },
+        color: function() {
+            const cols = [0xffd34d, 0xff5a4e, 0x7dff8a, 0x5ad1ff, 0xffffff];
+            return cols[Math.floor(Math.random() * cols.length)];
+        },
+        ignoreValueAdjust: true,
+    },
     potato_impact: {
         image: ["part-potato-01.img"],
         life: new Range(0.5, 1),
@@ -3629,6 +3688,18 @@ const EmitterDefs: Record<string, EmitterDef> = {
         radius: 70,
         speed: new Range(1, 1.5),
         angle: Math.PI * 0.2,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+        zOrd: 999,
+    },
+    falling_snow_holiday: {
+        particle: "snowHoliday",
+        rate: new Range(0.06, 0.09),
+        maxRate: new Range(0.03, 0.045),
+        maxElapsed: 240,
+        radius: 70,
+        speed: new Range(0.8, 1.8),
+        angle: Math.PI * 0.25,
         rot: new Range(0, Math.PI * 2),
         maxCount: Number.MAX_VALUE,
         zOrd: 999,

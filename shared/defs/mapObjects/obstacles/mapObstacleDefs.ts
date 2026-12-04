@@ -1610,6 +1610,66 @@ export const MapObstacleDefs: Record<string, ObstacleDef> = {
         },
         terrain: { grass: true, beach: true },
     }),
+    // Holiday map
+    tree_holiday_01: createTree({
+        collision: collider.createCircle(v2.create(0, 0), 1.3),
+        scale: { createMin: 0.95, createMax: 1.15 },
+        map: { color: 0x2c5a33, scale: 2.5 },
+        img: {
+            sprite: "map-holiday-tree-01.img",
+            scale: 0.7,
+            glow: { sprite: "map-holiday-glow-01.img", scale: 1.0, alpha: 0.2, tint: 0xffc56e, pulse: 1.4 },
+        },
+    }),
+    tree_holiday_02: createTree({
+        collision: collider.createCircle(v2.create(0, 0), 1.3),
+        scale: { createMin: 0.95, createMax: 1.15 },
+        map: { color: 0x2c5a33, scale: 2.5 },
+        img: {
+            sprite: "map-holiday-tree-02.img",
+            scale: 0.7,
+            glow: { sprite: "map-holiday-glow-01.img", scale: 1.0, alpha: 0.18, tint: 0xfff0b8, pulse: 0.9 },
+        },
+    }),
+    barrel_holiday_01: createBarrel({
+        map: { color: 0xd42a35 },
+        img: { sprite: "map-holiday-barrel-01.img" },
+    }),
+    snowman_01: createStone({
+        scale: { createMin: 0.95, createMax: 1.1, destroy: 0.6 },
+        collision: collider.createCircle(v2.create(0, 0), 1.7),
+        health: 120,
+        hitParticle: "snowball_impact",
+        explodeParticle: "snowball_impact",
+        loot: [autoLoot("snowball", 4), tierLoot("tier_holiday_snowman", 0, 1)],
+        map: { display: true, color: 0xeef3f8, scale: 1.2 },
+        img: {
+            sprite: "map-holiday-snowman-01.img",
+            residue: "map-holiday-snowman-res-01.img",
+            scale: 0.45,
+            zIdx: 11,
+        },
+        sound: {
+            bullet: "bush_bullet",
+            punch: "bush_bullet",
+            explode: "snowball_01",
+        },
+    }),
+    lamp_holiday_01: createStone({
+        scale: { createMin: 1, createMax: 1, destroy: 1 },
+        collision: collider.createCircle(v2.create(0, 0), 0.9),
+        destructible: false,
+        health: 1000,
+        hitParticle: "barrelChip",
+        map: { display: false },
+        img: {
+            sprite: "map-holiday-lamp-01.img",
+            scale: 0.35,
+            zIdx: 12,
+            glow: { sprite: "map-holiday-glow-01.img", scale: 1.2, alpha: 0.3, tint: 0xffd98a, pulse: 0.6 },
+        },
+        sound: { bullet: "barrel_bullet", punch: "barrel_bullet" },
+    }),
     // Christmas Coconut Palm
     tree_14x: createTree({
         scale: { createMin: 1.15, createMax: 1.3, destroy: 0.85 },

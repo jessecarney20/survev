@@ -11,6 +11,7 @@ import { Desert } from "./maps/desertDefs.ts";
 import { Faction } from "./maps/factionDefs.ts";
 import { FactionPotato } from "./maps/factionPotatoDefs.ts";
 import { Halloween } from "./maps/halloweenDefs.ts";
+import { Holiday } from "./maps/holidayDefs.ts";
 import { MainSpring } from "./maps/mainSpringDefs.ts";
 import { MainSummer } from "./maps/mainSummerDefs.ts";
 import { Potato } from "./maps/potatoDefs.ts";
@@ -33,6 +34,7 @@ export type Atlas =
     | "halloween"
     | "potato"
     | "snow"
+    | "holiday"
     | "woods"
     | "cobalt"
     | "savannah"
@@ -50,6 +52,7 @@ const _MapDefs = {
     potato: Potato,
     potato_spring: PotatoSpring,
     snow: Snow,
+    holiday: Holiday,
     woods: Woods,
     woods_snow: WoodsSnow,
     woods_spring: WoodsSpring,
@@ -108,6 +111,10 @@ export interface MapDef {
         particles: {
             camera: string;
         };
+        /** footprints and snow puffs on the ground */
+        snowFx?: boolean;
+        /** strength of the dark frosty edge drawn over the screen, 0 for none */
+        frostVignette?: number;
         ambience: {
             music: string;
             wind: string;

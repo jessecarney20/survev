@@ -691,6 +691,24 @@ export const Main: MapDef = {
         // seems to be unused? so adding this to suppress the warning
         tier_pumpkin_candy: [{ name: "", weight: 1, count: 1 }],
         tier_pumpkin_perks: [{ name: "halloween_mystery", count: 1, weight: 1 }],
+        // Holiday map: bonus roll from gift boxes
+        tier_holiday_gift: [
+            { name: "", count: 1, weight: 2 },
+            { name: "snowball", count: 6, weight: 3 },
+            { name: "soda", count: 1, weight: 2 },
+            { name: "painkiller", count: 1, weight: 1 },
+            { name: "healthkit", count: 1, weight: 0.6 },
+            { name: "chest02", count: 1, weight: 0.8 },
+            { name: "helmet02", count: 1, weight: 0.8 },
+            { name: "4xscope", count: 1, weight: 0.4 },
+            { name: "outfitHolidaySweater", count: 1, weight: 0.25 },
+        ],
+        // Holiday map: bonus roll from snowmen
+        tier_holiday_snowman: [
+            { name: "", count: 1, weight: 4 },
+            { name: "soda", count: 1, weight: 1 },
+            { name: "outfitHolidaySweater", count: 1, weight: 0.3 },
+        ],
         tier_xp_uncommon: [
             { name: "xp_book_tallow", count: 1, weight: 1 },
             { name: "xp_book_greene", count: 1, weight: 1 },

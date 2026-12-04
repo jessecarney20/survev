@@ -33,6 +33,9 @@ export class Obstacle implements AbstractObject {
     active!: boolean;
 
     sprite = new PIXI.Sprite() as ObstacleSprite;
+    // optional additive light drawn over the obstacle (holiday lights etc)
+    glowSprite = new PIXI.Sprite() as ObstacleSprite;
+    glowPhase = 0;
 
     isNew!: boolean;
     smokeEmitter!: Emitter | null;
@@ -107,6 +110,9 @@ export class Obstacle implements AbstractObject {
     constructor() {
         this.sprite.anchor.set(0.5, 0.5);
         this.sprite.visible = false;
+        this.glowSprite.anchor.set(0.5, 0.5);
+        this.glowSprite.visible = false;
+        this.glowSprite.blendMode = PIXI.BLEND_MODES.ADD;
     }
 
     m_init() {
@@ -120,6 +126,8 @@ export class Obstacle implements AbstractObject {
     m_free() {
         this.sprite.visible = false;
         this.sprite.parent?.removeChild(this.sprite);
+        this.glowSprite.visible = false;
+        this.glowSprite.parent?.removeChild(this.glowSprite);
         if (this.door?.casingSprite) {
             this.door.casingSprite.destroy();
             this.door.casingSprite = null;
@@ -300,6 +308,19 @@ export class Obstacle implements AbstractObject {
             this.sprite.visible = hasImage;
             this.img = currentImg || "";
         }
+        const glowDef = def.img.glow;
+        const showGlow = !!glowDef && !this.dead;
+        if (showGlow && !this.glowSprite.visible) {
+            this.glowSprite.texture = PIXI.Texture.from(glowDef.sprite);
+            this.glowSprite.tint = glowDef.tint;
+            this.glowSprite.imgAlpha = glowDef.alpha;
+            this.glowSprite.imgScale = glowDef.scale;
+            this.glowPhase = Math.random() * Math.PI * 2;
+        } else if (!showGlow && this.glowSprite.visible) {
+            this.glowSprite.parent?.removeChild(this.glowSprite);
+        }
+        this.glowSprite.visible = showGlow;
+
         const biomeValueAdjust = ctx.map.getMapDef().biome.valueAdjust;
         if (doTint && biomeValueAdjust < 1) {
             this.sprite.tint = util.adjustValue(this.sprite.tint as number, biomeValueAdjust);
@@ -499,6 +520,10 @@ export class Obstacle implements AbstractObject {
 
             renderer.addPIXIObj(this.sprite, layer, zOrd, zIdx);
 
+            if (this.glowSprite.visible) {
+                renderer.addPIXIObj(this.glowSprite, layer, zOrd + 2, zIdx);
+            }
+
             if (this.isDoor && this.door?.casingSprite) {
                 renderer.addPIXIObj(this.door.casingSprite, layer, zOrd + 1, zIdx);
             }
@@ -530,6 +555,17 @@ export class Obstacle implements AbstractObject {
             this.sprite.scale.x *= -1;
         }
         this.sprite.rotation = -rot + this.imgRot;
+
+        if (this.glowSprite.visible) {
+            const def = MapObjectDefs.typeToDef(this.type, "obstacle");
+            const pulse = def.img.glow?.pulse ?? 0;
+            const t = performance.now() / 1000;
+            const flicker = pulse > 0 ? 0.8 + 0.2 * Math.sin(t * pulse + this.glowPhase) : 1;
+            const glowScale = camera.m_pixels(scale * this.glowSprite.imgScale);
+            this.glowSprite.position.set(screenPos.x, screenPos.y);
+            this.glowSprite.scale.set(glowScale, glowScale);
+            this.glowSprite.alpha = this.glowSprite.imgAlpha * flicker;
+        }
 
         if (this.isDoor && this.door?.casingSprite) {
             const casingPos = camera.m_pointToScreen(

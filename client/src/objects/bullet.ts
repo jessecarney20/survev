@@ -496,6 +496,17 @@ export class BulletBarn {
                         renderer.addPIXIObj(b.container, b.layer, 20);
                     }
                 }
+                if (!hit && math.eqAbs(distLeft, distTravel) && map.getMapDef().biome.snowFx) {
+                    // bullet dropped into the snow
+                    for (let k = 0; k < 4; k++) {
+                        particleBarn.addParticle(
+                            "snowPuff",
+                            b.layer,
+                            b.pos,
+                            v2.randomUnit(util.random(1, 4)),
+                        );
+                    }
+                }
                 if (hit || math.eqAbs(distLeft, distTravel)) {
                     b.collided = true;
                     b.alive = false;

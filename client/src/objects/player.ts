@@ -333,6 +333,8 @@ export class Player implements AbstractObject {
     m_bodyRad!: number;
     m_pos = v2.create(0, 0);
     m_posOld = v2.create(0, 0);
+    footprintDist = 0;
+    footprintSide = 1;
     m_dir = v2.create(1, 0);
     m_dirOld = v2.create(1, 0);
     m_visualPos = v2.create(0, 0);
@@ -987,6 +989,32 @@ export class Player implements AbstractObject {
                 });
             }
             this.wasInWater = inWater;
+
+            // Leave footprints in the snow on maps that ask for it
+            if (
+                map.getMapDef().biome.snowFx
+                && !inWater
+                && this.surface.type == "grass"
+                && this.layer == 0
+            ) {
+                const step = v2.sub(this.m_pos, this.m_posOld);
+                const stepLen = v2.length(step);
+                this.footprintDist += stepLen;
+                if (this.footprintDist > 1.1 && stepLen > 0.0001) {
+                    this.footprintDist = 0;
+                    this.footprintSide *= -1;
+                    const dir = v2.normalize(step);
+                    const side = v2.mul(v2.perp(dir), 0.38 * this.footprintSide);
+                    particleBarn.addParticle(
+                        "footprint",
+                        this.layer,
+                        v2.add(this.m_pos, side),
+                        v2.create(0, 0),
+                        1,
+                        Math.PI / 2 - Math.atan2(dir.y, dir.x),
+                    );
+                }
+            }
         }
 
         // Take bleeding damage

@@ -4,6 +4,7 @@ import { CobaltAtlas } from "./defs/cobalt.ts";
 import { DesertAtlas } from "./defs/desert.ts";
 import { FactionAtlas } from "./defs/faction.ts";
 import { HalloweenAtlas } from "./defs/halloween.ts";
+import { HolidayAtlas } from "./defs/holiday.ts";
 import { LoadoutAtlas } from "./defs/loadout.ts";
 import { MainAtlas } from "./defs/main.ts";
 import { PotatoAtlas } from "./defs/potato.ts";
@@ -26,6 +27,7 @@ export const Atlases: Record<Atlas, AtlasDef> = {
     halloween: HalloweenAtlas,
     potato: PotatoAtlas,
     snow: SnowAtlas,
+    holiday: HolidayAtlas,
     woods: WoodsAtlas,
     cobalt: CobaltAtlas,
     savannah: SavannahAtlas,

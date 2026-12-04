@@ -1280,6 +1280,12 @@ export class Game {
                 this.m_bulletBarn.onMapLoad(this.m_map);
                 this.m_particleBarn.onMapLoad(this.m_map);
                 this.m_uiManager.onMapLoad(this.m_map, this.m_camera);
+                const frostVignette = document.getElementById("frost-vignette");
+                if (frostVignette) {
+                    const frost = this.m_map.getMapDef().biome.frostVignette ?? 0;
+                    frostVignette.style.display = frost > 0 ? "block" : "none";
+                    frostVignette.style.opacity = String(frost);
+                }
                 if (this.m_map.perkMode && this.m_localId) {
                     const player = this.m_activePlayer as Player | undefined;
                     if (!player?.m_netData.m_role) {

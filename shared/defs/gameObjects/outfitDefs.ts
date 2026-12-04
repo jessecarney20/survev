@@ -445,6 +445,25 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
         teamId: FactionTeam.Red,
     }),
+    outfitHolidaySweater: defineOutfitSkin("outfitBase", {
+        name: "Frostknit Sweater",
+        rarity: Rarity.Rare,
+        lore: "Hand-knit for long nights in the snow.",
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-holiday-01.img",
+            handTint: 0x1f6b3c,
+            handSprite: "player-hands-01.img",
+            footTint: 0x1f6b3c,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x7a1219,
+            backpackSprite: "player-circle-base-01.img",
+        },
+        lootImg: {
+            sprite: "loot-shirt-holiday-01.img",
+            tint: 0xffffff,
+        },
+    }),
     outfitImperial: defineOutfitSkin("outfitBase", {
         name: "Imperial Seal",
         skinImg: {
