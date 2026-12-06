@@ -62,7 +62,7 @@ In a match, press **F8** and enter the key once (your browser remembers it). You
 - View range, run speed and game speed sliders
 - Spawn any item: guns, ammo, helmets, vests, backpacks, scopes, healing, outfits
 - Set or remove a role, heal yourself, skip the gas timer
-- Add 5 bots, remove all bots, switch between ground and bunker, load a new map,
+- Switch between ground and bunker, load a new map,
   hold the match start
 
 Anyone can open the F8 window, but the server ignores it without the right key.

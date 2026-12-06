@@ -188,8 +188,6 @@ class OwnerMenu {
             <div class="grid">
                 <button id="om-heal">Heal me</button>
                 <button id="om-gas">Skip gas timer</button>
-                <button id="om-bots">Add 5 bots</button>
-                <button id="om-nobots">Remove all bots</button>
                 <button id="om-layer">Switch floor / bunker</button>
                 <button id="om-map">New map</button>
                 <button id="om-lock">Lock menu</button>
@@ -262,8 +260,6 @@ class OwnerMenu {
 
         action("om-heal", () => (this.pending.healSelf = true));
         action("om-gas", () => (this.pending.skipGas = true));
-        action("om-bots", () => (this.pending.addBots += 5));
-        action("om-nobots", () => (this.pending.removeBots = true));
         action("om-layer", () => (this.pending.toggleLayer = true));
         q<HTMLButtonElement>("om-lock").onclick = () => {
             this.key = "";
