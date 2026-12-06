@@ -268,6 +268,12 @@ export interface ConfigType {
         SURVEV_IP_SECRET: string;
 
         /**
+         * Unlocks the in-game owner menu (press F8) for whoever enters it.
+         * Leave empty to turn the owner menu off.
+         */
+        SURVEV_OWNER_KEY?: string;
+
+        /**
          * Discord client ID.
          * If this and the secret ID are present the discord login button will be enabled client-side.
          */

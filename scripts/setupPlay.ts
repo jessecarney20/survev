@@ -18,6 +18,8 @@ if (fs.existsSync(configPath)) {
 config.secrets ??= {};
 config.secrets.SURVEV_API_KEY ??= randomBytes(64).toString("base64");
 config.secrets.SURVEV_IP_SECRET ??= randomBytes(32).toString("base64");
+// unlocks the in-game owner menu (F8); keep it private
+config.secrets.SURVEV_OWNER_KEY ??= randomBytes(9).toString("base64url");
 
 config.database ??= { enabled: false };
 config.clientTheme ??= "holiday";
@@ -40,3 +42,4 @@ config.regions.local ??= {
 fs.writeFileSync(configPath, hjson.stringify(config, { bracesSameLine: true }));
 console.log(`Ready: ${configPath}`);
 console.log("Open http://127.0.0.1:3000 once the servers start.");
+console.log(`Owner menu: press F8 in a match and enter this key: ${config.secrets.SURVEV_OWNER_KEY}`);

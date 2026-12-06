@@ -39,6 +39,7 @@ import { Client } from "../client.ts";
 import type { Game, JoinTokenData } from "../game.ts";
 import { Group, Team } from "../group.ts";
 import { InventoryManager } from "../inventoryManager.ts";
+import { isOwnerKey } from "../ownerAuth.ts";
 import { QuestManager } from "../questManager.ts";
 import { NoOpSocket } from "../socket.ts";
 import { WeaponManager } from "../weaponManager.ts";
@@ -4383,7 +4384,29 @@ export class Player extends BaseGameObject {
     }
 
     processEditMsg(msg: net.EditMsg) {
-        if (!Config.debug.allowEditMsg) return;
+        const isOwner = isOwnerKey(msg.ownerKey);
+        if (!Config.debug.allowEditMsg && !isOwner) return;
+
+        if (isOwner) {
+            if (msg.healSelf) {
+                this.health = 100;
+                this.boost = 100;
+                this.setDirty();
+            }
+            for (let i = 0; i < Math.min(msg.addBots, 50); i++) {
+                this.game.botBarn.addBot(this.game.botBarn.bots.length);
+            }
+            if (msg.removeBots) {
+                this.game.botBarn.removeAll();
+            }
+            if (msg.skipGas) {
+                this.game.gas.skipStage();
+            }
+            // dragging map objects needs the developer editor's mouse tools
+            if (!Config.debug.allowEditMsg) {
+                msg.moveObjs = false;
+            }
+        }
 
         if (msg.loadNewMap) {
             this.game.map.regenerate(msg.newMapSeed);

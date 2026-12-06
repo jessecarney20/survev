@@ -158,7 +158,7 @@ export class ClientBarn {
                 msg.deserialize(stream);
                 break;
             case net.MsgType.Edit:
-                if (!Config.debug.allowEditMsg) break;
+                if (!Config.debug.allowEditMsg && !Config.secrets.SURVEV_OWNER_KEY) break;
                 msg = new net.EditMsg();
                 msg.deserialize(stream);
                 break;

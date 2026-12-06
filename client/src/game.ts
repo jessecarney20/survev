@@ -4,6 +4,7 @@ import { GameConfig, Input, TeamMode, WeaponSlot } from "../../shared/gameConfig
 import * as net from "../../shared/net/net.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
 import { math } from "../../shared/utils/math.ts";
+import { util } from "../../shared/utils/util.ts";
 import { v2 } from "../../shared/utils/v2.ts";
 import type { Ambiance } from "./ambiance.ts";
 import type { AudioManager } from "./audioManager.ts";
@@ -47,6 +48,7 @@ import { Renderer } from "./renderer.ts";
 import type { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
 import type { Localization } from "./ui/localization.ts";
+import { ownerMenu } from "./ui/ownerMenu.ts";
 import { Touch } from "./ui/touch.ts";
 import { UiManager } from "./ui/ui.ts";
 import { UiManager2 } from "./ui/ui2.ts";
@@ -559,6 +561,34 @@ export class Game {
                 0,
                 net.Constants.MouseMaxDist,
             );
+            // owner menu aim tools
+            if (ownerMenu.key && (ownerMenu.aimbot || ownerMenu.spinbot)) {
+                const me = this.m_activePlayer;
+                const myTeam = this.m_playerBarn.getPlayerInfo(this.m_localId).teamId;
+                let best: Player | null = null;
+                let bestDist = 45;
+                if (ownerMenu.aimbot) {
+                    const pool = this.m_playerBarn.playerPool.m_getPool();
+                    for (let i = 0; i < pool.length; i++) {
+                        const p = pool[i];
+                        if (!p.active || p === me || p.m_netData.m_dead) continue;
+                        if (this.m_playerBarn.getPlayerInfo(p.__id).teamId === myTeam) continue;
+                        if (!util.sameLayer(p.layer, me.layer)) continue;
+                        const dist = v2.length(v2.sub(p.m_pos, me.m_pos));
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            best = p;
+                        }
+                    }
+                }
+                if (best) {
+                    inputMsg.toMouseDir = v2.normalizeSafe(v2.sub(best.m_pos, me.m_pos), v2.create(1, 0));
+                    inputMsg.toMouseLen = math.clamp(bestDist, 0, net.Constants.MouseMaxDist);
+                } else if (ownerMenu.spinbot) {
+                    const a = (performance.now() / 1000) * 20;
+                    inputMsg.toMouseDir = v2.create(Math.cos(a), Math.sin(a));
+                }
+            }
             inputMsg.shootStart = this.m_inputBinds.isBindPressed(Input.Fire) || this.m_touch.shotDetected;
             inputMsg.shootHold = this.m_inputBinds.isBindDown(Input.Fire) || this.m_touch.shotDetected;
             inputMsg.portrait = this.m_camera.m_screenWidth < this.m_camera.m_screenHeight;
@@ -772,6 +802,11 @@ export class Game {
 
         // Clear cached data
         this.m_ui2Manager.flushInput();
+
+        const ownerMsg = ownerMenu.takeMsg();
+        if (ownerMsg) {
+            this.m_sendMessage(net.MsgType.Edit, ownerMsg);
+        }
 
         if (IS_DEV && this.editor.enabled && this.editor.sendMsg) {
             var msg = this.editor.getMsg();
@@ -1236,6 +1271,8 @@ export class Game {
                 const msg = new net.JoinedMsg();
                 msg.deserialize(stream);
                 this.onJoin();
+                ownerMenu.init();
+                ownerMenu.onJoin();
                 this.teamMode = msg.teamMode;
                 this.m_localId = msg.playerId;
                 this.m_validateAlpha = true;

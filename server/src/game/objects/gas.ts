@@ -254,6 +254,13 @@ export class Gas {
         }
     }
 
+    /** owner menu: finish the current wait or move right away */
+    skipStage() {
+        if (this._running) {
+            this._gasTicker = this.duration;
+        }
+    }
+
     advanceGasStage() {
         this.stage++;
         this._running = true;

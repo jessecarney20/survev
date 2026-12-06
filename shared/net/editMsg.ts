@@ -25,6 +25,13 @@ export class EditMsg implements AbstractMsg {
     moveObjs = false;
     preventGameStart = false;
 
+    // owner menu: the server only accepts these with its owner key
+    ownerKey = "";
+    addBots = 0;
+    removeBots = false;
+    healSelf = false;
+    skipGas = false;
+
     serialize(s: BitStream) {
         s.writeBoolean(this.zoomEnabled);
         if (this.zoomEnabled) {
@@ -58,6 +65,12 @@ export class EditMsg implements AbstractMsg {
         s.writeBoolean(this.godMode);
         s.writeBoolean(this.moveObjs);
         s.writeBoolean(this.preventGameStart);
+
+        s.writeString(this.ownerKey, 64);
+        s.writeUint8(this.addBots);
+        s.writeBoolean(this.removeBots);
+        s.writeBoolean(this.healSelf);
+        s.writeBoolean(this.skipGas);
     }
 
     deserialize(s: BitStream) {
@@ -93,5 +106,11 @@ export class EditMsg implements AbstractMsg {
         this.godMode = s.readBoolean();
         this.moveObjs = s.readBoolean();
         this.preventGameStart = s.readBoolean();
+
+        this.ownerKey = s.readString(64);
+        this.addBots = s.readUint8();
+        this.removeBots = s.readBoolean();
+        this.healSelf = s.readBoolean();
+        this.skipGas = s.readBoolean();
     }
 }

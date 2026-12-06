@@ -66,14 +66,26 @@ const LOOT_RANGE = 45;
 class AiBot {
     target: Player | null = null;
     lootTarget: Loot | null = null;
+    lootTicker = 0;
+    /** loot we walked to but could not take (full slots, worse armor...) */
+    skipLoot = new Set<number>();
     wanderPos: Vec2;
+    wanderTicker = 0;
     thinkTicker = Math.random() * 0.3;
     reactTicker = 0;
     strafeDir = Math.random() < 0.5 ? 1 : -1;
     strafeTicker = 0;
     stuckTicker = 0;
     lastPos: Vec2;
-    aimWobble = Math.random() * Math.PI * 2;
+
+    // every bot plays a little differently: 0.35 is shaky, 1 is sharp
+    skill = util.random(0.35, 1);
+    aimDrift = util.random(-0.3, 0.3);
+    aimDriftTarget = 0;
+    burstTicker = 0;
+    bursting = false;
+    clickTicker = 0;
+    chaseBias = util.random(-0.3, 0.6);
 
     constructor(readonly game: Game, readonly player: Player) {
         this.wanderPos = v2.copy(player.pos);
@@ -93,8 +105,9 @@ class AiBot {
         this.reactTicker -= dt;
         this.strafeTicker -= dt;
         if (this.strafeTicker <= 0) {
-            this.strafeTicker = util.random(0.8, 2);
-            if (Math.random() < 0.6) this.strafeDir *= -1;
+            // people change direction at uneven times
+            this.strafeTicker = util.random(0.4, 1.6);
+            if (Math.random() < 0.55) this.strafeDir *= -1;
         }
 
         const msg = new net.InputMsg();
@@ -113,38 +126,64 @@ class AiBot {
             const weap = p.weapons[p.curWeapIdx];
             const weapDef = weap?.type ? GameObjectDefs.typeToDef(weap.type) : undefined;
             const isGun = weapDef?.type === "gun";
-            const idealDist = !isGun
-                ? 0
-                : (weapDef as { ammo: string }).ammo === "12gauge"
-                ? 7
-                : 16;
+            const gunDef = weapDef as { ammo?: string; fireMode?: string } | undefined;
+            const idealDist = !isGun ? 0 : gunDef?.ammo === "12gauge" ? 8 : 14 + this.chaseBias * 8;
 
-            // close in or back off, while strafing sideways
-            const approach = dist > idealDist + 4 ? 1 : dist < idealDist - 4 ? -0.6 : 0;
-            move = v2.add(v2.mul(dir, approach), v2.mul(v2.perp(dir), this.strafeDir * 0.8));
+            // close in or back off, always strafing so they are hard to hit
+            const approach = dist > idealDist + 3 ? 0.9 : dist < idealDist - 3 ? -0.7 : this.chaseBias * 0.4;
+            move = v2.add(v2.mul(dir, approach), v2.mul(v2.perp(dir), this.strafeDir));
 
-            // aim with a little human-like wobble
-            this.aimWobble += dt * 3;
-            const err = Math.sin(this.aimWobble) * 0.07 + util.random(-0.04, 0.04);
+            // aim drifts around the target and gets worse with distance and low skill
+            if (Math.random() < dt * 2) {
+                this.aimDriftTarget = util.random(-1, 1);
+            }
+            this.aimDrift += (this.aimDriftTarget - this.aimDrift) * Math.min(1, dt * 4);
+            const spread = (0.05 + (1 - this.skill) * 0.22) * (0.6 + Math.min(dist, 40) / 40);
+            const err = this.aimDrift * spread + util.random(-0.03, 0.03);
             aimDir = v2.rotate(dir, err);
             aimLen = dist;
 
-            const inRange = isGun ? dist < SIGHT_RANGE * 0.9 : dist < 3.2;
+            // fire in bursts with pauses, or click semi-auto guns at a human pace
+            const inRange = isGun ? dist < SIGHT_RANGE * 0.85 : dist < 3.2;
             if (this.reactTicker <= 0 && inRange && p.actionType === GameConfig.Action.None) {
-                msg.shootStart = true;
-                msg.shootHold = true;
+                if (isGun && gunDef?.fireMode === "auto") {
+                    this.burstTicker -= dt;
+                    if (this.burstTicker <= 0) {
+                        this.bursting = !this.bursting;
+                        this.burstTicker = this.bursting ? util.random(0.25, 0.8) : util.random(0.15, 0.55);
+                    }
+                    if (this.bursting) {
+                        msg.shootStart = true;
+                        msg.shootHold = true;
+                    }
+                } else {
+                    this.clickTicker -= dt;
+                    if (this.clickTicker <= 0) {
+                        this.clickTicker = util.random(0.15, 0.4) / (0.6 + this.skill * 0.4);
+                        msg.shootStart = true;
+                        msg.shootHold = true;
+                    }
+                }
             }
             if (isGun && weap.ammo === 0) {
                 msg.addInput(GameConfig.Input.Reload);
             }
         } else if (this.lootTarget && !this.lootTarget.destroyed) {
             move = v2.sub(this.lootTarget.pos, p.pos);
-            if (v2.length(move) < 1.5) {
+            if (v2.length(move) < 2) {
                 msg.addInput(GameConfig.Input.Loot);
+                // give up on loot we can't take instead of standing on it
+                this.lootTicker += dt;
+                if (this.lootTicker > 0.8) {
+                    this.skipLoot.add(this.lootTarget.__id);
+                    this.lootTarget = null;
+                    this.lootTicker = 0;
+                }
             }
         } else {
             move = v2.sub(this.wanderPos, p.pos);
-            if (v2.length(move) < 3) {
+            this.wanderTicker -= dt;
+            if (v2.length(move) < 3 || this.wanderTicker <= 0) {
                 this.pickWanderPos();
             }
         }
@@ -156,11 +195,13 @@ class AiBot {
 
         // unstick from walls and trees
         this.stuckTicker += dt;
-        if (this.stuckTicker > 1) {
+        if (this.stuckTicker > 0.8) {
             this.stuckTicker = 0;
             if (v2.length(move) > 0.1 && v2.distance(p.pos, this.lastPos) < 1) {
                 this.strafeDir *= -1;
                 this.wanderPos = v2.add(p.pos, v2.randomUnit(20));
+                this.wanderTicker = 4;
+                if (this.lootTarget) this.skipLoot.add(this.lootTarget.__id);
                 this.lootTarget = null;
             }
             this.lastPos = v2.copy(p.pos);
@@ -201,7 +242,7 @@ class AiBot {
         if (best !== this.target) {
             this.target = best;
             // reaction time before the first shot
-            this.reactTicker = util.random(0.35, 0.8);
+            this.reactTicker = util.random(0.3, 0.7) + (1 - this.skill) * 0.5;
         }
 
         // hold the best gun that still has ammo, or fists
@@ -234,6 +275,7 @@ class AiBot {
             for (let i = 0; i < loots.length; i++) {
                 const loot = loots[i];
                 if (loot.destroyed || !util.sameLayer(loot.layer, p.layer)) continue;
+                if (this.skipLoot.has(loot.__id)) continue;
                 const def = GameObjectDefs.typeToDef(loot.type);
                 const wanted = def.type === "gun"
                     ? needGun
@@ -246,6 +288,7 @@ class AiBot {
                     bestLoot = loot;
                 }
             }
+            if (bestLoot !== this.lootTarget) this.lootTicker = 0;
             this.lootTarget = bestLoot;
         }
     }
@@ -282,6 +325,7 @@ class AiBot {
         const gas = this.game.gas;
         const r = gas.radNew * 0.6 * Math.sqrt(Math.random());
         this.wanderPos = v2.add(gas.posNew, v2.randomUnit(r));
+        this.wanderTicker = util.random(5, 10);
     }
 }
 
@@ -297,10 +341,8 @@ export class BotBarn {
     }
 
     update(dt: number) {
-        if (!this.enabled) return;
-
         // fill the lobby once the first real player has joined
-        if (!this.filled && !this.game.started) {
+        if (this.enabled && !this.filled && !this.game.started) {
             const hasHuman = this.game.playerBarn.players.some((p) => !this.isBot(p));
             if (hasHuman) {
                 this.filled = true;
@@ -312,6 +354,17 @@ export class BotBarn {
 
         for (let i = 0; i < this.bots.length; i++) {
             this.bots[i].update(dt);
+        }
+    }
+
+    /** owner menu: knock every bot out of the game */
+    removeAll() {
+        for (const bot of this.bots) {
+            if (bot.player.dead) continue;
+            bot.player.kill({
+                damageType: GameConfig.DamageType.Gas,
+                dir: v2.create(1, 0),
+            });
         }
     }
 

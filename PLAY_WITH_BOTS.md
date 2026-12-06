@@ -49,3 +49,20 @@ In `survev-config.hjson`:
 
 - `botLobbies: { enabled: true, botCount: 24 }`: turn bots off or change how many join
 - `modes`: which maps and team sizes the Play buttons start
+
+## Owner menu (F8)
+
+`pnpm play` creates an owner key and prints it when the game starts. It is saved
+in `survev-config.hjson` as `secrets.SURVEV_OWNER_KEY`; keep it private.
+
+In a match, press **F8** and enter the key once (your browser remembers it). You get:
+
+- God mode, walk through walls, teleport to map pings
+- Aimbot (locks on to the closest enemy) and spinbot
+- View range, run speed and game speed sliders
+- Spawn any item: guns, ammo, helmets, vests, backpacks, scopes, healing, outfits
+- Set or remove a role, heal yourself, skip the gas timer
+- Add 5 bots, remove all bots, switch between ground and bunker, load a new map,
+  hold the match start
+
+Anyone can open the F8 window, but the server ignores it without the right key.
