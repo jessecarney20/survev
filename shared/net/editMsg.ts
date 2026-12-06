@@ -31,6 +31,7 @@ export class EditMsg implements AbstractMsg {
     removeBots = false;
     healSelf = false;
     skipGas = false;
+    maxGear = false;
 
     serialize(s: BitStream) {
         s.writeBoolean(this.zoomEnabled);
@@ -71,6 +72,7 @@ export class EditMsg implements AbstractMsg {
         s.writeBoolean(this.removeBots);
         s.writeBoolean(this.healSelf);
         s.writeBoolean(this.skipGas);
+        s.writeBoolean(this.maxGear);
     }
 
     deserialize(s: BitStream) {
@@ -112,5 +114,6 @@ export class EditMsg implements AbstractMsg {
         this.removeBots = s.readBoolean();
         this.healSelf = s.readBoolean();
         this.skipGas = s.readBoolean();
+        this.maxGear = s.readBoolean();
     }
 }

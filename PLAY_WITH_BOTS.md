@@ -58,9 +58,10 @@ in `survev-config.hjson` as `secrets.SURVEV_OWNER_KEY`; keep it private.
 In a match, press **F8** and enter the key once (your browser remembers it). You get:
 
 - God mode, walk through walls, teleport to map pings
-- Aimbot (locks on to the closest enemy) and spinbot
+- Aimbot (locks on to the closest enemy) and spinbot (holding fire aims at your mouse so you can break things)
 - View range, run speed and game speed sliders
 - Spawn any item: guns, ammo, helmets, vests, backpacks, scopes, healing, outfits
+- Max gear: level 3 armor and backpack, 15x scope, full ammo and healing, full boost, M249 and AWM-S
 - Set or remove a role, heal yourself, skip the gas timer
 - Switch between ground and bunker, load a new map,
   hold the match start

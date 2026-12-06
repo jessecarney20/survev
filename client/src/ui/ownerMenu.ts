@@ -73,6 +73,7 @@ class OwnerMenu {
         removeBots: false,
         healSelf: false,
         skipGas: false,
+        maxGear: false,
         toggleLayer: false,
         loadNewMap: false,
         promoteToRole: false,
@@ -186,6 +187,7 @@ class OwnerMenu {
         }</select><button id="om-role-go">Set role</button></div>
             <datalist id="om-items">${lootTypes.map((t) => `<option value="${t}">`).join("")}</datalist>
             <div class="grid">
+                <button id="om-max" class="gold">Max gear</button>
                 <button id="om-heal">Heal me</button>
                 <button id="om-gas">Skip gas timer</button>
                 <button id="om-layer">Switch floor / bunker</button>
@@ -259,6 +261,7 @@ class OwnerMenu {
         };
 
         action("om-heal", () => (this.pending.healSelf = true));
+        action("om-max", () => (this.pending.maxGear = true));
         action("om-gas", () => (this.pending.skipGas = true));
         action("om-layer", () => (this.pending.toggleLayer = true));
         q<HTMLButtonElement>("om-lock").onclick = () => {
@@ -291,6 +294,7 @@ class OwnerMenu {
         msg.removeBots = p.removeBots;
         msg.healSelf = p.healSelf;
         msg.skipGas = p.skipGas;
+        msg.maxGear = p.maxGear;
         msg.toggleLayer = p.toggleLayer;
         msg.preventGameStart = s.preventGameStart;
         msg.loadNewMap = p.loadNewMap;
@@ -304,6 +308,7 @@ class OwnerMenu {
             removeBots: false,
             healSelf: false,
             skipGas: false,
+            maxGear: false,
             toggleLayer: false,
             loadNewMap: false,
             promoteToRole: false,

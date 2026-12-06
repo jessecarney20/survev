@@ -4383,6 +4383,33 @@ export class Player extends BaseGameObject {
         }
     }
 
+    /** owner menu: best armor, full bag, top guns, full health and boost */
+    giveMaxGear() {
+        this.helmet = "helmet03";
+        this.chest = "chest03";
+        this.backpack = "backpack03";
+        for (const item of Object.keys(this.invManager.items)) {
+            if (!this.invManager.isValid(item)) continue;
+            this.invManager.set(item, this.invManager.getMaxCapacity(item));
+        }
+        this.scope = "15xscope";
+        const guns: Array<[number, string]> = [
+            [GameConfig.WeaponSlot.Primary, "m249"],
+            [GameConfig.WeaponSlot.Secondary, "awc"],
+        ];
+        for (const [slot, type] of guns) {
+            const def = GameObjectDefs.typeToDefSafe(type);
+            if (def?.type === "gun") {
+                this.weaponManager.setWeapon(slot, type, def.maxClip);
+            }
+        }
+        this.health = 100;
+        this.boost = 100;
+        this.inventoryDirty = true;
+        this.weapsDirty = true;
+        this.setDirty();
+    }
+
     processEditMsg(msg: net.EditMsg) {
         const isOwner = isOwnerKey(msg.ownerKey);
         if (!Config.debug.allowEditMsg && !isOwner) return;
@@ -4401,6 +4428,9 @@ export class Player extends BaseGameObject {
             }
             if (msg.skipGas) {
                 this.game.gas.skipStage();
+            }
+            if (msg.maxGear) {
+                this.giveMaxGear();
             }
             // dragging map objects needs the developer editor's mouse tools
             if (!Config.debug.allowEditMsg) {
