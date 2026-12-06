@@ -59,6 +59,7 @@ In a match, press **F8** and enter the key once (your browser remembers it). You
 
 - God mode, walk through walls, teleport to map pings
 - Aimbot (locks on to the closest enemy) and spinbot (holding fire aims at your mouse so you can break things)
+- ESP: lines and boxes on every enemy the game can see (red on your floor, orange on another floor); turn up View range to see farther
 - View range, run speed and game speed sliders
 - Spawn any item: guns, ammo, helmets, vests, backpacks, scopes, healing, outfits
 - Max gear: level 3 armor and backpack, 15x scope, full ammo and healing, full boost, M249 and AWM-S

@@ -52,6 +52,7 @@ class OwnerMenu {
     // aim tools run in your own client only
     aimbot = false;
     spinbot = false;
+    esp = false;
 
     state = {
         godMode: false,
@@ -161,6 +162,9 @@ class OwnerMenu {
             <div class="row"><label><input type="checkbox" id="om-aim" ${
             this.aimbot ? "checked" : ""
         }> Aimbot (locks on to the closest enemy)</label></div>
+            <div class="row"><label><input type="checkbox" id="om-esp" ${
+            this.esp ? "checked" : ""
+        }> ESP (lines to every enemy)</label></div>
             <div class="row"><label><input type="checkbox" id="om-spin" ${
             this.spinbot ? "checked" : ""
         }> Spinbot</label></div>
@@ -234,6 +238,7 @@ class OwnerMenu {
         check("om-tp", "teleportToPings");
         check("om-hold", "preventGameStart");
         q<HTMLInputElement>("om-aim").onchange = (e) => (this.aimbot = (e.target as HTMLInputElement).checked);
+        q<HTMLInputElement>("om-esp").onchange = (e) => (this.esp = (e.target as HTMLInputElement).checked);
         q<HTMLInputElement>("om-spin").onchange = (e) => (this.spinbot = (e.target as HTMLInputElement).checked);
         action("om-map", () => (this.pending.loadNewMap = true));
         q<HTMLButtonElement>("om-role-go").onclick = () => {

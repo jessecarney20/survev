@@ -110,6 +110,8 @@ export class Game {
     m_localId!: number;
     m_activeId!: number;
     m_activePlayer!: Player;
+    /** owner menu ESP lines, drawn above everything else */
+    espGfx = new PIXI.Graphics();
     m_validateAlpha!: boolean;
     m_targetZoom!: number;
     m_debugZoom!: number;
@@ -303,6 +305,10 @@ export class Game {
                 this.m_pixi.stage.addChild(container);
             }
         }
+        // the stage is destroyed between matches, so make a fresh layer each time
+        this.espGfx = new PIXI.Graphics();
+        this.espGfx.interactiveChildren = false;
+        this.m_pixi.stage.addChild(this.espGfx);
         // Local vars
         this.m_playing = false;
         this.m_gameOver = false;
@@ -1034,12 +1040,37 @@ export class Game {
             this.m_planeBarn,
         );
         this.m_emoteBarn.m_render(this.m_camera);
+        this.renderEsp();
         if (IS_DEV) {
             this.m_debugDisplay.clear();
             if (debug.enabled) {
                 debugLines.m_render(this.m_camera, this.m_debugDisplay);
             }
             debugLines.flush();
+        }
+    }
+
+    renderEsp() {
+        const g = this.espGfx;
+        g.clear();
+        const me = this.m_activePlayer;
+        if (!ownerMenu.key || !ownerMenu.esp || !me) return;
+
+        const myTeam = this.m_playerBarn.getPlayerInfo(this.m_localId).teamId;
+        const from = this.m_camera.m_pointToScreen(me.m_visualPos);
+        const half = this.m_camera.m_pixels(1.5);
+        const pool = this.m_playerBarn.playerPool.m_getPool();
+        for (let i = 0; i < pool.length; i++) {
+            const p = pool[i];
+            if (!p.active || p === me || p.m_netData.m_dead) continue;
+            if (this.m_playerBarn.getPlayerInfo(p.__id).teamId === myTeam) continue;
+            const to = this.m_camera.m_pointToScreen(p.m_visualPos);
+            // red on your floor, orange on the other floor (bunkers)
+            const color = util.sameLayer(p.layer, me.layer) ? 0xff3b3b : 0xffa020;
+            g.lineStyle(2, color, 0.85);
+            g.moveTo(from.x, from.y);
+            g.lineTo(to.x, to.y);
+            g.drawRect(to.x - half, to.y - half, half * 2, half * 2);
         }
     }
 
