@@ -46,10 +46,23 @@ export default defineConfig(({ mode }) => {
         );
     }
 
+    // /play/<port> goes to the game running on that port (see the sameOrigin region option)
+    const gameProxies: NonNullable<ServerOptions["proxy"]> = {};
+    for (let i = 0; i < Config.gameServer.maxGames; i++) {
+        const port = Config.gameServer.firstGamePort + i;
+        gameProxies[`^/play/${port}(\\?|$)`] = {
+            target: `ws://127.0.0.1:${port}`,
+            ws: true,
+            rewrite: (path) => path.replace(`/play/${port}`, "/play"),
+        };
+    }
+
     const serverOptions: ServerOptions = {
         port: Config.vite.port,
         host: Config.vite.host,
+        allowedHosts: Config.vite.allowedHosts,
         proxy: {
+            ...gameProxies,
             // this redirects /stats to /stats/
             // because vite is cringe and does not work without trailing slashes at the end of paths 😭
             "^/stats(?!/$).*": {

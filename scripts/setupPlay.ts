@@ -1,0 +1,42 @@
+//
+// Sets up survev-config.hjson for playing on your own computer:
+// holiday map, bot lobbies, no database, and the settings that let one
+// Cloudflare tunnel link share the game. Keeps anything you already set.
+//
+import hjson from "hjson";
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+const configPath = path.join(import.meta.dirname, "..", "survev-config.hjson");
+
+let config: Record<string, any> = {};
+if (fs.existsSync(configPath)) {
+    config = hjson.parse(fs.readFileSync(configPath, "utf8"));
+}
+
+config.secrets ??= {};
+config.secrets.SURVEV_API_KEY ??= randomBytes(64).toString("base64");
+config.secrets.SURVEV_IP_SECRET ??= randomBytes(32).toString("base64");
+
+config.database ??= { enabled: false };
+config.clientTheme ??= "holiday";
+config.botLobbies ??= { enabled: true, botCount: 24 };
+config.modes ??= [
+    { mapName: "holiday", teamMode: 1, enabled: true },
+    { mapName: "holiday", teamMode: 2, enabled: true },
+    { mapName: "holiday", teamMode: 4, enabled: true },
+];
+config.vite ??= {};
+config.vite.allowedHosts ??= [".trycloudflare.com"];
+config.regions ??= {};
+config.regions.local ??= {
+    https: false,
+    address: "127.0.0.1:8001",
+    l10n: "index-local",
+    sameOrigin: true,
+};
+
+fs.writeFileSync(configPath, hjson.stringify(config, { bracesSameLine: true }));
+console.log(`Ready: ${configPath}`);
+console.log("Open http://127.0.0.1:3000 once the servers start.");

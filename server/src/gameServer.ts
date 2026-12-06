@@ -39,6 +39,10 @@ class GameServer {
     readonly manager = new GameProcessManager();
 
     getUrlsForGame(game: GameProcess) {
+        if (this.region.sameOrigin) {
+            // the client turns this into an address on the page's own host
+            return [`/play/${game.port}`];
+        }
         const protocol = this.region.https ? "wss" : "ws";
         const mainPortUrl = new URL(`${protocol}://${this.region.address}/play`);
 

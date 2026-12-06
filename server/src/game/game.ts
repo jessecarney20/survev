@@ -5,6 +5,7 @@ import { math } from "../../../shared/utils/math.ts";
 import { Config } from "../config.ts";
 import { ServerLogger } from "../utils/logger.ts";
 import { type FindGamePrivateBody, type ServerGameConfig } from "../utils/types.ts";
+import { BotBarn } from "./botBarn.ts";
 import { ClientBarn } from "./client.ts";
 import { GameModeManager } from "./gameModeManager.ts";
 import { Grid } from "./grid.ts";
@@ -94,6 +95,7 @@ export class Game {
 
     clientBarn: ClientBarn;
     playerBarn: PlayerBarn;
+    botBarn: BotBarn;
     lootBarn: LootBarn;
     deadBodyBarn: DeadBodyBarn;
     decalBarn: DecalBarn;
@@ -129,6 +131,7 @@ export class Game {
 
         this.clientBarn = new ClientBarn(this);
         this.playerBarn = new PlayerBarn(this);
+        this.botBarn = new BotBarn(this);
         this.lootBarn = new LootBarn(this);
         this.deadBodyBarn = new DeadBodyBarn(this);
         this.decalBarn = new DecalBarn(this);
@@ -209,6 +212,10 @@ export class Game {
         //
         this.profiler.addSample("gas");
         this.gas.update(dt);
+        this.profiler.endSample();
+
+        this.profiler.addSample("bots");
+        this.botBarn.update(dt);
         this.profiler.endSample();
 
         this.profiler.addSample("players");

@@ -42,7 +42,7 @@ export class ClientBarn {
     sendMsgs() {
         for (let i = 0; i < this.clients.length; i++) {
             const client = this.clients[i];
-            if (client.socket.closed()) continue;
+            if (client.socket.closed() || client.isAiBot) continue;
             client.sendMsgs();
         }
     }
@@ -283,6 +283,8 @@ export class Client {
     socket: ClientSocket<Client>;
 
     disconnected = false;
+    /** computer-controlled player from a bot lobby, never sent network messages */
+    isAiBot = false;
 
     userId: string | null = null;
     ip: string;

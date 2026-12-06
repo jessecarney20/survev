@@ -796,7 +796,12 @@ export class Application {
         const urls = [...matchData.urls];
 
         const joinGameImpl = (urls: string[], matchData: FindGameMatchData) => {
-            const url = urls.shift();
+            let url = urls.shift();
+            if (url?.startsWith("/")) {
+                // a path on the page's own host (see the sameOrigin region option)
+                const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+                url = `${protocol}://${window.location.host}${url}`;
+            }
             if (!url) {
                 this.onJoinGameError("join_game_failed");
                 return;

@@ -1,0 +1,45 @@
+# Play against bots on your own computer
+
+Bot lobbies fill every match with 24 computer players as soon as you join,
+so you can play a full game on your own. Bots pick up guns and gear, fight,
+heal, and run from the gas.
+
+## 1. Install the tools (once)
+
+- [Node.js](https://nodejs.org) version 22 or newer
+- [Git](https://git-scm.com)
+- pnpm: after installing Node.js, run `npm install -g pnpm`
+
+## 2. Download and start the game
+
+```sh
+git clone https://github.com/jessecarney20/survev
+cd survev
+pnpm install
+pnpm play
+```
+
+`pnpm play` sets up `survev-config.hjson` (holiday map, bots on, no database)
+and starts everything. When it says the servers are ready, open
+http://127.0.0.1:3000 and press Play Solo.
+
+Stop it with Ctrl+C. Run `pnpm play` again next time.
+
+## 3. Share a link with friends (optional)
+
+Install [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/),
+then, while the game is running, open a second terminal and run:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:3000
+```
+
+It prints a link ending in `trycloudflare.com`. Anyone with that link can play
+on your computer while both windows stay open. The link changes each time.
+
+## Settings
+
+In `survev-config.hjson`:
+
+- `botLobbies: { enabled: true, botCount: 24 }`: turn bots off or change how many join
+- `modes`: which maps and team sizes the Play buttons start

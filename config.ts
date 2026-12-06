@@ -64,6 +64,10 @@ export function getConfig(isProduction: boolean, dir: string) {
         cachingEnabled: false,
         rateLimitsEnabled: isProduction,
         uniqueInGameNames: true,
+        botLobbies: {
+            enabled: false,
+            botCount: 24,
+        },
         debug: {
             spawnMode: "default",
             allowBots: isDev,

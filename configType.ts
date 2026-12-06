@@ -72,6 +72,11 @@ export interface ConfigType {
     vite: {
         host: string;
         port: number;
+        /**
+         * Extra host names the dev server answers to, for example ".trycloudflare.com"
+         * when sharing a local game through a Cloudflare tunnel.
+         */
+        allowedHosts?: string[];
     };
 
     /**
@@ -111,6 +116,13 @@ export interface ConfigType {
              * Example: "index-south-america" will translate to "South America" in english.
              */
             l10n: string;
+            /**
+             * Send players to games through the web server at /play/<port>,
+             * on whatever address they opened the page from, instead of connecting to `address` directly.
+             * Lets one link (such as a Cloudflare tunnel) serve the menu and the games.
+             * Works with the dev server, which proxies /play/<port> to each game.
+             */
+            sameOrigin?: boolean;
         }
     >;
 
@@ -349,6 +361,15 @@ export interface ConfigType {
      * Useful for banning players.
      */
     uniqueInGameNames: boolean;
+    /**
+     * Fill every game with computer-controlled players when the first real player joins,
+     * so you can play a full match on your own.
+     */
+    botLobbies: {
+        enabled: boolean;
+        /** how many bots join each game */
+        botCount: number;
+    };
 
     /**
      * Debugging config for development :)
