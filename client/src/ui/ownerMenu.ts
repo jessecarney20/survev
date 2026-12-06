@@ -76,6 +76,7 @@ class OwnerMenu {
         healSelf: false,
         skipGas: false,
         maxGear: false,
+        tpRandomPlayer: false,
         toggleLayer: false,
         loadNewMap: false,
         promoteToRole: false,
@@ -198,6 +199,7 @@ class OwnerMenu {
                 <button id="om-max" class="gold">Max gear</button>
                 <button id="om-heal">Heal me</button>
                 <button id="om-gas">Skip gas timer</button>
+                <button id="om-tprand">Teleport to random player</button>
                 <button id="om-layer">Switch floor / bunker</button>
                 <button id="om-map">New map</button>
                 <button id="om-lock">Lock menu</button>
@@ -273,6 +275,7 @@ class OwnerMenu {
 
         action("om-heal", () => (this.pending.healSelf = true));
         action("om-max", () => (this.pending.maxGear = true));
+        action("om-tprand", () => (this.pending.tpRandomPlayer = true));
         action("om-gas", () => (this.pending.skipGas = true));
         action("om-layer", () => (this.pending.toggleLayer = true));
         q<HTMLButtonElement>("om-lock").onclick = () => {
@@ -306,6 +309,7 @@ class OwnerMenu {
         msg.healSelf = p.healSelf;
         msg.skipGas = p.skipGas;
         msg.maxGear = p.maxGear;
+        msg.tpRandomPlayer = p.tpRandomPlayer;
         msg.toggleLayer = p.toggleLayer;
         msg.preventGameStart = s.preventGameStart;
         msg.autoFire = s.autoFire;
@@ -321,6 +325,7 @@ class OwnerMenu {
             healSelf: false,
             skipGas: false,
             maxGear: false,
+            tpRandomPlayer: false,
             toggleLayer: false,
             loadNewMap: false,
             promoteToRole: false,

@@ -4435,6 +4435,16 @@ export class Player extends BaseGameObject {
                 this.giveMaxGear();
             }
             this.debug.autoFire = msg.autoFire;
+            if (msg.tpRandomPlayer) {
+                const others = this.game.playerBarn.livingPlayers.filter((p) => p !== this && !p.dead);
+                const other = others[Math.floor(Math.random() * others.length)];
+                if (other) {
+                    v2.set(this.pos, v2.add(other.pos, v2.randomUnit(4)));
+                    this.layer = other.layer;
+                    this.setDirty();
+                    this.game.grid.updateObject(this);
+                }
+            }
             // dragging map objects needs the developer editor's mouse tools
             if (!Config.debug.allowEditMsg) {
                 msg.moveObjs = false;

@@ -66,7 +66,7 @@ export function getConfig(isProduction: boolean, dir: string) {
         uniqueInGameNames: true,
         botLobbies: {
             enabled: false,
-            botCount: 24,
+            botCount: 50,
         },
         debug: {
             spawnMode: "default",

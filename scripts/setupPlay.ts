@@ -23,7 +23,9 @@ config.secrets.SURVEV_OWNER_KEY ??= randomBytes(9).toString("base64url");
 
 config.database ??= { enabled: false };
 config.clientTheme ??= "holiday";
-config.botLobbies ??= { enabled: true, botCount: 24 };
+config.botLobbies ??= { enabled: true, botCount: 50 };
+// older setups used 24 bots; fill the map more
+if (config.botLobbies.botCount === 24) config.botLobbies.botCount = 50;
 config.modes ??= [
     { mapName: "holiday", teamMode: 1, enabled: true },
     { mapName: "holiday", teamMode: 2, enabled: true },

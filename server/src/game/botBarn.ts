@@ -79,7 +79,9 @@ class AiBot {
     lastPos: Vec2;
 
     // every bot plays a little differently: 0.35 is shaky, 1 is sharp
-    skill = util.random(0.35, 1);
+    skill = util.random(0.25, 0.85);
+    /** where the bot is actually pointing; it turns toward targets at a limited speed */
+    aimAngle = Math.random() * Math.PI * 2;
     aimDrift = util.random(-0.3, 0.3);
     aimDriftTarget = 0;
     burstTicker = 0;
@@ -138,9 +140,15 @@ class AiBot {
                 this.aimDriftTarget = util.random(-1, 1);
             }
             this.aimDrift += (this.aimDriftTarget - this.aimDrift) * Math.min(1, dt * 4);
-            const spread = (0.05 + (1 - this.skill) * 0.22) * (0.6 + Math.min(dist, 40) / 40);
-            const err = this.aimDrift * spread + util.random(-0.03, 0.03);
-            aimDir = v2.rotate(dir, err);
+            const spread = (0.09 + (1 - this.skill) * 0.3) * (0.6 + Math.min(dist, 40) / 40);
+            const err = this.aimDrift * spread + util.random(-0.05, 0.05);
+            const wantAngle = Math.atan2(dir.y, dir.x) + err;
+            // turn toward the target like a hand on a mouse, not an instant snap
+            let diff = wantAngle - this.aimAngle;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            const maxTurn = (2.5 + this.skill * 3.5) * dt;
+            this.aimAngle += Math.max(-maxTurn, Math.min(maxTurn, diff));
+            aimDir = v2.create(Math.cos(this.aimAngle), Math.sin(this.aimAngle));
             aimLen = dist;
 
             // fire in bursts with pauses, or click semi-auto guns at a human pace
@@ -212,7 +220,10 @@ class AiBot {
             msg.touchMoveActive = true;
             msg.touchMoveDir = v2.div(move, moveLen);
             msg.touchMoveLen = 255;
-            if (!target) aimDir = v2.div(move, moveLen);
+            if (!target) {
+                aimDir = v2.div(move, moveLen);
+                this.aimAngle = Math.atan2(aimDir.y, aimDir.x);
+            }
         }
         msg.toMouseDir = v2.normalizeSafe(aimDir, v2.create(1, 0));
         msg.toMouseLen = Math.min(aimLen, net.Constants.MouseMaxDist);
@@ -242,7 +253,7 @@ class AiBot {
         if (best !== this.target) {
             this.target = best;
             // reaction time before the first shot
-            this.reactTicker = util.random(0.3, 0.7) + (1 - this.skill) * 0.5;
+            this.reactTicker = util.random(0.45, 0.9) + (1 - this.skill) * 0.6;
         }
 
         // hold the best gun that still has ammo, or fists

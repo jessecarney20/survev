@@ -1,6 +1,6 @@
 # Play against bots on your own computer
 
-Bot lobbies fill every match with 24 computer players as soon as you join,
+Bot lobbies fill every match with 50 computer players as soon as you join,
 so you can play a full game on your own. Bots pick up guns and gear, fight,
 heal, and run from the gas.
 
@@ -47,7 +47,7 @@ on your computer while both windows stay open. The link changes each time.
 
 In `survev-config.hjson`:
 
-- `botLobbies: { enabled: true, botCount: 24 }`: turn bots off or change how many join
+- `botLobbies: { enabled: true, botCount: 50 }`: turn bots off or change how many join
 - `modes`: which maps and team sizes the Play buttons start
 
 ## Owner menu (F8)
@@ -64,6 +64,7 @@ In a match, press **F8** and enter the key once (your browser remembers it). You
 - View range, run speed and game speed sliders
 - Spawn any item: guns, ammo, helmets, vests, backpacks, scopes, healing, outfits
 - Max gear: level 3 armor and backpack, 15x scope, full ammo and healing, full boost, M249 and AWM-S
+- Teleport to a random player
 - Set or remove a role, heal yourself, skip the gas timer
 - Switch between ground and bunker, load a new map,
   hold the match start
