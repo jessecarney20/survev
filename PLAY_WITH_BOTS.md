@@ -4,6 +4,12 @@ Bot lobbies fill every match with 24 computer players as soon as you join,
 so you can play a full game on your own. Bots pick up guns and gear, fight,
 heal, and run from the gas.
 
+## Windows: one click
+
+Download `play-windows.bat` from this repo and double-click it. It installs
+Node.js, Git and pnpm, downloads the game to your user folder, starts it and
+opens your browser. Run it again any time to play.
+
 ## 1. Install the tools (once)
 
 - [Node.js](https://nodejs.org) version 22 or newer
