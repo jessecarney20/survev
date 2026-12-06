@@ -1312,6 +1312,8 @@ export class Player extends BaseGameObject {
         noClip: false,
         teleportToPings: false,
         godMode: false,
+        /** owner menu: holding fire keeps firing every weapon */
+        autoFire: false,
 
         /** drag and drop loot, obstacles, and buildings */
         moveObjMode: <MoveObjsMode> {
@@ -4432,6 +4434,7 @@ export class Player extends BaseGameObject {
             if (msg.maxGear) {
                 this.giveMaxGear();
             }
+            this.debug.autoFire = msg.autoFire;
             // dragging map objects needs the developer editor's mouse tools
             if (!Config.debug.allowEditMsg) {
                 msg.moveObjs = false;

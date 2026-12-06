@@ -65,6 +65,7 @@ class OwnerMenu {
         gameSpeedEnabled: false,
         gameSpeed: 1,
         preventGameStart: false,
+        autoFire: false,
     };
 
     // one-shot actions, cleared after sending
@@ -162,6 +163,9 @@ class OwnerMenu {
             <div class="row"><label><input type="checkbox" id="om-aim" ${
             this.aimbot ? "checked" : ""
         }> Aimbot (locks on to the closest enemy)</label></div>
+            <div class="row"><label><input type="checkbox" id="om-auto" ${
+            s.autoFire ? "checked" : ""
+        }> OP rapid fire (every gun automatic and fast)</label></div>
             <div class="row"><label><input type="checkbox" id="om-esp" ${
             this.esp ? "checked" : ""
         }> ESP (lines to every enemy)</label></div>
@@ -210,7 +214,8 @@ class OwnerMenu {
                 | "zoomEnabled"
                 | "speedEnabled"
                 | "gameSpeedEnabled"
-                | "preventGameStart",
+                | "preventGameStart"
+                | "autoFire",
         ) => {
             q<HTMLInputElement>(id).onchange = (e) => {
                 this.state[key] = (e.target as HTMLInputElement).checked;
@@ -237,6 +242,7 @@ class OwnerMenu {
         check("om-noclip", "noClip");
         check("om-tp", "teleportToPings");
         check("om-hold", "preventGameStart");
+        check("om-auto", "autoFire");
         q<HTMLInputElement>("om-aim").onchange = (e) => (this.aimbot = (e.target as HTMLInputElement).checked);
         q<HTMLInputElement>("om-esp").onchange = (e) => (this.esp = (e.target as HTMLInputElement).checked);
         q<HTMLInputElement>("om-spin").onchange = (e) => (this.spinbot = (e.target as HTMLInputElement).checked);
@@ -302,6 +308,7 @@ class OwnerMenu {
         msg.maxGear = p.maxGear;
         msg.toggleLayer = p.toggleLayer;
         msg.preventGameStart = s.preventGameStart;
+        msg.autoFire = s.autoFire;
         msg.loadNewMap = p.loadNewMap;
         msg.newMapSeed = Math.floor(Math.random() * 2 ** 31);
         msg.promoteToRole = p.promoteToRole;

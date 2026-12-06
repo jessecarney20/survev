@@ -312,6 +312,16 @@ export class WeaponManager {
             this.weapons[i].recoilTime -= dt;
         }
 
+        // owner menu "OP rapid fire": every weapon is automatic and nearly cooldown-free
+        if (player.debug.autoFire) {
+            for (let i = 0; i < this.weapons.length; i++) {
+                this.weapons[i].cooldown = Math.min(this.weapons[i].cooldown, 0.07);
+            }
+            if (player.shootHold) {
+                player.shootStart = true;
+            }
+        }
+
         const itemDef = GameObjectDefs.typeToDef(this.activeWeapon);
 
         switch (itemDef.type) {
