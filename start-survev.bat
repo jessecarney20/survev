@@ -45,14 +45,14 @@ rem ---- start the game in its own window ----
 echo Starting the game in a new window...
 start "Survev game (close to stop)" /D "%GAMEDIR%" cmd /k pnpm play
 
-echo Waiting for the game to start (this can take a minute)...
+echo Waiting for the game to start. The first start after an update builds the fast version of the game, which can take a few minutes on a slow computer...
 set /a WAITED=0
 :waitgame
 timeout /t 3 /nobreak >nul
 set /a WAITED+=3
 powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:3000/).StatusCode } catch { exit 1 }" >nul 2>nul
 if errorlevel 1 (
-    if !WAITED! GEQ 240 goto :fail
+    if !WAITED! GEQ 1500 goto :fail
     goto :waitgame
 )
 echo The game is running.

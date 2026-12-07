@@ -7561,3 +7561,61 @@ input [type="image"]:focus {
         border-bottom: 2px solid #2a9c97 !important;
     }
 }
+
+/* "Want smoother play?" card, shown on the menu after a slow match */
+#perf-offer {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 2000;
+    width: min(420px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 16px 18px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(160, 230, 255, 0.35);
+    background: linear-gradient(180deg, rgba(14, 32, 52, 0.96), rgba(8, 18, 32, 0.96));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    color: #eef8ff;
+    font-family: "Roboto Condensed", Arial, sans-serif;
+    text-align: center;
+}
+
+#perf-offer .perf-offer-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+#perf-offer .perf-offer-text {
+    font-size: 14px;
+    line-height: 1.35;
+    color: #c9dbe8;
+}
+
+#perf-offer .perf-offer-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+#perf-offer button {
+    cursor: pointer;
+    min-width: 120px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 6px;
+    font: 700 15px "Roboto Condensed", Arial, sans-serif;
+    color: #fff;
+}
+
+#perf-offer .perf-offer-yes {
+    background: linear-gradient(180deg, #2fa257, #1d7a3e);
+    border-bottom: 3px solid #0f4f26;
+}
+
+#perf-offer .perf-offer-no {
+    background: rgba(255, 255, 255, 0.12);
+    border-bottom: 3px solid rgba(0, 0, 0, 0.3);
+}

@@ -30,11 +30,21 @@ pnpm install
 pnpm play
 ```
 
-`pnpm play` sets up `survev-config.hjson` (holiday map, bots on, no database)
-and starts everything. When it says the servers are ready, open
-http://127.0.0.1:3000 and press Play Solo.
+`pnpm play` sets up `survev-config.hjson` (Prismfall and the holiday map, bots on,
+built-in database) and starts everything. When it says "The game is running",
+open http://127.0.0.1:3000 and press Play Solo.
+
+`pnpm play` runs the **fast version** of the game: a minified client and
+pre-compiled servers. The first start, and the first start after an update or
+an edit, builds it (seconds on a fast computer, a few minutes on a slow one);
+later starts reuse the build. Compared with the developer servers, the menu
+loads about 4 times faster (3 scripts instead of 174) and the page uses about a
+third less memory in a match.
 
 Stop it with Ctrl+C. Run `pnpm play` again next time.
+
+Editing the game? `pnpm play:dev` starts the developer servers instead, which
+reload as you save.
 
 ## 3. Share a link with friends (optional)
 
@@ -95,10 +105,15 @@ under `localAccounts`.
 
 ## Performance mode
 
-For slower computers: open the admin menu (F8, or Owner on phones) and tick
-**Performance mode**. Anyone can use it, no key needed. It renders at a lower
-resolution with lighter textures, turns off light glows, footprints, snow puffs and
-the frost overlay, uses lighter snowfall, and stops the menu animations.
+For slower computers: tick **Performance mode** in Settings (the gear on the
+start screen), or in the admin menu (F8, or Owner on phones). Anyone can use it,
+no key needed. It renders at a lower resolution with lighter textures, turns off
+light glows, footprints, snow puffs and the frost overlay, uses lighter snowfall,
+and stops the menu animations. In a test at the Heart it raised the frame rate
+from about 19 to 30 frames per second.
+
+It turns itself on for very weak devices (2 GB of memory or 2 processor threads).
+If a match runs below 40 frames per second, the menu offers to turn it on (once).
 
 ## Bots per match
 

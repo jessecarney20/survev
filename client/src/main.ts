@@ -219,15 +219,21 @@ export class Application {
                 this.config.set("musicVolume", r);
             });
             $(".modal-settings-item")
-                .children("input")
+                .children("input:not(#perfModeToggle)")
                 .each((_t, r) => {
                     const a = $(r);
                     a.prop("checked", this.config.get(a.prop("id")));
                 });
-            $(".modal-settings-item > input:checkbox").on("change", (t) => {
+            $(".modal-settings-item > input:checkbox:not(#perfModeToggle)").on("change", (t) => {
                 const r = $(t.target);
                 this.config.set(r.prop("id"), r.is(":checked"));
             });
+            // performance mode is saved by perfMode.ts (changing it reloads the page)
+            $("#perfModeToggle")
+                .prop("checked", perfMode.enabled)
+                .on("change", (t) => {
+                    perfMode.set($(t.target).is(":checked"));
+                });
             $(".btn-fullscreen-toggle").on("click", () => {
                 helpers.toggleFullScreen();
             });
@@ -360,6 +366,7 @@ export class Application {
                 this.ambience.setMap(this.siteInfo?.info?.clientTheme || "main", this.audioManager);
                 this.setAppActive(true);
                 this.setPlayLockout(false);
+                perfMode.onMatchEnd();
 
                 if (errMsg == "invalid_protocol") {
                     this.showInvalidProtocolModal();
@@ -949,6 +956,7 @@ export class Application {
                 this.setAppActive(false);
                 this.setPlayLockout(true);
             }
+            perfMode.trackFrame(this.pixi!.ticker.elapsedMS);
             this.game.update(dt);
         }
 

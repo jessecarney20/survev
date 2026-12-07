@@ -24,10 +24,12 @@ echo Updating game packages...
 call pnpm install
 if errorlevel 1 goto :fail
 
-start "" cmd /c "timeout /t 45 /nobreak >nul & start http://127.0.0.1:3000"
+rem the game opens your browser by itself once it is ready
+set SURVEV_OPEN_BROWSER=1
 
 echo.
-echo Starting the game. Your browser opens in about 45 seconds.
+echo Starting the game. Your browser opens by itself when it is ready.
+echo The first start after an update builds the fast version, which can take a few minutes.
 echo Keep this window open while you play. Press Ctrl+C to stop.
 echo.
 call pnpm play
