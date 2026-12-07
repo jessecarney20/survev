@@ -407,6 +407,15 @@ export const CrateDefs: Record<string, ObstacleDef> = {
         explodeParticle: "giftBreak",
         img: { sprite: "map-holiday-gift-02.img", residue: "map-holiday-gift-res-01.img" },
     }),
+    sleigh_crate_01: createCrate({
+        // collision covers the sleigh body, not the curled runners
+        collision: collider.createAabbExtents(v2.create(0, 0), v2.create(3.6, 1.8)),
+        health: 300,
+        loot: [tierLoot("tier_holiday_gift", 2, 3), tierLoot("tier_world", 1, 2)],
+        map: { display: true, color: 0xc9262f, scale: 1 },
+        explodeParticle: "giftBreak",
+        img: { sprite: "map-holiday-sleigh-crate-01.img", residue: "map-holiday-sleigh-crate-res-01.img" },
+    }),
     crate_gift_03: createCrate({
         health: 110,
         loot: [tierLoot("tier_world", 2, 2), tierLoot("tier_holiday_gift", 1, 1)],
@@ -1239,6 +1248,33 @@ export const CrateDefs: Record<string, ObstacleDef> = {
         },
         destroyType: "crate_11",
         explodeParticle: "airdropCrate02x",
+    }),
+    // Holiday map: presents with festive parachutes, dropped by a sleigh
+    airdrop_crate_holiday_01: createAirdrop({
+        button: {
+            useImg: "map-holiday-airdrop-02.img",
+            useParticle: "airdropCrate01x",
+            sound: { on: "airdrop_open_01", off: "" },
+        },
+        img: {
+            sprite: "map-holiday-airdrop-01.img",
+            residue: "none",
+        },
+        destroyType: "crate_10",
+        explodeParticle: "giftBreak",
+    }),
+    airdrop_crate_holiday_02: createAirdrop({
+        button: {
+            useImg: "map-holiday-airdrop-02.img",
+            useParticle: "airdropCrate01x",
+            sound: { on: "airdrop_open_01", off: "" },
+        },
+        img: {
+            sprite: "map-holiday-airdrop-01.img",
+            residue: "none",
+        },
+        destroyType: "crate_11",
+        explodeParticle: "giftBreak",
     }),
     class_shell_01: createAirdrop({
         category: undefined,

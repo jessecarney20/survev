@@ -35,6 +35,7 @@ import type { InputHandler } from "../input.ts";
 import type { InputBinds } from "./../inputBinds.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
+import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import type { UiManager2 } from "../ui/ui2.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
@@ -993,6 +994,7 @@ export class Player implements AbstractObject {
             // Leave footprints in the snow on maps that ask for it
             if (
                 map.getMapDef().biome.snowFx
+                && !perfMode.enabled
                 && !inWater
                 && this.surface.type == "grass"
                 && this.layer == 0

@@ -33,6 +33,7 @@ import type { Emitter, ParticleBarn } from "./objects/particles.ts";
 import type { Player, PlayerBarn } from "./objects/player.ts";
 import type { SmokeParticle } from "./objects/smoke.ts";
 import { Structure } from "./objects/structure.ts";
+import { perfMode } from "./perfMode.ts";
 import type { Renderer } from "./renderer.ts";
 
 // Drawing
@@ -227,7 +228,10 @@ export class Map {
             groundPatches: mapMsg.groundPatches,
         };
         this.mapLoaded = true;
-        const cameraEmitterType = this.mapDef.biome.particles.camera;
+        let cameraEmitterType = this.mapDef.biome.particles.camera;
+        if (perfMode.enabled && cameraEmitterType === "falling_snow_holiday") {
+            cameraEmitterType = "falling_snow_slow";
+        }
         if (cameraEmitterType) {
             const dir = v2.normalize(v2.create(1, -1));
             this.cameraEmitter?.stop();

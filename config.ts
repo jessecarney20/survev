@@ -124,12 +124,23 @@ export function getConfig(isProduction: boolean, dir: string) {
         config.secrets.DISCORD_CLIENT_ID && config.secrets.DISCORD_SECRET_ID
     );
 
+    const passwordLogin = !!config.localAccounts?.length && config.database.enabled;
+
     config.proxies[baseUrl.hostname] = {
         google: googleLogin,
         discord: discordLogin,
         mock: config.debug.allowMockAccount,
+        password: passwordLogin,
         ...config.proxies[baseUrl.hostname],
     };
+
+    // username and password accounts also work when the game is opened
+    // from another address, such as a Cloudflare tunnel link
+    if (passwordLogin) {
+        config.proxies.default ??= {
+            ...config.proxies[baseUrl.hostname],
+        };
+    }
 
     if (isDev) {
         config.regions.local ??= {

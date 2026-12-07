@@ -77,6 +77,58 @@ function createLoginOptions(
             window.location.href = api.resolveUrl("/api/auth/mock");
         });
     }
+
+    if (proxy.loginSupported("password")) {
+        const form = $("<form/>", { class: "account-password-login" });
+        const user = $("<input/>", {
+            type: "text",
+            class: "account-password-input",
+            placeholder: "Username",
+            autocomplete: "username",
+            maxlength: 32,
+        });
+        const pass = $("<input/>", {
+            type: "password",
+            class: "account-password-input",
+            placeholder: "Password",
+            autocomplete: "current-password",
+            maxlength: 128,
+        });
+        const submit = $("<button/>", {
+            type: "submit",
+            class: "menu-option btn-darken btn-standard btn-login-password",
+            text: "Sign in",
+        });
+        const error = $("<div/>", { class: "account-password-error" });
+        form.append(user, pass, submit, error);
+        form.on("submit", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            error.text("");
+            submit.prop("disabled", true);
+            fetch(api.resolveUrl("/api/auth/password"), {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: user.val(), password: pass.val() }),
+            })
+                .then((res) => {
+                    if (res.ok) {
+                        window.location.reload();
+                        return;
+                    }
+                    error.text(res.status === 401 ? "Wrong username or password." : "Could not sign in. Try again.");
+                    submit.prop("disabled", false);
+                })
+                .catch(() => {
+                    error.text("Could not reach the server.");
+                    submit.prop("disabled", false);
+                });
+        });
+        // typing in the form must not trigger menu shortcuts
+        form.on("keydown keyup", (e) => e.stopPropagation());
+        contentsElem.append(form);
+    }
 }
 
 export class ProfileUi {

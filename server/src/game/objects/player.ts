@@ -35,6 +35,7 @@ import { v2, type Vec2 } from "../../../../shared/utils/v2.ts";
 import { Config } from "../../config.ts";
 import { validateUserName } from "../../utils/badWords.ts";
 import { IDAllocator } from "../../utils/IDAllocator.ts";
+import { saveBotCount } from "../botSettings.ts";
 import { Client } from "../client.ts";
 import type { Game, JoinTokenData } from "../game.ts";
 import { Group, Team } from "../group.ts";
@@ -4435,6 +4436,9 @@ export class Player extends BaseGameObject {
                 this.giveMaxGear();
             }
             this.debug.autoFire = msg.autoFire;
+            if (msg.botCount !== 255) {
+                saveBotCount(msg.botCount);
+            }
             if (msg.tpRandomPlayer) {
                 const others = this.game.playerBarn.livingPlayers.filter((p) => p !== this && !p.dead);
                 const other = others[Math.floor(Math.random() * others.length)];

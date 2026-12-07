@@ -5,6 +5,7 @@ import type { SiteInfoRes } from "../../shared/types/api.ts";
 import { api } from "./api.ts";
 import type { ConfigManager } from "./config.ts";
 import { device } from "./device.ts";
+import { applyHolidayMenu } from "./ui/holidayMenu.ts";
 import type { Localization } from "./ui/localization.ts";
 
 export class SiteInfo {
@@ -156,6 +157,7 @@ export class SiteInfo {
                 if (bg) {
                     bg.style.backgroundImage = `url(${mapDef.desc.backgroundImg})`;
                 }
+                applyHolidayMenu(this.info.clientTheme);
             }
         }
     }

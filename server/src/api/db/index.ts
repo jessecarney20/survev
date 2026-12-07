@@ -1,23 +1,69 @@
-import { drizzle } from "drizzle-orm/node-postgres";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle as drizzlePostgres, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import fs from "node:fs";
+import path from "node:path";
 import pg from "pg";
 import { Config } from "../../config.ts";
 import { server } from "../apiServer.ts";
 import * as schema from "./schema.ts";
 
-const poolConnection = new pg.Pool({
-    ...Config.database,
-    idleTimeoutMillis: 60 * 1000,
-});
+type Database = NodePgDatabase<typeof schema>;
 
-poolConnection.on("connect", () => {
-    server.logger.info("Connected to database");
-});
+function createPostgresDb(): Database {
+    const poolConnection = new pg.Pool({
+        ...Config.database,
+        idleTimeoutMillis: 60 * 1000,
+    });
 
-poolConnection.on("error", (err) => {
-    server.logger.error("pg pool error:", err);
-});
+    poolConnection.on("connect", () => {
+        server.logger.info("Connected to database");
+    });
 
-export const db = drizzle({
-    client: poolConnection,
-    schema,
-});
+    poolConnection.on("error", (err) => {
+        server.logger.error("pg pool error:", err);
+    });
+
+    return drizzlePostgres({
+        client: poolConnection,
+        schema,
+    });
+}
+
+/** The repository root, found from this file in both the source and the built server. */
+function findRepoRoot() {
+    let dir = import.meta.dirname;
+    while (!fs.existsSync(path.join(dir, "pnpm-workspace.yaml"))) {
+        const parent = path.dirname(dir);
+        if (parent === dir) return process.cwd();
+        dir = parent;
+    }
+    return dir;
+}
+
+/**
+ * Embedded PostgreSQL (PGlite) stored in a folder, so accounts work
+ * without installing a database server. Tables are created and updated
+ * from the same migrations a normal PostgreSQL server uses.
+ */
+async function createEmbeddedDb(): Promise<Database> {
+    const root = findRepoRoot();
+    const dataDir = path.resolve(root, Config.database.embeddedDir ?? "user-data/database");
+    fs.mkdirSync(dataDir, { recursive: true });
+
+    const client = new PGlite(dataDir);
+    const embeddedDb = drizzlePglite({ client, schema });
+
+    await migrate(embeddedDb, {
+        migrationsFolder: path.join(root, "server", "src", "api", "db", "drizzle"),
+    });
+    server.logger.info(`Using embedded database at ${dataDir}`);
+
+    // both drivers expose the same query builder
+    return embeddedDb as unknown as Database;
+}
+
+export const db: Database = Config.database.enabled && Config.database.embedded
+    ? await createEmbeddedDb()
+    : createPostgresDb();

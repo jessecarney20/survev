@@ -13,6 +13,7 @@ import type { DebugRendererOpts } from "../config.ts";
 import { debugLines } from "../debug/debugLines.ts";
 import type { Ctx } from "../game.ts";
 import type { Map } from "../map.ts";
+import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import type { AbstractObject } from "./objectPool.ts";
 import type { Emitter, ParticleBarn } from "./particles.ts";
@@ -309,7 +310,7 @@ export class Obstacle implements AbstractObject {
             this.img = currentImg || "";
         }
         const glowDef = def.img.glow;
-        const showGlow = !!glowDef && !this.dead;
+        const showGlow = !!glowDef && !this.dead && !perfMode.enabled;
         if (showGlow && !this.glowSprite.visible) {
             this.glowSprite.texture = PIXI.Texture.from(glowDef.sprite);
             this.glowSprite.tint = glowDef.tint;

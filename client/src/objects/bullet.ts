@@ -11,6 +11,7 @@ import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import type { AudioManager } from "../audioManager.ts";
 import type { Camera } from "../camera.ts";
 import type { Map } from "../map.ts";
+import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import type { FlareBarn } from "./flare.ts";
 import type { ParticleBarn } from "./particles.ts";
@@ -496,7 +497,9 @@ export class BulletBarn {
                         renderer.addPIXIObj(b.container, b.layer, 20);
                     }
                 }
-                if (!hit && math.eqAbs(distLeft, distTravel) && map.getMapDef().biome.snowFx) {
+                if (
+                    !hit && math.eqAbs(distLeft, distTravel) && map.getMapDef().biome.snowFx && !perfMode.enabled
+                ) {
                     // bullet dropped into the snow
                     for (let k = 0; k < 4; k++) {
                         particleBarn.addParticle(

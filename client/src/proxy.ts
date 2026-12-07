@@ -30,6 +30,7 @@ export const proxy = {
             proxy.loginSupported("google")
             || proxy.loginSupported("discord")
             || proxy.loginSupported("mock")
+            || proxy.loginSupported("password")
         );
     },
 };

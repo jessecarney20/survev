@@ -34,6 +34,8 @@ export class EditMsg implements AbstractMsg {
     maxGear = false;
     autoFire = false;
     tpRandomPlayer = false;
+    /** bots per match for future matches, 255 means no change */
+    botCount = 255;
 
     serialize(s: BitStream) {
         s.writeBoolean(this.zoomEnabled);
@@ -77,6 +79,7 @@ export class EditMsg implements AbstractMsg {
         s.writeBoolean(this.maxGear);
         s.writeBoolean(this.autoFire);
         s.writeBoolean(this.tpRandomPlayer);
+        s.writeUint8(this.botCount);
     }
 
     deserialize(s: BitStream) {
@@ -121,5 +124,6 @@ export class EditMsg implements AbstractMsg {
         this.maxGear = s.readBoolean();
         this.autoFire = s.readBoolean();
         this.tpRandomPlayer = s.readBoolean();
+        this.botCount = s.readUint8();
     }
 }

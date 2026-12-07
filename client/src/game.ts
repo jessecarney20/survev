@@ -44,6 +44,7 @@ import { type Player, PlayerBarn } from "./objects/player.ts";
 import { ProjectileBarn } from "./objects/projectile.ts";
 import { ShotBarn } from "./objects/shot.ts";
 import { SmokeBarn } from "./objects/smoke.ts";
+import { perfMode } from "./perfMode.ts";
 import { Renderer } from "./renderer.ts";
 import type { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
@@ -1354,7 +1355,7 @@ export class Game {
                 this.m_uiManager.onMapLoad(this.m_map, this.m_camera);
                 const frostVignette = document.getElementById("frost-vignette");
                 if (frostVignette) {
-                    const frost = this.m_map.getMapDef().biome.frostVignette ?? 0;
+                    const frost = perfMode.enabled ? 0 : this.m_map.getMapDef().biome.frostVignette ?? 0;
                     frostVignette.style.display = frost > 0 ? "block" : "none";
                     frostVignette.style.opacity = String(frost);
                 }

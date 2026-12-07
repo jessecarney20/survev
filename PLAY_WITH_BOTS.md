@@ -80,3 +80,27 @@ In a match, press **F8** (on a phone or tablet, tap the **Owner** button at the 
   hold the match start
 
 Anyone can open the F8 window, but the server ignores it without the right key.
+
+## Your account
+
+Sign in from the start screen ("Log In / Create Account") with:
+
+- Username: `admin`
+- Password: `admin123`
+
+This account owns every outfit, melee skin, emote, crosshair and heal/boost effect.
+Your loadout is saved to the account. Accounts are stored in a built-in database in
+`user-data/database` (no PostgreSQL needed). Change the password in `survev-config.hjson`
+under `localAccounts`.
+
+## Performance mode
+
+For slower computers: open the admin menu (F8, or Owner on phones) and tick
+**Performance mode**. Anyone can use it, no key needed. It renders at a lower
+resolution with lighter textures, turns off light glows, footprints, snow puffs and
+the frost overlay, uses lighter snowfall, and stops the menu animations.
+
+## Bots per match
+
+In the admin menu under **Bots**, slide **Bots per match** and press
+**Save for next match**. The setting is stored in `survev-config.hjson`.

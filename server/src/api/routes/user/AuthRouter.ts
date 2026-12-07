@@ -6,6 +6,7 @@ import { databaseEnabledMiddleware, rateLimitMiddleware } from "../../auth/middl
 import { DiscordRouter } from "./auth/discord.ts";
 import { GoogleRouter } from "./auth/google.ts";
 import { MockRouter } from "./auth/mock.ts";
+import { PasswordRouter } from "./auth/password.ts";
 
 export const AuthRouter = new Hono();
 
@@ -23,6 +24,10 @@ AuthRouter.use(rateLimitMiddleware(5, 60 * 1000));
 
 AuthRouter.route("/discord", DiscordRouter);
 AuthRouter.route("/google", GoogleRouter);
+
+if (Config.localAccounts?.length) {
+    AuthRouter.route("/password", PasswordRouter);
+}
 
 if (Config.debug.allowMockAccount) {
     AuthRouter.route("/mock", MockRouter);

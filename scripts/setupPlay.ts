@@ -23,7 +23,14 @@ config.secrets.SURVEV_OWNER_KEY ??= randomBytes(9).toString("base64url");
 // a .bat file can choose the key, e.g. set SURVEV_OWNER_KEY=mykey
 if (process.env.SURVEV_OWNER_KEY) config.secrets.SURVEV_OWNER_KEY = process.env.SURVEV_OWNER_KEY;
 
-config.database ??= { enabled: false };
+// built-in database (a folder in user-data/), so accounts work without installing PostgreSQL
+if (!config.database || (config.database.enabled === false && !config.database.host)) {
+    config.database = { enabled: true, embedded: true };
+}
+// sign in with username and password; this account owns every skin
+config.localAccounts ??= [{ username: "admin", password: "admin123", unlockAll: true }];
+// friends joining through the Cloudflare link all come from the same address
+config.rateLimitsEnabled ??= false;
 config.clientTheme ??= "holiday";
 config.botLobbies ??= { enabled: true, botCount: 50 };
 // older setups used 24 bots; fill the map more

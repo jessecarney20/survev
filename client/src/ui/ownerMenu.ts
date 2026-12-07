@@ -2,79 +2,76 @@ import { RawGameObjectDefs } from "../../../shared/defs/gameObjectDefs.ts";
 import { RoleDefs } from "../../../shared/defs/gameObjects/roleDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { EditMsg } from "../../../shared/net/editMsg.ts";
+import { perfMode } from "../perfMode.ts";
 
 //
-// Owner menu: press F8 in a match. Every change is sent with the owner key,
-// and the server ignores it unless the key matches secrets.SURVEV_OWNER_KEY.
+// Owner menu: press F8 in a match (phones: the Owner button). Every change is
+// sent with the owner key, and the server ignores it unless the key matches
+// secrets.SURVEV_OWNER_KEY. Settings are saved in this browser.
 //
 
-const STORAGE_KEY = "survev_owner_key";
+const KEY_STORAGE = "survev_owner_key";
+const SETTINGS_STORAGE = "survev_owner_settings";
 
-function loadKey() {
+function readStorage(key: string) {
     try {
-        return localStorage.getItem(STORAGE_KEY) ?? "";
+        return localStorage.getItem(key);
     } catch {
-        return "";
+        return null;
     }
 }
 
-function saveKey(key: string) {
+function writeStorage(key: string, value: string) {
     try {
-        localStorage.setItem(STORAGE_KEY, key);
+        localStorage.setItem(key, value);
     } catch {
-        // storage can be blocked; the key then lasts until the page closes
+        // storage can be blocked; values then last until the page closes
     }
 }
 
 const CSS = `
-#owner-menu{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:2000;width:min(340px,92vw);
-max-height:80vh;overflow:auto;background:rgba(14,20,30,.94);color:#f2f5f8;border:2px solid #f2c94c;border-radius:12px;
-padding:12px 14px;font:14px/1.4 Roboto,Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none}
-#owner-menu h3{margin:0 0 8px;font-size:17px;color:#f2c94c;display:flex;justify-content:space-between;align-items:center}
-#owner-menu .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+#owner-menu{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:2000;width:min(360px,94vw);
+max-height:82vh;overflow:auto;background:linear-gradient(180deg,rgba(24,16,22,.96),rgba(12,18,30,.96));color:#f2f5f8;
+border:2px solid #f2c94c;border-radius:14px;padding:12px 14px;font:14px/1.4 Roboto,Arial,sans-serif;
+box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.04);display:none}
+#owner-menu h3{margin:0 0 6px;font-size:17px;color:#f2c94c;display:flex;justify-content:space-between;align-items:center}
+#owner-menu h4{margin:12px 0 4px;font-size:12px;letter-spacing:.06em;color:#ff8a80;text-transform:uppercase}
+#owner-menu .row{display:flex;align-items:center;gap:8px;margin:5px 0}
 #owner-menu label{flex:1;cursor:pointer}
 #owner-menu input[type=range]{flex:1}
-#owner-menu input[type=text],#owner-menu input[type=password]{flex:1;min-width:0;padding:6px 8px;border-radius:6px;border:1px solid #556;background:#1d2533;color:#fff;font-size:14px}
+#owner-menu input[type=text],#owner-menu input[type=password],#owner-menu select{flex:1;min-width:0;padding:6px 8px;
+border-radius:6px;border:1px solid #556;background:#1d2533;color:#fff;font-size:14px}
 #owner-menu button{padding:7px 10px;border-radius:7px;border:0;background:#2e3b52;color:#fff;font-weight:700;cursor:pointer;font-size:13px}
 #owner-menu button:hover{background:#3d4d6b}
 #owner-menu button.gold{background:#f2c94c;color:#1a1306}
-#owner-menu .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#owner-menu button.red{background:#c9262f}
+#owner-menu .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
 #owner-menu .note{font-size:12px;opacity:.7;margin:6px 0 0}
+#owner-menu .ok{font-size:12px;color:#7dff9a;min-height:16px}
 #owner-menu .val{width:34px;text-align:right;font-variant-numeric:tabular-nums}
 #owner-menu-btn{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1999;padding:6px 12px;
 border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#f2c94c;font:700 12px Roboto,Arial,sans-serif;opacity:.8}
-#owner-menu hr{border:0;border-top:1px solid #334;margin:10px 0}
 `;
 
-class OwnerMenu {
-    el: HTMLDivElement | null = null;
-    key = loadKey();
-    dirty = false;
+const DEFAULT_STATE = {
+    godMode: false,
+    noClip: false,
+    teleportToPings: false,
+    zoomEnabled: false,
+    zoom: 60,
+    speedEnabled: false,
+    speed: 25,
+    gameSpeedEnabled: false,
+    gameSpeed: 1,
+    preventGameStart: false,
+    autoFire: false,
+};
 
-    // aim tools run in your own client only
-    aimbot = false;
-    spinbot = false;
-    esp = false;
+type OwnerState = typeof DEFAULT_STATE;
 
-    state = {
-        godMode: false,
-        noClip: false,
-        teleportToPings: false,
-        zoomEnabled: false,
-        zoom: 60,
-        speedEnabled: false,
-        speed: 25,
-        gameSpeedEnabled: false,
-        gameSpeed: 1,
-        preventGameStart: false,
-        autoFire: false,
-    };
-
-    // one-shot actions, cleared after sending
-    pending = {
+function emptyPending() {
+    return {
         spawnLootType: "",
-        addBots: 0,
-        removeBots: false,
         healSelf: false,
         skipGas: false,
         maxGear: false,
@@ -83,7 +80,64 @@ class OwnerMenu {
         loadNewMap: false,
         promoteToRole: false,
         promoteToRoleType: "",
+        /** 255 means "no change" */
+        botCount: 255,
     };
+}
+
+class OwnerMenu {
+    el: HTMLDivElement | null = null;
+    key = readStorage(KEY_STORAGE) ?? "";
+    dirty = false;
+
+    // aim tools run in your own client only
+    aimbot = false;
+    spinbot = false;
+    esp = false;
+
+    /** slider position for the bots-per-match setting */
+    botCount = 50;
+
+    state: OwnerState = { ...DEFAULT_STATE };
+    pending = emptyPending();
+
+    constructor() {
+        this.loadSettings();
+    }
+
+    loadSettings() {
+        const raw = readStorage(SETTINGS_STORAGE);
+        if (!raw) return;
+        try {
+            const saved = JSON.parse(raw) as Partial<{
+                state: Partial<OwnerState>;
+                aimbot: boolean;
+                spinbot: boolean;
+                esp: boolean;
+                botCount: number;
+            }>;
+            this.state = { ...DEFAULT_STATE, ...saved.state };
+            this.aimbot = !!saved.aimbot;
+            this.spinbot = !!saved.spinbot;
+            this.esp = !!saved.esp;
+            if (typeof saved.botCount === "number") this.botCount = saved.botCount;
+        } catch {
+            // ignore broken saved settings
+        }
+    }
+
+    saveSettings() {
+        writeStorage(
+            SETTINGS_STORAGE,
+            JSON.stringify({
+                state: this.state,
+                aimbot: this.aimbot,
+                spinbot: this.spinbot,
+                esp: this.esp,
+                botCount: this.botCount,
+            }),
+        );
+    }
 
     init() {
         if (this.el) return;
@@ -139,6 +193,18 @@ class OwnerMenu {
         if (open) this.render();
     }
 
+    perfRow() {
+        return `<div class="row"><label><input type="checkbox" id="om-perf" ${
+            perfMode.enabled ? "checked" : ""
+        }> Performance mode (for slower computers, reloads)</label></div>`;
+    }
+
+    wirePerf(el: HTMLElement) {
+        el.querySelector<HTMLInputElement>("#om-perf")!.onchange = (e) => {
+            perfMode.set((e.target as HTMLInputElement).checked);
+        };
+    }
+
     render() {
         const el = this.el;
         if (!el) return;
@@ -146,13 +212,15 @@ class OwnerMenu {
         if (!this.key) {
             el.innerHTML = `<h3>Owner menu <button id="om-close">✕</button></h3>
                 <div class="row"><input id="om-key" type="password" placeholder="Owner key" autocomplete="off"><button class="gold" id="om-save">Unlock</button></div>
-                <p class="note">The owner key is in survev-config.hjson under secrets.SURVEV_OWNER_KEY.</p>`;
+                <p class="note">The owner key is in survev-config.hjson under secrets.SURVEV_OWNER_KEY.</p>
+                <h4>Anyone</h4>
+                ${this.perfRow()}`;
             el.querySelector<HTMLButtonElement>("#om-close")!.onclick = () => this.toggle();
             const input = el.querySelector<HTMLInputElement>("#om-key")!;
             const save = () => {
                 this.key = input.value.trim();
                 if (!this.key) return;
-                saveKey(this.key);
+                writeStorage(KEY_STORAGE, this.key);
                 this.dirty = true;
                 this.render();
             };
@@ -160,6 +228,7 @@ class OwnerMenu {
             input.onkeydown = (e) => {
                 if (e.key === "Enter") save();
             };
+            this.wirePerf(el);
             return;
         }
 
@@ -168,78 +237,72 @@ class OwnerMenu {
         const lootTypes = Object.keys(RawGameObjectDefs)
             .filter((t) => "lootImg" in RawGameObjectDefs[t])
             .sort();
+        const box = (id: string, on: boolean, text: string) =>
+            `<div class="row"><label><input type="checkbox" id="${id}" ${on ? "checked" : ""}> ${text}</label></div>`;
+        const range = (
+            onId: string,
+            on: boolean,
+            text: string,
+            id: string,
+            min: number,
+            max: number,
+            step: number,
+            value: number,
+        ) => `<div class="row"><label><input type="checkbox" id="${onId}" ${on ? "checked" : ""}> ${text}</label>
+            <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"><span class="val" id="${id}-v">${value}</span></div>`;
 
         el.innerHTML = `<h3>Owner menu <button id="om-close">✕</button></h3>
-            <div class="row"><label><input type="checkbox" id="om-god" ${
-            s.godMode ? "checked" : ""
-        }> God mode</label></div>
-            <div class="row"><label><input type="checkbox" id="om-noclip" ${
-            s.noClip ? "checked" : ""
-        }> Walk through walls</label></div>
-            <div class="row"><label><input type="checkbox" id="om-tp" ${
-            s.teleportToPings ? "checked" : ""
-        }> Teleport to map pings</label></div>
-            <div class="row"><label><input type="checkbox" id="om-aim" ${
-            this.aimbot ? "checked" : ""
-        }> Aimbot (locks on to the closest enemy)</label></div>
-            <div class="row"><label><input type="checkbox" id="om-auto" ${
-            s.autoFire ? "checked" : ""
-        }> OP rapid fire (every gun automatic and fast)</label></div>
-            <div class="row"><label><input type="checkbox" id="om-esp" ${
-            this.esp ? "checked" : ""
-        }> ESP (lines to every enemy)</label></div>
-            <div class="row"><label><input type="checkbox" id="om-spin" ${
-            this.spinbot ? "checked" : ""
-        }> Spinbot</label></div>
-            <div class="row"><label><input type="checkbox" id="om-hold" ${
-            s.preventGameStart ? "checked" : ""
-        }> Hold the match start</label></div>
-            <hr>
-            <div class="row"><label><input type="checkbox" id="om-zoom-on" ${
-            s.zoomEnabled ? "checked" : ""
-        }> View range</label>
-                <input type="range" id="om-zoom" min="20" max="160" value="${s.zoom}"><span class="val" id="om-zoom-v">${s.zoom}</span></div>
-            <div class="row"><label><input type="checkbox" id="om-speed-on" ${
-            s.speedEnabled ? "checked" : ""
-        }> Run speed</label>
-                <input type="range" id="om-speed" min="5" max="80" value="${s.speed}"><span class="val" id="om-speed-v">${s.speed}</span></div>
-            <div class="row"><label><input type="checkbox" id="om-gs-on" ${
-            s.gameSpeedEnabled ? "checked" : ""
-        }> Game speed</label>
-                <input type="range" id="om-gs" min="0.25" max="3" step="0.25" value="${s.gameSpeed}"><span class="val" id="om-gs-v">${s.gameSpeed}</span></div>
-            <hr>
+            <h4>Player</h4>
+            ${box("om-god", s.godMode, "God mode")}
+            ${box("om-noclip", s.noClip, "Walk through walls")}
+            ${box("om-tp", s.teleportToPings, "Teleport to map pings")}
+            ${range("om-speed-on", s.speedEnabled, "Run speed", "om-speed", 5, 80, 1, s.speed)}
+            ${range("om-zoom-on", s.zoomEnabled, "View range", "om-zoom", 20, 160, 1, s.zoom)}
+            <h4>Combat</h4>
+            ${box("om-aim", this.aimbot, "Aimbot (locks on to the closest enemy)")}
+            ${box("om-auto", s.autoFire, "OP rapid fire (every gun automatic and fast)")}
+            ${box("om-esp", this.esp, "ESP (lines to every enemy)")}
+            ${box("om-spin", this.spinbot, "Spinbot")}
+            <h4>Items</h4>
             <div class="row"><input type="text" id="om-item" list="om-items" placeholder="Item to spawn, e.g. m249"><button class="gold" id="om-spawn">Spawn</button></div>
-            <div class="row"><select id="om-role"><option value="">Remove role</option>${
-            roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
-        }</select><button id="om-role-go">Set role</button></div>
             <datalist id="om-items">${lootTypes.map((t) => `<option value="${t}">`).join("")}</datalist>
             <div class="grid">
                 <button id="om-max" class="gold">Max gear</button>
                 <button id="om-heal">Heal me</button>
-                <button id="om-gas">Skip gas timer</button>
+            </div>
+            <div class="row"><select id="om-role"><option value="">Remove role</option>${
+            roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
+        }</select><button id="om-role-go">Set role</button></div>
+            <h4>Match</h4>
+            <div class="grid">
                 <button id="om-tprand">Teleport to random player</button>
+                <button id="om-gas">Skip gas timer</button>
                 <button id="om-layer">Switch floor / bunker</button>
                 <button id="om-map">New map</button>
-                <button id="om-lock">Lock menu</button>
             </div>
-            <p class="note">F8 (or the Owner button on phones) opens and closes this menu. If nothing happens, the owner key is wrong: press Lock menu and enter it again.</p>`;
+            ${box("om-hold", s.preventGameStart, "Hold the match start")}
+            ${range("om-gs-on", s.gameSpeedEnabled, "Game speed", "om-gs", 0.25, 3, 0.25, s.gameSpeed)}
+            <h4>Bots</h4>
+            <div class="row"><label>Bots per match</label>
+                <input type="range" id="om-bots" min="0" max="79" step="1" value="${this.botCount}"><span class="val" id="om-bots-v">${this.botCount}</span></div>
+            <div class="row"><button class="red" id="om-bots-save">Save for next match</button><span class="ok" id="om-bots-ok"></span></div>
+            <h4>This computer</h4>
+            ${this.perfRow()}
+            <div class="grid"><button id="om-lock">Lock menu</button></div>
+            <p class="note">F8 (or the Owner button on phones) opens and closes this menu. Your settings are saved in this browser. If nothing happens, the owner key is wrong: press Lock menu and enter it again.</p>`;
 
         const q = <T extends HTMLElement>(id: string) => el.querySelector<T>(`#${id}`)!;
+        const changed = () => {
+            this.dirty = true;
+            this.saveSettings();
+        };
         const check = (
             id: string,
-            key:
-                | "godMode"
-                | "noClip"
-                | "teleportToPings"
-                | "zoomEnabled"
-                | "speedEnabled"
-                | "gameSpeedEnabled"
-                | "preventGameStart"
-                | "autoFire",
+            key: { [K in keyof OwnerState]: OwnerState[K] extends boolean ? K : never }[keyof OwnerState],
         ) => {
             q<HTMLInputElement>(id).onchange = (e) => {
                 this.state[key] = (e.target as HTMLInputElement).checked;
-                this.dirty = true;
+                changed();
             };
         };
         const slider = (id: string, key: "zoom" | "speed" | "gameSpeed") => {
@@ -247,7 +310,13 @@ class OwnerMenu {
                 const v = Number((e.target as HTMLInputElement).value);
                 this.state[key] = v;
                 q<HTMLSpanElement>(`${id}-v`).textContent = String(v);
-                this.dirty = true;
+                changed();
+            };
+        };
+        const local = (id: string, set: (on: boolean) => void) => {
+            q<HTMLInputElement>(id).onchange = (e) => {
+                set((e.target as HTMLInputElement).checked);
+                this.saveSettings();
             };
         };
         const action = (id: string, fn: () => void) => {
@@ -263,21 +332,15 @@ class OwnerMenu {
         check("om-tp", "teleportToPings");
         check("om-hold", "preventGameStart");
         check("om-auto", "autoFire");
-        q<HTMLInputElement>("om-aim").onchange = (e) => (this.aimbot = (e.target as HTMLInputElement).checked);
-        q<HTMLInputElement>("om-esp").onchange = (e) => (this.esp = (e.target as HTMLInputElement).checked);
-        q<HTMLInputElement>("om-spin").onchange = (e) => (this.spinbot = (e.target as HTMLInputElement).checked);
-        action("om-map", () => (this.pending.loadNewMap = true));
-        q<HTMLButtonElement>("om-role-go").onclick = () => {
-            this.pending.promoteToRole = true;
-            this.pending.promoteToRoleType = q<HTMLSelectElement>("om-role").value;
-            this.dirty = true;
-        };
         check("om-zoom-on", "zoomEnabled");
         check("om-speed-on", "speedEnabled");
         check("om-gs-on", "gameSpeedEnabled");
         slider("om-zoom", "zoom");
         slider("om-speed", "speed");
         slider("om-gs", "gameSpeed");
+        local("om-aim", (on) => (this.aimbot = on));
+        local("om-esp", (on) => (this.esp = on));
+        local("om-spin", (on) => (this.spinbot = on));
 
         const spawn = () => {
             const type = q<HTMLInputElement>("om-item").value.trim();
@@ -290,15 +353,33 @@ class OwnerMenu {
         q<HTMLInputElement>("om-item").onkeydown = (e) => {
             if (e.key === "Enter") spawn();
         };
+        q<HTMLButtonElement>("om-role-go").onclick = () => {
+            this.pending.promoteToRole = true;
+            this.pending.promoteToRoleType = q<HTMLSelectElement>("om-role").value;
+            this.dirty = true;
+        };
 
-        action("om-heal", () => (this.pending.healSelf = true));
         action("om-max", () => (this.pending.maxGear = true));
+        action("om-heal", () => (this.pending.healSelf = true));
         action("om-tprand", () => (this.pending.tpRandomPlayer = true));
         action("om-gas", () => (this.pending.skipGas = true));
         action("om-layer", () => (this.pending.toggleLayer = true));
+        action("om-map", () => (this.pending.loadNewMap = true));
+
+        q<HTMLInputElement>("om-bots").oninput = (e) => {
+            this.botCount = Number((e.target as HTMLInputElement).value);
+            q<HTMLSpanElement>("om-bots-v").textContent = String(this.botCount);
+            this.saveSettings();
+        };
+        action("om-bots-save", () => {
+            this.pending.botCount = this.botCount;
+            q<HTMLSpanElement>("om-bots-ok").textContent = `Saved: ${this.botCount} bots from the next match`;
+        });
+
+        this.wirePerf(el);
         q<HTMLButtonElement>("om-lock").onclick = () => {
             this.key = "";
-            saveKey("");
+            writeStorage(KEY_STORAGE, "");
             this.render();
         };
     }
@@ -321,34 +402,21 @@ class OwnerMenu {
         msg.speed = s.speed;
         msg.gameSpeedEnabled = s.gameSpeedEnabled;
         msg.gameSpeed = s.gameSpeed;
+        msg.preventGameStart = s.preventGameStart;
+        msg.autoFire = s.autoFire;
         msg.spawnLootType = p.spawnLootType;
-        msg.addBots = Math.min(p.addBots, 50);
-        msg.removeBots = p.removeBots;
         msg.healSelf = p.healSelf;
         msg.skipGas = p.skipGas;
         msg.maxGear = p.maxGear;
         msg.tpRandomPlayer = p.tpRandomPlayer;
         msg.toggleLayer = p.toggleLayer;
-        msg.preventGameStart = s.preventGameStart;
-        msg.autoFire = s.autoFire;
         msg.loadNewMap = p.loadNewMap;
         msg.newMapSeed = Math.floor(Math.random() * 2 ** 31);
         msg.promoteToRole = p.promoteToRole;
         msg.promoteToRoleType = p.promoteToRoleType;
+        msg.botCount = p.botCount;
 
-        this.pending = {
-            spawnLootType: "",
-            addBots: 0,
-            removeBots: false,
-            healSelf: false,
-            skipGas: false,
-            maxGear: false,
-            tpRandomPlayer: false,
-            toggleLayer: false,
-            loadNewMap: false,
-            promoteToRole: false,
-            promoteToRoleType: "",
-        };
+        this.pending = emptyPending();
         return msg;
     }
 

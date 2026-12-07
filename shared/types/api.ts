@@ -116,5 +116,7 @@ export interface ProxyDef {
     google?: boolean;
     discord?: boolean;
     mock?: boolean;
+    /** username and password sign-in (config localAccounts) */
+    password?: boolean;
     all?: boolean;
 }

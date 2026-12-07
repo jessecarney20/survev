@@ -34,8 +34,21 @@ const mapDef: PartialMapDef = {
         particles: { camera: "falling_snow_holiday" },
         snowFx: true,
         frostVignette: 0.75,
+        airdrop: {
+            planeImg: "map-holiday-sleigh-01.img",
+            planeSound: "plane_02",
+            airdropImg: "map-holiday-chute-01.img",
+        },
     },
     /* STRIP_FROM_PROD_CLIENT:START */
+    gameConfig: {
+        planes: {
+            crates: [
+                { name: "airdrop_crate_holiday_01", weight: 10 },
+                { name: "airdrop_crate_holiday_02", weight: 1 },
+            ],
+        },
+    },
     lootTable: {
         tier_airdrop_outfits: [
             { name: "", count: 1, weight: 3 },
@@ -74,6 +87,15 @@ const mapDef: PartialMapDef = {
                 outhouse_01x: 5,
                 loot_tier_1: 24,
                 loot_tier_beach: 4,
+                candycane_01: 35,
+            },
+        ],
+        fixedSpawns: [
+            {
+                ...Snow.mapGen.fixedSpawns[0],
+                // landmarks: shoot the giant trees for a pile of presents
+                tree_holiday_giant: 2,
+                sleigh_crate_01: 3,
             },
         ],
     },

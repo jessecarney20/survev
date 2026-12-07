@@ -5,6 +5,7 @@ import { type Atlas, type MapDefKey, MapDefs } from "../../shared/defs/mapDefs.t
 import type { AudioManager } from "./audioManager.ts";
 import type { ConfigManager } from "./config.ts";
 import { device } from "./device.ts";
+import { perfMode } from "./perfMode.ts";
 import SoundDefs from "./soundDefs.ts";
 
 type AtlasDef = Record<Atlas, PIXI.ISpritesheetData[]>;
@@ -69,6 +70,7 @@ function selectTextureRes(renderer: PIXI.IRenderer, config: ConfigManager) {
         smallScreen
         || (device.mobile && !device.tablet)
         || renderer.type == PIXI.RENDERER_TYPE.CANVAS
+        || perfMode.enabled
     ) {
         textureRes = "low";
     }

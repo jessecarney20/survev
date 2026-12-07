@@ -237,6 +237,14 @@ export interface ConfigType {
         database: string;
         /** @default 5432 */
         port: number;
+
+        /**
+         * Use a built-in database stored in a folder instead of a PostgreSQL server.
+         * Good for running the game on your own computer.
+         */
+        embedded?: boolean;
+        /** Folder for the built-in database, relative to the repository. @default "user-data/database" */
+        embeddedDir?: string;
     };
 
     /**
@@ -371,6 +379,16 @@ export interface ConfigType {
      * Fill every game with computer-controlled players when the first real player joins,
      * so you can play a full match on your own.
      */
+    /**
+     * Accounts that sign in with a username and password (no Discord or Google needed).
+     * Needs the database. `unlockAll` gives the account every skin, emote and crosshair.
+     */
+    localAccounts?: Array<{
+        username: string;
+        password: string;
+        unlockAll?: boolean;
+    }>;
+
     botLobbies: {
         enabled: boolean;
         /** how many bots join each game */

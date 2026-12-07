@@ -7258,3 +7258,282 @@ input [type="image"]:focus {
         border-bottom: 2px solid #1f6b3c !important;
     }
 }
+
+/* Username and password sign-in */
+.account-password-login {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px auto 4px;
+    max-width: 260px;
+}
+
+.account-password-input {
+    padding: 9px 10px;
+    border-radius: 6px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    background: rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+    font-size: 16px;
+}
+
+.account-password-input:focus {
+    outline: none;
+    border-color: #f2c94c;
+}
+
+.btn-login-password {
+    background-color: #c9262f;
+    border-bottom: 4px solid #7a1219;
+    color: #ffffff;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.account-password-error {
+    min-height: 18px;
+    color: #ff8a80;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* ===== Christmas start screen (clientTheme "holiday") ===== */
+.theme-holiday #start-overlay {
+    background: radial-gradient(ellipse at 50% 30%, rgba(10, 20, 40, 0) 40%, rgba(5, 10, 22, 0.55) 100%);
+}
+
+#holiday-aurora {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 60% 22% at 30% 18%, rgba(77, 255, 176, 0.16), transparent 70%),
+        radial-gradient(ellipse 50% 18% at 72% 14%, rgba(125, 155, 255, 0.14), transparent 70%);
+    animation: holiday-aurora 12s ease-in-out infinite alternate;
+}
+
+@keyframes holiday-aurora {
+    from {
+        opacity: 0.55;
+        transform: translateX(-2%);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(2%);
+    }
+}
+
+#holiday-snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#holiday-lights {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 70px;
+    pointer-events: none;
+    z-index: 3;
+}
+
+#holiday-lights svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+#holiday-lights path {
+    fill: none;
+    stroke: #1d2b1f;
+    stroke-width: 2.5;
+}
+
+.holiday-bulb {
+    position: absolute;
+    width: 10px;
+    height: 16px;
+    margin-left: -5px;
+    border-radius: 50% 50% 45% 45%;
+    background: radial-gradient(circle at 40% 35%, #ffffff 0 14%, var(--bulb) 40%);
+    box-shadow: 0 0 10px 3px var(--bulb);
+    animation: holiday-twinkle 2.4s ease-in-out infinite;
+}
+
+.holiday-bulb::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 2px;
+    width: 6px;
+    height: 5px;
+    border-radius: 2px;
+    background: #2b2b2b;
+}
+
+@keyframes holiday-twinkle {
+    0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 12px 4px var(--bulb);
+    }
+    50% {
+        opacity: 0.45;
+        box-shadow: 0 0 3px 1px var(--bulb);
+    }
+}
+
+.theme-holiday #start-row-header {
+    margin-top: 88px;
+}
+
+.theme-holiday #start-row-header::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 404px;
+    height: 34px;
+    transform: translateX(-50%);
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'><path d='M0 14 Q14 2 30 10 Q46 0 64 9 Q80 2 96 12 Q112 1 132 10 Q150 3 166 11 Q184 0 204 10 Q222 2 238 12 Q256 1 274 9 Q292 3 308 12 Q326 0 344 10 Q362 2 380 11 Q392 5 400 12 L400 22 Q384 34 372 22 Q360 36 346 24 Q334 38 318 24 Q300 32 288 22 Q272 38 256 24 Q240 30 228 22 Q212 36 196 23 Q180 30 168 21 Q150 38 136 24 Q120 32 108 22 Q92 36 78 23 Q64 30 52 22 Q36 38 22 24 Q10 32 0 22 Z' fill='white'/><path d='M0 14 Q14 2 30 10 Q46 0 64 9 Q80 2 96 12 Q112 1 132 10 Q150 3 166 11 Q184 0 204 10 Q222 2 238 12 Q256 1 274 9 Q292 3 308 12 Q326 0 344 10 Q362 2 380 11 Q392 5 400 12' fill='none' stroke='%23dfe9f3' stroke-width='2'/></svg>")
+        center / 100% 100% no-repeat;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+    pointer-events: none;
+}
+
+.theme-holiday #start-row-header::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: calc(50% - 232px);
+    width: 80px;
+    height: 60px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60'><path d='M40 34 C30 18 12 22 4 12 C6 22 2 26 8 32 C2 36 6 42 4 48 C14 40 30 46 40 34 Z' fill='%231f7a3c' stroke='%230d3d1d' stroke-width='2'/><path d='M40 34 C50 18 68 22 76 12 C74 22 78 26 72 32 C78 36 74 42 76 48 C66 40 50 46 40 34 Z' fill='%23248a45' stroke='%230d3d1d' stroke-width='2'/><circle cx='36' cy='36' r='6' fill='%23d8222f' stroke='%237a0d14' stroke-width='1.5'/><circle cx='45' cy='37' r='6' fill='%23e33441' stroke='%237a0d14' stroke-width='1.5'/><circle cx='40' cy='29' r='6' fill='%23d8222f' stroke='%237a0d14' stroke-width='1.5'/><circle cx='38' cy='34' r='1.6' fill='white' opacity='.8'/></svg>")
+        center / contain no-repeat;
+    transform: rotate(-14deg);
+    pointer-events: none;
+}
+
+#holiday-ribbon {
+    position: absolute;
+    left: 50%;
+    bottom: -30px;
+    transform: translateX(-50%);
+    padding: 5px 26px;
+    background: linear-gradient(180deg, #e0333d, #a5161f);
+    color: #fff3c4;
+    font-weight: bold;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-top: 2px solid #f2c94c;
+    border-bottom: 2px solid #f2c94c;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+#holiday-ribbon::before, #holiday-ribbon::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    border: 15px solid #8c111a;
+    z-index: -1;
+}
+
+#holiday-ribbon::before {
+    left: -20px;
+    border-left-color: transparent;
+}
+
+#holiday-ribbon::after {
+    right: -20px;
+    border-right-color: transparent;
+}
+
+.theme-holiday .menu-block {
+    background-color: rgba(12, 22, 38, 0.78);
+    border: 2px solid rgba(242, 201, 76, 0.55);
+    border-radius: 10px;
+    box-shadow: 0 0 18px rgba(255, 210, 120, 0.15), 0 8px 20px rgba(0, 0, 0, 0.35);
+    position: relative;
+}
+
+.theme-holiday #start-menu::before,
+.theme-holiday #left-column .menu-block::before,
+.theme-holiday #pass-block::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: -6px;
+    right: -6px;
+    height: 22px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'><path d='M0 14 Q14 2 30 10 Q46 0 64 9 Q80 2 96 12 Q112 1 132 10 Q150 3 166 11 Q184 0 204 10 Q222 2 238 12 Q256 1 274 9 Q292 3 308 12 Q326 0 344 10 Q362 2 380 11 Q392 5 400 12 L400 22 Q384 34 372 22 Q360 36 346 24 Q334 38 318 24 Q300 32 288 22 Q272 38 256 24 Q240 30 228 22 Q212 36 196 23 Q180 30 168 21 Q150 38 136 24 Q120 32 108 22 Q92 36 78 23 Q64 30 52 22 Q36 38 22 24 Q10 32 0 22 Z' fill='white'/><path d='M0 14 Q14 2 30 10 Q46 0 64 9 Q80 2 96 12 Q112 1 132 10 Q150 3 166 11 Q184 0 204 10 Q222 2 238 12 Q256 1 274 9 Q292 3 308 12 Q326 0 344 10 Q362 2 380 11 Q392 5 400 12' fill='none' stroke='%23dfe9f3' stroke-width='2'/></svg>")
+        center / 100% 100% no-repeat;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.theme-holiday #start-menu .btn-green:not([class*="btn-mode-"]) {
+    background: linear-gradient(180deg, #2fa257, #1d7a3e);
+    border-bottom: 4px solid #0f4f26;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.theme-holiday #start-menu .btn-team-option {
+    background: linear-gradient(180deg, #e5b53a, #c58f17);
+    border-bottom: 4px solid #8a5f0a;
+    color: #2a1a02;
+}
+
+.theme-holiday #start-menu .btn-green:not([class*="btn-mode-"]):hover,
+.theme-holiday #start-menu .btn-team-option:hover {
+    background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.18) 0 10px,
+        rgba(255, 255, 255, 0) 10px 20px
+    );
+}
+
+/* performance mode: same look, no animation */
+.perf-mode #holiday-aurora, .perf-mode .holiday-bulb {
+    animation: none;
+}
+
+@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+    .theme-holiday #start-row-header {
+        margin-top: 46px;
+        margin-bottom: 30px;
+    }
+    .theme-holiday #start-row-header::before {
+        width: 224px;
+        height: 20px;
+        top: 6px;
+    }
+    .theme-holiday #start-row-header::after {
+        width: 48px;
+        height: 36px;
+        left: calc(50% - 132px);
+        top: -4px;
+    }
+    #holiday-ribbon {
+        font-size: 11px;
+        padding: 3px 16px;
+        bottom: -22px;
+    }
+    #holiday-ribbon::before, #holiday-ribbon::after {
+        border-width: 10px;
+        top: 4px;
+    }
+    #holiday-lights {
+        height: 46px;
+    }
+    .holiday-bulb {
+        width: 7px;
+        height: 11px;
+    }
+}

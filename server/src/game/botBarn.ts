@@ -3,7 +3,7 @@ import { GameConfig, type Input } from "../../../shared/gameConfig.ts";
 import * as net from "../../../shared/net/net.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
-import { Config } from "../config.ts";
+import { readBotSettings } from "./botSettings.ts";
 import { Client } from "./client.ts";
 import type { Game } from "./game.ts";
 import type { Loot } from "./objects/loot.ts";
@@ -344,11 +344,16 @@ export class BotBarn {
     bots: AiBot[] = [];
     filled = false;
 
-    constructor(readonly game: Game) {}
+    /** bot lobby settings, read fresh for every match (the owner menu can change them) */
+    settings: { enabled: boolean; botCount: number };
+
+    constructor(readonly game: Game) {
+        this.settings = readBotSettings();
+    }
 
     get enabled() {
         // tests create their own players, so bots stay out of them
-        return Config.botLobbies.enabled && !process.env.VITEST;
+        return this.settings.enabled && this.settings.botCount > 0 && !process.env.VITEST;
     }
 
     update(dt: number) {
@@ -357,7 +362,8 @@ export class BotBarn {
             const hasHuman = this.game.playerBarn.players.some((p) => !this.isBot(p));
             if (hasHuman) {
                 this.filled = true;
-                for (let i = 0; i < Config.botLobbies.botCount; i++) {
+                const count = Math.min(this.settings.botCount, this.game.map.mapDef.gameMode.maxPlayers - 1);
+                for (let i = 0; i < count; i++) {
                     this.addBot(i);
                 }
             }

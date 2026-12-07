@@ -1670,6 +1670,35 @@ export const MapObstacleDefs: Record<string, ObstacleDef> = {
         },
         sound: { bullet: "barrel_bullet", punch: "barrel_bullet" },
     }),
+    tree_holiday_giant: createTree({
+        // collision only around the trunk, the canopy is just art
+        collision: collider.createCircle(v2.create(0, 0), 3.2),
+        aabb: collider.createAabbExtents(v2.create(0, 0), v2.create(14, 14)),
+        scale: { createMin: 1, createMax: 1, destroy: 0.8 },
+        health: 1500,
+        loot: [tierLoot("tier_holiday_gift", 3, 4), tierLoot("tier_chest", 1, 2)],
+        map: { display: true, color: 0x2c5a33, scale: 6 },
+        img: {
+            sprite: "map-holiday-tree-giant.img",
+            scale: 0.9,
+            glow: { sprite: "map-holiday-glow-01.img", scale: 3.2, alpha: 0.22, tint: 0xffc56e, pulse: 0.8 },
+        },
+    }),
+    candycane_01: createStone({
+        scale: { createMin: 0.9, createMax: 1.1, destroy: 0.6 },
+        collision: collider.createCircle(v2.create(0, 0), 0.8),
+        health: 80,
+        hitParticle: "barrelChip",
+        explodeParticle: "giftBreak",
+        map: { display: false },
+        img: {
+            sprite: "map-holiday-candycane-01.img",
+            residue: "none",
+            scale: 0.35,
+            zIdx: 12,
+        },
+        sound: { bullet: "barrel_bullet", punch: "barrel_bullet", explode: "barrel_break_01" },
+    }),
     // Christmas Coconut Palm
     tree_14x: createTree({
         scale: { createMin: 1.15, createMax: 1.3, destroy: 0.85 },
