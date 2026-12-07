@@ -316,6 +316,39 @@ export const GameConfig = {
     },
     structureLayerCount: 2,
     tracerColors: {
+        // new guns (prismfallGunDefs.ts)
+        candy: {
+            regular: 0xff6b78,
+            saturated: 0xff4655,
+            chambered: 0xffffff,
+            apSaturated: 0xffffff,
+            alphaRate: 0.92,
+            alphaMin: 0.14,
+        } as TracerColors,
+        gold: {
+            regular: 0xffe08a,
+            saturated: 0xffd04d,
+            chambered: 0xfff4c2,
+            apSaturated: 0xfff4c2,
+            alphaRate: 0.92,
+            alphaMin: 0.14,
+        } as TracerColors,
+        frost: {
+            regular: 0xbff1ff,
+            saturated: 0x8fe4ff,
+            chambered: 0xffffff,
+            apSaturated: 0xffffff,
+            alphaRate: 0.92,
+            alphaMin: 0.14,
+        } as TracerColors,
+        prism: {
+            regular: 0xd4b3ff,
+            saturated: 0xb98aff,
+            chambered: 0xf0e4ff,
+            apSaturated: 0xf0e4ff,
+            alphaRate: 0.92,
+            alphaMin: 0.14,
+        } as TracerColors,
         "9mm": {
             regular: 0xfee2c6,
             saturated: 0xffd9b3,

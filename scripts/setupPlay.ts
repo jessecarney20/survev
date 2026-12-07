@@ -35,11 +35,11 @@ config.clientTheme ??= "holiday";
 config.botLobbies ??= { enabled: true, botCount: 50 };
 // older setups used 24 bots; fill the map more
 if (config.botLobbies.botCount === 24) config.botLobbies.botCount = 50;
-// Prismfall first (Play Solo), the holiday map second, Prismfall squads third
-if (!config.modes?.some((m: { mapName: string }) => m.mapName === "prismfall")) {
+// Prismfall first (Play Solo), the North Pole second, Prismfall squads third
+if (!config.modes?.some((m: { mapName: string }) => m.mapName === "northpole")) {
     config.modes = [
         { mapName: "prismfall", teamMode: 1, enabled: true },
-        { mapName: "holiday", teamMode: 1, enabled: true },
+        { mapName: "northpole", teamMode: 1, enabled: true },
         { mapName: "prismfall", teamMode: 4, enabled: true },
     ];
 }

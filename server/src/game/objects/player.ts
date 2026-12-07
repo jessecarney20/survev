@@ -4443,7 +4443,17 @@ export class Player extends BaseGameObject {
                 const target = this.game.map.buildings.find((b) => b.type === msg.tpBuilding);
                 if (target) {
                     // land just south of the landmark centre, on the ground layer
-                    v2.set(this.pos, v2.add(target.pos, v2.create(0, -6)));
+                    // (or in front of the door or the bunker stairs)
+                    const offsets: Record<string, Vec2> = {
+                        prism_workshop: v2.create(0, -19),
+                        prism_crater: v2.create(0, 19.5),
+                        prism_outpost: v2.create(0, 11.5),
+                        np_plaza: v2.create(0, -15),
+                        np_post: v2.create(0, -12),
+                        np_stable: v2.create(0, -10),
+                        np_ginger: v2.create(0, -9),
+                    };
+                    v2.set(this.pos, v2.add(target.pos, offsets[target.type] ?? v2.create(0, -6)));
                     this.layer = 0;
                     this.setDirty();
                     this.game.grid.updateObject(this);

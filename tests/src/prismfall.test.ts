@@ -86,11 +86,94 @@ test("Prismfall: every spawn and every landmark has a walkable route", { timeout
         ["prism_crossing", v2.create(0, 0)],
         ["prism_station", v2.create(0, -3)],
         ["prism_village", v2.create(0, -5)],
+        ["prism_workshop", v2.create(0, -10)],
+        ["prism_workshop", v2.create(16, 9.5)], // the office
+        ["prism_crater", v2.create(0, -8)],
+        ["prism_crater", v2.create(0, 17.8)], // top of the Geode Vault stairs
+        ["prism_outpost", v2.create(0, 8)], // top of the Frostbite Bunker stairs
     ];
     for (const [type, offset] of inside) {
         const building = map.buildings.find((b) => b.type === type);
         expect(building, `${type} spawned`).toBeDefined();
         expect(reachable(v2.add(building!.pos, offset)), `${type} interior reachable`).toBe(true);
+    }
+
+    // bunkers: from the bottom of the stairs every room is reachable on the
+    // underground layer, and the walls hold (nothing leaks out of the bunker)
+    const bunkers: Array<[string, Vec2, Vec2[], { min: Vec2; max: Vec2 }]> = [
+        ["prism_vault", v2.create(0, 12.5), [
+            v2.create(-9, -4),
+            v2.create(9, -4),
+            v2.create(0, -11),
+            v2.create(0, 4),
+            v2.create(-18, -3),
+            v2.create(18, -3),
+        ], { min: v2.create(-24, -16), max: v2.create(24, 18) }],
+        ["prism_frost", v2.create(0, 2.5), [
+            v2.create(-10, -7),
+            v2.create(10, -7),
+            v2.create(0, -19),
+            v2.create(-8, -18),
+            v2.create(8, -18),
+        ], { min: v2.create(-19, -26), max: v2.create(19, 8) }],
+    ];
+    for (const [type, start, rooms, bounds] of bunkers) {
+        const bunker = map.buildings.find((b) => b.type === type);
+        expect(bunker, `${type} spawned`).toBeDefined();
+        const origin = bunker!.pos;
+        const step = 0.5;
+        const bw = Math.ceil((bounds.max.x - bounds.min.x + 8) / step);
+        const bh = Math.ceil((bounds.max.y - bounds.min.y + 8) / step);
+        const toPos = (i: number, j: number) =>
+            v2.create(origin.x + bounds.min.x - 4 + i * step, origin.y + bounds.min.y - 4 + j * step);
+        const open = (p: Vec2) => {
+            const circle = collider.createCircle(p, PLAYER_RAD);
+            for (const obj of game.grid.intersectCollider(circle)) {
+                if (obj.__type !== ObjectType.Obstacle) continue;
+                if (!obj.collidable || obj.dead || obj.layer !== 1) continue;
+                if (coldet.test(circle, obj.collider)) return false;
+            }
+            return true;
+        };
+        const seen = new Uint8Array(bw * bh);
+        const si0 = Math.round((start.x - bounds.min.x + 4) / step);
+        const sj0 = Math.round((start.y - bounds.min.y + 4) / step);
+        expect(open(toPos(si0, sj0)), `${type} stairs bottom is open`).toBe(true);
+        const q = [si0 * bh + sj0];
+        seen[q[0]] = 1;
+        let leaked = false;
+        while (q.length) {
+            const idx = q.pop()!;
+            const i = Math.floor(idx / bh);
+            const j = idx % bh;
+            const p = toPos(i, j);
+            const local = v2.sub(p, origin);
+            if (local.x < bounds.min.x || local.x > bounds.max.x || local.y < bounds.min.y || local.y > bounds.max.y) {
+                leaked = true;
+                continue;
+            }
+            for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const ni = i + di;
+                const nj = j + dj;
+                if (ni < 0 || nj < 0 || ni >= bw || nj >= bh) continue;
+                const n = ni * bh + nj;
+                if (seen[n] || !open(toPos(ni, nj))) continue;
+                seen[n] = 1;
+                q.push(n);
+            }
+        }
+        expect(leaked, `${type}: walls hold`).toBe(false);
+        for (const room of rooms) {
+            const i = Math.round((room.x - bounds.min.x + 4) / step);
+            const j = Math.round((room.y - bounds.min.y + 4) / step);
+            let found = false;
+            for (let di = -3; di <= 3 && !found; di++) {
+                for (let dj = -3; dj <= 3 && !found; dj++) {
+                    found = !!seen[(i + di) * bh + (j + dj)];
+                }
+            }
+            expect(found, `${type}: ${room.x},${room.y} reachable from the stairs`).toBe(true);
+        }
     }
 
     // spawn points all have a way out

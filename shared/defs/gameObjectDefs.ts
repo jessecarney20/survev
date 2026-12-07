@@ -19,6 +19,7 @@ import { type OutfitDef, OutfitDefs } from "./gameObjects/outfitDefs.ts";
 import { type PassDef, PassDefs } from "./gameObjects/passDefs.ts";
 import { type PerkDef, PerkDefs } from "./gameObjects/perkDefs.ts";
 import { type PingDef, PingDefs } from "./gameObjects/pingDefs.ts";
+import { PrismfallBulletDefs, PrismfallGunDefs } from "./gameObjects/prismfallGunDefs.ts";
 import { type QuestDef, QuestDefs } from "./gameObjects/questDefs.ts";
 import { type RoleDef, RoleDefs } from "./gameObjects/roleDefs.ts";
 import { type ThrowableDef, ThrowableDefs } from "./gameObjects/throwableDefs.ts";
@@ -64,6 +65,11 @@ export type LootDef =
     | PerkDef
     | ThrowableDef
     | XPDef;
+
+// the new guns join the game's own tables (an explicit statement: bundlers drop
+// side-effect-only imports, and client and server must list the same types)
+Object.assign(BulletDefs, PrismfallBulletDefs);
+Object.assign(GunDefs, PrismfallGunDefs);
 
 const ObjectDefsList: Array<Record<string, GameObjectDef>> = [
     BulletDefs,

@@ -1,6 +1,7 @@
 import { collider } from "../../../utils/collider.ts";
 import { v2, type Vec2 } from "../../../utils/v2.ts";
 import type { BuildingDef } from "./buildingDefs.ts";
+import { PRISM_PLANS } from "./prismfallPlans.ts";
 
 //
 // Prismfall landmarks. Every landmark uses a fixed orientation (ori 0) so the
@@ -423,3 +424,342 @@ function candyArch(vertical: boolean): BuildingDef {
         mapObjects: [obj("prism_arch_post", a.x, a.y), obj("prism_arch_post", -a.x, -a.y)],
     };
 }
+
+// ---------------------------------------------------------------------------
+// Prismfall 3D: buildings and bunkers rendered in Blender (client/art/prismfall3d).
+// Their walls come from the same floor plans as the art (prismfallPlans.ts).
+// ---------------------------------------------------------------------------
+
+function plan(name: string): MapObj[] {
+    return PRISM_PLANS[name].map(([type, x, y]) => obj(type, x, y));
+}
+
+const img = (sprite: string, x: number, y: number, scale: number) => ({
+    sprite,
+    pos: v2.create(x, y),
+    scale,
+    alpha: 1,
+    tint: 0xffffff,
+});
+
+export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
+    // ---------- Kringle Works: the toy factory ----------
+    // Brick walls, a snowy sawtooth roof with skylights and chimneys, conveyor
+    // belts full of presents. Doors on every side and a loading bay to the east.
+    prism_workshop: {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [
+                { collider: collider.createAabbExtents(v2.create(0, 0), v2.create(22.5, 15.5)), color: 0x7a3328 },
+                { collider: collider.createAabbExtents(v2.create(2, -9.5), v2.create(10, 1.6)), color: 0xb3121f },
+            ],
+        },
+        mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 0), v2.create(26, 19))],
+        floor: {
+            surfaces: [{ type: "house", collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(22, 15))] }],
+            imgs: [img("prismfall3d-workshop-floor-0.img", 0.5, 0, 0.8)],
+        },
+        ceiling: {
+            zoomRegions: [
+                {
+                    zoomIn: collider.createAabbExtents(v2.create(0, 0), v2.create(21.5, 14.5)),
+                    zoomOut: collider.createAabbExtents(v2.create(0, 0), v2.create(23, 16)),
+                },
+            ],
+            vision: { width: 4 },
+            imgs: [img("prismfall3d-workshop-roof-0.img", 2.5, -3, 0.8)],
+        },
+        mapObjects: [
+            ...plan("workshop"),
+            obj("loot_tier_vault_floor", 16, 9.5),
+            obj("loot_tier_2", -14, -1),
+            obj("loot_tier_2", 6, -10),
+            obj("loot_tier_1", -10, 10),
+            obj("loot_tier_prism_perk", -6, -1),
+            obj("np_present_01", -18, 11, 0.85),
+            obj("np_present_02", 4, 11.5, 0.85),
+            obj("np_present_03", 18, -12, 0.85),
+        ],
+    },
+
+    // ---------- Starfall Crater: a meteor fell here ----------
+    // Scorched glassy bowl with glowing cracks, the meteor in the middle and
+    // a stairway cut into the north slope down to the Geode Vault.
+    prism_crater: {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [
+                { collider: collider.createCircle(v2.create(0, 0), 21), color: 0x3a3040 },
+                { collider: collider.createAabbExtents(v2.create(0, 14), v2.create(2.5, 3)), color: 0x15121b },
+            ],
+        },
+        floor: {
+            surfaces: [{ type: "stone", collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(20, 20))] }],
+            imgs: [img("prismfall3d-crater-floor-0.img", 0, 0, 1)],
+        },
+        ceiling: { zoomRegions: [], imgs: [] },
+        mapObjects: [
+            ...plan("crater"),
+            obj("prism_meteor", 0, 0),
+            obj("prism_crystal_violet_01", -14, 7),
+            obj("prism_crystal_cyan_01", 15, 5),
+            obj("prism_crystal_obsidian_01", 7, -14),
+            obj("prism_crystal_violet_01", -9, -14),
+            obj("loot_tier_2", -11, -4),
+            obj("loot_tier_1", 11, -5),
+        ],
+    },
+    // the Geode Vault, under the crater: a glowing crystal cave around a lit pool
+    prism_vault: {
+        type: "building",
+        ori: 0,
+        zIdx: 1,
+        terrain: { grass: true, beach: false },
+        map: { display: false },
+        floor: {
+            surfaces: [
+                {
+                    type: "stone",
+                    collision: [
+                        collider.createAabbExtents(v2.create(0, -3), v2.create(21, 11)),
+                        collider.createAabbExtents(v2.create(0, 12.5), v2.create(3, 5)),
+                    ],
+                },
+            ],
+            imgs: [img("prismfall3d-vault-floor-0.img", 0, 0.5, 0.8)],
+        },
+        ceiling: {
+            zoomRegions: [{ zoomIn: collider.createAabbExtents(v2.create(0, 2), v2.create(24, 17)) }],
+            vision: { dist: 5, width: 3 },
+            imgs: [],
+        },
+        mapObjects: [
+            ...plan("vault"),
+            obj("loot_tier_vault_floor", -9, -4),
+            obj("loot_tier_vault_floor", 9, -4),
+            obj("loot_tier_police_floor", 0, -11),
+            obj("loot_tier_prism_perk", 0, 4),
+            obj("prism_crystal_violet_01", -14, 2),
+            obj("prism_crystal_cyan_01", 14, 2),
+            obj("prism_crystal_violet_01", -8, -11),
+            obj("prism_crystal_cyan_01", 8, -11),
+        ],
+    },
+
+    // ---------- Frostbite Outpost: an army bunker under the snow ----------
+    prism_outpost: {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [
+                { collider: collider.createAabbExtents(v2.create(0, 0), v2.create(12.5, 6.5)), color: 0x8f949c },
+                { collider: collider.createAabbExtents(v2.create(0, 4.75), v2.create(3.5, 4.75)), color: 0x5d636c },
+            ],
+        },
+        mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 1), v2.create(15, 12))],
+        floor: {
+            surfaces: [{ type: "asphalt", collision: [collider.createAabbExtents(v2.create(0, 2), v2.create(9, 8))] }],
+            imgs: [img("prismfall3d-outpost-floor-0.img", 0, 2, 0.8)],
+        },
+        ceiling: {
+            zoomRegions: [
+                {
+                    zoomIn: collider.createAabbExtents(v2.create(0, 4.75), v2.create(2.5, 4.75)),
+                    zoomOut: collider.createAabbExtents(v2.create(0, 4.75), v2.create(3.5, 5.25)),
+                },
+            ],
+            vision: { width: 3 },
+            imgs: [img("prismfall3d-outpost-roof-0.img", 1.5, 3, 16 / 24)],
+        },
+        mapObjects: [
+            ...plan("outpost"),
+            obj("prism_mast", 8.5, 6),
+            obj("np_crate", -8, -3),
+            obj("np_crate", 8, -3.2, 0.85),
+            obj("loot_tier_2", -8, 3),
+            obj("np_crate", -8, 8.5, 0.85),
+        ],
+    },
+    // the Frostbite Bunker: a corridor to an armory, a barracks and the radio room
+    prism_frost: {
+        type: "building",
+        ori: 0,
+        zIdx: 1,
+        terrain: { grass: true, beach: false },
+        map: { display: false },
+        floor: {
+            surfaces: [
+                {
+                    type: "bunker",
+                    collision: [
+                        collider.createAabbExtents(v2.create(0, 2.6), v2.create(3, 4.8)),
+                        collider.createAabbExtents(v2.create(0, -8.2), v2.create(3, 6.7)),
+                        collider.createAabbExtents(v2.create(-10.5, -7), v2.create(7.5, 5.5)),
+                        collider.createAabbExtents(v2.create(10.5, -7), v2.create(7.5, 5.5)),
+                        collider.createAabbExtents(v2.create(0, -19.5), v2.create(12, 5)),
+                    ],
+                },
+            ],
+            imgs: [img("prismfall3d-frost-floor-0.img", 0, -8, 0.8)],
+        },
+        ceiling: {
+            zoomRegions: [{ zoomIn: collider.createAabbExtents(v2.create(0, -8.5), v2.create(18.5, 17)) }],
+            vision: { dist: 5, width: 3 },
+            imgs: [],
+        },
+        mapObjects: [
+            ...plan("frost"),
+            obj("loot_tier_police_floor", -10, -4.5),
+            obj("loot_tier_police_floor", -10, -9.5),
+            obj("np_crate", -6, -10.2, 0.9),
+            obj("loot_tier_2", 8, -7),
+            obj("loot_tier_1", 11, -3.5),
+            obj("loot_tier_vault_floor", 0, -18.5),
+            obj("loot_tier_prism_perk", -8, -18),
+            obj("loot_tier_scopes_sniper", 8, -18),
+        ],
+    },
+};
+
+// ---------------------------------------------------------------------------
+// North Pole buildings (client/art/prismfall3d/northpole.py)
+// ---------------------------------------------------------------------------
+
+function npHouse(
+    name: string,
+    floor: { pos: [number, number]; scale: number },
+    roof: { pos: [number, number]; scale: number },
+    inside: [number, number],
+    color: number,
+    surface: BuildingDef["floor"]["surfaces"][number]["type"],
+    objects: MapObj[],
+): BuildingDef {
+    const [ex, ey] = inside;
+    return {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [{ collider: collider.createAabbExtents(v2.create(0, 0), v2.create(ex + 1, ey + 1)), color }],
+        },
+        mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 0), v2.create(ex + 4, ey + 4))],
+        floor: {
+            surfaces: [{ type: surface, collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(ex, ey))] }],
+            imgs: [img(`prismfall3d-${name}-floor-0.img`, floor.pos[0], floor.pos[1], floor.scale)],
+        },
+        ceiling: {
+            zoomRegions: [
+                {
+                    zoomIn: collider.createAabbExtents(v2.create(0, 0), v2.create(ex - 0.5, ey - 0.5)),
+                    zoomOut: collider.createAabbExtents(v2.create(0, 0), v2.create(ex + 0.5, ey + 0.5)),
+                },
+            ],
+            vision: { width: 4 },
+            imgs: [img(`prismfall3d-${name}-roof-0.img`, roof.pos[0], roof.pos[1], roof.scale)],
+        },
+        mapObjects: objects,
+    };
+}
+
+export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
+    // a gingerbread cottage: iced shingles, gumdrops, candy-cane corners
+    np_ginger: npHouse(
+        "np-ginger",
+        { pos: [0, 0], scale: 16 / 24 },
+        { pos: [1.5, -1.5], scale: 16 / 24 },
+        [8, 6],
+        0xa8632f,
+        "house",
+        [
+            ...plan("ginger"),
+            obj("loot_tier_1", -2, 1.5),
+            obj("loot_tier_2", 5, -3.5),
+            obj("np_present_01", -5.5, -3.5),
+        ],
+    ),
+    // the elf post office: a sorting counter, pigeonholes and sacks of letters
+    np_post: npHouse("np-post", { pos: [0, 0], scale: 0.8 }, { pos: [2, -2], scale: 0.8 }, [12, 9], 0x2f7d78, "house", [
+        ...plan("post"),
+        obj("loot_tier_2", -9.5, -6),
+        obj("loot_tier_2", 8.5, -5.5),
+        obj("loot_tier_1", 0, 3),
+        obj("loot_tier_prism_perk", 6, 2),
+        obj("np_present_02", -9.5, 3),
+    ]),
+    // the reindeer stables: stalls with hay along the back wall
+    np_stable: npHouse(
+        "np-stable",
+        { pos: [0, 0], scale: 0.8 },
+        { pos: [2, -2.5], scale: 0.8 },
+        [14, 7],
+        0x8e2a24,
+        "house",
+        [
+            ...plan("stable"),
+            obj("loot_tier_2", -3.5, 3),
+            obj("loot_tier_1", 10.5, 2.5),
+            obj("loot_tier_1", 0, -3),
+            obj("np_present_03", -10.5, -4),
+        ],
+    ),
+    // Santa's Plaza: cobblestones and lights around the giant tree
+    np_plaza: {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [
+                { collider: collider.createCircle(v2.create(0, 0), 22), color: 0x7a737c },
+                { collider: collider.createCircle(v2.create(0, 0), 7), color: 0x17402c },
+            ],
+        },
+        mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 0), v2.create(24, 24))],
+        floor: { surfaces: [], imgs: [img("prismfall3d-np-plaza-floor-0.img", 0, 0, 1)] },
+        ceiling: { zoomRegions: [], imgs: [] },
+        mapObjects: [
+            ...plan("plaza"),
+            obj("np_tree", 0, 0),
+            ...[0, 60, 120, 180, 240, 300].map((deg, i) =>
+                obj(`np_present_0${(i % 3) + 1}`, polar(8.5, deg + 15).x, polar(8.5, deg + 15).y)
+            ),
+            ...[22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map((deg) =>
+                obj("np_lamp", polar(19.5, deg).x, polar(19.5, deg).y)
+            ),
+            obj("loot_tier_2", 11, 11),
+            obj("loot_tier_2", -11, -11),
+            obj("loot_tier_prism_perk", 11, -11),
+        ],
+    },
+    // the frozen pond: ice for skating, snowbanks and benches around it
+    np_pond: {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [{ collider: collider.createCircle(v2.create(0, 0), 17.5), color: 0x9fd6ec }],
+        },
+        mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 0), v2.create(22, 22))],
+        floor: { surfaces: [], imgs: [img("prismfall3d-np-pond-floor-0.img", 0, 0, 1)] },
+        ceiling: { zoomRegions: [], imgs: [] },
+        mapObjects: [
+            obj("np_ice", -6, 4),
+            obj("np_ice", 7, -5),
+            obj("np_ice", 2, 9),
+            obj("np_bench", 0, -21),
+            obj("np_bench", 0, 21),
+            obj("loot_tier_2", 0, 0),
+            obj("loot_tier_1", -9, -8),
+        ],
+    },
+};

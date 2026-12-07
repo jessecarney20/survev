@@ -252,6 +252,13 @@ export const Main: MapDef = {
         tier_woodaxe: [{ name: "woodaxe", count: 1, weight: 1 }],
         tier_club_melee: [{ name: "machete_taiga", count: 1, weight: 1 }],
         tier_guns: [
+            // new guns (prismfallGunDefs.ts)
+            { name: "candycane_smg", count: 1, weight: 1.2 },
+            { name: "nutcracker", count: 1, weight: 0.8 },
+            { name: "frostbite_rifle", count: 1, weight: 0.4 },
+            { name: "sleighbell", count: 1, weight: 0.05 },
+            { name: "prism_blaster", count: 1, weight: 1.0 },
+            { name: "icicle_dmr", count: 1, weight: 0.3 },
             { name: "famas", count: 1, weight: 0.9 },
             { name: "hk416", count: 1, weight: 4 },
             { name: "mk12", count: 1, weight: 0.1 },

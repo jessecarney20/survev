@@ -2,6 +2,7 @@ import { type BuildingDef, BuildingDefs } from "./mapObjects/buildings/buildingD
 import { type DecalDef, DecalDefs } from "./mapObjects/decalDefs.ts";
 import { LootSpawnerDefs } from "./mapObjects/lootSpawnerDefs.ts";
 import { type ObstacleDef, ObstacleDefs } from "./mapObjects/obstacles/obstacleDefs.ts";
+import { PrismfallStructureDefs } from "./mapObjects/prismfallStructureDefs.ts";
 import { type StructureDef, StructureDefs } from "./mapObjects/structureDefs.ts";
 import type { LootSpawnerDef } from "./mapObjectsTyping.ts";
 
@@ -16,6 +17,7 @@ export const RawMapObjectDefs: Record<string, MapObjectDef> = {
     ...ObstacleDefs,
     ...BuildingDefs,
     ...StructureDefs,
+    ...PrismfallStructureDefs,
     ...DecalDefs,
     ...LootSpawnerDefs,
 };

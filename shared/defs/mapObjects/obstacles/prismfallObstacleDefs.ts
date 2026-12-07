@@ -1,7 +1,15 @@
 import { collider } from "../../../utils/collider.ts";
 import { type DeepPartial, util } from "../../../utils/util.ts";
 import { v2 } from "../../../utils/v2.ts";
+import { PRISM_BOX_SIZES } from "../buildings/prismfallPlans.ts";
+import { CrateDefs } from "./crateDefs.ts";
+import { MapObstacleDefs } from "./mapObstacleDefs.ts";
 import type { ObstacleDef } from "./obstacleDefs.ts";
+import { PRISM_BANDS } from "./prismfall3dBands.ts";
+
+/** the height bands of a Blender-rendered object (client/art/prismfall3d) */
+const bands3d = (name: string) =>
+    (PRISM_BANDS[name] ?? []).map((height, i) => ({ sprite: `prismfall3d-${name}-${i + 1}.img`, height }));
 
 //
 // Prismfall obstacles. Collision always covers the solid base of a crystal
@@ -26,7 +34,7 @@ function createCrystal(overrides: DeepPartial<ObstacleDef>): ObstacleDef {
         map: { display: true, color: 0x8a55e6, scale: 1 },
         terrain: { grass: true, beach: true },
         img: {
-            sprite: "prismfall-crystal-violet-01.img",
+            sprite: "prismfall3d-crystal-violet-0.img",
             residue: "none",
             scale: 0.5,
             alpha: 1,
@@ -114,29 +122,29 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_solid_3: createSolid(3),
     prism_shell_chunk_01: createCrystal({
         destructible: false,
-        collision: collider.createCircle(v2.create(0.2, -0.3), 2.1),
+        collision: collider.createCircle(v2.create(0, 0), 2.1),
         hitParticle: "rockChip",
         map: { color: 0x2b2c33 },
-        img: { sprite: "prismfall-shell-chunk-01.img", scale: 0.5 },
+        img: { sprite: "prismfall3d-chunk-01-0.img", scale: 0.5, bands: bands3d("chunk-01") },
         sound: { bullet: "stone_bullet", punch: "stone_bullet" },
     }),
     prism_shell_chunk_02: createCrystal({
         destructible: false,
-        collision: collider.createCircle(v2.create(0.2, -0.3), 2.1),
+        collision: collider.createCircle(v2.create(0, 0), 2.1),
         hitParticle: "rockChip",
         map: { color: 0x2b2c33 },
-        img: { sprite: "prismfall-shell-chunk-02.img", scale: 0.5 },
+        img: { sprite: "prismfall3d-chunk-02-0.img", scale: 0.5, bands: bands3d("chunk-02") },
         sound: { bullet: "stone_bullet", punch: "stone_bullet" },
     }),
     prism_heart_spire: createCrystal({
         destructible: false,
-        // the spire's base ring, offset to where the sprite stands
-        collision: collider.createCircle(v2.create(0.24, -0.72), 1.7),
+        collision: collider.createCircle(v2.create(0, 0), 1.9),
         map: { display: true, color: 0x6fe0d4, scale: 1.5 },
         img: {
-            sprite: "prismfall-heart-spire.img",
-            scale: 0.5,
+            sprite: "prismfall3d-spire-0.img",
+            scale: 16 / 24,
             zIdx: 12,
+            bands: bands3d("spire"),
             glow: { sprite: "prismfall-glow.img", scale: 1.6, alpha: 0.28, tint: 0x9ff7ef, pulse: 0.5 },
         },
     }),
@@ -223,53 +231,259 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
         sound: { bullet: "wood_prop_bullet", punch: "wood_prop_bullet", explode: "wall_break_01" },
     }),
     prism_crystal_obsidian_01: createCrystal({
-        collision: collider.createCircle(v2.create(0.38, -0.56), 1.5),
+        collision: collider.createCircle(v2.create(0, 0), 1.5),
         hitParticle: "blackChip",
         map: { color: 0x2e303b },
-        img: { sprite: "prismfall-crystal-obsidian-01.img" },
+        img: { sprite: "prismfall3d-crystal-obsidian-0.img", bands: bands3d("crystal-obsidian") },
     }),
 
     // --- crystals around the island ---
     prism_crystal_cyan_01: createCrystal({
-        collision: collider.createCircle(v2.create(0.38, -0.56), 1.5),
+        collision: collider.createCircle(v2.create(0, 0), 1.5),
         map: { color: 0xa5ecf5 },
-        img: { sprite: "prismfall-crystal-cyan-01.img" },
+        img: { sprite: "prismfall3d-crystal-cyan-0.img", bands: bands3d("crystal-cyan") },
     }),
     prism_crystal_violet_01: createCrystal({
-        collision: collider.createCircle(v2.create(0.38, -0.56), 1.5),
+        collision: collider.createCircle(v2.create(0, 0), 1.5),
         map: { color: 0x8a55e6 },
-        img: { sprite: "prismfall-crystal-violet-01.img" },
+        img: { sprite: "prismfall3d-crystal-violet-0.img", bands: bands3d("crystal-violet") },
     }),
     prism_crystal_turquoise_01: createCrystal({
-        collision: collider.createCircle(v2.create(0.38, -0.56), 1.5),
+        collision: collider.createCircle(v2.create(0, 0), 1.5),
         map: { color: 0x6fe0d4 },
-        img: { sprite: "prismfall-crystal-turquoise-01.img" },
+        img: { sprite: "prismfall3d-crystal-turquoise-0.img", bands: bands3d("crystal-turquoise") },
     }),
 
     // --- giant formations: the island's silhouette. Collision is the rock base only. ---
     prism_formation_cyan: createCrystal({
         destructible: false,
-        collision: collider.createCircle(v2.create(0, -0.95), 6.4),
+        collision: collider.createCircle(v2.create(0, 0), 6.4),
         map: { display: true, color: 0xa5ecf5, scale: 1.2 },
-        img: { sprite: "prismfall-formation-cyan.img", scale: 1, zIdx: 12 },
+        img: { sprite: "prismfall3d-formation-cyan-0.img", scale: 0.8, zIdx: 12, bands: bands3d("formation-cyan") },
     }),
     prism_formation_violet: createCrystal({
         destructible: false,
-        collision: collider.createCircle(v2.create(0, -0.95), 6.4),
+        collision: collider.createCircle(v2.create(0, 0), 6.4),
         map: { display: true, color: 0xa660e8, scale: 1.2 },
-        img: { sprite: "prismfall-formation-violet.img", scale: 1, zIdx: 12 },
+        img: { sprite: "prismfall3d-formation-violet-0.img", scale: 0.8, zIdx: 12, bands: bands3d("formation-violet") },
     }),
     prism_formation_turquoise: createCrystal({
         destructible: false,
-        collision: collider.createCircle(v2.create(0, -0.95), 6.4),
+        collision: collider.createCircle(v2.create(0, 0), 6.4),
         map: { display: true, color: 0x6fe0d4, scale: 1.2 },
-        img: { sprite: "prismfall-formation-turquoise.img", scale: 1, zIdx: 12 },
+        img: {
+            sprite: "prismfall3d-formation-turquoise-0.img",
+            scale: 0.8,
+            zIdx: 12,
+            bands: bands3d("formation-turquoise"),
+        },
     }),
     prism_formation_obsidian: createCrystal({
         destructible: false,
-        collision: collider.createCircle(v2.create(0, -0.95), 6.4),
+        collision: collider.createCircle(v2.create(0, 0), 6.4),
         hitParticle: "blackChip",
         map: { display: true, color: 0x2e303b, scale: 1.2 },
-        img: { sprite: "prismfall-formation-obsidian.img", scale: 1, zIdx: 12 },
+        img: {
+            sprite: "prismfall3d-formation-obsidian-0.img",
+            scale: 0.8,
+            zIdx: 12,
+            bands: bands3d("formation-obsidian"),
+        },
     }),
+
+    // --- 3D snowy pines and boulders (the island's trees and rocks) ---
+    prism_pine_01: createPine("pine-01", 1),
+    prism_pine_02: createPine("pine-02", 0.85),
+    prism_rock_01: createRock("rock-01", 1.9),
+    prism_rock_02: createRock("rock-02", 1.5),
+
+    // --- Starfall Crater and Frostbite Outpost ---
+    prism_meteor: createCrystal({
+        destructible: false,
+        collision: collider.createCircle(v2.create(0, 0), 3.0),
+        hitParticle: "blackChip",
+        map: { display: true, color: 0x2a2233, scale: 1.2 },
+        img: {
+            sprite: "prismfall3d-meteor-0.img",
+            scale: 0.5,
+            zIdx: 12,
+            bands: bands3d("meteor"),
+            glow: { sprite: "prismfall-glow.img", scale: 2.2, alpha: 0.3, tint: 0xb69cff, pulse: 0.7 },
+        },
+        sound: { bullet: "stone_bullet", punch: "stone_bullet" },
+    }),
+    prism_mast: createCrystal({
+        destructible: false,
+        collision: collider.createCircle(v2.create(0, 0), 1.1),
+        hitParticle: "barrelChip",
+        map: { display: true, color: 0xc62828, scale: 1 },
+        img: {
+            sprite: "prismfall3d-mast-0.img",
+            scale: 16 / 24,
+            zIdx: 12,
+            bands: bands3d("mast"),
+        },
+        sound: { bullet: "barrel_bullet", punch: "barrel_bullet", explode: "barrel_break_01" },
+    }),
+
+    // --- walls and solid props of the 3D buildings (see client/art/prismfall3d/plans.py) ---
+    ...Object.fromEntries(Object.entries(PRISM_BOX_SIZES).map(([type, [ex, ey]]) => [type, createSolidBox(ex, ey)])),
+};
+
+/** a Blender-rendered snowy pine: trunk collision, boughs drawn over players like other trees */
+function createPine(name: string, size: number): ObstacleDef {
+    return {
+        type: "obstacle",
+        scale: { createMin: 0.9, createMax: 1.1, destroy: 0.5 },
+        collision: collider.createCircle(v2.create(0, 0), 1.0 * size),
+        height: 10,
+        collidable: true,
+        destructible: true,
+        health: 175,
+        hitParticle: "woodChip",
+        explodeParticle: "woodLog",
+        reflectBullets: false,
+        isTree: true,
+        loot: [],
+        map: { display: true, color: 0x2f5a45, scale: 2.5 * size },
+        terrain: { grass: true, beach: false },
+        img: {
+            sprite: `prismfall3d-${name}-0.img`,
+            residue: "map-tree-res-01.img",
+            scale: 16 / 24,
+            alpha: 1,
+            tint: 0xffffff,
+            zIdx: 800,
+            bands: bands3d(name),
+        },
+        sound: {
+            bullet: "tree_bullet",
+            punch: "tree_bullet",
+            explode: "tree_break_01",
+            enter: "none",
+        },
+    };
+}
+
+/** a Blender-rendered boulder with snow on top */
+function createRock(name: string, rad: number): ObstacleDef {
+    return {
+        type: "obstacle",
+        scale: { createMin: 0.85, createMax: 1.1, destroy: 0.5 },
+        collision: collider.createCircle(v2.create(0, 0), rad),
+        height: 0.5,
+        collidable: true,
+        destructible: true,
+        health: 250,
+        hitParticle: "rockChip",
+        explodeParticle: "rockBreak",
+        reflectBullets: true,
+        loot: [],
+        map: { display: true, color: 0x6b7180, scale: 1 },
+        terrain: { grass: true, beach: true },
+        img: {
+            sprite: `prismfall3d-${name}-0.img`,
+            residue: "map-stone-res-01.img",
+            scale: 0.5,
+            alpha: 1,
+            tint: 0xffffff,
+            zIdx: 10,
+        },
+        sound: {
+            bullet: "stone_bullet",
+            punch: "stone_bullet",
+            explode: "stone_break_01",
+            enter: "none",
+        },
+    };
+}
+
+// ---------------------------------------------------------------------------
+// North Pole: every object has a new Blender-rendered look
+// (client/art/prismfall3d/northpole.py). Each takes its behaviour (health,
+// loot, sounds) from the game object it replaces.
+// ---------------------------------------------------------------------------
+
+function npObject(
+    base: ObstacleDef,
+    name: string,
+    pixelsPerUnit: number,
+    collision: ObstacleDef["collision"],
+    overrides: DeepPartial<ObstacleDef> = {},
+): ObstacleDef {
+    const def = util.mergeDeep({}, base, overrides) as ObstacleDef;
+    def.collision = collision;
+    def.scale = { createMin: 1, createMax: 1, destroy: base.scale.destroy };
+    def.img = {
+        ...def.img,
+        sprite: `prismfall3d-${name}-0.img`,
+        scale: 16 / pixelsPerUnit,
+        tint: 0xffffff,
+        mirrorX: false,
+        mirrorY: false,
+        bands: bands3d(name),
+    };
+    return def;
+}
+
+const circle = (r: number) => collider.createCircle(v2.create(0, 0), r);
+const glass = { bullet: "glass_bullet", punch: "glass_bullet", explode: "window_break_01" };
+
+export const NorthPoleObstacleDefs: Record<string, ObstacleDef> = {
+    np_candycane: npObject(MapObstacleDefs.candycane_01, "np-candycane", 32, circle(0.45)),
+    np_snowman: npObject(MapObstacleDefs.snowman_01, "np-snowman", 32, circle(1.15)),
+    np_present_01: npObject(
+        CrateDefs.crate_gift_01,
+        "np-present-01",
+        32,
+        collider.createAabbExtents(v2.create(0, 0), v2.create(1.15, 1.15)),
+    ),
+    np_present_02: npObject(
+        CrateDefs.crate_gift_02,
+        "np-present-02",
+        32,
+        collider.createAabbExtents(v2.create(0, 0), v2.create(1.15, 1.15)),
+    ),
+    np_present_03: npObject(
+        CrateDefs.crate_gift_01,
+        "np-present-03",
+        32,
+        collider.createAabbExtents(v2.create(0, 0), v2.create(1.15, 1.15)),
+    ),
+    np_ornament_01: npObject(CrateDefs.crate_gift_02, "np-ornament-01", 32, circle(1.05), {
+        hitParticle: "glassChip",
+        sound: glass,
+    }),
+    np_ornament_02: npObject(CrateDefs.crate_gift_01, "np-ornament-02", 32, circle(1.05), {
+        hitParticle: "glassChip",
+        sound: glass,
+    }),
+    np_crate: npObject(
+        CrateDefs.mil_crate_02,
+        "np-crate",
+        32,
+        collider.createAabbExtents(v2.create(0, 0), v2.create(1.15, 1.15)),
+    ),
+    np_ice: npObject(MapObstacleDefs.stone_01, "np-ice", 32, circle(1.35), {
+        hitParticle: "glassChip",
+        explodeParticle: "glassPlank",
+        sound: glass,
+    }),
+    np_lamp: npObject(MapObstacleDefs.lamp_holiday_01, "np-lamp", 32, circle(0.4), {
+        img: { glow: { sprite: "prismfall-glow.img", scale: 1.3, alpha: 0.35, tint: 0xffcf86, pulse: 0 } },
+    }),
+    np_bench: npObject(
+        MapObstacleDefs.stone_01,
+        "np-bench",
+        32,
+        collider.createAabbExtents(v2.create(0, 0), v2.create(1.75, 0.55)),
+        {
+            height: 0.5,
+            hitParticle: "woodChip",
+            explodeParticle: "woodPlank",
+            sound: { bullet: "wood_prop_bullet", punch: "wood_prop_bullet", explode: "wall_break_01" },
+        },
+    ),
+    // the giant tree in Santa's Plaza: shoot it for a pile of presents
+    np_tree: npObject(MapObstacleDefs.tree_holiday_giant, "np-tree", 16, circle(1.6)),
 };

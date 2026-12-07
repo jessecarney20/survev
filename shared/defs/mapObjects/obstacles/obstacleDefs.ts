@@ -8,7 +8,7 @@ import { CrateDefs } from "./crateDefs.ts";
 import { FurnitureDefs } from "./furnitureDefs.ts";
 import { InteractableDefs } from "./interactableDefs.ts";
 import { MapObstacleDefs } from "./mapObstacleDefs.ts";
-import { PrismfallObstacleDefs } from "./prismfallObstacleDefs.ts";
+import { NorthPoleObstacleDefs, PrismfallObstacleDefs } from "./prismfallObstacleDefs.ts";
 
 export interface ObstacleDef {
     type: "obstacle";
@@ -44,6 +44,12 @@ export interface ObstacleDef {
         mirrorY?: boolean;
         mirrorX?: boolean;
         randomRotation?: boolean;
+        /**
+         * 3D objects (Prismfall): the parts above the main sprite, each cut at a
+         * height in game units. The client shifts them away from the screen centre
+         * by their height, so the object shows perspective as the camera moves.
+         */
+        bands?: Array<{ sprite: string; height: number }>;
         /** Soft light drawn over the obstacle with additive blending, slowly pulsing */
         glow?: {
             sprite: string;
@@ -205,4 +211,5 @@ export const ObstacleDefs = {
     ...InteractableDefs,
     ...MapObstacleDefs,
     ...PrismfallObstacleDefs,
+    ...NorthPoleObstacleDefs,
 };

@@ -21,6 +21,9 @@ export const PRISMFALL_SPOTS = {
     village: v2.create(0.21, 0.47),
     archNorth: v2.create(0.5, 0.825),
     archSouthWest: v2.create(0.255, 0.31),
+    workshop: v2.create(0.645, 0.38),
+    crater: v2.create(0.375, 0.375),
+    frost: v2.create(0.5, 0.67),
 };
 
 const ring: Array<{ x: number; y: number }> = [];
@@ -73,8 +76,19 @@ const mapDef: PartialMapDef = {
                 [p(0.19, 0.535), p(0.195, 0.62), p(0.225, 0.69)],
                 // south bank: bridge to the research station
                 [p(0.5, 0.165), p(0.52, 0.145)],
+                // Kringle Works: from the outer loop to the front door, and from the Orrery road to the back
+                [p(0.71, 0.31), p(0.68, 0.33), p(0.645, 0.35)],
+                [p(0.66, 0.505), p(0.66, 0.41)],
+                // Starfall Crater: down from the village road to the stairs, up from the outer loop
+                [p(0.37, 0.488), p(0.375, 0.418)],
+                [p(0.33, 0.283), p(0.355, 0.335)],
+                // Frostbite Outpost: north from the Heart, south from the north arch
+                [p(0.5, 0.561), p(0.5, 0.655)],
+                [p(0.5, 0.815), p(0.5, 0.69)],
             ],
         },
+        groundTexture: { url: "img/prismfall/snow-tile.png", unitsPerTile: 30, alpha: 1 },
+        playerShading: true,
     },
     /* STRIP_FROM_PROD_CLIENT:START */
     mapGen: {
@@ -96,6 +110,9 @@ const mapDef: PartialMapDef = {
             { name: "Astral Orrery", pos: v2.create(0.8, 0.43) },
             { name: "Glasswater Crossing", pos: v2.create(0.5, 0.9) },
             { name: "Emberglass Village", pos: v2.create(0.21, 0.45) },
+            { name: "Kringle Works", pos: v2.create(0.645, 0.59) },
+            { name: "Starfall Crater", pos: v2.create(0.375, 0.59) },
+            { name: "Frostbite Outpost", pos: v2.create(0.5, 0.29) },
         ],
         customSpawnRules: {
             locationSpawns: [
@@ -107,6 +124,9 @@ const mapDef: PartialMapDef = {
                 { type: "prism_village", pos: PRISMFALL_SPOTS.village, rad: 3, retryOnFailure: true },
                 { type: "prism_candy_arch_v", pos: PRISMFALL_SPOTS.archNorth, rad: 1, retryOnFailure: true },
                 { type: "prism_candy_arch", pos: PRISMFALL_SPOTS.archSouthWest, rad: 1, retryOnFailure: true },
+                { type: "prism_workshop", pos: PRISMFALL_SPOTS.workshop, rad: 2, retryOnFailure: true },
+                { type: "prism_crater_structure", pos: PRISMFALL_SPOTS.crater, rad: 2, retryOnFailure: true },
+                { type: "prism_frost_structure", pos: PRISMFALL_SPOTS.frost, rad: 1, retryOnFailure: true },
             ],
             placeSpawns: [],
         },
@@ -117,16 +137,53 @@ const mapDef: PartialMapDef = {
             "prism_hollows",
             "prism_orrery",
             "prism_village",
+            "prism_workshop",
+            "prism_crater_structure",
+            "prism_frost_structure",
         ],
         densitySpawns: [
             {
                 ...Holiday.mapGen.densitySpawns[0],
-                tree_10: 150,
+                // Blender-rendered pines and boulders instead of the flat trees and stones
+                tree_10: 0,
+                stone_01x: 40,
+                prism_pine_01: 110,
+                prism_pine_02: 80,
+                prism_rock_01: 120,
+                prism_rock_02: 110,
+                container_01x: 2,
+                container_02: 2,
+                container_03: 2,
+                container_04: 2,
+                shack_01x: 4,
                 prism_crystal_cyan_01: 28,
                 prism_crystal_violet_01: 28,
                 prism_crystal_turquoise_01: 22,
                 prism_crystal_obsidian_01: 14,
             },
+        ],
+        // the holiday buildings, but Prismfall has its own bunkers (Geode Vault,
+        // Frostbite Bunker) instead of the stock ones and the big warehouses
+        fixedSpawns: [
+            (() => {
+                const spawns = { ...Holiday.mapGen.fixedSpawns[0] };
+                for (
+                    const type of [
+                        "bunker_structure_01",
+                        "bunker_structure_02",
+                        "bunker_structure_03",
+                        "bunker_structure_04",
+                        "bunker_structure_05",
+                        "warehouse_complex_01",
+                        "teahouse_complex_01x",
+                        "warehouse_01x",
+                        "warehouse_03x",
+                    ]
+                ) {
+                    delete spawns[type];
+                }
+                return spawns;
+            })(),
         ],
         randomSpawns: [{ spawns: ["police_01x", "bank_01x"], choose: 1 }],
     },

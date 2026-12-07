@@ -184,6 +184,9 @@ export class Player implements AbstractObject {
     footLSubmergeSprite = createSprite();
     footRSubmergeSprite = createSprite();
     bodyEffectSprite = createSprite();
+    /** Prismfall 3D: sphere shading on the body and a soft shadow on the ground */
+    shadeSprite = createSprite();
+    dropShadowSprite = createSprite();
     patchSprite = createSprite();
     handLContainer = new PIXI.Container();
     handRContainer = new PIXI.Container();
@@ -377,6 +380,7 @@ export class Player implements AbstractObject {
         this.bodyContainer.addChild(this.footRContainer);
         this.bodyContainer.addChild(this.backpackSprite);
         this.bodyContainer.addChild(this.bodySprite);
+        this.bodyContainer.addChild(this.shadeSprite);
         this.bodyContainer.addChild(this.chestSprite);
         this.bodyContainer.addChild(this.flakSprite);
         this.bodyContainer.addChild(this.steelskinSprite);
@@ -388,6 +392,14 @@ export class Player implements AbstractObject {
         this.bodyContainer.addChild(this.visorSprite);
         this.bodyContainer.addChild(this.helmetSprite);
 
+        this.shadeSprite.texture = PIXI.Texture.from("img/prismfall/player-shade.png");
+        this.shadeSprite.scale.set(0.27, 0.27);
+        this.shadeSprite.visible = false;
+        this.dropShadowSprite.texture = PIXI.Texture.from("img/prismfall/player-shadow.png");
+        this.dropShadowSprite.position.set(3.5, 4.5);
+        this.dropShadowSprite.scale.set(0.3, 0.3);
+        this.dropShadowSprite.visible = false;
+        this.container.addChild(this.dropShadowSprite);
         this.container.addChild(this.bodyContainer);
 
         this.container.addChild(this.nameText);
@@ -1330,6 +1342,11 @@ export class Player implements AbstractObject {
         // update, like shot shell particle creation.
         this.updateRenderLayer(isActivePlayer, activePlayer, map);
 
+        // Prismfall: round bodies shaded like spheres, with a shadow on the ground
+        const shaded = !!map.getMapDef().biome.playerShading && !perfMode.enabled;
+        this.shadeSprite.visible = shaded;
+        this.dropShadowSprite.visible = shaded && !this.bodySubmergeSprite.visible;
+
         renderer.addPIXIObj(
             this.auraContainer,
             this.renderLayer,
@@ -1934,6 +1951,8 @@ export class Player implements AbstractObject {
                 this.m_visualDir.x,
             );
         }
+        // the sphere shading stays lit from the top-left whichever way the player faces
+        this.shadeSprite.rotation = -this.bodyContainer.rotation;
     }
 
     playActionStartEffect(

@@ -14,6 +14,7 @@ import { Halloween } from "./maps/halloweenDefs.ts";
 import { Holiday } from "./maps/holidayDefs.ts";
 import { MainSpring } from "./maps/mainSpringDefs.ts";
 import { MainSummer } from "./maps/mainSummerDefs.ts";
+import { NorthPole } from "./maps/northpoleDefs.ts";
 import { Potato } from "./maps/potatoDefs.ts";
 import { PotatoSpring } from "./maps/potatoSpringDefs.ts";
 import { Prismfall } from "./maps/prismfallDefs.ts";
@@ -56,6 +57,7 @@ const _MapDefs = {
     snow: Snow,
     holiday: Holiday,
     prismfall: Prismfall,
+    northpole: NorthPole,
     woods: Woods,
     woods_snow: WoodsSnow,
     woods_spring: WoodsSpring,
@@ -128,6 +130,18 @@ export interface MapDef {
             color: number;
             edgeColor: number;
             lines: Vec2[][];
+        };
+        /**
+         * A seamless image tiled over the land (not the minimap), e.g. snow drifts.
+         * Lit from the top-left like the map art.
+         */
+        /** shade players like lit spheres and give them a soft ground shadow (Prismfall) */
+        playerShading?: boolean;
+        groundTexture?: {
+            url: string;
+            /** game units covered by one tile */
+            unitsPerTile: number;
+            alpha: number;
         };
         ambience: {
             music: string;

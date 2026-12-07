@@ -19,6 +19,11 @@ import type { AbstractObject } from "./objectPool.ts";
 import type { Emitter, ParticleBarn } from "./particles.ts";
 import type { Player, PlayerBarn } from "./player.ts";
 
+/** height of the eye above the ground for the 3D perspective, in game units */
+const PERSPECTIVE_EYE_HEIGHT = 100;
+/** bands at least this high are drawn over players */
+const BAND_OVER_PLAYERS = 2;
+
 interface ObstacleSprite extends PIXI.Sprite {
     zIdx: number;
     zOrd: number;
@@ -36,6 +41,9 @@ export class Obstacle implements AbstractObject {
     sprite = new PIXI.Sprite() as ObstacleSprite;
     // optional additive light drawn over the obstacle (holiday lights etc)
     glowSprite = new PIXI.Sprite() as ObstacleSprite;
+    /** Prismfall 3D: the higher parts of the object, drawn with perspective */
+    bandSprites: ObstacleSprite[] = [];
+    bandHeights: number[] = [];
     glowPhase = 0;
 
     isNew!: boolean;
@@ -129,6 +137,10 @@ export class Obstacle implements AbstractObject {
         this.sprite.parent?.removeChild(this.sprite);
         this.glowSprite.visible = false;
         this.glowSprite.parent?.removeChild(this.glowSprite);
+        for (const band of this.bandSprites) {
+            band.visible = false;
+            band.parent?.removeChild(band);
+        }
         if (this.door?.casingSprite) {
             this.door.casingSprite.destroy();
             this.door.casingSprite = null;
@@ -308,6 +320,26 @@ export class Obstacle implements AbstractObject {
             }
             this.sprite.visible = hasImage;
             this.img = currentImg || "";
+
+            const bands = !this.dead && hasImage ? def.img.bands ?? [] : [];
+            for (let i = 0; i < Math.max(bands.length, this.bandSprites.length); i++) {
+                if (i >= bands.length) {
+                    this.bandSprites[i].visible = false;
+                    this.bandSprites[i].parent?.removeChild(this.bandSprites[i]);
+                    continue;
+                }
+                if (!this.bandSprites[i]) {
+                    const band = new PIXI.Sprite() as ObstacleSprite;
+                    band.anchor.set(0.5, 0.5);
+                    this.bandSprites.push(band);
+                }
+                const band = this.bandSprites[i];
+                band.texture = PIXI.Texture.from(bands[i].sprite);
+                band.tint = def.img.tint!;
+                band.alpha = def.img.alpha!;
+                band.visible = true;
+                this.bandHeights[i] = bands[i].height;
+            }
         }
         const glowDef = def.img.glow;
         const showGlow = !!glowDef && !this.dead && !perfMode.enabled;
@@ -521,6 +553,19 @@ export class Obstacle implements AbstractObject {
 
             renderer.addPIXIObj(this.sprite, layer, zOrd, zIdx);
 
+            for (let i = 0; i < this.bandSprites.length; i++) {
+                const band = this.bandSprites[i];
+                if (!band.visible) continue;
+                // parts taller than a player are drawn over players, like tree tops
+                let bandZOrd = this.bandHeights[i] >= BAND_OVER_PLAYERS && zOrd < 50 ? 60 : zOrd;
+                let bandLayer = layer;
+                if (bandZOrd >= 50 && zOrd < 50 && this.layer == 0 && activePlayer.layer == 0) {
+                    bandZOrd += 100;
+                    bandLayer |= 2;
+                }
+                renderer.addPIXIObj(band, bandLayer, bandZOrd + 1 + i, zIdx);
+            }
+
             if (this.glowSprite.visible) {
                 renderer.addPIXIObj(this.glowSprite, layer, zOrd + 2, zIdx);
             }
@@ -557,6 +602,30 @@ export class Obstacle implements AbstractObject {
         }
         this.sprite.rotation = -rot + this.imgRot;
 
+        // skip drawing what is well off screen (saves a lot on slower computers)
+        const margin = (Math.abs(this.sprite.width) + Math.abs(this.sprite.height)) * 0.5 + 200;
+        const onScreen = screenPos.x > -margin
+            && screenPos.y > -margin
+            && screenPos.x < camera.m_screenWidth + margin
+            && screenPos.y < camera.m_screenHeight + margin;
+        this.sprite.renderable = onScreen;
+
+        // perspective: a point `h` units up appears pushed away from the screen
+        // centre by h / (eye - h) of its distance from the camera
+        for (let i = 0; i < this.bandSprites.length; i++) {
+            const band = this.bandSprites[i];
+            band.renderable = onScreen;
+            if (!band.visible || !onScreen) continue;
+            const h = this.bandHeights[i] * scale;
+            const k = h / (PERSPECTIVE_EYE_HEIGHT - h);
+            const bandScreen = camera.m_pointToScreen(
+                v2.create(pos.x + (pos.x - camera.m_pos.x) * k, pos.y + (pos.y - camera.m_pos.y) * k),
+            );
+            band.position.set(bandScreen.x, bandScreen.y);
+            band.scale.set(this.sprite.scale.x, this.sprite.scale.y);
+            band.rotation = this.sprite.rotation;
+        }
+
         if (this.glowSprite.visible) {
             const def = MapObjectDefs.typeToDef(this.type, "obstacle");
             const pulse = def.img.glow?.pulse ?? 0;
@@ -572,7 +641,7 @@ export class Obstacle implements AbstractObject {
                 flicker = flash;
                 lit = flash > 0.01;
             }
-            this.glowSprite.renderable = lit;
+            this.glowSprite.renderable = lit && onScreen;
             const glowScale = camera.m_pixels(scale * this.glowSprite.imgScale);
             this.glowSprite.position.set(screenPos.x, screenPos.y);
             this.glowSprite.scale.set(glowScale, glowScale);

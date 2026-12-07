@@ -63,6 +63,65 @@ cloudflared tunnel --url http://127.0.0.1:3000
 It prints a link ending in `trycloudflare.com`. Anyone with that link can play
 on your computer while both windows stay open. The link changes each time.
 
+## Prismfall (the first Play Solo button)
+
+A frozen Christmas island split open by a crystal meteor. The trees, rocks,
+crystals and new buildings are rendered in 3D with Blender. Tall things (pines,
+crystal formations, the Heart's spire, the radio mast) show real perspective:
+they lean away from you and show their sides as you move.
+
+Places to land:
+
+- **The Heart**: the shattered geode in the middle, with three ways in
+- **Mirror Quarry** (north-west), **Violet Hollows** cave (north-east),
+  **Astral Orrery** (east), **Glasswater Crossing** with its glass bridge (south),
+  **Emberglass Village** (west)
+- **Kringle Works** (south-east of the Heart): the toy factory. Conveyor belts,
+  a sawtooth roof with skylights, good loot in the office
+- **Starfall Crater** (south-west): a scorched meteor crater. The stairs on its
+  north slope lead down to the **Geode Vault**, a glowing crystal cave bunker
+  with top-tier loot
+- **Frostbite Outpost** (north of the Heart): a sandbagged army post with a radio
+  mast. Go in the concrete hut from the north to reach the **Frostbite Bunker**:
+  an armory, a barracks and a radio room
+
+Owner menu: **Go to landmark** teleports you to any of them.
+
+The 3D art is made from Python scripts: see `client/art/prismfall3d/README.md`.
+The map is in `shared/defs/maps/prismfallDefs.ts`, and the buildings and bunkers
+are in `shared/defs/mapObjects/buildings/prismfallBuildingDefs.ts` and
+`shared/defs/mapObjects/prismfallStructureDefs.ts`.
+
+## North Pole (the second Play Solo button)
+
+A whole new Christmas map where nothing comes from the original game: every
+building, tree, rock, crate and prop was modeled in Blender.
+
+- **Santa's Plaza** in the middle: cobblestones, strings of lights and a giant
+  decorated tree (shoot it for presents)
+- **Kringle Works** toy factory, the **Elf Post Office**, the **Reindeer Stables**,
+  gingerbread cottages all over the island
+- **Frozen Pond**, **Frostbite Outpost** (bunker underneath) and **Starfall Crater**
+  (the Geode Vault underneath)
+- Presents and ornaments to break open for loot, candy canes, snowmen, ice
+  blocks and lamp posts for cover
+
+## New guns
+
+Six new guns, modeled in Blender, with their own stats and tracer colours. They
+drop on every map:
+
+| Gun | Kind | Ammo |
+| --- | --- | --- |
+| Candy Cane SMG | fast, steady SMG | 9mm |
+| Nutcracker | pump shotgun with a tight spread | 12 gauge |
+| Frostbite | bolt-action sniper | 7.62 |
+| Sleighbell | light machine gun with a bell drum | 5.56 |
+| Prism Blaster | rifle with a glowing crystal core | 5.56 |
+| Icicle | marksman rifle with an icicle bayonet | 7.62 |
+
+Owner menu: spawn any of them from the item list.
+
 ## Settings
 
 In `survev-config.hjson`:

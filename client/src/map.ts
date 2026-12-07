@@ -393,6 +393,22 @@ export class Map {
             groundGfx.endFill();
         }
 
+        // Tiled ground texture (Prismfall snow drifts), not on the minimap
+        const groundTexture = this.mapDef.biome.groundTexture;
+        if (groundTexture && !mapRender && !perfMode.enabled) {
+            const texture = PIXI.Texture.from(groundTexture.url);
+            texture.baseTexture.wrapMode = PIXI.WRAP_MODES.REPEAT;
+            const k = groundTexture.unitsPerTile / 512;
+            // the ground is drawn with +y up, so flip the image to keep its light top-left
+            groundGfx.beginTextureFill({
+                texture,
+                alpha: groundTexture.alpha,
+                matrix: new PIXI.Matrix(k, 0, 0, -k, 0, 0),
+            });
+            tracePath(groundGfx, terrain?.grass);
+            groundGfx.endFill();
+        }
+
         // Order 0 ground patches
         for (let i = 0; i < groundPatches.length; i++) {
             const patch = groundPatches[i];

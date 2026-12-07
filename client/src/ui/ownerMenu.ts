@@ -63,6 +63,14 @@ const LANDMARKS: Array<[string, string]> = [
     ["prism_station", "Research Station"],
     ["prism_village", "Emberglass Village"],
     ["prism_candy_arch_v", "Candy Arch (north)"],
+    ["prism_workshop", "Kringle Works"],
+    ["prism_crater", "Starfall Crater (Geode Vault)"],
+    ["prism_outpost", "Frostbite Outpost (bunker)"],
+    ["np_plaza", "North Pole: Santa's Plaza"],
+    ["np_post", "North Pole: Elf Post Office"],
+    ["np_stable", "North Pole: Reindeer Stables"],
+    ["np_pond", "North Pole: Frozen Pond"],
+    ["np_ginger", "North Pole: Gingerbread House"],
 ];
 
 const DEFAULT_STATE = {

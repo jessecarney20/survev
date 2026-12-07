@@ -164,8 +164,11 @@ export const helpers = {
             case "scope":
             case "backpack":
             case "perk":
-            case "xp":
-                return `img/loot/${def.lootImg.sprite.slice(0, -4)}.svg`;
+            case "xp": {
+                const name = def.lootImg.sprite.slice(0, -4);
+                // the Blender-rendered weapons (client/art/prismfall3d/guns.py) are PNGs
+                return `img/loot/${name}.${name.startsWith("loot-weapon-3d-") ? "png" : "svg"}`;
+            }
             case "heal_effect":
             case "boost_effect":
                 return `img/particles/${def.texture.slice(0, -4)}.svg`;
