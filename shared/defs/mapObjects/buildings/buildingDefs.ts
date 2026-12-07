@@ -6,6 +6,7 @@ import { BaseBuildingDefs } from "./baseBuildingDefs.ts";
 import { BunkerDefs } from "./bunkerDefs.ts";
 import { CacheDefs } from "./cacheDefs.ts";
 import { ModeBuildingDefs } from "./modeBuildingDefs.ts";
+import { PrismfallBuildingDefs } from "./prismfallBuildingDefs.ts";
 
 export interface BuildingDef {
     type: "building";
@@ -140,6 +141,7 @@ export interface FloorImage {
 export const BuildingDefs = {
     ...BaseBuildingDefs,
     ...ModeBuildingDefs,
+    ...PrismfallBuildingDefs,
     ...BunkerDefs,
     ...CacheDefs,
 };

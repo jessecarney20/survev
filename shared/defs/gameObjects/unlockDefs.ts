@@ -12,6 +12,11 @@ export const UnlockDefs: Record<UnlockDefKey, UnlockDef> = {
         name: "standard-issue",
         unlocks: [
             "outfitBase",
+            // Prismfall skins: free for everyone on this server
+            "outfitPrismWarden",
+            "outfitAmethystDrifter",
+            "outfitObsidianGhost",
+            "outfitAuroraKnight",
             "fists",
             "heal_basic",
             "boost_basic",

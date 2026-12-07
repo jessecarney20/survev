@@ -1,0 +1,136 @@
+import { util } from "../../utils/util.ts";
+import { v2 } from "../../utils/v2.ts";
+import type { MapDef } from "../mapDefs.ts";
+import type { PartialMapDef } from "./baseDefs.ts";
+import { Holiday } from "./holidayDefs.ts";
+
+//
+// Prismfall: a crystal meteor split open a frozen island at Christmas.
+// The shattered geode (The Heart) sits at the centre; five more landmarks
+// ring it, joined by an outer loop and paths through the middle.
+// Map positions are fractions of the map size with +y pointing north.
+//
+
+/** landmark centres, as fractions of the map size (+y north) */
+export const PRISMFALL_SPOTS = {
+    heart: v2.create(0.5, 0.5),
+    quarry: v2.create(0.26, 0.74),
+    hollows: v2.create(0.75, 0.75),
+    orrery: v2.create(0.8, 0.5),
+    crossing: v2.create(0.5, 0.19),
+    village: v2.create(0.21, 0.47),
+    archNorth: v2.create(0.5, 0.825),
+    archSouthWest: v2.create(0.255, 0.31),
+};
+
+const ring: Array<{ x: number; y: number }> = [];
+for (let i = 0; i <= 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    ring.push(v2.create(0.5 + Math.cos(a) * 0.061, 0.5 + Math.sin(a) * 0.061));
+}
+
+const p = (x: number, y: number) => v2.create(x, y);
+
+const mapDef: PartialMapDef = {
+    desc: {
+        name: "Prismfall",
+        icon: "img/gui/prismfall-icon.svg",
+        buttonCss: "btn-mode-prismfall",
+        backgroundImg: "img/splashes/holiday.svg",
+    },
+    assets: {
+        atlases: ["loadout", "shared", "snow", "holiday", "prismfall"],
+    },
+    biome: {
+        colors: {
+            background: 0x0a2a30,
+            water: 0x1a525b,
+            waterRipple: 0xbff4f2,
+            beach: 0xe6edf2,
+            riverbank: 0x8aa4b0,
+            grass: 0xd5dde6,
+            underground: 0x120c1c,
+            playerSubmerge: 0x1f6a74,
+            playerGhillie: 0xd5dde6,
+        },
+        paths: {
+            width: 5,
+            color: 0xdccba6,
+            edgeColor: 0xc2ad86,
+            lines: [
+                ring,
+                // spokes from the plaza ring to each landmark
+                [p(0.457, 0.543), p(0.39, 0.61), p(0.29, 0.71)],
+                [p(0.543, 0.543), p(0.62, 0.62), p(0.72, 0.72)],
+                [p(0.561, 0.5), p(0.65, 0.505), p(0.775, 0.5)],
+                [p(0.5, 0.439), p(0.497, 0.34), p(0.5, 0.215)],
+                [p(0.439, 0.5), p(0.35, 0.49), p(0.255, 0.473)],
+                // outer loop
+                [p(0.29, 0.775), p(0.39, 0.82), p(0.5, 0.832), p(0.61, 0.82), p(0.71, 0.785)],
+                [p(0.79, 0.71), p(0.835, 0.62), p(0.825, 0.555)],
+                [p(0.79, 0.445), p(0.765, 0.345), p(0.67, 0.282), p(0.55, 0.255)],
+                [p(0.45, 0.255), p(0.36, 0.268), p(0.29, 0.29), p(0.235, 0.34), p(0.205, 0.405)],
+                [p(0.19, 0.535), p(0.195, 0.62), p(0.225, 0.69)],
+                // south bank: bridge to the research station
+                [p(0.5, 0.165), p(0.52, 0.145)],
+            ],
+        },
+    },
+    /* STRIP_FROM_PROD_CLIENT:START */
+    mapGen: {
+        map: {
+            rivers: {
+                lakes: [],
+                // no random rivers: Glasswater Crossing has its own
+                weights: [{ weight: 1, widths: [] }],
+                smoothness: 0.45,
+                spawnCabins: false,
+                masks: [],
+            },
+        },
+        // place labels count y from the top of the map (landmark spots count from the bottom)
+        places: [
+            { name: "The Heart", pos: v2.create(0.5, 0.43) },
+            { name: "Mirror Quarry", pos: v2.create(0.26, 0.19) },
+            { name: "Violet Hollows", pos: v2.create(0.75, 0.17) },
+            { name: "Astral Orrery", pos: v2.create(0.8, 0.43) },
+            { name: "Glasswater Crossing", pos: v2.create(0.5, 0.9) },
+            { name: "Emberglass Village", pos: v2.create(0.21, 0.45) },
+        ],
+        customSpawnRules: {
+            locationSpawns: [
+                { type: "prism_heart", pos: PRISMFALL_SPOTS.heart, rad: 2, retryOnFailure: true },
+                { type: "prism_crossing", pos: PRISMFALL_SPOTS.crossing, rad: 2, retryOnFailure: true },
+                { type: "prism_quarry", pos: PRISMFALL_SPOTS.quarry, rad: 4, retryOnFailure: true },
+                { type: "prism_hollows", pos: PRISMFALL_SPOTS.hollows, rad: 4, retryOnFailure: true },
+                { type: "prism_orrery", pos: PRISMFALL_SPOTS.orrery, rad: 3, retryOnFailure: true },
+                { type: "prism_village", pos: PRISMFALL_SPOTS.village, rad: 3, retryOnFailure: true },
+                { type: "prism_candy_arch_v", pos: PRISMFALL_SPOTS.archNorth, rad: 1, retryOnFailure: true },
+                { type: "prism_candy_arch", pos: PRISMFALL_SPOTS.archSouthWest, rad: 1, retryOnFailure: true },
+            ],
+            placeSpawns: [],
+        },
+        importantSpawns: [
+            "prism_heart",
+            "prism_crossing",
+            "prism_quarry",
+            "prism_hollows",
+            "prism_orrery",
+            "prism_village",
+        ],
+        densitySpawns: [
+            {
+                ...Holiday.mapGen.densitySpawns[0],
+                tree_10: 150,
+                prism_crystal_cyan_01: 28,
+                prism_crystal_violet_01: 28,
+                prism_crystal_turquoise_01: 22,
+                prism_crystal_obsidian_01: 14,
+            },
+        ],
+        randomSpawns: [{ spawns: ["police_01x", "bank_01x"], choose: 1 }],
+    },
+    /* STRIP_FROM_PROD_CLIENT:END */
+};
+
+export const Prismfall = util.mergeDeep({}, Holiday, mapDef) as MapDef;

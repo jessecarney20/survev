@@ -1247,8 +1247,33 @@ export class GameMap {
     /**
      * Checks if a map object can spawn at a given position, orientation and scale
      */
+    /** true when pos is within `margin` of a map path (Prismfall), see biome.paths */
+    isNearPath(pos: Vec2, margin: number): boolean {
+        const paths = this.mapDef.biome.paths;
+        if (!paths) return false;
+        const limit = paths.width / 2 + margin;
+        for (const line of paths.lines) {
+            for (let i = 0; i < line.length - 1; i++) {
+                const a = v2.create(line[i].x * this.width, line[i].y * this.height);
+                const b = v2.create(line[i + 1].x * this.width, line[i + 1].y * this.height);
+                const ab = v2.sub(b, a);
+                const len2 = v2.lengthSqr(ab);
+                const t = len2 > 0 ? math.clamp(v2.dot(v2.sub(pos, a), ab) / len2, 0, 1) : 0;
+                const closest = v2.add(a, v2.mul(ab, t));
+                if (v2.distance(closest, pos) < limit) return true;
+            }
+        }
+        return false;
+    }
+
     canSpawn(type: string, pos: Vec2, ori: number, scale = 1): boolean {
         const def = MapObjectDefs.typeToDef(type);
+
+        // keep paths clear; Prismfall landmarks are allowed, paths lead into them
+        if (!type.startsWith("prism_") && def.type !== "loot_spawner") {
+            const margin = def.type === "building" || def.type === "structure" ? 14 : 2.5;
+            if (this.isNearPath(pos, margin)) return false;
+        }
 
         const rot = math.oriToRad(ori);
 

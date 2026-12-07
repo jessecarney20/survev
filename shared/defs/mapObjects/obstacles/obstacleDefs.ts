@@ -8,6 +8,7 @@ import { CrateDefs } from "./crateDefs.ts";
 import { FurnitureDefs } from "./furnitureDefs.ts";
 import { InteractableDefs } from "./interactableDefs.ts";
 import { MapObstacleDefs } from "./mapObstacleDefs.ts";
+import { PrismfallObstacleDefs } from "./prismfallObstacleDefs.ts";
 
 export interface ObstacleDef {
     type: "obstacle";
@@ -51,6 +52,12 @@ export interface ObstacleDef {
             tint: number;
             /** pulse speed in radians per second, 0 for a steady light */
             pulse?: number;
+            /**
+             * A travelling wave instead of a pulse: the light flashes once every `period`
+             * seconds, `delay` seconds after the wave starts. Rings with growing delays
+             * make light travel outward.
+             */
+            wave?: { period: number; delay: number };
         };
     };
     sound: {
@@ -197,4 +204,5 @@ export const ObstacleDefs = {
     ...FurnitureDefs,
     ...InteractableDefs,
     ...MapObstacleDefs,
+    ...PrismfallObstacleDefs,
 };

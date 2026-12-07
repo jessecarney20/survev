@@ -7537,3 +7537,27 @@ input [type="image"]:focus {
         height: 11px;
     }
 }
+
+/* Prismfall mode button */
+@keyframes prismfall-pulse {
+    from {
+        background-color: #4b2390;
+        -webkit-box-shadow: 0 0 18px #6fe0d4;
+    }
+    to {
+        background-color: #6b3fc0;
+        -webkit-box-shadow: 0 0 9px #c9a2ff;
+    }
+}
+
+.btn-mode-prismfall {
+    animation-name: prismfall-pulse;
+    background-image: url(/img/gui/prismfall-icon.svg);
+    border-bottom: 4px solid #2a9c97 !important;
+}
+
+@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+    .btn-mode-prismfall {
+        border-bottom: 2px solid #2a9c97 !important;
+    }
+}

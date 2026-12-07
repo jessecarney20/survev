@@ -691,6 +691,19 @@ export const Main: MapDef = {
         // seems to be unused? so adding this to suppress the warning
         tier_pumpkin_candy: [{ name: "", weight: 1, count: 1 }],
         tier_pumpkin_perks: [{ name: "halloween_mystery", count: 1, weight: 1 }],
+        // Prismfall: boost perks you can pick up at the landmarks and from gifts
+        tier_prism_perks: [
+            { name: "windwalk", count: 1, weight: 1 },
+            { name: "steelskin", count: 1, weight: 1 },
+            { name: "field_medic", count: 1, weight: 1 },
+            { name: "endless_ammo", count: 1, weight: 0.8 },
+            { name: "firepower", count: 1, weight: 0.8 },
+            { name: "aoe_heal", count: 1, weight: 0.8 },
+            { name: "scavenger", count: 1, weight: 0.8 },
+            { name: "small_arms", count: 1, weight: 0.6 },
+            { name: "flak_jacket", count: 1, weight: 0.6 },
+            { name: "splinter", count: 1, weight: 0.5 },
+        ],
         // Holiday map: bonus roll from gift boxes
         tier_holiday_gift: [
             { name: "", count: 1, weight: 2 },
@@ -702,6 +715,7 @@ export const Main: MapDef = {
             { name: "helmet02", count: 1, weight: 0.8 },
             { name: "4xscope", count: 1, weight: 0.4 },
             { name: "outfitHolidaySweater", count: 1, weight: 0.25 },
+            { name: "tier_prism_perks", count: 1, weight: 0.5 },
         ],
         // Holiday map: bonus roll from snowmen
         tier_holiday_snowman: [

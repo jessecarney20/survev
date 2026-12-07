@@ -8,6 +8,7 @@ import { HolidayAtlas } from "./defs/holiday.ts";
 import { LoadoutAtlas } from "./defs/loadout.ts";
 import { MainAtlas } from "./defs/main.ts";
 import { PotatoAtlas } from "./defs/potato.ts";
+import { PrismfallAtlas } from "./defs/prismfall.ts";
 import { SavannahAtlas } from "./defs/savannah.ts";
 import { SharedAtlas } from "./defs/shared.ts";
 import { SnowAtlas } from "./defs/snow.ts";
@@ -28,6 +29,7 @@ export const Atlases: Record<Atlas, AtlasDef> = {
     potato: PotatoAtlas,
     snow: SnowAtlas,
     holiday: HolidayAtlas,
+    prismfall: PrismfallAtlas,
     woods: WoodsAtlas,
     cobalt: CobaltAtlas,
     savannah: SavannahAtlas,

@@ -560,8 +560,15 @@ export class Obstacle implements AbstractObject {
         if (this.glowSprite.visible) {
             const def = MapObjectDefs.typeToDef(this.type, "obstacle");
             const pulse = def.img.glow?.pulse ?? 0;
+            const wave = def.img.glow?.wave;
             const t = performance.now() / 1000;
-            const flicker = pulse > 0 ? 0.8 + 0.2 * Math.sin(t * pulse + this.glowPhase) : 1;
+            let flicker = pulse > 0 ? 0.8 + 0.2 * Math.sin(t * pulse + this.glowPhase) : 1;
+            if (wave) {
+                // a short soft flash once per period, then rest
+                const phase = (((t - wave.delay) / wave.period) % 1 + 1) % 1;
+                const flash = phase < 0.22 ? Math.sin((phase / 0.22) * Math.PI) : 0;
+                flicker = 0.15 + 0.85 * flash;
+            }
             const glowScale = camera.m_pixels(scale * this.glowSprite.imgScale);
             this.glowSprite.position.set(screenPos.x, screenPos.y);
             this.glowSprite.scale.set(glowScale, glowScale);

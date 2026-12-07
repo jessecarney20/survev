@@ -7,6 +7,12 @@ export const LootSpawnerDefs: Record<string, LootSpawnerDef> = {
         loot: [tierLoot("tier_world", 1, 1)],
         terrain: { grass: true, beach: true, riverShore: true },
     },
+    // Prismfall: one boost perk (see tier_prism_perks)
+    loot_tier_prism_perk: {
+        type: "loot_spawner",
+        loot: [tierLoot("tier_prism_perks", 1, 1)],
+        terrain: { grass: true, beach: true, riverShore: true },
+    },
     loot_tier_2: {
         type: "loot_spawner",
         loot: [tierLoot("tier_container", 1, 1)],

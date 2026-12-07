@@ -403,6 +403,26 @@ export class Map {
             }
         }
 
+        // Paths (Prismfall): a darker edge, then the path itself
+        const paths = this.mapDef.biome.paths;
+        if (paths) {
+            for (const [w, color] of [[paths.width + 1.4, paths.edgeColor], [paths.width, paths.color]]) {
+                groundGfx.lineStyle({
+                    width: w,
+                    color,
+                    cap: PIXI.LINE_CAP.ROUND,
+                    join: PIXI.LINE_JOIN.ROUND,
+                });
+                for (const line of paths.lines) {
+                    groundGfx.moveTo(line[0].x * width, line[0].y * height);
+                    for (let i = 1; i < line.length; i++) {
+                        groundGfx.lineTo(line[i].x * width, line[i].y * height);
+                    }
+                }
+            }
+            groundGfx.lineStyle(0);
+        }
+
         // River shore
 
         // groundGfx.lineStyle(2, 0xff0000);

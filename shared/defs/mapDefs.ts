@@ -16,6 +16,7 @@ import { MainSpring } from "./maps/mainSpringDefs.ts";
 import { MainSummer } from "./maps/mainSummerDefs.ts";
 import { Potato } from "./maps/potatoDefs.ts";
 import { PotatoSpring } from "./maps/potatoSpringDefs.ts";
+import { Prismfall } from "./maps/prismfallDefs.ts";
 import { Savannah } from "./maps/savannahDefs.ts";
 import { Snow } from "./maps/snowDefs.ts";
 import { testFaction, testNormal } from "./maps/testDefs.ts";
@@ -35,6 +36,7 @@ export type Atlas =
     | "potato"
     | "snow"
     | "holiday"
+    | "prismfall"
     | "woods"
     | "cobalt"
     | "savannah"
@@ -53,6 +55,7 @@ const _MapDefs = {
     potato_spring: PotatoSpring,
     snow: Snow,
     holiday: Holiday,
+    prismfall: Prismfall,
     woods: Woods,
     woods_snow: WoodsSnow,
     woods_spring: WoodsSpring,
@@ -115,6 +118,17 @@ export interface MapDef {
         snowFx?: boolean;
         /** strength of the dark frosty edge drawn over the screen, 0 for none */
         frostVignette?: number;
+        /**
+         * Paths drawn on the ground and the minimap. Points are fractions of the
+         * map size (+y north). Map generation keeps trees, rocks and ordinary
+         * buildings off them.
+         */
+        paths?: {
+            width: number;
+            color: number;
+            edgeColor: number;
+            lines: Vec2[][];
+        };
         ambience: {
             music: string;
             wind: string;
