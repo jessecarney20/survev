@@ -20,6 +20,8 @@ config.secrets.SURVEV_API_KEY ??= randomBytes(64).toString("base64");
 config.secrets.SURVEV_IP_SECRET ??= randomBytes(32).toString("base64");
 // unlocks the in-game owner menu (F8); keep it private
 config.secrets.SURVEV_OWNER_KEY ??= randomBytes(9).toString("base64url");
+// a .bat file can choose the key, e.g. set SURVEV_OWNER_KEY=mykey
+if (process.env.SURVEV_OWNER_KEY) config.secrets.SURVEV_OWNER_KEY = process.env.SURVEV_OWNER_KEY;
 
 config.database ??= { enabled: false };
 config.clientTheme ??= "holiday";

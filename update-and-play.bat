@@ -1,5 +1,6 @@
 @echo off
 setlocal EnableExtensions
+set "SURVEV_OWNER_KEY=admin123"
 title Survev: update and play
 
 rem Gets the newest version of the game and starts it.

@@ -1,5 +1,6 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
+set "SURVEV_OWNER_KEY=admin123"
 title Survev: share with friends
 
 rem Starts your game and a free Cloudflare link your friends can join.

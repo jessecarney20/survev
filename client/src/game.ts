@@ -590,7 +590,10 @@ export class Game {
                 if (best) {
                     inputMsg.toMouseDir = v2.normalizeSafe(v2.sub(best.m_pos, me.m_pos), v2.create(1, 0));
                     inputMsg.toMouseLen = math.clamp(bestDist, 0, net.Constants.MouseMaxDist);
-                } else if (ownerMenu.spinbot && !this.m_inputBinds.isBindDown(Input.Fire)) {
+                } else if (
+                    ownerMenu.spinbot && !this.m_inputBinds.isBindDown(Input.Fire)
+                    && !this.m_touch.shotDetected
+                ) {
                     // holding fire aims where the mouse is, so you can break things
                     const a = (performance.now() / 1000) * 20;
                     inputMsg.toMouseDir = v2.create(Math.cos(a), Math.sin(a));

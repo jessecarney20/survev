@@ -6,6 +6,11 @@ heal, and run from the gas.
 
 ## Windows: one click
 
+**Easiest:** double-click `start-survev.bat`. It updates the game, starts it, makes a
+link for friends (phones work too), and copies the link. Admin menu key: `admin123`.
+
+First time only:
+
 Download `play-windows.bat` from this repo and double-click it. It installs
 Node.js, Git and pnpm, downloads the game to your user folder, starts it and
 opens your browser. Run it again any time to play.
@@ -60,7 +65,7 @@ In `survev-config.hjson`:
 `pnpm play` creates an owner key and prints it when the game starts. It is saved
 in `survev-config.hjson` as `secrets.SURVEV_OWNER_KEY`; keep it private.
 
-In a match, press **F8** and enter the key once (your browser remembers it). You get:
+In a match, press **F8** (on a phone or tablet, tap the **Owner** button at the top) and enter the key once (your browser remembers it). You get:
 
 - God mode, walk through walls, teleport to map pings
 - Aimbot (locks on to the closest enemy) and spinbot (holding fire aims at your mouse so you can break things)

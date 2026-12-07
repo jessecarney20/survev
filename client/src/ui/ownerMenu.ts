@@ -41,6 +41,8 @@ padding:12px 14px;font:14px/1.4 Roboto,Arial,sans-serif;box-shadow:0 10px 30px r
 #owner-menu .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
 #owner-menu .note{font-size:12px;opacity:.7;margin:6px 0 0}
 #owner-menu .val{width:34px;text-align:right;font-variant-numeric:tabular-nums}
+#owner-menu-btn{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1999;padding:6px 12px;
+border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#f2c94c;font:700 12px Roboto,Arial,sans-serif;opacity:.8}
 #owner-menu hr{border:0;border-top:1px solid #334;margin:10px 0}
 `;
 
@@ -110,6 +112,22 @@ class OwnerMenu {
                 this.toggle();
             }
         });
+
+        // phones and tablets have no F8 key, so they get a small button
+        const isTouch = window.matchMedia?.("(pointer: coarse)").matches || "ontouchstart" in window;
+        if (isTouch) {
+            const btn = document.createElement("button");
+            btn.id = "owner-menu-btn";
+            btn.textContent = "Owner";
+            for (const evt of ["touchstart", "pointerdown", "mousedown"]) {
+                btn.addEventListener(evt, (e) => e.stopPropagation());
+            }
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.toggle();
+            });
+            document.body.appendChild(btn);
+        }
 
         this.render();
     }
@@ -204,7 +222,7 @@ class OwnerMenu {
                 <button id="om-map">New map</button>
                 <button id="om-lock">Lock menu</button>
             </div>
-            <p class="note">F8 opens and closes this menu. If nothing happens, the owner key is wrong: press Lock menu and enter it again.</p>`;
+            <p class="note">F8 (or the Owner button on phones) opens and closes this menu. If nothing happens, the owner key is wrong: press Lock menu and enter it again.</p>`;
 
         const q = <T extends HTMLElement>(id: string) => el.querySelector<T>(`#${id}`)!;
         const check = (
