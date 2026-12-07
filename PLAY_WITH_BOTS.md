@@ -33,6 +33,11 @@ Stop it with Ctrl+C. Run `pnpm play` again next time.
 
 ## 3. Share a link with friends (optional)
 
+On Windows, double-click `share-with-friends.bat`. It installs Cloudflare's tunnel
+tool, starts the game, makes the link, and copies it for you to paste to friends.
+
+Or by hand:
+
 Install [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/),
 then, while the game is running, open a second terminal and run:
 
