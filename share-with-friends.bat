@@ -57,7 +57,7 @@ echo The game is running.
 
 rem ---- start the link ----
 if exist "%TUNNELLOG%" del "%TUNNELLOG%"
-start "Survev link (close to stop sharing)" cloudflared tunnel --url http://127.0.0.1:3000 --logfile "%TUNNELLOG%"
+start "Survev link (close to stop sharing)" cloudflared tunnel --url http://127.0.0.1:3000 --metrics 127.0.0.1:20777 --logfile "%TUNNELLOG%"
 
 echo Creating your link (can take up to 2 minutes)...
 echo If Windows asks to allow cloudflared through the firewall, click Allow.
@@ -66,12 +66,22 @@ set /a WAITED=0
 :waitlink
 timeout /t 2 /nobreak >nul
 set /a WAITED+=2
-for /f "usebackq delims=" %%u in (`powershell -NoProfile -Command "if (Test-Path $env:TUNNELLOG) { (Select-String -Path $env:TUNNELLOG -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -AllMatches | ForEach-Object { $_.Matches.Value } | Select-Object -First 1) }"`) do set "LINK=%%u"
+for /f "usebackq delims=" %%u in (`powershell -NoProfile -Command "try { $h = (Invoke-RestMethod -TimeoutSec 2 http://127.0.0.1:20777/quicktunnel).hostname; if ($h) { 'https://' + $h } } catch { }"`) do set "LINK=%%u"
 if not defined LINK (
     if !WAITED! GEQ 150 goto :nolink
     goto :waitlink
 )
 
+echo Got the link. Waiting for it to go live on the internet...
+set /a WAITED=0
+:waitlive
+powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 '!LINK!'; exit 0 } catch { exit 1 }" >nul 2>nul
+if errorlevel 1 (
+    timeout /t 3 /nobreak >nul
+    set /a WAITED+=3
+    if !WAITED! LSS 90 goto :waitlive
+    echo The link may need another minute before it opens.
+)
 echo !LINK!| clip
 start "" "!LINK!"
 
