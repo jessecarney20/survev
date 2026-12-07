@@ -57,9 +57,10 @@ echo The game is running.
 
 rem ---- start the link ----
 if exist "%TUNNELLOG%" del "%TUNNELLOG%"
-start "Survev link (close to stop sharing)" /min cloudflared tunnel --url http://127.0.0.1:3000 --logfile "%TUNNELLOG%"
+start "Survev link (close to stop sharing)" cloudflared tunnel --url http://127.0.0.1:3000 --logfile "%TUNNELLOG%"
 
-echo Creating your link...
+echo Creating your link (can take up to 2 minutes)...
+echo If Windows asks to allow cloudflared through the firewall, click Allow.
 set "LINK="
 set /a WAITED=0
 :waitlink
@@ -67,7 +68,7 @@ timeout /t 2 /nobreak >nul
 set /a WAITED+=2
 for /f "usebackq delims=" %%u in (`powershell -NoProfile -Command "if (Test-Path $env:TUNNELLOG) { (Select-String -Path $env:TUNNELLOG -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -AllMatches | ForEach-Object { $_.Matches.Value } | Select-Object -First 1) }"`) do set "LINK=%%u"
 if not defined LINK (
-    if !WAITED! GEQ 60 goto :nolink
+    if !WAITED! GEQ 150 goto :nolink
     goto :waitlink
 )
 
@@ -91,9 +92,15 @@ exit /b 0
 
 :nolink
 echo.
-echo The link did not appear. Here is what cloudflared said:
-type "%TUNNELLOG%"
-goto :fail
+echo Cloudflare is taking longer than usual. The game is still running.
+echo Look at the "Survev link" window: when a line like
+echo     https://something.trycloudflare.com
+echo shows up there, that is your link to send to friends.
+echo If it never shows up, copy what that window says to Claude.
+echo.
+echo Admin menu: press F8 (or tap Owner on a phone), key: admin123
+pause
+exit /b 0
 
 :refreshpath
 for /f "usebackq delims=" %%p in (`powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"`) do set "PATH=%%p"
