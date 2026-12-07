@@ -102,14 +102,14 @@ const crackGlow = (n: number, delay: number) =>
     createLight({
         sprite: `prismfall-heart-cracks-${n}.img`,
         scale: 2,
-        alpha: 0.5,
+        alpha: 0.3,
         tint: 0xaef6ff,
         wave: { period: 7, delay },
     });
 
 export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     // --- The Heart ---
-    prism_shell_col: createSolid(4.2),
+    prism_shell_col: createSolid(2.6),
     prism_solid_2: createSolid(2),
     prism_solid_3: createSolid(3),
     prism_shell_chunk_01: createCrystal({
@@ -140,7 +140,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
             glow: { sprite: "prismfall-glow.img", scale: 1.6, alpha: 0.28, tint: 0x9ff7ef, pulse: 0.5 },
         },
     }),
-    prism_heart_core: createLight({ sprite: "prismfall-glow.img", scale: 4.2, alpha: 0.3, tint: 0xe8fbff, pulse: 0.6 }),
+    prism_heart_core: createLight({ sprite: "prismfall-glow.img", scale: 3, alpha: 0.3, tint: 0xe8fbff, pulse: 0.6 }),
     prism_heart_crack_1: crackGlow(1, 0),
     prism_heart_crack_2: crackGlow(2, 0.45),
     prism_heart_crack_3: crackGlow(3, 0.9),
@@ -161,11 +161,11 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_crane: createCrystal({
         destructible: false,
         // collision is the timber base only; the boom swings over the quarry pit
-        collision: collider.createAabbExtents(v2.create(-2.52, -2.8), v2.create(1.5, 1.5)),
+        collision: collider.createAabbExtents(v2.create(-3.78, -4.2), v2.create(2.25, 2.25)),
         hitParticle: "woodChip",
         explodeParticle: "woodPlank",
         map: { display: true, color: 0x7a4e26, scale: 1 },
-        img: { sprite: "prismfall-crane.img", scale: 0.5, zIdx: 13 },
+        img: { sprite: "prismfall-crane.img", scale: 0.75, zIdx: 13 },
         sound: { bullet: "wood_prop_bullet", punch: "wood_prop_bullet", explode: "wall_break_01" },
     }),
     prism_shed: createCrystal({

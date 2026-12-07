@@ -114,6 +114,33 @@ def quarry():
     for (x, y, rr, hh) in [(-15, 6, 0.8, 1.8), (-8, -16, 0.7, 1.5), (22, 8, 0.9, 2.0), (20, -14, 0.7, 1.6), (-2, 12, 0.6, 1.3), (14, -12, 0.6, 1.2)]:
         s, b = column(*cv.p(x, y), rr * cv.u, hh * cv.u, pal, rot=rnd.uniform(0, 1))
         cv.add(s + b)
+    # festive lights along the inside of the road loop
+    cols = ["#ff5a4e", "#ffd34d", "#5ad1ff", "#7dff8a", "#ff8ad8"]
+    k = 0
+    for t in [i / 60 for i in range(60)]:
+        per = 2 * (2 * (hx - 3.2) + 2 * (hy - 3.2))
+        d = t * per
+        ex, ey = hx - 3.2, hy - 3.2
+        if d < 2 * ex:
+            x, y = cx - ex + d, cy + ey
+        elif d < 2 * ex + 2 * ey:
+            x, y = cx + ex, cy + ey - (d - 2 * ex)
+        elif d < 4 * ex + 2 * ey:
+            x, y = cx + ex - (d - 2 * ex - 2 * ey), cy - ey
+        else:
+            x, y = cx - ex, cy - ey + (d - 4 * ex - 2 * ey)
+        if x > 30 and y < -18:
+            continue  # the road leaves at the south-east corner
+        bx, by = cv.p(x, y)
+        col = cols[k % len(cols)]
+        k += 1
+        cv.add(f'<circle cx="{f(bx)}" cy="{f(by)}" r="10" fill="{col}" opacity=".25"/><circle cx="{f(bx)}" cy="{f(by)}" r="4.6" fill="{col}"/>')
+    # snow banked up on the pit rim
+    for _ in range(18):
+        a_ = rnd.uniform(0, math.pi * 2)
+        x, y = px + math.cos(a_) * 24.5, py + math.sin(a_) * 18.5
+        bx, by = cv.p(x, y)
+        cv.add(f'<polygon points="{pts(rough_blob(bx, by, rnd.uniform(18, 34), rnd.uniform(9, 15), rnd, 10, 0.25))}" fill="#f4f8fb" opacity=".95"/>')
     stones(cv, rnd, 50, ((-38, 38), (-31, 31)))
     return cv.out()
 
@@ -126,13 +153,18 @@ def crane():
     out = []
     # boom shadow then boom
     tip = (w * 0.86, h * 0.2)
-    out.append(f'<line x1="{f(cx + 14)}" y1="{f(cy + 14)}" x2="{f(tip[0] + 22)}" y2="{f(tip[1] + 22)}" stroke="#000" stroke-width="18" opacity=".25" stroke-linecap="round"/>')
-    out.append(f'<line x1="{f(cx)}" y1="{f(cy)}" x2="{f(tip[0])}" y2="{f(tip[1])}" stroke="#5a3a1c" stroke-width="18" stroke-linecap="round"/>')
-    out.append(f'<line x1="{f(cx)}" y1="{f(cy)}" x2="{f(tip[0])}" y2="{f(tip[1])}" stroke="#8a5a2e" stroke-width="11" stroke-linecap="round"/>')
-    for k in range(1, 7):
-        t = k / 7
+    out.append(f'<line x1="{f(cx + 14)}" y1="{f(cy + 14)}" x2="{f(tip[0] + 22)}" y2="{f(tip[1] + 22)}" stroke="#000" stroke-width="28" opacity=".25" stroke-linecap="round"/>')
+    # lattice boom: two rails with cross-bracing
+    for off in (-9, 9):
+        out.append(f'<line x1="{f(cx + off * 0.7)}" y1="{f(cy + off * 0.7)}" x2="{f(tip[0] + off * 0.4)}" y2="{f(tip[1] + off * 0.4)}" stroke="#4a2e14" stroke-width="9" stroke-linecap="round"/>')
+        out.append(f'<line x1="{f(cx + off * 0.7)}" y1="{f(cy + off * 0.7)}" x2="{f(tip[0] + off * 0.4)}" y2="{f(tip[1] + off * 0.4)}" stroke="#9a6a36" stroke-width="5" stroke-linecap="round"/>')
+    for k in range(1, 10):
+        t = k / 10
         x, y = cx + (tip[0] - cx) * t, cy + (tip[1] - cy) * t
-        out.append(f'<line x1="{f(x - 7)}" y1="{f(y - 7)}" x2="{f(x + 7)}" y2="{f(y + 7)}" stroke="#4a2e14" stroke-width="2.5"/>')
+        out.append(f'<line x1="{f(x - 7)}" y1="{f(y - 7)}" x2="{f(x + 7)}" y2="{f(y + 7)}" stroke="#4a2e14" stroke-width="3.5"/>')
+        if k % 2:
+            col = ["#ff5a4e", "#ffd34d", "#5ad1ff", "#7dff8a"][k // 2 % 4]
+            out.append(f'<circle cx="{f(x + 9)}" cy="{f(y - 9)}" r="9" fill="{col}" opacity=".3"/><circle cx="{f(x + 9)}" cy="{f(y - 9)}" r="4.5" fill="{col}"/>')
     # rope and a hook with a crystal block hanging from it
     out.append(f'<line x1="{f(tip[0])}" y1="{f(tip[1])}" x2="{f(tip[0] + 6)}" y2="{f(tip[1] + 40)}" stroke="#d8c7a0" stroke-width="3"/>')
     s, b = column(tip[0] + 6, tip[1] + 56, 14, 14, PALETTES["cyan"], rot=0.2)
@@ -547,17 +579,18 @@ def candy_arch(vertical=False):
     out = []
     y = h / 2
     path = f"M {u * 1.5} {y} Q {w / 2} {y - 2.6 * u} {w - u * 1.5} {y}"
-    out.append(f'<path d="{path}" fill="none" stroke="#000" stroke-width="30" opacity=".2" transform="translate(10 12)"/>')
-    out.append(f'<path d="{path}" fill="none" stroke="#5a0f14" stroke-width="30" stroke-linecap="round"/>')
-    out.append(f'<path d="{path}" fill="none" stroke="#f6f1ea" stroke-width="22" stroke-linecap="round"/>')
-    out.append(f'<path d="{path}" fill="none" stroke="#d42a35" stroke-width="22" stroke-linecap="round" stroke-dasharray="16 16"/>')
+    out.append(f'<path d="{path}" fill="none" stroke="#000" stroke-width="44" opacity=".2" transform="translate(12 14)"/>')
+    out.append(f'<path d="{path}" fill="none" stroke="#5a0f14" stroke-width="44" stroke-linecap="round"/>')
+    out.append(f'<path d="{path}" fill="none" stroke="#f6f1ea" stroke-width="34" stroke-linecap="round"/>')
+    out.append(f'<path d="{path}" fill="none" stroke="#d42a35" stroke-width="34" stroke-linecap="round" stroke-dasharray="22 22"/>')
+    out.append(f'<path d="{path}" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".5" transform="translate(-5 -7)"/>')
     # bow and holly in the middle
     bx, by = w / 2, y - 1.3 * u
-    for ang in (35, 145):
-        out.append(f'<ellipse cx="{bx}" cy="{by - 14}" rx="18" ry="11" fill="#1f7a3c" stroke="#0d3d1d" stroke-width="3" transform="rotate({ang} {bx} {by})"/>')
-    out.append(f'<circle cx="{bx}" cy="{by}" r="10" fill="#d8222f" stroke="#7a0d14" stroke-width="3"/>')
+    for ang in (30, 150, 210, 330):
+        out.append(f'<ellipse cx="{bx}" cy="{by - 22}" rx="30" ry="17" fill="#1f7a3c" stroke="#0d3d1d" stroke-width="4" transform="rotate({ang} {bx} {by})"/>')
+    out.append(f'<circle cx="{bx}" cy="{by}" r="17" fill="#d8222f" stroke="#7a0d14" stroke-width="4"/><circle cx="{bx - 5}" cy="{by - 5}" r="5" fill="#fff" opacity=".7"/>')
     for (x, yy) in [(u * 1.5, y), (w - u * 1.5, y)]:
-        out.append(f'<circle cx="{x}" cy="{yy}" r="18" fill="#f6f1ea" stroke="#5a0f14" stroke-width="5"/><circle cx="{x}" cy="{yy}" r="8" fill="#d42a35"/>')
+        out.append(f'<circle cx="{x}" cy="{yy}" r="26" fill="#f6f1ea" stroke="#5a0f14" stroke-width="6"/><circle cx="{x}" cy="{yy}" r="12" fill="#d42a35"/>')
     body = "".join(out)
     if vertical:
         return svg(int(h), int(w), f'<g transform="translate({h} 0) rotate(90)">{body}</g>')

@@ -53,6 +53,18 @@ border-radius:6px;border:1px solid #556;background:#1d2533;color:#fff;font-size:
 border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#f2c94c;font:700 12px Roboto,Arial,sans-serif;opacity:.8}
 `;
 
+/** Prismfall landmarks for the "Go to landmark" list (only works on Prismfall) */
+const LANDMARKS: Array<[string, string]> = [
+    ["prism_heart", "The Heart"],
+    ["prism_quarry", "Mirror Quarry"],
+    ["prism_hollows", "Violet Hollows"],
+    ["prism_orrery", "Astral Orrery"],
+    ["prism_crossing", "Glasswater Crossing"],
+    ["prism_station", "Research Station"],
+    ["prism_village", "Emberglass Village"],
+    ["prism_candy_arch_v", "Candy Arch (north)"],
+];
+
 const DEFAULT_STATE = {
     godMode: false,
     noClip: false,
@@ -82,6 +94,7 @@ function emptyPending() {
         promoteToRoleType: "",
         /** 255 means "no change" */
         botCount: 255,
+        tpBuilding: "",
     };
 }
 
@@ -274,6 +287,9 @@ class OwnerMenu {
             roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
         }</select><button id="om-role-go">Set role</button></div>
             <h4>Match</h4>
+            <div class="row"><select id="om-landmark">${
+            LANDMARKS.map(([type, name]) => `<option value="${type}">${name}</option>`).join("")
+        }</select><button class="gold" id="om-landmark-go">Go to landmark</button></div>
             <div class="grid">
                 <button id="om-tprand">Teleport to random player</button>
                 <button id="om-gas">Skip gas timer</button>
@@ -365,6 +381,7 @@ class OwnerMenu {
         action("om-gas", () => (this.pending.skipGas = true));
         action("om-layer", () => (this.pending.toggleLayer = true));
         action("om-map", () => (this.pending.loadNewMap = true));
+        action("om-landmark-go", () => (this.pending.tpBuilding = q<HTMLSelectElement>("om-landmark").value));
 
         q<HTMLInputElement>("om-bots").oninput = (e) => {
             this.botCount = Number((e.target as HTMLInputElement).value);
@@ -415,6 +432,7 @@ class OwnerMenu {
         msg.promoteToRole = p.promoteToRole;
         msg.promoteToRoleType = p.promoteToRoleType;
         msg.botCount = p.botCount;
+        msg.tpBuilding = p.tpBuilding;
 
         this.pending = emptyPending();
         return msg;

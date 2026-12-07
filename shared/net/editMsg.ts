@@ -36,6 +36,8 @@ export class EditMsg implements AbstractMsg {
     tpRandomPlayer = false;
     /** bots per match for future matches, 255 means no change */
     botCount = 255;
+    /** teleport next to the first building of this type (owner menu landmark list) */
+    tpBuilding = "";
 
     serialize(s: BitStream) {
         s.writeBoolean(this.zoomEnabled);
@@ -80,6 +82,7 @@ export class EditMsg implements AbstractMsg {
         s.writeBoolean(this.autoFire);
         s.writeBoolean(this.tpRandomPlayer);
         s.writeUint8(this.botCount);
+        s.writeString(this.tpBuilding, 32);
     }
 
     deserialize(s: BitStream) {
@@ -125,5 +128,6 @@ export class EditMsg implements AbstractMsg {
         this.autoFire = s.readBoolean();
         this.tpRandomPlayer = s.readBoolean();
         this.botCount = s.readUint8();
+        this.tpBuilding = s.readString(32);
     }
 }

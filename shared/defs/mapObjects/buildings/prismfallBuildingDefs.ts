@@ -25,18 +25,24 @@ function polar(r: number, deg: number): Vec2 {
 // These numbers must match client/art/prismfall/build_heart.py.
 export const HEART_EXITS = [45, 135, 270];
 const HEART_GAP = 12;
-const SHELL_R = 24;
+// the shell band runs from radius 20 to 28; two rows of small circles follow it
+const SHELL_ROWS = [21.8, 26.2];
+const SHELL_COL_RAD = 2.6;
 
 function heartShell(): MapObj[] {
     const out: MapObj[] = [];
     const exits = [...HEART_EXITS].sort((a, b) => a - b);
     for (let i = 0; i < exits.length; i++) {
-        const start = exits[i] + HEART_GAP + 3;
-        const end = (i === exits.length - 1 ? exits[0] + 360 : exits[i + 1]) - HEART_GAP - 3;
-        const steps = Math.max(2, Math.round((end - start) / 12));
-        for (let k = 0; k <= steps; k++) {
-            const p = polar(SHELL_R, start + ((end - start) * k) / steps);
-            out.push(obj("prism_shell_col", p.x, p.y));
+        for (const r of SHELL_ROWS) {
+            // start each row so the circle edge lands exactly on the art's broken edge
+            const edge = (SHELL_COL_RAD / r) * (180 / Math.PI);
+            const start = exits[i] + HEART_GAP + edge;
+            const end = (i === exits.length - 1 ? exits[0] + 360 : exits[i + 1]) - HEART_GAP - edge;
+            const steps = Math.max(2, Math.ceil((end - start) / 8));
+            for (let k = 0; k <= steps; k++) {
+                const p = polar(r, start + ((end - start) * k) / steps);
+                out.push(obj("prism_shell_col", p.x, p.y));
+            }
         }
     }
     return out;
@@ -128,7 +134,10 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
         ceiling: { zoomRegions: [], imgs: [] },
         mapObjects: [
             obj("prism_formation_cyan", -23, 18),
-            obj("prism_crane", -11.5, -15.2),
+            obj("prism_crane", -10.2, -13.8),
+            obj("prism_crystal_cyan_01", -20, -18),
+            obj("prism_crystal_cyan_01", 29, 14),
+            obj("prism_crystal_turquoise_01", 31, -16),
             obj("prism_shed", -34, -12),
             obj("prism_cutblock", -21, 4),
             obj("prism_cutblock", 31, 12),
@@ -392,20 +401,20 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
 
 /** two striped posts with an arch overhead (roof art, so it draws above players but never hides them for long) */
 function candyArch(vertical: boolean): BuildingDef {
-    const a = vertical ? v2.create(0, 5.6) : v2.create(5.6, 0);
+    const a = vertical ? v2.create(0, 7.7) : v2.create(7.7, 0);
     return {
         type: "building",
         ori: 0,
         terrain: { grass: true, beach: true },
         map: { display: false },
-        mapObstacleBounds: [collider.createCircle(v2.create(0, 0), 6.5)],
+        mapObstacleBounds: [collider.createCircle(v2.create(0, 0), 9)],
         floor: { surfaces: [], imgs: [] },
         ceiling: {
             zoomRegions: [],
             imgs: [
                 {
                     sprite: vertical ? "prismfall-candy-arch-v.img" : "prismfall-candy-arch.img",
-                    scale: 0.5,
+                    scale: 0.7,
                     alpha: 0.95,
                     tint: 0xffffff,
                 },

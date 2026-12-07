@@ -139,7 +139,17 @@ def floor():
         out.append(f'<polygon points="{pts(poly)}" fill="{STONE["mid"]}" stroke="{STONE["deep"]}" stroke-width="3" stroke-linejoin="round"/>')
         top = [P(R_OUT - 1.2 + rnd.uniform(-0.3, 0.3), a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
         mid = [P(R_IN + 3.6, a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
+        ridge = [P((R_OUT + R_IN + 3.6) / 2 + rnd.uniform(-0.5, 0.5), a0 + (a1 - a0) * (i + 0.5) / steps) for i in range(steps)]
         out.append(f'<polygon points="{pts(top + mid[::-1])}" fill="{STONE["top"]}"/>')
+        # low-poly facets: each triangle shaded by which way it faces the light
+        for i in range(steps):
+            for tri in ((top[i], top[i + 1], ridge[i]), (mid[i], mid[i + 1], ridge[i]), (top[i], mid[i], ridge[i])):
+                cx_ = sum(p[0] for p in tri) / 3 - C
+                cy_ = sum(p[1] for p in tri) / 3 - C
+                ln = math.hypot(cx_, cy_) or 1
+                facing = (cx_ / ln) * LIGHT_FROM[0] + (cy_ / ln) * LIGHT_FROM[1]
+                shade = "#4a4654" if facing > 0.35 else "#36333f" if facing > -0.2 else "#25232c" if facing > -0.6 else "#1a1920"
+                out.append(f'<polygon points="{pts(tri)}" fill="{shade}" stroke="#121117" stroke-width="1.4" stroke-linejoin="round"/>')
         # rough lit rim on the outer edge facing the light
         for i in range(steps):
             m = ((outer[i][0] + outer[i + 1][0]) / 2 - C, (outer[i][1] + outer[i + 1][1]) / 2 - C)
@@ -169,6 +179,14 @@ def floor():
             a = a0 + (a1 - a0) * (k + 0.5) / 5 + rnd.uniform(-4, 4)
             x, y = P(R_OUT - 1.8 + rnd.uniform(-0.6, 0.4), a)
             out.append(f'<polygon points="{pts(rough_blob(x, y, rnd.uniform(14, 24), rnd.uniform(8, 13), rnd, 10, 0.25))}" fill="#f4f8fb" opacity=".95"/>')
+        # festive string lights along the outer rim
+        lights = ["#ff5a4e", "#ffd34d", "#5ad1ff", "#7dff8a", "#ff8ad8"]
+        nb = int((a1 - a0) / 4.5)
+        wire = [P(R_OUT - 0.6, a0 + (a1 - a0) * (i + 0.5) / nb) for i in range(nb)]
+        out.append(f'<polyline points="{pts(wire)}" fill="none" stroke="#141418" stroke-width="2" opacity=".8"/>')
+        for i, (x, y) in enumerate(wire):
+            col = lights[i % len(lights)]
+            out.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="9" fill="{col}" opacity=".28"/><circle cx="{f(x)}" cy="{f(y)}" r="4.2" fill="{col}"/><circle cx="{f(x - 1.3)}" cy="{f(y - 1.3)}" r="1.4" fill="#fff"/>')
         # crystal growth poking out of the shell top
         for k in range(3):
             a = a0 + (a1 - a0) * (k + 0.5) / 3 + rnd.uniform(-5, 5)

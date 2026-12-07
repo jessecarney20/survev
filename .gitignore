@@ -68,3 +68,7 @@ Temporary Items
 *.vsix
 
 todo.md
+
+# Python bytecode (art generators)
+__pycache__/
+*.pyc

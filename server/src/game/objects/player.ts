@@ -4439,6 +4439,16 @@ export class Player extends BaseGameObject {
             if (msg.botCount !== 255) {
                 saveBotCount(msg.botCount);
             }
+            if (msg.tpBuilding) {
+                const target = this.game.map.buildings.find((b) => b.type === msg.tpBuilding);
+                if (target) {
+                    // land just south of the landmark centre, on the ground layer
+                    v2.set(this.pos, v2.add(target.pos, v2.create(0, -6)));
+                    this.layer = 0;
+                    this.setDirty();
+                    this.game.grid.updateObject(this);
+                }
+            }
             if (msg.tpRandomPlayer) {
                 const others = this.game.playerBarn.livingPlayers.filter((p) => p !== this && !p.dead);
                 const other = others[Math.floor(Math.random() * others.length)];

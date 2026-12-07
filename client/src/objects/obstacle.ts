@@ -563,12 +563,16 @@ export class Obstacle implements AbstractObject {
             const wave = def.img.glow?.wave;
             const t = performance.now() / 1000;
             let flicker = pulse > 0 ? 0.8 + 0.2 * Math.sin(t * pulse + this.glowPhase) : 1;
+            let lit = true;
             if (wave) {
-                // a short soft flash once per period, then rest
+                // a short soft flash once per period, then rest; while resting the
+                // sprite is skipped entirely (the dim cracks are painted in the floor)
                 const phase = (((t - wave.delay) / wave.period) % 1 + 1) % 1;
-                const flash = phase < 0.22 ? Math.sin((phase / 0.22) * Math.PI) : 0;
-                flicker = 0.15 + 0.85 * flash;
+                const flash = phase < 0.18 ? Math.sin((phase / 0.18) * Math.PI) : 0;
+                flicker = flash;
+                lit = flash > 0.01;
             }
+            this.glowSprite.renderable = lit;
             const glowScale = camera.m_pixels(scale * this.glowSprite.imgScale);
             this.glowSprite.position.set(screenPos.x, screenPos.y);
             this.glowSprite.scale.set(glowScale, glowScale);
