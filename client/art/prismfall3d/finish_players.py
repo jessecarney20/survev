@@ -22,3 +22,16 @@ for name, file, size, outline in (("body", "player-base-3d.png", 140, 3), ("hand
     out.alpha_composite(img)
     out.save(os.path.join(OUT, file), optimize=True)
     print("wrote", file)
+
+# the four Prismfall skins (already coloured, 160 px)
+for name in ("prism-warden", "amethyst-drifter", "obsidian-ghost", "aurora-knight"):
+    src = os.path.join(sys.argv[1], f"skin-{name}.png")
+    if not os.path.exists(src):
+        continue
+    img = Image.open(src).convert("RGBA").resize((160, 160), Image.Resampling.LANCZOS)
+    ring = img.getchannel("A").filter(ImageFilter.MaxFilter(7))
+    out = Image.new("RGBA", img.size, (24, 22, 30, 0))
+    out.putalpha(ring.point(lambda a: int(a * 0.85)))
+    out.alpha_composite(img)
+    out.save(os.path.join(OUT, f"player-base-3d-{name}.png"), optimize=True)
+    print("wrote", f"player-base-3d-{name}.png")

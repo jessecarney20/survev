@@ -548,6 +548,11 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     // a stairway cut into the north slope down to the Geode Vault.
     prism_crater: {
         type: "building",
+        // smoke still rising from the meteor
+        occupiedEmitters: [
+            { type: "campfire_smoke", pos: v2.create(0, 0), rot: 0, scale: 1.4, layer: 0, alwaysOn: true },
+            { type: "campfire_smoke", pos: v2.create(1.4, -0.9), rot: 0, scale: 1, layer: 0, alwaysOn: true },
+        ],
         ori: 0,
         terrain: { grass: true, beach: false },
         map: {

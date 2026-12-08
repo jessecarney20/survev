@@ -451,7 +451,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "Midnight armour with a crystal shoulder grown from the Heart of Prismfall.",
         skinImg: {
             baseTint: 0xffffff,
-            baseSprite: "player-base-prism-warden.img",
+            baseSprite: "player-base-3d-prism-warden.img",
             handTint: 0x2d3d74,
             handSprite: "player-hands-01.img",
             footTint: 0x1b2550,
@@ -467,7 +467,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "A deep-purple hood, a pale scarf and three amethyst shards tied at the side.",
         skinImg: {
             baseTint: 0xffffff,
-            baseSprite: "player-base-amethyst-drifter.img",
+            baseSprite: "player-base-3d-amethyst-drifter.img",
             handTint: 0x2a1245,
             handSprite: "player-hands-01.img",
             footTint: 0x3a1d5c,
@@ -483,7 +483,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "Matte charcoal wraps with one jagged white seam down the back.",
         skinImg: {
             baseTint: 0xffffff,
-            baseSprite: "player-base-obsidian-ghost.img",
+            baseSprite: "player-base-3d-obsidian-ghost.img",
             handTint: 0x1c1d21,
             handSprite: "player-hands-01.img",
             footTint: 0x2a2b30,
@@ -499,7 +499,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "Pearl armour with mint and rose glass plates folded like wings.",
         skinImg: {
             baseTint: 0xffffff,
-            baseSprite: "player-base-aurora-knight.img",
+            baseSprite: "player-base-3d-aurora-knight.img",
             handTint: 0xd9d3e0,
             handSprite: "player-hands-01.img",
             footTint: 0xece8f0,

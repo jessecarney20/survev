@@ -53,7 +53,55 @@ export function playHitFx(
         filter: "muffled",
     });
 }
+// ---------------------------------------------------------------------------
+// Muzzle flashes: a short glow in the bullet's tracer colour where it leaves
+// the barrel. One radial texture made at runtime; pooled sprites.
+// ---------------------------------------------------------------------------
+let flashTexture: PIXI.Texture | null = null;
+function getFlashTexture() {
+    if (!flashTexture) {
+        const size = 128;
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        const g = canvas.getContext("2d")!;
+        const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, "rgba(255,255,255,1)");
+        grad.addColorStop(0.3, "rgba(255,255,255,0.75)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, size, size);
+        flashTexture = PIXI.Texture.from(canvas);
+    }
+    return flashTexture;
+}
+const FLASH_LIFE = 0.08;
+
 export class BulletBarn {
+    flashes: Array<{ sprite: PIXI.Sprite; pos: Vec2; life: number; size: number }> = [];
+
+    addFlash(pos: Vec2, layer: number, tint: number, renderer: Renderer, size: number) {
+        if (perfMode.enabled) return;
+        // shotgun pellets leave together: one flash is enough
+        for (const f of this.flashes) {
+            if (f.life > FLASH_LIFE * 0.6 && v2.distance(f.pos, pos) < 0.6) return;
+        }
+        let flash = this.flashes.find((f) => f.life <= 0);
+        if (!flash) {
+            const sprite = new PIXI.Sprite(getFlashTexture());
+            sprite.anchor.set(0.5, 0.5);
+            // normal blending, so the flash also shows on bright snow
+            sprite.blendMode = PIXI.BLEND_MODES.NORMAL;
+            flash = { sprite, pos: v2.create(0, 0), life: 0, size };
+            this.flashes.push(flash);
+        }
+        flash.pos = v2.copy(pos);
+        flash.life = FLASH_LIFE;
+        flash.size = size;
+        flash.sprite.tint = tint;
+        flash.sprite.visible = true;
+        renderer.addPIXIObj(flash.sprite, layer, 21);
+    }
+
     bullets: Array<{
         alive: boolean;
         container: PIXI.Container;
@@ -179,6 +227,10 @@ export class BulletBarn {
         }
         b.container.visible = true;
         renderer.addPIXIObj(b.container, b.layer, 20);
+        if (bullet.reflectCount === 0) {
+            const flashTint = tracerColors.saturated ?? tracerTint;
+            this.addFlash(bullet.pos, b.layer, flashTint, renderer, bulletDef.tracerWidth > 0.15 ? 3.8 : 3.0);
+        }
     }
 
     m_update(
@@ -191,6 +243,11 @@ export class BulletBarn {
         particleBarn: ParticleBarn,
         audioManager: AudioManager,
     ) {
+        for (const f of this.flashes) {
+            if (f.life <= 0) continue;
+            f.life -= dt;
+            if (f.life <= 0) f.sprite.visible = false;
+        }
         const players = playerBarn.playerPool.m_getPool();
         for (let i = 0; i < this.bullets.length; i++) {
             const b = this.bullets[i];
@@ -536,6 +593,15 @@ export class BulletBarn {
     }
 
     m_render(camera: Camera) {
+        for (const f of this.flashes) {
+            if (f.life <= 0) continue;
+            const screen = camera.m_pointToScreen(f.pos);
+            const t = f.life / FLASH_LIFE;
+            const scale = camera.m_scaleToScreen(f.size * (0.7 + 0.3 * t)) / 128;
+            f.sprite.position.set(screen.x, screen.y);
+            f.sprite.scale.set(scale, scale);
+            f.sprite.alpha = 0.95 * t;
+        }
         for (let i = 0; i < this.bullets.length; i++) {
             const b = this.bullets[i];
             if (b.alive || b.collided) {
