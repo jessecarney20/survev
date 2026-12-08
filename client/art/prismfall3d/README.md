@@ -31,15 +31,15 @@ for a quick small preview (do not finish previews into the game).
 | `style.py` | The shared look: palette, materials, the key light, the gameplay camera, edge bevels, saving `.blend` files |
 | `players.py`, `finish_players.py` | Player bodies (round shells) and fists, the default (tinted by each outfit) and the four Prismfall skins, including the Prism Warden |
 | `review_players.py`, `review_props.py` | Review sheets: players turned through 8 directions and props, at gameplay size on snow, grass and dark water |
-| `pines.py` | The pine kit: shared branch and snow-cap meshes, three snow levels, and the decorated pine for destinations |
-| `heart.py` | The Heart Geode floor and walls, and the crack paths shared with the animated glow overlays |
+| `pines.py` | The tree kit: shared branch and snow-cap meshes, three snowy pines, fairy-light pines for the open map, the decorated pine for destinations, the giant gift tree, and the snowy juniper shrub players hide in |
+| `heart.py` | The Heart Geode floor and walls, and the fissures (tapered dark grooves with light inside, brightest by the core) shared with the animated glow overlays |
 | `village.py` | Emberglass Village's cobbled streets and plaza (one height-field surface, no seams) |
 | `bridge.py` | Glasswater Bridge: planks, rails, the broken notch, icicles, the entrances |
 | `lib3d.py` | Scene setup for map renders (top-down camera, key light, shadow catcher), basic shapes, the band renderer |
 | `assets.py` | Obstacles: crystal clusters, giant formations, the Heart spire, rocks, the meteor, the radio mast |
 | `plans.py` | Floor plans of Kringle Works, Starfall Crater, the Geode Vault, Frostbite Outpost and the Frostbite Bunker. It also writes their collision walls to `shared/defs/mapObjects/buildings/prismfallPlans.ts` |
 | `build_plans.py` | Those buildings in 3D. Kringle Works has candy-striped chimneys, the brass gear sign and the gift-loading yard |
-| `landmarks3d.py` | Mirror Quarry (with its cyan crystal cuts), Violet Hollows (the violet skylight and cave mouths), the Astral Orrery (brass bands) and the river |
+| `landmarks3d.py` | Mirror Quarry (with its cyan crystal cuts), Violet Hollows (the violet skylight, cave mouths, and the drift of snow lit by daylight under the skylight), the Astral Orrery (brass bands) and the river |
 | `northpole.py` | Every object of the North Pole map, and the gingerbread houses also used in the village |
 | `render_all.py` | Renders everything (or the names you give it) with Cycles and saves the `.blend` sources |
 | `finish.py` | Halves the renders into game sprites in `client/public/img/map/prismfall3d-*.png` and writes the band heights to `shared/defs/mapObjects/obstacles/prismfall3dBands.ts` |

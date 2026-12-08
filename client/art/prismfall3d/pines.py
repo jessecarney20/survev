@@ -251,7 +251,7 @@ def pine(prefix, seed, size=1.0, tiers=5, snow=0.55, shapes=("narrow", "wide"), 
     return objs
 
 
-def ornaments(prefix, seed, size=1.0, tiers=5, count=26):
+def ornaments(prefix, seed, size=1.0, tiers=5, count=26, lights=48):
     """Glass ornaments, warm lights and a brass star on a pine built by pine()."""
     rng = random.Random(f"deco-{seed}")
     colors = [
@@ -285,8 +285,8 @@ def ornaments(prefix, seed, size=1.0, tiers=5, count=26):
         o.material_slots[0].link = "OBJECT"
         o.material_slots[0].material = colors[k % len(colors)]
     # a spiral string of warm lights
-    for k in range(48):
-        f = k / 48
+    for k in range(lights):
+        f = 0.85 * k / lights
         z = (1.3 + f * (tiers - 1) * 1.1) * size
         radius = (4.0 - 3.0 * f) * size
         a = f * math.tau * 3.2
@@ -294,19 +294,34 @@ def ornaments(prefix, seed, size=1.0, tiers=5, count=26):
         light = bpy.context.active_object
         light.name = f"{prefix}_Light{k + 1:02d}"
         light.data.materials.append(bulb)
-    # brass star on the leader
-    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.78 * size, depth=0.14 * size, location=(0, 0, (1.0 + tiers * 1.1 + 1.0) * size))
-    star = bpy.context.active_object
-    star.name = f"{prefix}_Star"
-    for v in star.data.vertices:
-        ang = math.atan2(v.co.y, v.co.x)
-        k = round(ang / (math.tau / 10))
-        if k % 2:
-            v.co.x *= 0.38
-            v.co.y *= 0.38
-    star.rotation_euler = (0, 0, math.radians(90))  # one point straight up the screen
+    # brass star on the leader: five points, faceted so it catches the light,
+    # one point straight up the screen
+    star = star_object(f"{prefix}_Star", 0.85 * size, 0.36 * size, 0.2 * size)
+    star.location = (0, 0, (1.0 + tiers * 1.1 + 1.0) * size)
     star.data.materials.append(S.mat_paint("M_Star_Brass", "brass_light", metal=0.6, rough=0.3, emit=0.35, emit_color="brass_light"))
-    S.shade_flat(star)
+
+
+def star_object(name, r_outer, r_inner, depth, points=5):
+    """A five-pointed star with a raised centre (a low pyramid on each face)."""
+    n = points * 2
+    verts = []
+    for z in (-depth / 2, depth / 2):
+        for i in range(n):
+            a = math.pi / 2 + i * math.tau / n
+            r = r_outer if i % 2 == 0 else r_inner
+            verts.append((math.cos(a) * r, math.sin(a) * r, z))
+    verts += [(0, 0, -depth * 1.4), (0, 0, depth * 1.4)]
+    bottom, top = 2 * n, 2 * n + 1
+    faces = []
+    for i in range(n):
+        j = (i + 1) % n
+        faces += [(bottom, j, i), (top, n + i, n + j), (i, j, n + j, n + i)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
 
 
 def build_pine_01():
@@ -326,10 +341,125 @@ def build_pine_deco():
     ornaments("PineDeco", 1, tiers=6)
 
 
+def fairy_lights(prefix, seed, size=1.0, tiers=5, per_tier=14):
+    """Strings of small warm lights draped along the tips of each tier: the
+    festive trees out in the open (ornaments and a star are for destinations)."""
+    rng = random.Random(f"lights-{seed}")
+    warm = S.mat_paint("M_Light_Warm", "#ffcf70", emit=2.4)
+    white = S.mat_paint("M_Light_WarmWhite", "#fff1c9", emit=2.2)
+    bulb = bpy.data.meshes.get("ME_FairyBulb")
+    if bulb is None:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=1)
+        tmp = bpy.context.active_object
+        bulb = tmp.data
+        bulb.name = "ME_FairyBulb"
+        for p in bulb.polygons:
+            p.use_smooth = True
+        bpy.data.objects.remove(tmp)
+        bulb.materials.append(warm)
+    for i in range(tiers - 1):
+        t = i / (tiers - 1)
+        radius = (4.5 - 3.3 * t) * size
+        z = (1.2 + i * 1.1) * size
+        n = max(6, int(round(per_tier * (1 - 0.5 * t))))
+        turn = rng.uniform(0, math.tau)
+        for k in range(n):
+            a = turn + k / n * math.tau + rng.uniform(-0.12, 0.12)
+            d = radius * rng.uniform(0.7, 0.88)
+            o = bpy.data.objects.new(f"{prefix}_Tier{i + 1}_Light{k + 1:02d}", bulb)
+            bpy.context.scene.collection.objects.link(o)
+            # the string sags a little between branches
+            o.location = (math.cos(a) * d, math.sin(a) * d, z + 0.12 * size - 0.1 * size * abs(math.sin(k * 1.7)))
+            o.scale = (0.14 * size,) * 3
+            o.material_slots[0].link = "OBJECT"
+            o.material_slots[0].material = warm if k % 3 else white
+
+
+def build_pine_lit():
+    pine("PineLit", 4, size=0.95, tiers=6, snow=0.6, shapes=("wide", "narrow"))
+    fairy_lights("PineLit", 4, size=0.95, tiers=6)
+
+
+def build_pine_giant():
+    """The giant gift tree: the pine kit at landmark size, fully decorated."""
+    pine("PineGiant", 5, size=2.3, tiers=7, snow=0.45, shapes=("narrow", "wide", "ragged"))
+    ornaments("PineGiant", 5, size=2.3, tiers=7, count=70, lights=120)
+
+
+def build_shrub():
+    """A snowy juniper shrub with a few cranberry berries: the bush players hide in.
+    Round from above so its edge is easy to read; many small leafy clumps so it
+    reads as foliage, with snow lying only on the flattest tops."""
+    rng = random.Random("shrub")
+    leaf = shrub_material()
+    berry = S.mat_paint("M_Berry_Cranberry", "cranberry", rough=0.25, coat=0.8)
+    clumps = [(0.0, 0.0, 0.95, 1.25)]
+    for k in range(6):
+        a = k / 6 * math.tau + rng.uniform(-0.2, 0.2)
+        clumps.append((math.cos(a) * 0.75, math.sin(a) * 0.75, rng.uniform(0.62, 0.75), 1.0))
+    for k in range(11):
+        # an uneven outer ring, so the bush is round but not a rosette
+        a = k / 11 * math.tau + rng.uniform(-0.28, 0.28)
+        d = rng.uniform(1.3, 1.8)
+        clumps.append((math.cos(a) * d, math.sin(a) * d, rng.uniform(0.44, 0.7), 0.7))
+    tex = bpy.data.textures.new("T_Shrub_Leaves", "VORONOI")
+    tex.noise_scale = 0.16
+    tex.distance_metric = "DISTANCE"
+    for i, (x, y, r, z) in enumerate(clumps):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=r, location=(x, y, z))
+        o = bpy.context.active_object
+        o.name = f"Shrub_Clump{i + 1:02d}"
+        o.scale = (1, 1, 0.8)
+        o.rotation_euler = (0, 0, rng.uniform(0, math.tau))
+        disp = o.modifiers.new("Leaves", "DISPLACE")
+        disp.texture = tex
+        disp.texture_coords = "OBJECT"
+        disp.strength = 0.22
+        disp.mid_level = 0.6
+        o.data.materials.append(leaf)
+        for p in o.data.polygons:
+            p.use_smooth = True
+    # berries in small bunches on the outer clumps
+    for k in range(7):
+        x, y, r, z = clumps[7 + (k * 3) % 11]
+        a = math.atan2(y, x) + rng.uniform(-0.4, 0.4)
+        for j in range(3):
+            bx = x + math.cos(a) * r * 0.45 + rng.uniform(-0.1, 0.1)
+            by = y + math.sin(a) * r * 0.45 + rng.uniform(-0.1, 0.1)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.09, location=(bx, by, z + r * 0.75))
+            b = bpy.context.active_object
+            b.name = f"Shrub_Berry{k + 1}_{j + 1}"
+            b.data.materials.append(berry)
+            for p in b.data.polygons:
+                p.use_smooth = True
+
+
+def shrub_material():
+    """Juniper green, darker in the hollows, with snow only on the flattest tops."""
+    import lib3d as L
+
+    mat = L.mat_snowy("M_Shrub_SnowyJuniper", S.PALETTE["spruce"], rough=0.8, snow_from=0.86, snow_to=0.96, noise_scale=2.2, patch=0.5)
+    nt = mat.node_tree
+    base = nt.nodes["Principled BSDF"]
+    # leaf texture on the green: light and dark needles
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 14.0
+    noise.inputs["Detail"].default_value = 4.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*S.rgb("#1f4434"), 1)
+    ramp.color_ramp.elements[1].color = (*S.rgb("#4f8a5e"), 1)
+    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], base.inputs["Base Color"])
+    return mat
+
+
 # name: (builder, canvas size in units, band cuts in units, final pixels per unit)
 PINE_ASSETS = {
     "pine-01": (build_pine_01, 18, [0, 2.0, 3.2, 4.4, 5.6, 6.8, 99], 32),
     "pine-02": (build_pine_02, 16, [0, 2.0, 3.2, 4.4, 5.6, 99], 32),
     "pine-03": (build_pine_03, 18, [0, 2.0, 3.2, 4.4, 5.6, 6.8, 99], 32),
     "pine-deco": (build_pine_deco, 18, [0, 2.0, 3.2, 4.4, 5.6, 6.8, 99], 32),
+    "pine-lit": (build_pine_lit, 18, [0, 2.0, 3.2, 4.4, 5.6, 6.8, 99], 32),
+    "pine-giant": (build_pine_giant, 34, [0, 3.0, 5.5, 8.0, 10.5, 13.0, 15.5, 18.0, 99], 24),
+    "shrub": (build_shrub, 8, [0, 99], 32),
 }

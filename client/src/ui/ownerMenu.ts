@@ -74,6 +74,8 @@ const LANDMARKS: Array<[string, string]> = [
     ["prism_crossing", "Glasswater Crossing"],
     ["prism_station", "Research Station"],
     ["prism_village", "Emberglass Village"],
+    ["prism_village:tree", "Emberglass Village (Christmas tree)"],
+    ["prism_tree_giant", "Giant gift tree"],
     ["prism_candy_arch_v", "Candy Arch (north)"],
     ["prism_workshop", "Kringle Works"],
     ["prism_workshop:far", "Kringle Works (from the road)"],

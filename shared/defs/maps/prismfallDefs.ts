@@ -144,14 +144,32 @@ const mapDef: PartialMapDef = {
         densitySpawns: [
             {
                 ...Holiday.mapGen.densitySpawns[0],
-                // Blender-rendered pines and boulders instead of the flat trees and stones
+                // Blender-rendered pines, boulders, shrubs and props instead of the flat
+                // ones, in the same numbers (the cover stays the same)
                 tree_10: 0,
-                stone_01x: 40,
-                prism_pine_01: 80,
-                prism_pine_02: 60,
-                prism_pine_03: 50,
-                prism_rock_01: 120,
-                prism_rock_02: 110,
+                tree_11: 0,
+                tree_holiday_01: 0,
+                tree_holiday_02: 0,
+                bush_01x: 0,
+                snowman_01: 0,
+                candycane_01: 0,
+                lamp_holiday_01: 0,
+                stone_01x: 0,
+                crate_gift_01: 0,
+                crate_gift_02: 0,
+                prism_pine_01: 87,
+                prism_pine_02: 67,
+                prism_pine_03: 56,
+                prism_pine_lit: 90,
+                prism_shrub: 78,
+                np_snowman: 45,
+                np_candycane: 35,
+                np_lamp: 40,
+                prism_rock_01: 140,
+                prism_rock_02: 130,
+                np_present_01: 8,
+                np_present_02: 16,
+                np_present_03: 8,
                 container_01x: 2,
                 container_02: 2,
                 container_03: 2,
@@ -183,6 +201,9 @@ const mapDef: PartialMapDef = {
                 ) {
                     delete spawns[type];
                 }
+                // the giant gift trees, from the pine kit
+                delete spawns.tree_holiday_giant;
+                spawns.prism_tree_giant = 2;
                 return spawns;
             })(),
         ],

@@ -12,7 +12,8 @@ How it reads from above:
 - outer walls: dark, chipped charcoal stone with snow on the tops;
 - an exposed amethyst band along the inside of every wall, with a few big
   crystal teeth pointing in toward the core;
-- a calm violet stone floor, with glowing cracks that run out from the core;
+- a calm violet stone floor, split by fissures that run out from the core,
+  dark grooves with light deep inside, brightest by the core;
 - the cyan core well, the brightest thing on the map;
 - brass lanterns at each entrance, so all three openings stand out.
 
@@ -39,48 +40,61 @@ CRACK_BANDS = [7.0, 10.2, 13.4, 16.6, 19.8]
 
 
 def crack_paths(seed=11):
-    """Polylines (in game units) of cracks running out from the core platform."""
+    """Fissures running out from the core platform.
+
+    Each is a list of (x, y, width) points in game units. They wander gently,
+    with a fine roughness (split stone, not lightning), and taper from the
+    core out to hairlines. Side branches start narrower than their parent.
+    """
     rng = random.Random(seed)
     paths = []
 
-    def grow(a, r, r_end, jitter, branch_chance, depth):
-        pts = [(r * math.cos(a), r * math.sin(a))]
-        while r < r_end:
-            r += rng.uniform(0.7, 1.25)
-            a += rng.uniform(-jitter, jitter) / max(r, 1) * 6
-            pts.append((r * math.cos(a), r * math.sin(a)))
-            if depth < 1 and r < r_end - 3 and rng.random() < branch_chance:
+    def grow(a, r, r_end, w0, depth, d=0.0, dv=0.0):
+        r0 = r
+        pts = []
+        while True:
+            t = min(1.0, (r - r0) / max(r_end - r0, 1e-6))
+            w = w0 * (1 - t) ** 0.85 + 0.015
+            ang = a + (d + rng.uniform(-0.06, 0.06)) / r
+            pts.append((r * math.cos(ang), r * math.sin(ang), w))
+            if r >= r_end:
+                break
+            if depth < 1 and t < 0.7 and rng.random() < 0.055:
                 side = rng.choice((-1, 1))
-                grow(a + side * rng.uniform(0.12, 0.22), r, min(r_end, r + rng.uniform(3, 6)), jitter * 1.3, 0.08, depth + 1)
+                grow(ang, r, r + rng.uniform(2.5, 5.0), w * 0.6, depth + 1, 0.0, side * rng.uniform(0.16, 0.26))
+            r = min(r_end, r + rng.uniform(0.38, 0.55))
+            dv = dv * 0.86 + rng.uniform(-0.07, 0.07)
+            d += dv
         paths.append(pts)
 
     for k in range(8):
         a = k / 8 * math.tau + rng.uniform(-0.15, 0.15)
-        grow(a, DAIS_R - 0.2, rng.uniform(14.5, 19.4), 0.3, 0.16, 0)
+        grow(a, DAIS_R - 0.2, rng.uniform(14.5, 19.4), rng.uniform(0.2, 0.28), 0)
     return paths
 
 
 def crack_segments():
-    """Every crack segment with the radial band (0..3) it belongs to."""
+    """Every fissure segment, its two widths and the radial band (0..3) it belongs to."""
     out = []
     for pts in crack_paths():
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        for (x0, y0, w0), (x1, y1, w1) in zip(pts, pts[1:]):
             r = math.hypot((x0 + x1) / 2, (y0 + y1) / 2)
             band = max(0, min(3, next((i for i in range(4) if r < CRACK_BANDS[i + 1]), 3)))
-            out.append(((x0, y0), (x1, y1), band))
+            out.append(((x0, y0), (x1, y1), (w0 + w1) / 2, band))
     return out
 
 
 def write_crack_svgs():
     size, ppu = 576.0, 8.0  # drawn at scale 2 in the game: 72 units across
     bands = [[] for _ in range(4)]
-    for (x0, y0), (x1, y1), band in crack_segments():
+    for (x0, y0), (x1, y1), w, band in crack_segments():
         sx0, sy0 = size / 2 + x0 * ppu, size / 2 - y0 * ppu
         sx1, sy1 = size / 2 + x1 * ppu, size / 2 - y1 * ppu
-        for width, extra in ((5, ' opacity=".35"'), (2, "")):
+        # a soft spill of light and a thin bright line, both as wide as the fissure
+        for width, extra in ((max(1.5, w * ppu * 3.2), ' opacity=".3"'), (max(0.6, w * ppu * 0.9), "")):
             bands[band].append(
                 f'<line x1="{sx0:.1f}" y1="{sy0:.1f}" x2="{sx1:.1f}" y2="{sy1:.1f}" stroke="#fff" '
-                f'stroke-width="{width}"{extra} stroke-linecap="round"/>'
+                f'stroke-width="{width:.2f}"{extra} stroke-linecap="round"/>'
             )
     out_dir = os.path.normpath(os.path.join(HERE, "..", "..", "public", "img", "map"))
     for i, lines in enumerate(bands):
@@ -90,6 +104,119 @@ def write_crack_svgs():
             f.write("".join(lines))
             f.write("</svg>\n")
         print("wrote", os.path.relpath(path, os.path.join(HERE, "..", "..")))
+
+
+FISSURE_W_MAX = 0.3
+
+
+def fissure_materials(S):
+    """The fissure look: a dark soft-edged groove, a faint spill of light on the
+    stone, and a line of light deep inside. Brightness follows the width, so
+    the light is strongest by the core and dies out at the hairline tips."""
+    import bpy
+
+    def new(name):
+        mat = bpy.data.materials.new(name)
+        mat.use_nodes = True
+        nt = mat.node_tree
+        for n in list(nt.nodes):
+            nt.nodes.remove(n)
+        return mat, nt, nt.nodes.new("ShaderNodeOutputMaterial")
+
+    def attr(nt, name):
+        a = nt.nodes.new("ShaderNodeAttribute")
+        a.attribute_type = "GEOMETRY"
+        a.attribute_name = name
+        return a.outputs["Fac"]
+
+    def op(nt, kind, a, b=None, clamp=False):
+        m = nt.nodes.new("ShaderNodeMath")
+        m.operation = kind
+        m.use_clamp = clamp
+        for i, v in enumerate((a, b)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                m.inputs[i].default_value = v
+            else:
+                nt.links.new(v, m.inputs[i])
+        return m.outputs[0]
+
+    def centre(nt, power):
+        """1 along the middle of the ribbon, 0 at its edges."""
+        edge = op(nt, "ABSOLUTE", attr(nt, "fissure_across"))
+        return op(nt, "POWER", op(nt, "SUBTRACT", 1.0, edge, clamp=True), power)
+
+    def width_k(nt, power):
+        k = op(nt, "MINIMUM", op(nt, "DIVIDE", attr(nt, "fissure_width"), FISSURE_W_MAX), 1.0)
+        return op(nt, "POWER", k, power)
+
+    groove, nt, out = new("M_Fissure_Groove")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = (*S.rgb("#1a1330"), 1)
+    bsdf.inputs["Roughness"].default_value = 0.95
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(op(nt, "MULTIPLY", centre(nt, 0.8), 0.9), mix.inputs["Fac"])
+    nt.links.new(clear.outputs[0], mix.inputs[1])
+    nt.links.new(bsdf.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    groove.diffuse_color = (*S.rgb("#1a1330"), 1)
+
+    def glow(name, lo, hi, peak, across_power, width_power):
+        mat, nt, out = new(name)
+        em = nt.nodes.new("ShaderNodeEmission")
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].color = (*S.rgb(lo), 1)
+        ramp.color_ramp.elements[1].color = (*S.rgb(hi), 1)
+        k = width_k(nt, width_power)
+        nt.links.new(k, ramp.inputs["Fac"])
+        nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
+        nt.links.new(op(nt, "MULTIPLY", op(nt, "MULTIPLY", k, centre(nt, across_power)), peak), em.inputs["Strength"])
+        clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+        add = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(clear.outputs[0], add.inputs[0])
+        nt.links.new(em.outputs[0], add.inputs[1])
+        nt.links.new(add.outputs[0], out.inputs["Surface"])
+        mat.diffuse_color = (*S.rgb(hi), 1)
+        return mat
+
+    spill = glow("M_Fissure_Spill", "#3d3590", "#4fb8e6", 0.32, 2.4, 1.0)
+    light = glow("M_Fissure_Light", "#5f6fd8", "#a2f4ff", 1.5, 1.5, 0.75)
+    return groove, spill, light
+
+
+def fissure_ribbon(name, widen, z, mat):
+    """One flat strip per fissure, `widen` times as wide as the fissure, with
+    per-point attributes for the materials (width, and -1..1 across)."""
+    import bpy
+
+    verts, faces, widths, across = [], [], [], []
+    for pts in crack_paths():
+        base = len(verts)
+        n = len(pts)
+        for i, (x, y, w) in enumerate(pts):
+            xa, ya = pts[max(i - 1, 0)][:2]
+            xb, yb = pts[min(i + 1, n - 1)][:2]
+            ln = math.hypot(xb - xa, yb - ya) or 1.0
+            nx, ny = -(yb - ya) / ln, (xb - xa) / ln
+            half = w * widen / 2
+            verts += [(x + nx * half, y + ny * half, z), (x - nx * half, y - ny * half, z)]
+            widths += [w, w]
+            across += [-1.0, 1.0]
+            if i:
+                k = base + 2 * i
+                faces.append((k - 2, k - 1, k + 1, k))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    for attr_name, values in (("fissure_width", widths), ("fissure_across", across)):
+        a = me.attributes.new(attr_name, "FLOAT", "POINT")
+        a.data.foreach_set("value", values)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    return o
 
 
 # ---------------------------------------------------------------- Blender
@@ -128,7 +255,6 @@ def heart_floor():
     core_glow = core_gradient_material(S)
     core_rim = S.mat_paint("M_Core_Rim", "cyan", rough=0.2, emit=2.2)
     core_gem = S.mat_gem("M_Core_Crystal", "#5fdcf7", glow=1.1)
-    crack = S.mat_flat("M_Floor_Crack", "#5ccde8", 0.95)
     stone_top = S.mat_paint("M_Geode_StoneTop", "#3a3f48", rough=0.8)
     lamp_glass = S.mat_paint("M_Lantern_Glass", "#ffc861", emit=2.6, emit_color="#ffbf55")
     post = S.mat_paint("M_Lantern_Post", "charcoal", rough=0.7)
@@ -175,16 +301,12 @@ def heart_floor():
     f.name = "Geode_Floor"
     f.data.materials.append(floor)
 
-    # ---- glowing cracks (the same paths as the animated overlay)
-    for idx, ((x0, y0), (x1, y1), _) in enumerate(crack_segments()):
-        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-        length = math.hypot(x1 - x0, y1 - y0)
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(mx, my, 0.004))
-        c = bpy.context.active_object
-        c.name = f"Geode_Crack_{idx:03d}"
-        c.scale = (length + 0.06, 0.1, 0.01)
-        c.rotation_euler = (0, 0, math.atan2(y1 - y0, x1 - x0))
-        c.data.materials.append(crack)
+    # ---- fissures (the same paths as the animated overlay): dark groove,
+    # a faint spill of light on the stone, and the light inside
+    groove, spill, light = fissure_materials(S)
+    fissure_ribbon("Geode_Fissure_Groove", 2.4, 0.004, groove)
+    fissure_ribbon("Geode_Fissure_Spill", 5.5, 0.006, spill)
+    fissure_ribbon("Geode_Fissure_Light", 0.7, 0.008, light)
 
     # ---- the core platform
     bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=DAIS_R, depth=0.45, location=(0, 0, 0.12))

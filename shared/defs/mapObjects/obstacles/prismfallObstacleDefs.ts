@@ -18,6 +18,33 @@ const bands3d = (name: string) =>
 // none of them rotate, so every shadow on the island falls the same way.
 //
 
+/** a stock obstacle (gameplay, loot, sounds) drawn with a Blender render instead */
+function render3d(
+    base: ObstacleDef,
+    name: string,
+    pixelsPerUnit: number,
+    parallax: number,
+    overrides: DeepPartial<ObstacleDef> = {},
+): ObstacleDef {
+    const def = util.mergeDeep({}, base, overrides) as ObstacleDef;
+    def.img = {
+        ...def.img,
+        sprite: `prismfall3d-${name}-0.img`,
+        scale: 16 / pixelsPerUnit,
+        tint: 0xffffff,
+        mirrorX: false,
+        mirrorY: false,
+        // very tall renders sway less than their true height would make them
+        bands: bands3d(name).map((band) => ({ ...band, height: band.height * parallax })),
+    };
+    return def;
+}
+
+function withGlow(def: ObstacleDef, glow: NonNullable<ObstacleDef["img"]["glow"]>): ObstacleDef {
+    def.img.glow = glow;
+    return def;
+}
+
 function createCrystal(overrides: DeepPartial<ObstacleDef>): ObstacleDef {
     const baseDef: ObstacleDef = {
         type: "obstacle",
@@ -300,6 +327,18 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_pine_02: createPine("pine-02", 0.85),
     prism_pine_03: createPine("pine-03", 0.95),
     prism_pine_deco: createPine("pine-deco", 1, 0x3d6b4c),
+    // fairy-light pines out in the open, in place of the flat holiday trees
+    prism_pine_lit: withGlow(createPine("pine-lit", 1.3, 0x2c5a33), {
+        sprite: "map-holiday-glow-01.img",
+        scale: 1.0,
+        alpha: 0.18,
+        tint: 0xffc56e,
+        pulse: 1.2,
+    }),
+    // the giant gift tree (shoot it for presents), now from the same pine kit
+    prism_tree_giant: render3d(MapObstacleDefs.tree_holiday_giant, "pine-giant", 24, 0.75),
+    // snowy juniper shrubs to hide in, in place of the flat bushes
+    prism_shrub: render3d(MapObstacleDefs.bush_01x, "shrub", 32, 1, { map: { color: 0x2f5a45 } }),
     prism_rock_01: createRock("rock-01", 1.9),
     prism_rock_02: createRock("rock-02", 1.5),
 
@@ -495,5 +534,6 @@ export const NorthPoleObstacleDefs: Record<string, ObstacleDef> = {
         },
     ),
     // the giant tree in Santa's Plaza: shoot it for a pile of presents
-    np_tree: npObject(MapObstacleDefs.tree_holiday_giant, "np-tree", 16, circle(1.6)),
+    // the plaza trees share the giant gift tree from the pine kit
+    np_tree: { ...render3d(MapObstacleDefs.tree_holiday_giant, "pine-giant", 24, 0.75), collision: circle(1.6) },
 };

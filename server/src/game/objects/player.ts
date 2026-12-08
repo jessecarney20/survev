@@ -4482,7 +4482,9 @@ export class Player extends BaseGameObject {
             if (msg.tpBuilding) {
                 // "type" or "type:spot" (a named arrival point at that landmark)
                 const buildingType = msg.tpBuilding.split(":")[0];
-                const target = this.game.map.buildings.find((b) => b.type === buildingType);
+                // a building, or a landmark obstacle such as the giant gift trees
+                const target = this.game.map.buildings.find((b) => b.type === buildingType)
+                    ?? this.game.map.obstacles.find((o) => o.type === buildingType && !o.dead);
                 if (target) {
                     // land just south of the landmark centre, on the ground layer
                     // (or in front of the door or the bunker stairs)
@@ -4491,6 +4493,8 @@ export class Player extends BaseGameObject {
                         "prism_workshop:far": v2.create(0, -32),
                         prism_workshop: v2.create(0, -19),
                         prism_crater: v2.create(0, 19.5),
+                        "prism_village:tree": v2.create(0, -19),
+                        prism_tree_giant: v2.create(15, 0),
                         prism_outpost: v2.create(0, 11.5),
                         np_plaza: v2.create(0, -15),
                         np_post: v2.create(0, -12),

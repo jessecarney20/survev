@@ -16,6 +16,21 @@ import { createGame } from "./gameTestHelpers.ts";
 const STEP = 1.25;
 const PLAYER_RAD = 1;
 
+/** the open cell nearest (i, j): a randomly placed prop can sit right on a fixed start point */
+function nearestOpen(blocked: Uint8Array, w: number, h: number, i: number, j: number): [number, number] {
+    for (let r = 0; r <= 6; r++) {
+        for (let di = -r; di <= r; di++) {
+            for (let dj = -r; dj <= r; dj++) {
+                if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+                const ni = i + di;
+                const nj = j + dj;
+                if (ni >= 0 && nj >= 0 && ni < w && nj < h && !blocked[ni * h + nj]) return [ni, nj];
+            }
+        }
+    }
+    return [i, j];
+}
+
 test("Prismfall: every spawn and every landmark has a walkable route", { timeout: 120_000 }, () => {
     const game = createGame(TeamMode.Solo, "prismfall");
     const map = game.map;
@@ -44,7 +59,7 @@ test("Prismfall: every spawn and every landmark has a walkable route", { timeout
 
     // flood fill from the path south of the Heart
     const reached = new Uint8Array(w * h);
-    const [si, sj] = cell(v2.add(heart!.pos, v2.create(0, -40)));
+    const [si, sj] = nearestOpen(blocked, w, h, ...cell(v2.add(heart!.pos, v2.create(0, -40))));
     expect(blocked[si * h + sj], "start cell is open").toBe(0);
     const queue: number[] = [si * h + sj];
     reached[si * h + sj] = 1;

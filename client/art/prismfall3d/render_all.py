@@ -48,7 +48,7 @@ PICTURE_SAMPLES = {
     "workshop-floor": 18,
     "bridge-deck": 32,
     "quarry-floor": 16,
-    "hollows-floor": 16,
+    "hollows-floor": 48,
     "hollows-roof": 16,
     "orrery-floor": 20,
     "np-pond-floor": 16,

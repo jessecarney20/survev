@@ -214,15 +214,122 @@ def hollows_floor():
             L.place(c, (x + rng.uniform(-0.6, 0.6), y + rng.uniform(-0.6, 0.6), 0), tilt=math.radians(rng.uniform(25, 55)), toward=math.atan2(-y, -x) + rng.uniform(-0.6, 0.6))
         if i % 2 == 0:
             B.lamp((x * 0.9, y * 0.9, 1.6), "#b48cff" if i % 4 else "#8cefff", 120, 0.6)
-    # daylight falling through the skylight
-    sun = B.mat_glow("sunpool", "#d9e2ff", 0.45)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=5.0, depth=0.02, location=(0, 0, 0.01))
-    bpy.context.active_object.data.materials.append(sun)
-    B.lamp((0, 0, 6), "#e6ecff", 260, 3.0)
-    snow = N.snow_mat()
-    for k in range(10):
-        a = k * math.tau / 10
-        L.rock("snowheap", snow, rng.uniform(0.8, 1.4), 0.3, rng, subdiv=2, rough=0.1).location = (math.cos(a) * 5.8, math.sin(a) * 5.8, 0)
+    # daylight falling through the skylight: a real light from above (a soft
+    # pool on the stone) on a low drift of snow that blew in, its rim thinning
+    # out into the cave floor
+    data = bpy.data.lights.new("skylight_daylight", "AREA")
+    data.shape = "DISK"
+    data.size = 6.0
+    data.energy = SKYLIGHT_POWER
+    data.spread = math.radians(80)
+    data.color = L.hex_to_rgb("#eef3ff")
+    day = bpy.data.objects.new("Skylight_Daylight", data)
+    bpy.context.scene.collection.objects.link(day)
+    # from the north-west like the sun outside, so the drift's lumps get shading
+    day.location = (-2.6, 2.6, 7.5)
+    day.rotation_euler = (Vector((2.6, -2.6, -7.5)).to_track_quat("-Z", "Y")).to_euler()
+    skylight_drift(rng)
+
+
+SKYLIGHT_POWER = 150
+
+
+def drift_material():
+    mat = bpy.data.materials.new("M_Skylight_Drift")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*L.hex_to_rgb("#e8edf8"), 1)
+    b.inputs["Roughness"].default_value = 0.6
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    # wind-packed lumps
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 1.6
+    noise.inputs["Detail"].default_value = 6
+    nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.3
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    # a few ice glints catching the daylight
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.inputs["Scale"].default_value = 9.0
+    nt.links.new(coord.outputs["Object"], vor.inputs["Vector"])
+    spark = nt.nodes.new("ShaderNodeMapRange")
+    spark.inputs["From Min"].default_value = 0.0
+    spark.inputs["From Max"].default_value = 0.03
+    spark.inputs["To Min"].default_value = 1.2
+    spark.inputs["To Max"].default_value = 0.0
+    nt.links.new(vor.outputs["Distance"], spark.inputs["Value"])
+    b.inputs["Emission Color"].default_value = (*L.hex_to_rgb("#e9fbff"), 1)
+    nt.links.new(spark.outputs["Result"], b.inputs["Emission Strength"])
+    # the rim thins out, patchily, into the floor
+    rim = nt.nodes.new("ShaderNodeAttribute")
+    rim.attribute_type = "GEOMETRY"
+    rim.attribute_name = "drift_rim"
+    patchy = nt.nodes.new("ShaderNodeMath")
+    patchy.operation = "MULTIPLY_ADD"
+    patchy.inputs[1].default_value = 0.22
+    nt.links.new(noise.outputs["Fac"], patchy.inputs[0])
+    nt.links.new(rim.outputs["Fac"], patchy.inputs[2])
+    fade = nt.nodes.new("ShaderNodeMapRange")
+    fade.interpolation_type = "SMOOTHSTEP"
+    fade.inputs["From Min"].default_value = 1.0
+    fade.inputs["From Max"].default_value = 1.1
+    fade.inputs["To Min"].default_value = 1.0
+    fade.inputs["To Max"].default_value = 0.0
+    nt.links.new(patchy.outputs["Value"], fade.inputs["Value"])
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fade.outputs["Result"], mix.inputs["Fac"])
+    nt.links.new(clear.outputs[0], mix.inputs[1])
+    nt.links.new(b.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+    mat.diffuse_color = (*L.hex_to_rgb("#f2f5ff"), 1)
+    return mat
+
+
+def skylight_drift(rng, radius=4.9, height=0.6, rings=22, segs=112):
+    """A low, lumpy, uneven-edged mound of snow under the skylight."""
+    import bmesh
+
+    ph = [rng.uniform(0, math.tau) for _ in range(4)]
+
+    def rim(a):
+        return radius * (1 + 0.1 * math.sin(3 * a + ph[0]) + 0.06 * math.sin(5 * a + ph[1]) + 0.035 * math.sin(11 * a + ph[2]))
+
+    bm = bmesh.new()
+    layer = bm.verts.layers.float.new("drift_rim")
+    centre = bm.verts.new((0, 0, height + 0.01))
+    centre[layer] = 0.0
+    grid = []
+    for i in range(1, rings + 1):
+        f = i / rings
+        row = []
+        for j in range(segs):
+            a = j / segs * math.tau
+            r = rim(a) * f
+            x, y = r * math.cos(a), r * math.sin(a)
+            lump = 1 + 0.4 * math.sin(1.3 * x + ph[3]) * math.sin(1.1 * y - ph[3]) + 0.12 * math.sin(3.1 * x - 2.3 * y + ph[0])
+            v = bm.verts.new((x, y, height * (1 - f * f) ** 1.3 * lump + 0.01))
+            v[layer] = f
+            row.append(v)
+        grid.append(row)
+    for j in range(segs):
+        bm.faces.new((centre, grid[0][j], grid[0][(j + 1) % segs]))
+    for i in range(rings - 1):
+        for j in range(segs):
+            k = (j + 1) % segs
+            bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][k], grid[i][k]))
+    me = bpy.data.meshes.new("Skylight_Drift")
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new("Skylight_Drift", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(drift_material())
+    return o
 
 
 def hollows_roof():

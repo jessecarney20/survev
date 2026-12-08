@@ -239,52 +239,6 @@ def bench():
     L.box("snow", snow_mat(), (3.2, 0.7, 0.08), (0.1, -0.1, 0.86), bevel=0.04)
 
 
-def giant_tree():
-    rng = L.rng_for("bigtree", 3)
-    needles = L.mat_snowy("bigneedles", "#17402c", rough=0.85, snow_from=0.85, snow_to=0.95, noise_scale=1.5)
-    bark = L.mat_solid("bigbark", "#4a2f1e", rough=0.9)
-    tube(bark, (0, 0, 1.0), 1.0, 2.0)
-    layers = 7
-    for i in range(layers):
-        t = i / (layers - 1)
-        r = 8.0 - 6.2 * t
-        L.cone_layer(f"big{i}", needles, r, 3.6 - 1.2 * t, 1.6 + i * 1.95, rng, sides=16, jag=0.18)
-    colors = ["#d3192a", "#e8b923", "#2a7de1", "#c13bd1", "#f2f2f2", "#1fa35b"]
-    for k in range(70):
-        layer = rng.randint(0, layers - 1)
-        t = layer / (layers - 1)
-        r = (8.0 - 6.2 * t) * rng.uniform(0.75, 0.98)
-        a = rng.uniform(0, math.tau)
-        z = 1.6 + layer * 1.95 + rng.uniform(0.2, 0.9)
-        sphere(glossy(colors[k % len(colors)], 0.08), (math.cos(a) * r, math.sin(a) * r, z), rng.uniform(0.28, 0.42), segments=12)
-    bulbs = [B.mat_glow(f"tl{i}", c, 10) for i, c in enumerate(("#ffcf5a", "#ff5a5a", "#5affa0", "#5ab4ff"))]
-    for k in range(150):
-        f = k / 150
-        a = f * math.tau * 6
-        z = 2.0 + f * 12.5
-        r = (8.0 - 6.4 * f) * 0.92
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, segments=8, ring_count=4, location=(math.cos(a) * r, math.sin(a) * r, z))
-        bpy.context.active_object.data.materials.append(bulbs[k % 4])
-    # the star on top
-    bm = bmesh.new()
-    pts = []
-    for i in range(10):
-        a = math.pi / 2 + i * math.pi / 5
-        r = 1.5 if i % 2 == 0 else 0.62
-        pts.append(bm.verts.new((math.cos(a) * r, 0, math.sin(a) * r)))
-    bm.faces.new(pts)
-    bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
-    bmesh.ops.translate(bm, verts=[v for v in bm.verts if v not in pts], vec=(0, 0.35, 0))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    star = L.new_object("star", bm, B.mat_glow("star", "#ffd84d", 6))
-    star.location = (0, 0, 16.4)
-    star.rotation_euler = (math.radians(-55), 0, 0)
-    B.lamp((0, 0, 17.5), "#ffe08a", 600, 1.0)
-
-
-# ---------------------------------------------------------------- buildings
-
-
 def ginger_walls():
     walls = B.mat_brick("gingerwall", "#a8632f", "#f6f1e6", scale=1.4, row=0.22, width=0.7)
     B.walls_from(P.GINGER["walls"], walls, 3.0)
@@ -574,7 +528,7 @@ NP_ASSETS = {
     "np-crate": (supply_crate, 6, [0, 99], 32),
     "np-lamp": (lamp, 10, [0, 1.6, 3.2, 99], 32),
     "np-bench": (bench, 6, [0, 99], 32),
-    "np-tree": (giant_tree, 46, [0, 2, 4, 6, 8, 10, 12, 14, 16, 99], 16),
+    # the plaza tree is now pines.py's pine-giant (shared with Prismfall's giant gift trees)
 }
 
 # floors and roofs: (builder, canvas (w, h), centre, pixels per unit)

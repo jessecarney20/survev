@@ -15,6 +15,21 @@ const STEP = 1.25;
 const PLAYER_RAD = 1;
 const NEW = /^(np_|prism_|loot_)/;
 
+/** the open cell nearest (i, j): a randomly placed prop can sit right on a fixed start point */
+function nearestOpen(blocked: Uint8Array, w: number, h: number, i: number, j: number): [number, number] {
+    for (let r = 0; r <= 6; r++) {
+        for (let di = -r; di <= r; di++) {
+            for (let dj = -r; dj <= r; dj++) {
+                if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+                const ni = i + di;
+                const nj = j + dj;
+                if (ni >= 0 && nj >= 0 && ni < w && nj < h && !blocked[ni * h + nj]) return [ni, nj];
+            }
+        }
+    }
+    return [i, j];
+}
+
 test("North Pole: only new objects, every landmark reachable", { timeout: 120_000 }, () => {
     const game = createGame(TeamMode.Solo, "northpole");
     const map = game.map;
@@ -46,7 +61,7 @@ test("North Pole: only new objects, every landmark reachable", { timeout: 120_00
     const plaza = map.buildings.find((b) => b.type === "np_plaza");
     expect(plaza, "Santa's Plaza spawned").toBeDefined();
     const reached = new Uint8Array(w * h);
-    const [si, sj] = cell(v2.add(plaza!.pos, v2.create(0, -26)));
+    const [si, sj] = nearestOpen(blocked, w, h, ...cell(v2.add(plaza!.pos, v2.create(0, -26))));
     expect(blocked[si * h + sj], "start cell is open").toBe(0);
     const queue = [si * h + sj];
     reached[si * h + sj] = 1;
