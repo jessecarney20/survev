@@ -1,5 +1,9 @@
 import type { AbstractMsg, BitStream } from "./net.ts";
 
+/** how well bots play, in the order the owner menu and EditMsg.botDifficulty use */
+export const BOT_DIFFICULTIES = ["easy", "normal", "hard", "pro"] as const;
+export type BotDifficulty = (typeof BOT_DIFFICULTIES)[number];
+
 export class EditMsg implements AbstractMsg {
     zoomEnabled = false;
     zoom = 1;
@@ -36,8 +40,14 @@ export class EditMsg implements AbstractMsg {
     tpRandomPlayer = false;
     /** bots per match for future matches, 255 means no change */
     botCount = 255;
+    /** index into BOT_DIFFICULTIES for this match and future ones, 255 means no change */
+    botDifficulty = 255;
     /** teleport next to the first building of this type (owner menu landmark list) */
     tpBuilding = "";
+    /** max gear with the new guns only */
+    maxGearNew = false;
+    /** put this gun in the owner's hands (owner menu new guns list) */
+    giveGun = "";
 
     serialize(s: BitStream) {
         s.writeBoolean(this.zoomEnabled);
@@ -82,7 +92,10 @@ export class EditMsg implements AbstractMsg {
         s.writeBoolean(this.autoFire);
         s.writeBoolean(this.tpRandomPlayer);
         s.writeUint8(this.botCount);
+        s.writeUint8(this.botDifficulty);
         s.writeString(this.tpBuilding, 32);
+        s.writeBoolean(this.maxGearNew);
+        s.writeGameType(this.giveGun);
     }
 
     deserialize(s: BitStream) {
@@ -128,6 +141,9 @@ export class EditMsg implements AbstractMsg {
         this.autoFire = s.readBoolean();
         this.tpRandomPlayer = s.readBoolean();
         this.botCount = s.readUint8();
+        this.botDifficulty = s.readUint8();
         this.tpBuilding = s.readString(32);
+        this.maxGearNew = s.readBoolean();
+        this.giveGun = s.readGameType();
     }
 }

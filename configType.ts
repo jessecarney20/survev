@@ -1,5 +1,6 @@
 import type { MapDefKey } from "./shared/defs/mapDefs.ts";
 import type { TeamMode } from "./shared/gameConfig.ts";
+import type { BotDifficulty } from "./shared/net/editMsg.ts";
 import type { ProxyDef } from "./shared/types/api.ts";
 import type { DeepPartial } from "./shared/utils/util.ts";
 import type { Vec2 } from "./shared/utils/v2.ts";
@@ -393,6 +394,8 @@ export interface ConfigType {
         enabled: boolean;
         /** how many bots join each game */
         botCount: number;
+        /** how well bots play: easy, normal, hard or pro (the owner menu changes it) */
+        difficulty?: BotDifficulty;
     };
 
     /**

@@ -16,6 +16,7 @@
     "db:studio": "drizzle-kit studio --config=src/api/drizzle.config.ts",
     "db:wipe": "tsx src/api/db/wipe.ts",
     "stressTest": "tsx src/stressTest.ts",
+    "botSim": "tsx src/botSim.ts",
     "lint": "cd .. && pnpm lint"
   },
   "dependencies": {

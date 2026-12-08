@@ -1,0 +1,199 @@
+//
+// Plays whole bot matches as fast as the computer can and reports how the
+// match went: how many are alive over time, how long it lasted and what
+// killed everyone. Used to tune how bots fight.
+//
+//   cd server && pnpm botSim --map prismfall --bots 50 --runs 3 --difficulty normal
+//   (--verbose lists every death, --why explains each kill after the first 100 seconds)
+//
+
+import { parseArgs } from "node:util";
+import type { MapDefKey } from "../../shared/defs/mapDefs.ts";
+import { GameObjectDefs } from "../../shared/defs/register.ts";
+import { DamageType, GameConfig, TeamMode } from "../../shared/gameConfig.ts";
+import type { BotDifficulty } from "../../shared/net/editMsg.ts";
+import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
+import { Config } from "./config.ts";
+import { Game } from "./game/game.ts";
+import { BulletBarn, type BulletParams } from "./game/objects/bullet.ts";
+import type { DamageParams } from "./game/objects/gameObject.ts";
+import { Player } from "./game/objects/player.ts";
+
+const { values: args } = parseArgs({
+    options: {
+        map: { type: "string", default: "prismfall" },
+        bots: { type: "string", default: "50" },
+        runs: { type: "string", default: "1" },
+        time: { type: "string", default: "900" },
+        difficulty: { type: "string" },
+        verbose: { type: "boolean", default: false },
+        why: { type: "boolean", default: false },
+    },
+});
+
+Config.logging.logDate = false;
+Config.logging.debugLogs = false;
+Config.logging.infoLogs = false;
+Config.logging.warnLogs = false;
+Config.logging.errorLogs = true;
+
+interface Death {
+    t: number;
+    cause: string;
+    weapon: string;
+    victimArmed: boolean;
+}
+
+let deaths: Death[] = [];
+let currentGame: Game | null = null;
+/** bullets fired and bullets that hit someone */
+let shots = 0;
+let hits = 0;
+/** every attacker -> victim pair that traded damage, and the ones that ended in a kill */
+let fights = new Set<string>();
+let fatalFights = 0;
+
+const origFire = BulletBarn.prototype.fireBullet;
+BulletBarn.prototype.fireBullet = function(this: BulletBarn, params: BulletParams) {
+    const def = GameObjectDefs.typeToDefSafe(params.gameSourceType);
+    if (params.damageType === DamageType.Player && def?.type === "gun" && !params.reflectCount) shots++;
+    return origFire.call(this, params);
+};
+
+const origDamage = Player.prototype.damage;
+Player.prototype.damage = function(this: Player, params: DamageParams) {
+    if (!this.dead && params.damageType === DamageType.Player && params.source?.__type === ObjectType.Player) {
+        const src = params.source as Player;
+        if (src !== this) {
+            fights.add(`${src.__id}-${this.__id}`);
+            const def = params.gameSourceType ? GameObjectDefs.typeToDefSafe(params.gameSourceType) : undefined;
+            if (def?.type === "gun") hits++;
+        }
+    }
+    return origDamage.call(this, params);
+};
+
+const origKill = Player.prototype.kill;
+Player.prototype.kill = function(this: Player, params: DamageParams) {
+    if (!this.dead && currentGame) {
+        if (params.source?.__type === ObjectType.Player && fights.has(`${params.source.__id}-${this.__id}`)) {
+            fatalFights++;
+        }
+        if (args.why && params.source?.__type === ObjectType.Player && currentGame.startedTime > 100) {
+            // what each side was doing when the kill happened
+            const bots = (currentGame.botBarn as unknown as { bots: Array<Record<string, any>> }).bots;
+            const killer = bots.find((b) => b.player === params.source);
+            const victim = bots.find((b) => b.player === this);
+            if (killer && victim) {
+                const k = params.source as Player;
+                const ready = killer.clock > killer.lootUntil || killer.geared();
+                console.log(
+                    `     why ${currentGame.startedTime.toFixed(0)}s d=${
+                        Math.hypot(k.pos.x - this.pos.x, k.pos.y - this.pos.y).toFixed(0)
+                    } killer:${ready ? "ready" : "early"} agg=${killer.aggression.toFixed(1)} ${
+                        killer.attacker === this ? "fightback" : "started"
+                    } ${killer.chasing ? "chasing" : ""} | victim:${victim.target === k ? "saw-killer" : "blind"} ${
+                        victim.retreating ? "retreating" : ""
+                    } hp-before? ${victim.attacker === k ? "was-attacked" : ""} ${params.gameSourceType}`,
+                );
+            }
+        }
+        const armed = [GameConfig.WeaponSlot.Primary, GameConfig.WeaponSlot.Secondary].some(
+            (slot) => !!this.weapons[slot].type,
+        );
+        deaths.push({
+            t: currentGame.startedTime,
+            cause: DamageType[params.damageType],
+            weapon: params.damageType === DamageType.Player
+                ? params.gameSourceType || (params.source?.__type === ObjectType.Player ? "?" : "-")
+                : "-",
+            victimArmed: armed,
+        });
+    }
+    return origKill.call(this, params);
+};
+
+const CHECKPOINTS = [30, 60, 90, 120, 180, 240, 300, 420, 600, 900];
+const DT = 1 / 60;
+
+function runMatch(run: number) {
+    deaths = [];
+    shots = 0;
+    hits = 0;
+    fights = new Set();
+    fatalFights = 0;
+    const game = new Game(`sim${run}`, { mapName: args.map as MapDefKey, teamMode: TeamMode.Solo });
+    currentGame = game;
+    if (args.difficulty) game.botBarn.setDifficulty(args.difficulty as BotDifficulty);
+    const total = Number(args.bots) + 1;
+    for (let i = 0; i < total; i++) game.botBarn.addBot(i);
+
+    const alive: Record<number, number> = {};
+    let next = 0;
+    const started = performance.now();
+    let ticks = 0;
+    while (!game.over && !game.stopped && game.startedTime < Number(args.time)) {
+        game.update(DT);
+        if (++ticks % 2 === 0) game.netSync();
+        while (next < CHECKPOINTS.length && game.startedTime >= CHECKPOINTS[next]) {
+            alive[CHECKPOINTS[next]] = game.playerBarn.livingPlayers.length;
+            next++;
+        }
+    }
+    const length = game.startedTime;
+    const realMs = performance.now() - started;
+    const left = game.playerBarn.livingPlayers.length;
+    game.stop();
+    currentGame = null;
+
+    const timeline = CHECKPOINTS.filter((c) => alive[c] !== undefined)
+        .map((c) => `${c >= 60 ? `${c / 60}m` : `${c}s`}:${alive[c]}`)
+        .join("  ");
+    console.log(
+        `run ${run + 1}: ${total} players, lasted ${Math.floor(length / 60)}m${
+            Math.round(length % 60)
+        }s, ${left} left (${(realMs / 1000).toFixed(0)} s to simulate)`,
+    );
+    console.log(`   alive  ${timeline}`);
+
+    const byCause = new Map<string, number>();
+    for (const d of deaths) {
+        const key = d.cause === "Player" ? d.weapon : d.cause.toLowerCase();
+        byCause.set(key, (byCause.get(key) ?? 0) + 1);
+    }
+    const causes = [...byCause.entries()].sort((a, b) => b[1] - a[1]);
+    console.log(`   killed by  ${causes.map(([k, n]) => `${k} ${n}`).join(", ")}`);
+    const first = deaths.filter((d) => d.t < 60);
+    console.log(
+        `   first minute: ${first.length} deaths, ${first.filter((d) => !d.victimArmed).length} of them had no gun`,
+    );
+    console.log(
+        `   aim: ${shots} bullets, ${((hits / Math.max(1, shots)) * 100).toFixed(0)}% hit;  fights: ${fights.size}, ${
+            ((fatalFights / Math.max(1, fights.size)) * 100).toFixed(0)
+        }% ended in a kill`,
+    );
+    if (args.verbose) {
+        for (const d of deaths) {
+            console.log(
+                `     ${d.t.toFixed(1).padStart(6)}s  ${d.cause} ${d.weapon} ${d.victimArmed ? "" : "(unarmed)"}`,
+            );
+        }
+    }
+    return { length, alive };
+}
+
+const results: Array<ReturnType<typeof runMatch>> = [];
+for (let i = 0; i < Number(args.runs); i++) {
+    results.push(runMatch(i));
+}
+if (results.length > 1) {
+    const avg = (c: number) => {
+        const vals = results.map((r) => r.alive[c]).filter((v) => v !== undefined);
+        return vals.length === results.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : "-";
+    };
+    console.log(`average alive  ${CHECKPOINTS.map((c) => `${c >= 60 ? `${c / 60}m` : `${c}s`}:${avg(c)}`).join("  ")}`);
+    console.log(
+        `average length ${(results.reduce((a, r) => a + r.length, 0) / results.length / 60).toFixed(1)} min`,
+    );
+}
+process.exit(0);

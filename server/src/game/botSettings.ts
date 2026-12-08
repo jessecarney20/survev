@@ -2,12 +2,20 @@ import hjson from "hjson";
 import fs from "node:fs";
 import path from "node:path";
 import { configFileName } from "../../../config.ts";
+import { BOT_DIFFICULTIES, type BotDifficulty } from "../../../shared/net/editMsg.ts";
 import { Config } from "../config.ts";
 
 //
-// The bots-per-match setting from the owner menu is saved in survev-config.hjson
-// and read whenever a match is created, so every game process sees the latest value.
+// The bot settings from the owner menu (bots per match, difficulty) are saved in
+// survev-config.hjson and read whenever a match is created, so every game process
+// sees the latest values.
 //
+
+export interface BotSettings {
+    enabled: boolean;
+    botCount: number;
+    difficulty: BotDifficulty;
+}
 
 function configPath() {
     let dir = import.meta.dirname;
@@ -19,29 +27,50 @@ function configPath() {
     return path.join(dir, configFileName);
 }
 
-export function readBotSettings(): { enabled: boolean; botCount: number } {
+function toDifficulty(value: unknown): BotDifficulty {
+    return BOT_DIFFICULTIES.includes(value as BotDifficulty) ? (value as BotDifficulty) : "normal";
+}
+
+export function readBotSettings(): BotSettings {
     try {
         const file = hjson.parse(fs.readFileSync(configPath(), "utf8"));
         const lobbies = file?.botLobbies;
         if (lobbies && typeof lobbies.botCount === "number") {
-            return { enabled: lobbies.enabled !== false, botCount: lobbies.botCount };
+            return {
+                enabled: lobbies.enabled !== false,
+                botCount: lobbies.botCount,
+                difficulty: toDifficulty(lobbies.difficulty ?? Config.botLobbies.difficulty),
+            };
         }
     } catch {
         // fall back to the settings loaded at startup
     }
-    return { enabled: Config.botLobbies.enabled, botCount: Config.botLobbies.botCount };
+    return {
+        enabled: Config.botLobbies.enabled,
+        botCount: Config.botLobbies.botCount,
+        difficulty: toDifficulty(Config.botLobbies.difficulty),
+    };
+}
+
+function saveLobbySettings(changes: Partial<BotSettings>) {
+    try {
+        const file = configPath();
+        const current = fs.existsSync(file) ? hjson.parse(fs.readFileSync(file, "utf8")) : {};
+        current.botLobbies = { ...current.botLobbies, ...changes };
+        fs.writeFileSync(file, hjson.stringify(current, { bracesSameLine: true }));
+    } catch (err) {
+        console.error("Failed saving the bot setting", err);
+    }
 }
 
 export function saveBotCount(botCount: number) {
     const count = Math.max(0, Math.min(79, Math.floor(botCount)));
     Config.botLobbies.botCount = count;
     Config.botLobbies.enabled = count > 0;
-    try {
-        const file = configPath();
-        const current = fs.existsSync(file) ? hjson.parse(fs.readFileSync(file, "utf8")) : {};
-        current.botLobbies = { ...current.botLobbies, enabled: count > 0, botCount: count };
-        fs.writeFileSync(file, hjson.stringify(current, { bracesSameLine: true }));
-    } catch (err) {
-        console.error("Failed saving the bot setting", err);
-    }
+    saveLobbySettings({ enabled: count > 0, botCount: count });
+}
+
+export function saveBotDifficulty(difficulty: BotDifficulty) {
+    Config.botLobbies.difficulty = difficulty;
+    saveLobbySettings({ difficulty });
 }

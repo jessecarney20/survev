@@ -1,7 +1,8 @@
 import { RawGameObjectDefs } from "../../../shared/defs/gameObjectDefs.ts";
+import { PrismfallGunDefs } from "../../../shared/defs/gameObjects/prismfallGunDefs.ts";
 import { RoleDefs } from "../../../shared/defs/gameObjects/roleDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
-import { EditMsg } from "../../../shared/net/editMsg.ts";
+import { BOT_DIFFICULTIES, type BotDifficulty, EditMsg } from "../../../shared/net/editMsg.ts";
 import { perfMode } from "../perfMode.ts";
 
 //
@@ -49,6 +50,16 @@ border-radius:6px;border:1px solid #556;background:#1d2533;color:#fff;font-size:
 #owner-menu .note{font-size:12px;opacity:.7;margin:6px 0 0}
 #owner-menu .ok{font-size:12px;color:#7dff9a;min-height:16px}
 #owner-menu .val{width:34px;text-align:right;font-variant-numeric:tabular-nums}
+#owner-menu .guns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+#owner-menu button.gun{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px 5px;
+background:linear-gradient(180deg,#243149,#1a2335);border:1px solid #3a4a66}
+#owner-menu button.gun:hover{background:linear-gradient(180deg,#2e3e5c,#212c43);border-color:#f2c94c}
+#owner-menu button.gun img{width:100%;max-width:84px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+#owner-menu button.gun span{font-size:12px;line-height:1.15}
+#owner-menu button.gun small{font-size:10px;font-weight:400;opacity:.65}
+#owner-menu button.wide{flex:1}
+#owner-menu .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
+#owner-menu .seg button.on{background:#f2c94c;color:#1a1306}
 #owner-menu-btn{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1999;padding:6px 12px;
 border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#f2c94c;font:700 12px Roboto,Arial,sans-serif;opacity:.8}
 `;
@@ -72,6 +83,23 @@ const LANDMARKS: Array<[string, string]> = [
     ["np_pond", "North Pole: Frozen Pond"],
     ["np_ginger", "North Pole: Gingerbread House"],
 ];
+
+/** what kind of gun each new gun is, for the new guns list */
+const GUN_KIND: Record<string, string> = {
+    candycane_smg: "SMG",
+    nutcracker: "Shotgun",
+    frostbite_rifle: "Sniper",
+    sleighbell: "Machine gun",
+    prism_blaster: "Assault rifle",
+    icicle_dmr: "Marksman rifle",
+};
+
+const DIFFICULTY_INFO: Record<BotDifficulty, [string, string]> = {
+    easy: ["Easy", "Slow to react and miss a lot"],
+    normal: ["Normal", "Play like an average player"],
+    hard: ["Hard", "Quick and accurate"],
+    pro: ["Pro", "Near-perfect aim and very fast reactions"],
+};
 
 const DEFAULT_STATE = {
     godMode: false,
@@ -102,7 +130,11 @@ function emptyPending() {
         promoteToRoleType: "",
         /** 255 means "no change" */
         botCount: 255,
+        /** index into BOT_DIFFICULTIES, 255 means "no change" */
+        botDifficulty: 255,
         tpBuilding: "",
+        maxGearNew: false,
+        giveGun: "",
     };
 }
 
@@ -118,6 +150,7 @@ class OwnerMenu {
 
     /** slider position for the bots-per-match setting */
     botCount = 50;
+    botDifficulty: BotDifficulty = "normal";
 
     state: OwnerState = { ...DEFAULT_STATE };
     pending = emptyPending();
@@ -136,12 +169,14 @@ class OwnerMenu {
                 spinbot: boolean;
                 esp: boolean;
                 botCount: number;
+                botDifficulty: BotDifficulty;
             }>;
             this.state = { ...DEFAULT_STATE, ...saved.state };
             this.aimbot = !!saved.aimbot;
             this.spinbot = !!saved.spinbot;
             this.esp = !!saved.esp;
             if (typeof saved.botCount === "number") this.botCount = saved.botCount;
+            if (BOT_DIFFICULTIES.includes(saved.botDifficulty!)) this.botDifficulty = saved.botDifficulty!;
         } catch {
             // ignore broken saved settings
         }
@@ -156,6 +191,7 @@ class OwnerMenu {
                 spinbot: this.spinbot,
                 esp: this.esp,
                 botCount: this.botCount,
+                botDifficulty: this.botDifficulty,
             }),
         );
     }
@@ -294,6 +330,18 @@ class OwnerMenu {
             <div class="row"><select id="om-role"><option value="">Remove role</option>${
             roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
         }</select><button id="om-role-go">Set role</button></div>
+            <h4>New guns</h4>
+            <div class="guns">${
+            Object.keys(PrismfallGunDefs).map((type) =>
+                `<button class="gun" data-gun="${type}" title="Hold the ${
+                    PrismfallGunDefs[type].name
+                } (full magazine and ammo)"><img src="img/loot/loot-weapon-3d-${type}.png" alt=""><span>${
+                    PrismfallGunDefs[type].name
+                }</span><small>${GUN_KIND[type] ?? "Gun"}</small></button>`
+            ).join("")
+        }</div>
+            <div class="row"><button id="om-max-new" class="gold wide">New max (new guns only)</button></div>
+            <p class="note">Tap a gun to hold it with a full magazine and ammo. New max gives the best armor, backpack, scope and heals, with the Sleighbell and the Frostbite.</p>
             <h4>Match</h4>
             <div class="row"><select id="om-landmark">${
             LANDMARKS.map(([type, name]) => `<option value="${type}">${name}</option>`).join("")
@@ -307,6 +355,17 @@ class OwnerMenu {
             ${box("om-hold", s.preventGameStart, "Hold the match start")}
             ${range("om-gs-on", s.gameSpeedEnabled, "Game speed", "om-gs", 0.25, 3, 0.25, s.gameSpeed)}
             <h4>Bots</h4>
+            <div class="row"><label>Bot difficulty</label></div>
+            <div class="seg" id="om-diff">${
+            BOT_DIFFICULTIES.map((d, i) =>
+                `<button data-i="${i}" class="${d === this.botDifficulty ? "on" : ""}">${
+                    DIFFICULTY_INFO[d][0]
+                }</button>`
+            ).join("")
+        }</div>
+            <p class="note" id="om-diff-note">${
+            DIFFICULTY_INFO[this.botDifficulty][1]
+        }. Changes the bots in this match and the next ones.</p>
             <div class="row"><label>Bots per match</label>
                 <input type="range" id="om-bots" min="0" max="79" step="1" value="${this.botCount}"><span class="val" id="om-bots-v">${this.botCount}</span></div>
             <div class="row"><button class="red" id="om-bots-save">Save for next match</button><span class="ok" id="om-bots-ok"></span></div>
@@ -384,6 +443,28 @@ class OwnerMenu {
         };
 
         action("om-max", () => (this.pending.maxGear = true));
+        action("om-max-new", () => (this.pending.maxGearNew = true));
+        for (const btn of el.querySelectorAll<HTMLButtonElement>("button.gun")) {
+            btn.onclick = () => {
+                this.pending.giveGun = btn.dataset.gun ?? "";
+                this.dirty = true;
+            };
+        }
+        for (const btn of el.querySelectorAll<HTMLButtonElement>("#om-diff button")) {
+            btn.onclick = () => {
+                const i = Number(btn.dataset.i);
+                this.botDifficulty = BOT_DIFFICULTIES[i];
+                this.pending.botDifficulty = i;
+                this.dirty = true;
+                this.saveSettings();
+                for (const other of el.querySelectorAll("#om-diff button")) {
+                    other.classList.toggle("on", other === btn);
+                }
+                q<HTMLParagraphElement>("om-diff-note").textContent = `${
+                    DIFFICULTY_INFO[this.botDifficulty][1]
+                }. Changes the bots in this match and the next ones.`;
+            };
+        }
         action("om-heal", () => (this.pending.healSelf = true));
         action("om-tprand", () => (this.pending.tpRandomPlayer = true));
         action("om-gas", () => (this.pending.skipGas = true));
@@ -440,7 +521,10 @@ class OwnerMenu {
         msg.promoteToRole = p.promoteToRole;
         msg.promoteToRoleType = p.promoteToRoleType;
         msg.botCount = p.botCount;
+        msg.botDifficulty = p.botDifficulty;
         msg.tpBuilding = p.tpBuilding;
+        msg.maxGearNew = p.maxGearNew;
+        msg.giveGun = p.giveGun;
 
         this.pending = emptyPending();
         return msg;

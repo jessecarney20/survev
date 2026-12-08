@@ -1,8 +1,11 @@
 # Play against bots on your own computer
 
 Bot lobbies fill every match with 50 computer players as soon as you join,
-so you can play a full game on your own. Bots pick up guns and gear, fight,
-heal, and run from the gas.
+so you can play a full game on your own. Bots play like people: they loot and
+break crates first, pick their fights, run from guns when they have none, fight
+back when shot, take cover to reload and heal, and run from the gas. A match with
+50 bots lasts about 7 minutes, about as long as a real one (around 46 are still
+alive after the first minute, 36 after two and 25 after three).
 
 ## Windows: one click
 
@@ -120,13 +123,15 @@ drop on every map:
 | Prism Blaster | rifle with a glowing crystal core | 5.56 |
 | Icicle | marksman rifle with an icicle bayonet | 7.62 |
 
-Owner menu: spawn any of them from the item list.
+Owner menu: under **New guns**, tap a gun to hold it with a full magazine and
+ammo, or press **New max** for the best gear with the Sleighbell and the Frostbite.
 
 ## Settings
 
 In `survev-config.hjson`:
 
-- `botLobbies: { enabled: true, botCount: 50 }`: turn bots off or change how many join
+- `botLobbies: { enabled: true, botCount: 50, difficulty: "normal" }`: turn bots off,
+  change how many join, or how well they play (`easy`, `normal`, `hard` or `pro`)
 - `modes`: which maps and team sizes the Play buttons start
 
 ## Owner menu (F8)
@@ -143,6 +148,9 @@ In a match, press **F8** (on a phone or tablet, tap the **Owner** button at the 
 - View range, run speed and game speed sliders
 - Spawn any item: guns, ammo, helmets, vests, backpacks, scopes, healing, outfits
 - Max gear: level 3 armor and backpack, 15x scope, full ammo and healing, full boost, M249 and AWM-S
+- New guns: tap any of the six new guns to hold it, or **New max** for max gear with only the new guns
+  (Sleighbell and Frostbite)
+- Bot difficulty: Easy, Normal, Hard or Pro
 - Teleport to a random player
 - Set or remove a role, heal yourself, skip the gas timer
 - Switch between ground and bunker, load a new map,
@@ -174,7 +182,21 @@ from about 19 to 30 frames per second.
 It turns itself on for very weak devices (2 GB of memory or 2 processor threads).
 If a match runs below 40 frames per second, the menu offers to turn it on (once).
 
-## Bots per match
+## Bots per match and difficulty
 
 In the admin menu under **Bots**, slide **Bots per match** and press
 **Save for next match**. The setting is stored in `survev-config.hjson`.
+
+Pick a **Bot difficulty** in the same place. It changes the bots in the match you
+are in right away, and every match after:
+
+| Difficulty | How the bots play |
+| --- | --- |
+| Easy | slow to react, miss a lot, short bursts |
+| Normal | like an average player (the default) |
+| Hard | quick and accurate |
+| Pro | near-perfect aim and very fast reactions |
+
+To see how a match with bots plays out without playing it, run
+`cd server && pnpm botSim --bots 50 --runs 3 --difficulty normal`. It plays whole
+matches in seconds and prints how many are alive over time and what killed them.

@@ -25,6 +25,7 @@ import {
     type Input,
     type InventoryItem,
 } from "../../../../shared/gameConfig.ts";
+import { BOT_DIFFICULTIES } from "../../../../shared/net/editMsg.ts";
 import * as net from "../../../../shared/net/net.ts";
 import { ObjectType } from "../../../../shared/net/objectSerializeFns.ts";
 import { type Circle, coldet } from "../../../../shared/utils/coldet.ts";
@@ -35,7 +36,7 @@ import { v2, type Vec2 } from "../../../../shared/utils/v2.ts";
 import { Config } from "../../config.ts";
 import { validateUserName } from "../../utils/badWords.ts";
 import { IDAllocator } from "../../utils/IDAllocator.ts";
-import { saveBotCount } from "../botSettings.ts";
+import { saveBotCount, saveBotDifficulty } from "../botSettings.ts";
 import { Client } from "../client.ts";
 import type { Game, JoinTokenData } from "../game.ts";
 import { Group, Team } from "../group.ts";
@@ -4387,7 +4388,11 @@ export class Player extends BaseGameObject {
     }
 
     /** owner menu: best armor, full bag, top guns, full health and boost */
-    giveMaxGear() {
+    /**
+     * Owner menu: the best armor, backpack, scope, heals and ammo, with an LMG and a sniper.
+     * newGuns: the new guns only (Sleighbell and Frostbite) instead of the M249 and AWM-S.
+     */
+    giveMaxGear(newGuns = false) {
         this.helmet = "helmet03";
         this.chest = "chest03";
         this.backpack = "backpack03";
@@ -4397,8 +4402,8 @@ export class Player extends BaseGameObject {
         }
         this.scope = "15xscope";
         const guns: Array<[number, string]> = [
-            [GameConfig.WeaponSlot.Primary, "m249"],
-            [GameConfig.WeaponSlot.Secondary, "awc"],
+            [GameConfig.WeaponSlot.Primary, newGuns ? "sleighbell" : "m249"],
+            [GameConfig.WeaponSlot.Secondary, newGuns ? "frostbite_rifle" : "awc"],
         ];
         for (const [slot, type] of guns) {
             const def = GameObjectDefs.typeToDefSafe(type);
@@ -4408,6 +4413,30 @@ export class Player extends BaseGameObject {
         }
         this.health = 100;
         this.boost = 100;
+        this.inventoryDirty = true;
+        this.weapsDirty = true;
+        this.setDirty();
+    }
+
+    /** owner menu: put a gun in your hands with a full magazine and full ammo for it */
+    giveGun(type: string) {
+        const def = GameObjectDefs.typeToDefSafe(type);
+        if (def?.type !== "gun") return;
+        const { Primary, Secondary } = GameConfig.WeaponSlot;
+        const cur = this.curWeapIdx;
+        // replace the gun in your hands, else fill an empty slot
+        const slot = cur === Primary || cur === Secondary
+            ? cur
+            : !this.weapons[Primary].type
+            ? Primary
+            : !this.weapons[Secondary].type
+            ? Secondary
+            : Primary;
+        this.weaponManager.setWeapon(slot, type, def.maxClip);
+        if (this.invManager.isValid(def.ammo)) {
+            this.invManager.set(def.ammo, this.invManager.getMaxCapacity(def.ammo));
+        }
+        this.weaponManager.setCurWeapIndex(slot);
         this.inventoryDirty = true;
         this.weapsDirty = true;
         this.setDirty();
@@ -4435,9 +4464,20 @@ export class Player extends BaseGameObject {
             if (msg.maxGear) {
                 this.giveMaxGear();
             }
+            if (msg.maxGearNew) {
+                this.giveMaxGear(true);
+            }
+            if (msg.giveGun) {
+                this.giveGun(msg.giveGun);
+            }
             this.debug.autoFire = msg.autoFire;
             if (msg.botCount !== 255) {
                 saveBotCount(msg.botCount);
+            }
+            const difficulty = BOT_DIFFICULTIES[msg.botDifficulty];
+            if (difficulty) {
+                saveBotDifficulty(difficulty);
+                this.game.botBarn.setDifficulty(difficulty);
             }
             if (msg.tpBuilding) {
                 const target = this.game.map.buildings.find((b) => b.type === msg.tpBuilding);

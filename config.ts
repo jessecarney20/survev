@@ -67,6 +67,7 @@ export function getConfig(isProduction: boolean, dir: string) {
         botLobbies: {
             enabled: false,
             botCount: 50,
+            difficulty: "normal",
         },
         debug: {
             spawnMode: "default",
