@@ -291,6 +291,9 @@ export class Obstacle implements AbstractObject {
         }
         let doTint = false;
         let currentImg = this.dead ? def.img.residue : def.img.sprite;
+        // performance mode: one flat picture instead of the 3D height bands
+        const flatBands = perfMode.enabled && !this.dead && !!def.img.bands?.length;
+        if (flatBands) currentImg = def.img.sprite!.replace(/-0\.img$/, "-flat.img");
         if (this.isButton && this.button && def.button) {
             if (this.button.onOff && !this.dead && def.button.useImg) {
                 currentImg = def.button.useImg;
@@ -321,7 +324,7 @@ export class Obstacle implements AbstractObject {
             this.sprite.visible = hasImage;
             this.img = currentImg || "";
 
-            const bands = !this.dead && hasImage ? def.img.bands ?? [] : [];
+            const bands = !this.dead && hasImage && !flatBands ? def.img.bands ?? [] : [];
             for (let i = 0; i < Math.max(bands.length, this.bandSprites.length); i++) {
                 if (i >= bands.length) {
                     this.bandSprites[i].visible = false;

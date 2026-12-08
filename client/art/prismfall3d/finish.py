@@ -56,6 +56,15 @@ def finish(render_dir):
         small = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS, reducing_gap=3.0)
         small.save(os.path.join(MAP_DIR, f"prismfall3d-{name}-{band}.png"), optimize=True)
         done.setdefault(name, []).append(small)
+    # one flat picture of each banded object (all bands stacked, no perspective),
+    # drawn instead of the bands in performance mode
+    for name, bands in done.items():
+        if name not in heights:
+            continue
+        flat = Image.new("RGBA", bands[0].size, (0, 0, 0, 0))
+        for band in bands:
+            flat.alpha_composite(band)
+        flat.save(os.path.join(MAP_DIR, f"prismfall3d-{name}-flat.png"), optimize=True)
     # drop band files left over from an earlier render with more bands
     for name, hs in heights.items():
         k = len(hs) + 1
