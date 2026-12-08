@@ -83,6 +83,8 @@ export interface BuildingDef {
         layer: number;
         parentToCeiling?: boolean;
         dir?: Vec2;
+        /** run all the time, not only while someone is inside (chimney smoke) */
+        alwaysOn?: boolean;
     }>;
     puzzle?: {
         name: string;

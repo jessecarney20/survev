@@ -43,6 +43,16 @@ if (!config.modes?.some((m: { mapName: string }) => m.mapName === "northpole")) 
         { mapName: "prismfall", teamMode: 4, enabled: true },
     ];
 }
+// the original holiday map keeps a button of its own; the North Pole gets the
+// wide button at the bottom: Prismfall solo, Prismfall squads, Holiday, North Pole
+if (config.modes.every((m: { mapName: string }) => ["prismfall", "northpole", "holiday"].includes(m.mapName))) {
+    config.modes = [
+        { mapName: "prismfall", teamMode: 1, enabled: true },
+        { mapName: "prismfall", teamMode: 4, enabled: true },
+        { mapName: "holiday", teamMode: 1, enabled: true },
+        { mapName: "northpole", teamMode: 1, enabled: true },
+    ];
+}
 config.vite ??= {};
 config.vite.allowedHosts ??= [".trycloudflare.com"];
 config.regions ??= {};

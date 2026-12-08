@@ -610,8 +610,106 @@ def frost_floor():
         bpy.context.active_object.data.materials.append(alarm)
 
 
+# ---------------------------------------------------------------- The Heart
+
+HEART_EXITS = [45, 135, 270]  # must match shared/defs/mapObjects/buildings/prismfallBuildingDefs.ts
+HEART_GAP = 12  # degrees each side of an exit
+
+
+def heart_floor():
+    """The shattered geode: obsidian shell, crystal-lined rim, glass floor over the core."""
+    import bmesh as _bm
+
+    rng = L.rng_for("heart", 5)
+    # cobbled snow apron outside the shell
+    apron = mat_textured("apron", "#b9c3d0", "#dfe6ee", scale=1.6, bump=0.25)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=33.5, depth=0.1, location=(0, 0, -0.06))
+    bpy.context.active_object.data.materials.append(apron)
+    # violet glass chamber floor, cut into cells
+    glass = bpy.data.materials.new("chamberglass")
+    glass.use_nodes = True
+    nt = glass.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.08
+    bsdf.inputs["Coat Weight"].default_value = 1.0
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "DISTANCE_TO_EDGE"
+    vor.inputs["Scale"].default_value = 0.42
+    nt.links.new(coord.outputs["Object"], vor.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*L.hex_to_rgb("#c9a6ff"), 1)
+    ramp.color_ramp.elements[1].position = 0.04
+    ramp.color_ramp.elements[1].color = (*L.hex_to_rgb("#3a2468"), 1)
+    nt.links.new(vor.outputs["Distance"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    edge = nt.nodes.new("ShaderNodeMapRange")
+    edge.inputs["From Min"].default_value = 0.05
+    edge.inputs["From Max"].default_value = 0.0
+    edge.inputs["To Max"].default_value = 1.6
+    nt.links.new(vor.outputs["Distance"], edge.inputs["Value"])
+    bsdf.inputs["Emission Color"].default_value = (*L.hex_to_rgb("#a77bff"), 1)
+    nt.links.new(edge.outputs["Result"], bsdf.inputs["Emission Strength"])
+    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=20.5, depth=0.1, location=(0, 0, 0.0))
+    bpy.context.active_object.data.materials.append(glass)
+    # the white-hot core under a glass lens, in a gold ring
+    core = mat_glow("heartcore", "#f2fdff", 9.0)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=6.2, depth=0.05, location=(0, 0, 0.06))
+    bpy.context.active_object.data.materials.append(core)
+    halo = mat_glow("heartrim", "#8ff0ff", 3.5)
+    bpy.ops.mesh.primitive_torus_add(major_radius=7.6, minor_radius=0.5, location=(0, 0, 0.08))
+    bpy.context.active_object.scale = (1, 1, 0.2)
+    bpy.context.active_object.data.materials.append(halo)
+    gold = L.mat_solid("heartgold", "#d9a93a", metallic=0.9, rough=0.25)
+    bpy.ops.mesh.primitive_torus_add(major_radius=9.5, minor_radius=0.28, location=(0, 0, 0.1))
+    bpy.context.active_object.scale = (1, 1, 0.4)
+    bpy.context.active_object.data.materials.append(gold)
+    # the obsidian shell: jagged arcs between the exits
+    shell = L.mat_solid("obsidianshell", "#141219", rough=0.18, coat=1.0)
+    exits = sorted(HEART_EXITS)
+    for i, e in enumerate(exits):
+        start = e + HEART_GAP
+        end = (exits[(i + 1) % len(exits)] + (360 if i == len(exits) - 1 else 0)) - HEART_GAP
+        steps = int((end - start) / 4)
+        bm = _bm.new()
+        rows = []
+        for k in range(steps + 1):
+            a = math.radians(start + (end - start) * k / steps)
+            c, sn = math.cos(a), math.sin(a)
+            h = rng.uniform(2.2, 3.6)
+            ri = 20.0 + rng.uniform(-0.3, 0.3)
+            ro = 28.0 + rng.uniform(-0.3, 0.2)
+            rows.append([
+                bm.verts.new((c * ri, sn * ri, 0)),
+                bm.verts.new((c * (ri + 1.2), sn * (ri + 1.2), h * 0.85)),
+                bm.verts.new((c * 24.0, sn * 24.0, h)),
+                bm.verts.new((c * (ro - 1.4), sn * (ro - 1.4), h * 0.7)),
+                bm.verts.new((c * ro, sn * ro, 0)),
+            ])
+        for k in range(steps):
+            for j in range(4):
+                bm.faces.new((rows[k][j], rows[k + 1][j], rows[k + 1][j + 1], rows[k][j + 1]))
+        bm.faces.new(list(reversed(rows[0])))
+        bm.faces.new(rows[-1])
+        _bm.ops.recalc_face_normals(bm, faces=bm.faces)
+        L.new_object(f"shell{i}", bm, shell)
+        # crystals growing inward from the rim, and lights along the top
+        gems = [L.mat_crystal(f"rimgem{i}{n}", c, glow=0.6) for n, c in enumerate(("#9a5cff", "#3fcfef", "#3fe0c2"))]
+        a = start + 3
+        while a < end - 3:
+            r = math.radians(a)
+            for n in range(rng.randint(1, 3)):
+                cr = L.crystal(f"rim{i}{a}{n}", gems[rng.randint(0, 2)], rng.uniform(0.3, 0.55), rng.uniform(1.0, 2.6), 0.6, rng)
+                L.place(cr, (math.cos(r) * 20.6, math.sin(r) * 20.6, 0.2), tilt=math.radians(rng.uniform(40, 70)), toward=r + math.pi + rng.uniform(-0.4, 0.4))
+            a += rng.uniform(5, 9)
+        pts = [(math.cos(math.radians(start + (end - start) * k / 24)) * 26.6, math.sin(math.radians(start + (end - start) * k / 24)) * 26.6) for k in range(25)]
+        string_lights(pts, 3.0, spacing=1.0, size=0.2)
+    lamp((0, 0, 3.0), "#d8f6ff", 900, 3.0)
+
+
 # name: (builder, canvas (w, h) in units, centre, pixels per unit, flat render?)
 PLAN_ASSETS = {
+    "heart-floor": (heart_floor, (70, 70), (0, 0), 16),
     "workshop-floor": (workshop_floor, (50, 36), (0.5, 0), 20),
     "workshop-roof": (lambda: workshop_shell(True), (56, 44), (2.5, -3.0), 20),
     "crater-floor": (crater_floor, (60, 60), (0, 0), 16),

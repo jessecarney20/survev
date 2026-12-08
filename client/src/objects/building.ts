@@ -1,4 +1,5 @@
 import * as PIXI from "pixi.js-legacy";
+import { perfMode } from "../perfMode.ts";
 
 import type { FloorImage } from "../../../shared/defs/mapObjects/buildings/buildingDefs.ts";
 import type { SurfaceData, SurfaceType } from "../../../shared/defs/mapObjectsTyping.ts";
@@ -57,6 +58,7 @@ export class Building implements AbstractObject {
     }> = [];
 
     particleEmitters: Emitter[] = [];
+    emitterAlwaysOn: boolean[] = [];
     soundEmitters: Array<{
         instance: SoundHandle | null;
         sound: string;
@@ -146,6 +148,7 @@ export class Building implements AbstractObject {
             this.particleEmitters[i].stop();
         }
         this.particleEmitters = [];
+        this.emitterAlwaysOn = [];
         for (let i = 0; i < this.soundEmitters.length; i++) {
             this.soundEmitters[i].instance?.stop();
         }
@@ -357,6 +360,7 @@ export class Building implements AbstractObject {
                     parent,
                 });
                 this.particleEmitters.push(emitter);
+                this.emitterAlwaysOn.push(!!defEmitter.alwaysOn && !perfMode.enabled);
             }
 
             // Create sound emitters
@@ -521,7 +525,7 @@ export class Building implements AbstractObject {
 
         // Update particle emitters based on occupied status
         for (let i = 0; i < this.particleEmitters.length; i++) {
-            this.particleEmitters[i].enabled = this.occupied;
+            this.particleEmitters[i].enabled = this.occupied || this.emitterAlwaysOn[i];
         }
         // Update sound emitters
         this.soundEmitterTicker += dt;

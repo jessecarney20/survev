@@ -2,7 +2,6 @@ import { util } from "../../utils/util.ts";
 import { v2 } from "../../utils/v2.ts";
 import type { MapDef } from "../mapDefs.ts";
 import type { PartialMapDef } from "./baseDefs.ts";
-import { Holiday } from "./holidayDefs.ts";
 import { Prismfall } from "./prismfallDefs.ts";
 
 //
@@ -33,8 +32,8 @@ for (let i = 0; i <= 32; i++) {
 const mapDef: PartialMapDef = {
     desc: {
         name: "North Pole",
-        icon: Holiday.desc.icon,
-        buttonCss: Holiday.desc.buttonCss,
+        icon: "img/gui/northpole-icon.svg",
+        buttonCss: "btn-mode-northpole",
         backgroundImg: "img/splashes/holiday.svg",
     },
     biome: {

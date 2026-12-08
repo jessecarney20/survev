@@ -95,7 +95,8 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
                     collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(6.7, 6.7))],
                 },
             ],
-            imgs: [{ sprite: "prismfall-heart-floor.img", scale: 1, alpha: 1, tint: 0xffffff }],
+            // rendered in Blender (client/art/prismfall3d/build_plans.py, heart_floor)
+            imgs: [{ sprite: "prismfall3d-heart-floor-0.img", scale: 1, alpha: 1, tint: 0xffffff }],
         },
         ceiling: { zoomRegions: [], imgs: [] },
         mapObjects: [
@@ -472,6 +473,11 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
             vision: { width: 4 },
             imgs: [img("prismfall3d-workshop-roof-0.img", 2.5, -3, 0.8)],
         },
+        // smoke from both chimneys
+        occupiedEmitters: [
+            { type: "campfire_smoke", pos: v2.create(-15, 10), rot: 0, scale: 1, layer: 0, alwaysOn: true },
+            { type: "campfire_smoke", pos: v2.create(-8.5, 10), rot: 0, scale: 1, layer: 0, alwaysOn: true },
+        ],
         mapObjects: [
             ...plan("workshop"),
             obj("loot_tier_vault_floor", 16, 9.5),
@@ -641,6 +647,7 @@ function npHouse(
     color: number,
     surface: BuildingDef["floor"]["surfaces"][number]["type"],
     objects: MapObj[],
+    chimney?: Vec2,
 ): BuildingDef {
     const [ex, ey] = inside;
     return {
@@ -666,6 +673,9 @@ function npHouse(
             vision: { width: 4 },
             imgs: [img(`prismfall3d-${name}-roof-0.img`, roof.pos[0], roof.pos[1], roof.scale)],
         },
+        occupiedEmitters: chimney
+            ? [{ type: "campfire_smoke", pos: chimney, rot: 0, scale: 1, layer: 0, alwaysOn: true }]
+            : [],
         mapObjects: objects,
     };
 }
@@ -685,6 +695,7 @@ export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", 5, -3.5),
             obj("np_present_01", -5.5, -3.5),
         ],
+        v2.create(-5.4, 3.6),
     ),
     // the elf post office: a sorting counter, pigeonholes and sacks of letters
     np_post: npHouse("np-post", { pos: [0, 0], scale: 0.8 }, { pos: [2, -2], scale: 0.8 }, [12, 9], 0x2f7d78, "house", [

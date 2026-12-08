@@ -7619,3 +7619,24 @@ input [type="image"]:focus {
     background: rgba(255, 255, 255, 0.12);
     border-bottom: 3px solid rgba(0, 0, 0, 0.3);
 }
+
+/* each Play button says which map it starts */
+.menu-option[data-map]::after {
+    content: " \00B7  " attr(data-map);
+    font-size: 0.82em;
+    opacity: 0.9;
+}
+/* the half-width buttons have no room for it; their icons show the map */
+#btns-quick-start .menu-option[data-map]::after {
+    content: none;
+}
+
+/* North Pole: evergreen button with a Christmas tree */
+.btn-mode-northpole {
+    background-color: #1f7a43 !important;
+    background-image: url("../img/gui/northpole-icon.svg");
+    border-bottom: 4px solid #0e4a28 !important;
+}
+.btn-mode-northpole:hover {
+    background-color: #26924f !important;
+}

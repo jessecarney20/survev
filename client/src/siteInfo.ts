@@ -53,6 +53,7 @@ export class SiteInfo {
             availableModes.push({
                 icon: mapDef.icon,
                 buttonCss: mapDef.buttonCss,
+                mapName: mapDef.name,
                 buttonText,
                 enabled: mode.enabled,
             });
@@ -67,6 +68,8 @@ export class SiteInfo {
                 const style = getGameModeStyles[i];
                 const selector = `index-play-${style.buttonText}`;
                 const btn = $(`#btn-start-mode-${i}`);
+                // the map's name after "Play Solo" (CSS ::after, so it survives text updates)
+                btn.attr("data-map", style.mapName);
                 btn.data("l10n", selector);
                 btn.html(this.localization.translate(selector));
                 if (style.icon || style.buttonCss) {
