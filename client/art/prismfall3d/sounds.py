@@ -179,7 +179,89 @@ def write_mp3(samples, path, bitrate="128k"):
     print("wrote", os.path.relpath(path, AUDIO))
 
 
+def loop_tone(freqs, seconds, amp):
+    """Sines whose cycles fit the loop exactly, so it repeats without a seam."""
+    tt = t(seconds)
+    out = np.zeros(len(tt))
+    for f, a in freqs:
+        f = round(f * seconds) / seconds
+        out += a * np.sin(2 * np.pi * f * tt)
+    return out * amp
+
+
+def loop_noise(seconds, lo, hi, amp):
+    """Filtered noise made in the frequency domain: periodic, so it loops cleanly."""
+    n = int(seconds * SR)
+    spec = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    spec[(f < lo) | (f > hi)] = 0
+    y = np.fft.irfft(spec, n)
+    return y / (np.abs(y).max() or 1) * amp
+
+
+def punch_swing():
+    tt = t(0.26)
+    env = np.sin(np.pi * np.clip(tt / 0.26, 0, 1)) ** 2
+    whoosh = fft_filter(rng.standard_normal(len(tt)), 300, 2600) * env
+    return whoosh
+
+
+def punch_hit():
+    tt = t(0.3)
+    f = 95 * np.exp(-tt * 12) + 48
+    thump = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 18)
+    slap = fft_filter(rng.standard_normal(len(tt)), 900, 5000) * np.exp(-tt * 70) * 0.7
+    return thump + slap
+
+
+def gift_open():
+    tt = t(0.9)
+    rip = fft_filter(rng.standard_normal(len(tt)), 1500, 8000) * np.exp(-tt * 14) * (1 + 0.6 * np.sin(2 * np.pi * 37 * tt)) * 0.6
+    y = rip
+    for k, n in enumerate(("C6", "E6", "G6", "C7")):
+        place(y, bell(note_hz(n), 0.6, 0.35), k * 0.07)
+    return reverb(y, 0.5, 0.15)[: len(tt)]
+
+
+def crystal_hum():
+    s = 8.0
+    drone = loop_tone([(110, 1), (164.8, 0.6), (220, 0.5), (329.6, 0.25)], s, 0.5)
+    tt = t(s)
+    shimmer = loop_tone([(1318.5, 1), (1760, 0.8), (2637, 0.5)], s, 0.08) * (0.5 + 0.5 * np.sin(2 * np.pi * (1 / s) * 2 * tt))
+    return drone * (0.8 + 0.2 * np.sin(2 * np.pi * tt / s)) + shimmer + loop_noise(s, 3000, 9000, 0.03)
+
+
+def factory_loop():
+    s = 4.0
+    tt = t(s)
+    motor = loop_tone([(55, 1), (110, 0.5), (165, 0.25)], s, 0.35)
+    y = motor + loop_noise(s, 80, 600, 0.12)
+    for beat in np.arange(0, s, 0.5):
+        clank = fft_filter(rng.standard_normal(int(0.12 * SR)), 600, 3000) * np.exp(-t(0.12) * 40) * 0.5
+        place(y, clank, beat)
+    for beat in (0.25, 2.25):
+        place(y, jingle(0.3, 0.6), beat)
+    return y
+
+
+def bunker_loop():
+    s = 6.0
+    tt = t(s)
+    hum = loop_tone([(60, 1), (120, 0.4), (180, 0.2)], s, 0.25)
+    air = loop_noise(s, 60, 900, 0.25)
+    y = hum + air
+    for beat in (1.0, 4.0):
+        place(y, np.sin(2 * np.pi * 1200 * t(0.08)) * 0.15, beat)
+    return y
+
+
 if __name__ == "__main__":
+    write_mp3(punch_swing(), os.path.join(AUDIO, "sfx", "punch_swing_xmas_01.mp3"), "96k")
+    write_mp3(punch_hit(), os.path.join(AUDIO, "hits", "punch_hit_xmas_01.mp3"), "96k")
+    write_mp3(gift_open(), os.path.join(AUDIO, "sfx", "gift_open_01.mp3"), "96k")
+    write_mp3(crystal_hum(), os.path.join(AUDIO, "ambient", "amb_crystal_hum.mp3"), "96k")
+    write_mp3(factory_loop(), os.path.join(AUDIO, "ambient", "amb_factory.mp3"), "96k")
+    write_mp3(bunker_loop(), os.path.join(AUDIO, "ambient", "amb_bunker.mp3"), "96k")
     write_mp3(music(), os.path.join(AUDIO, "ambient", "menu_music_xmas.mp3"), "160k")
     for gun in ("candycane_smg", "nutcracker", "frostbite_rifle", "sleighbell", "prism_blaster", "icicle_dmr"):
         write_mp3(gunshot(gun), os.path.join(AUDIO, "guns", f"{gun}_01.mp3"), "96k")

@@ -981,6 +981,10 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/hits/punch_hit_01.mp3",
             volume: 1,
         },
+        punch_hit_xmas_01: {
+            path: "audio/hits/punch_hit_xmas_01.mp3",
+            volume: 1.6,
+        },
         knife_hit_01: {
             path: "audio/hits/knife_hit_01.mp3",
             volume: 1,
@@ -1322,6 +1326,15 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
         punch_swing_01: {
             path: "audio/sfx/punch_swing_01.mp3",
             volume: 1,
+        },
+        // new fist sounds (client/art/prismfall3d/sounds.py)
+        punch_swing_xmas_01: {
+            path: "audio/sfx/punch_swing_xmas_01.mp3",
+            volume: 1.6,
+        },
+        gift_open_01: {
+            path: "audio/sfx/gift_open_01.mp3",
+            volume: 1.2,
         },
         knife_swing_01: {
             path: "audio/sfx/knife_swing_01.mp3",
@@ -1673,6 +1686,22 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
         },
         ambient_steam_01: {
             path: "audio/ambient/ambient_steam_01.mp3",
+            volume: 1,
+            preload: false,
+        },
+        // ambience of the new places (client/art/prismfall3d/sounds.py)
+        amb_crystal_hum: {
+            path: "audio/ambient/amb_crystal_hum.mp3",
+            volume: 1,
+            preload: false,
+        },
+        amb_factory: {
+            path: "audio/ambient/amb_factory.mp3",
+            volume: 1,
+            preload: false,
+        },
+        amb_bunker: {
+            path: "audio/ambient/amb_bunker.mp3",
             volume: 1,
             preload: false,
         },

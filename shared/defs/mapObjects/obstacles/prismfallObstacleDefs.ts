@@ -437,18 +437,21 @@ export const NorthPoleObstacleDefs: Record<string, ObstacleDef> = {
         "np-present-01",
         32,
         collider.createAabbExtents(v2.create(0, 0), v2.create(1.15, 1.15)),
+        { sound: { explode: "gift_open_01" } },
     ),
     np_present_02: npObject(
         CrateDefs.crate_gift_02,
         "np-present-02",
         32,
         collider.createAabbExtents(v2.create(0, 0), v2.create(1.15, 1.15)),
+        { sound: { explode: "gift_open_01" } },
     ),
     np_present_03: npObject(
         CrateDefs.crate_gift_01,
         "np-present-03",
         32,
         collider.createAabbExtents(v2.create(0, 0), v2.create(1.15, 1.15)),
+        { sound: { explode: "gift_open_01" } },
     ),
     np_ornament_01: npObject(CrateDefs.crate_gift_02, "np-ornament-01", 32, circle(1.05), {
         hitParticle: "glassChip",

@@ -106,9 +106,9 @@ const BaseDefs: Record<string, MeleeDef> = {
         },
         sound: {
             pickup: "none",
-            swing: "punch_swing_01",
+            swing: "punch_swing_xmas_01",
             deploy: "stow_weapon_01",
-            playerHit: "punch_hit_01",
+            playerHit: "punch_hit_xmas_01",
         },
         lootImg: {
             sprite: "loot-weapon-fists.img",

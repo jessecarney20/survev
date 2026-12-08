@@ -77,6 +77,14 @@ function heartChamber(): MapObj[] {
 export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
     prism_heart: {
         type: "building",
+        soundEmitters: [{
+            sound: "amb_crystal_hum",
+            channel: "ambient",
+            pos: v2.create(0, 0),
+            range: { min: 10, max: 34 },
+            falloff: 1,
+            volume: 0.35,
+        }],
         ori: 0,
         terrain: { grass: true, beach: false },
         map: {
@@ -485,6 +493,14 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     // belts full of presents. Doors on every side and a loading bay to the east.
     prism_workshop: {
         type: "building",
+        soundEmitters: [{
+            sound: "amb_factory",
+            channel: "ambient",
+            pos: v2.create(0, 0),
+            range: { min: 8, max: 26 },
+            falloff: 1,
+            volume: 0.35,
+        }],
         ori: 0,
         terrain: { grass: true, beach: false },
         map: {
@@ -560,6 +576,14 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     // the Geode Vault, under the crater: a glowing crystal cave around a lit pool
     prism_vault: {
         type: "building",
+        soundEmitters: [{
+            sound: "amb_crystal_hum",
+            channel: "ambient",
+            pos: v2.create(0, -3),
+            range: { min: 8, max: 26 },
+            falloff: 1,
+            volume: 0.45,
+        }],
         ori: 0,
         zIdx: 1,
         terrain: { grass: true, beach: false },
@@ -633,6 +657,14 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     // the Frostbite Bunker: a corridor to an armory, a barracks and the radio room
     prism_frost: {
         type: "building",
+        soundEmitters: [{
+            sound: "amb_bunker",
+            channel: "ambient",
+            pos: v2.create(0, -8),
+            range: { min: 6, max: 24 },
+            falloff: 1,
+            volume: 0.45,
+        }],
         ori: 0,
         zIdx: 1,
         terrain: { grass: true, beach: false },
