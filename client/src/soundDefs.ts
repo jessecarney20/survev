@@ -491,6 +491,36 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             volume: 1,
             maxInstances: 5,
         },
+        candycane_smg_01: {
+            path: "audio/guns/candycane_smg_01.mp3",
+            volume: 1,
+            maxInstances: 5,
+        },
+        nutcracker_01: {
+            path: "audio/guns/nutcracker_01.mp3",
+            volume: 1,
+            maxInstances: 5,
+        },
+        frostbite_rifle_01: {
+            path: "audio/guns/frostbite_rifle_01.mp3",
+            volume: 1,
+            maxInstances: 5,
+        },
+        sleighbell_01: {
+            path: "audio/guns/sleighbell_01.mp3",
+            volume: 1,
+            maxInstances: 5,
+        },
+        prism_blaster_01: {
+            path: "audio/guns/prism_blaster_01.mp3",
+            volume: 1,
+            maxInstances: 5,
+        },
+        icicle_dmr_01: {
+            path: "audio/guns/icicle_dmr_01.mp3",
+            volume: 1,
+            maxInstances: 5,
+        },
         mp5_reload_01: {
             path: "audio/guns/mp5_reload_01.mp3",
             volume: 1,
@@ -1929,6 +1959,12 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             volume: 1,
             loadPriority: 2,
             preload: false,
+        },
+        // Christmas music (client/art/prismfall3d/sounds.py)
+        menu_music_xmas: {
+            path: "audio/ambient/menu_music_xmas.mp3",
+            volume: 0.8,
+            loadPriority: 2,
         },
     },
 };

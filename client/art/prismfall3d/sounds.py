@@ -1,0 +1,185 @@
+"""
+New sounds, synthesized from scratch with numpy (no recordings):
+
+  audio/ambient/menu_music_xmas.mp3   Jingle Bells (James Lord Pierpont, 1857, public
+                                      domain) for bells, pad, plucked bass and sleigh bells
+  audio/guns/<gun>_01.mp3             a shot for each new gun (client/art/prismfall3d/guns.py)
+
+    python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
+"""
+
+import os
+import subprocess
+import tempfile
+import wave
+
+import numpy as np
+
+SR = 44100
+HERE = os.path.dirname(os.path.abspath(__file__))
+AUDIO = os.path.normpath(os.path.join(HERE, "..", "..", "public", "audio"))
+rng = np.random.default_rng(12)
+
+
+def t(seconds):
+    return np.arange(int(seconds * SR)) / SR
+
+
+def note_hz(name):
+    names = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}
+    semis = names[name[0]] + (1 if "#" in name else 0) + 12 * (int(name[-1]) - 4)
+    return 440.0 * 2 ** (semis / 12)
+
+
+def lowpass(x, cutoff):
+    a = np.exp(-2 * np.pi * cutoff / SR)
+    y = np.empty_like(x)
+    acc = 0.0
+    for i, v in enumerate(x):
+        acc = (1 - a) * v + a * acc
+        y[i] = acc
+    return y
+
+
+def fft_filter(x, lo, hi):
+    """Band-pass by zeroing the spectrum outside [lo, hi] Hz (soft edges)."""
+    spec = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    gain = np.clip((f - lo * 0.7) / (lo * 0.3 + 1e-9), 0, 1) * np.clip((hi * 1.3 - f) / (hi * 0.3), 0, 1)
+    return np.fft.irfft(spec * gain, len(x))
+
+
+def reverb(x, seconds=1.2, wet=0.18):
+    n = int(seconds * SR)
+    ir = rng.standard_normal(n) * np.exp(-np.arange(n) / (SR * seconds / 5))
+    ir = fft_filter(ir, 200, 6000)
+    ir /= np.abs(ir).sum() ** 0.5 * 30
+    size = len(x) + n
+    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(ir, size), size)
+    out = np.zeros(size)
+    out[: len(x)] += x
+    return out * (1 - wet) + y * wet
+
+
+def bell(freq, dur, amp=1.0):
+    tt = t(dur)
+    partials = [(1.0, 1.0, 1.6), (2.0, 0.45, 2.4), (3.01, 0.22, 3.2), (4.2, 0.12, 4.5), (5.43, 0.06, 6.0)]
+    y = sum(a * np.sin(2 * np.pi * freq * m * tt) * np.exp(-tt * d) for m, a, d in partials)
+    attack = np.clip(tt / 0.004, 0, 1)
+    return amp * y * attack
+
+
+def pluck(freq, dur, amp=1.0):
+    """Karplus-Strong plucked string for the bass."""
+    n = int(dur * SR)
+    period = int(SR / freq)
+    buf = rng.uniform(-1, 1, period)
+    out = np.empty(n)
+    for i in range(n):
+        out[i] = buf[i % period]
+        buf[i % period] = 0.996 * 0.5 * (buf[i % period] + buf[(i + 1) % period])
+    return amp * out
+
+
+def pad(freqs, dur, amp=1.0):
+    tt = t(dur)
+    env = np.clip(tt / 0.25, 0, 1) * np.clip((dur - tt) / 0.3, 0, 1)
+    y = sum(np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 2.003 * tt) for f in freqs)
+    return amp * y * env / len(freqs)
+
+
+def jingle(dur=0.12, amp=1.0):
+    tt = t(dur)
+    y = sum(np.sin(2 * np.pi * f * tt + rng.uniform(0, 6)) for f in rng.uniform(5200, 9500, 7))
+    y += rng.standard_normal(len(tt)) * 0.4
+    return amp * y * np.exp(-tt * 38) / 7
+
+
+def place(track, sound, start):
+    i = int(start * SR)
+    end = min(len(track), i + len(sound))
+    track[i:end] += sound[: end - i]
+
+
+def music():
+    bpm = 126
+    beat = 60 / bpm
+    # Jingle Bells chorus: (note, beats)
+    a = [("E5", 1), ("E5", 1), ("E5", 2), ("E5", 1), ("E5", 1), ("E5", 2), ("E5", 1), ("G5", 1), ("C5", 1.5), ("D5", 0.5), ("E5", 4),
+         ("F5", 1), ("F5", 1), ("F5", 1.5), ("F5", 0.5), ("F5", 1), ("E5", 1), ("E5", 1), ("E5", 0.5), ("E5", 0.5)]
+    end1 = [("E5", 1), ("D5", 1), ("D5", 1), ("E5", 1), ("D5", 2), ("G5", 2)]
+    end2 = [("G5", 1), ("G5", 1), ("F5", 1), ("D5", 1), ("C5", 4)]
+    melody = a + end1 + a + end2
+    chords = ["C", "C", "C", "C", "F", "C", "D", "G", "C", "C", "C", "C", "F", "C", "G", "C"]
+    chord_notes = {"C": ["C4", "E4", "G4"], "F": ["F3", "A3", "C4"], "G": ["G3", "B3", "D4"], "D": ["D4", "F#4", "A4"]}
+    bass = {"C": "C3", "F": "F2", "G": "G2", "D": "D3"}
+    bars = len(chords)
+    total = bars * 4 * beat
+    track = np.zeros(int((total + 2) * SR))
+    pos = 0.0
+    for name, beats in melody:
+        place(track, bell(note_hz(name), beats * beat + 0.8, 0.32), pos)
+        place(track, bell(note_hz(name) * 2, beats * beat * 0.6 + 0.3, 0.06), pos)
+        pos += beats * beat
+    for bar, ch in enumerate(chords):
+        start = bar * 4 * beat
+        place(track, pad([note_hz(n) for n in chord_notes[ch]], 4 * beat, 0.16), start)
+        for b in (0, 2):
+            place(track, pluck(note_hz(bass[ch]), 1.6 * beat, 0.25), start + b * beat)
+        for e in range(8):
+            place(track, jingle(0.12, 0.09 if e % 2 else 0.14), start + e * beat / 2)
+    track = reverb(track[: int(total * SR)], 1.6, 0.2)
+    # fold the reverb tail back onto the start, so the loop is seamless
+    n = int(total * SR)
+    tail = track[n:]
+    track = track[:n]
+    track[: len(tail)] += tail
+    return track
+
+
+def gunshot(kind):
+    dur = {"nutcracker": 1.0, "frostbite_rifle": 1.3}.get(kind, 0.75)
+    tt = t(dur)
+    noise = rng.standard_normal(len(tt))
+    body_band = {"candycane_smg": (500, 6000), "prism_blaster": (350, 5000), "sleighbell": (250, 4000)}.get(kind, (180, 4200))
+    body = fft_filter(noise, *body_band) * np.exp(-tt * {"nutcracker": 14, "frostbite_rifle": 11}.get(kind, 22))
+    click = noise * np.exp(-tt * 900) * 0.8
+    sweep = 150 * np.exp(-tt * 9) + 42
+    thump = np.sin(2 * np.pi * np.cumsum(sweep) / SR) * np.exp(-tt * 16) * (1.5 if kind == "nutcracker" else 0.9)
+    tail = fft_filter(noise, 120, 1500) * np.exp(-tt * 5) * 0.25
+    y = body + click + thump + tail
+    if kind == "candycane_smg":
+        y += bell(2637, dur, 0.12)
+    elif kind == "nutcracker":
+        clack = fft_filter(rng.standard_normal(len(tt)), 900, 1800) * np.exp(-np.clip(tt - 0.35, 0, None) * 60) * (tt > 0.35) * 0.6
+        y += clack
+    elif kind == "frostbite_rifle":
+        y += sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * 3.5) for f in (3520, 4698, 6272)) * 0.06
+    elif kind == "sleighbell":
+        y += jingle(dur, 0.25)
+    elif kind == "prism_blaster":
+        f = 1900 * np.exp(-tt * 14) + 520
+        y += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 18) * 0.35
+    elif kind == "icicle_dmr":
+        y += bell(4186, dur, 0.1) + bell(5274, dur, 0.06)
+    return reverb(y, 0.6, 0.12)[: len(tt)]
+
+
+def write_mp3(samples, path, bitrate="128k"):
+    peak = np.abs(samples).max() or 1
+    pcm = (samples / peak * 0.89 * 32767).astype(np.int16)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        with wave.open(tmp.name, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes(pcm.tobytes())
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp.name, "-b:a", bitrate, path], check=True)
+    os.remove(tmp.name)
+    print("wrote", os.path.relpath(path, AUDIO))
+
+
+if __name__ == "__main__":
+    write_mp3(music(), os.path.join(AUDIO, "ambient", "menu_music_xmas.mp3"), "160k")
+    for gun in ("candycane_smg", "nutcracker", "frostbite_rifle", "sleighbell", "prism_blaster", "icicle_dmr"):
+        write_mp3(gunshot(gun), os.path.join(AUDIO, "guns", f"{gun}_01.mp3"), "96k")

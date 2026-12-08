@@ -20,6 +20,7 @@ const mapDef: PartialMapDef = {
         atlases: ["loadout", "shared", "snow", "holiday"],
     },
     biome: {
+        ambience: { music: "menu_music_xmas" },
         colors: {
             background: 0x0c1a2b,
             water: 0x1b4a66,

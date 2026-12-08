@@ -69,7 +69,7 @@ function heartChamber(): MapObj[] {
     }
     for (const a of [65, 200]) {
         const p = polar(16.5, a);
-        out.push(obj("crate_gift_01", p.x, p.y, 0.85));
+        out.push(obj("np_present_01", p.x, p.y, 0.85));
     }
     return out;
 }
@@ -131,7 +131,13 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             surfaces: [
                 { type: "tile", collision: [collider.createAabbExtents(v2.create(5.5, -1.5), v2.create(9, 5))] },
             ],
-            imgs: [{ sprite: "prismfall-quarry-floor.img", scale: 1, alpha: 1, tint: 0xffffff }],
+            imgs: [{
+                sprite: "prismfall3d-quarry-floor-0.img",
+                pos: v2.create(2, 0),
+                scale: 1,
+                alpha: 1,
+                tint: 0xffffff,
+            }],
         },
         ceiling: { zoomRegions: [], imgs: [] },
         mapObjects: [
@@ -150,10 +156,10 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", 6, -2),
             obj("loot_tier_2", -20, -8),
             obj("loot_tier_prism_perk", 9, -3),
-            obj("crate_01x", 16, -13),
-            obj("crate_gift_02", -3, 10, 0.85),
-            obj("lamp_holiday_01", -22, 22),
-            obj("lamp_holiday_01", 33, -24),
+            obj("np_crate", 16, -13),
+            obj("np_present_02", -3, 10, 0.85),
+            obj("np_lamp", -22, 22),
+            obj("np_lamp", 33, -24),
         ],
     },
 
@@ -177,7 +183,13 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
         ],
         floor: {
             surfaces: [{ type: "stone", collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(26, 20))] }],
-            imgs: [{ sprite: "prismfall-hollows-floor.img", scale: 1, alpha: 1, tint: 0xffffff }],
+            imgs: [{
+                sprite: "prismfall3d-hollows-floor-0.img",
+                pos: v2.create(0, 0),
+                scale: 1,
+                alpha: 1,
+                tint: 0xffffff,
+            }],
         },
         ceiling: {
             zoomRegions: [
@@ -187,7 +199,13 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
                 },
             ],
             vision: { width: 6 },
-            imgs: [{ sprite: "prismfall-hollows-ceiling.img", scale: 1, alpha: 1, tint: 0xffffff }],
+            imgs: [{
+                sprite: "prismfall3d-hollows-roof-0.img",
+                pos: v2.create(2, -2),
+                scale: 1,
+                alpha: 1,
+                tint: 0xffffff,
+            }],
         },
         mapObjects: [
             obj("prism_cave_wall_n", 0, 21.25),
@@ -203,8 +221,8 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", -8, 6),
             obj("loot_tier_2", 12, 1),
             obj("loot_tier_prism_perk", 2, 8),
-            obj("crate_gift_03", 4, -10, 0.85),
-            obj("crate_01x", -11, -14),
+            obj("np_present_03", 4, -10, 0.85),
+            obj("np_crate", -11, -14),
             obj("prism_formation_violet", 35, 29),
         ],
     },
@@ -229,7 +247,13 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
                 type: "tile",
                 collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(11.5, 11.5))],
             }],
-            imgs: [{ sprite: "prismfall-orrery-floor.img", scale: 1, alpha: 1, tint: 0xffffff }],
+            imgs: [{
+                sprite: "prismfall3d-orrery-floor-0.img",
+                pos: v2.create(0, 0),
+                scale: 0.8,
+                alpha: 1,
+                tint: 0xffffff,
+            }],
         },
         ceiling: { zoomRegions: [], imgs: [] },
         mapObjects: [
@@ -241,9 +265,9 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", 6, -7),
             obj("loot_tier_2", -7, 6),
             obj("loot_tier_prism_perk", -5, -6),
-            obj("crate_gift_01", 8, 7, 0.8),
-            obj("lamp_holiday_01", -17, 5),
-            obj("lamp_holiday_01", -17, -5),
+            obj("np_present_01", 8, 7, 0.8),
+            obj("np_lamp", -17, 5),
+            obj("np_lamp", -17, -5),
         ],
     },
 
@@ -285,7 +309,13 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
                 },
             ],
             imgs: [
-                { sprite: "prismfall-crossing-floor.img", scale: 2, alpha: 1, tint: 0xffffff },
+                {
+                    sprite: "prismfall3d-crossing-floor-0.img",
+                    pos: v2.create(0, 0),
+                    scale: 1.6,
+                    alpha: 1,
+                    tint: 0xffffff,
+                },
                 { sprite: "prismfall-span.img", scale: 0.5, alpha: 1, tint: 0xffffff },
             ],
         },
@@ -300,14 +330,14 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             obj("prism_crystal_turquoise_01", 62, 10),
             obj("prism_crystal_turquoise_01", -102, -10),
             obj("prism_crystal_turquoise_01", 104, 11),
-            obj("lamp_holiday_01", -8, 13),
-            obj("lamp_holiday_01", 8, 13),
-            obj("lamp_holiday_01", -8, -13),
-            obj("lamp_holiday_01", 8, -13),
-            obj("crate_01x", -76, 11),
+            obj("np_lamp", -8, 13),
+            obj("np_lamp", 8, 13),
+            obj("np_lamp", -8, -13),
+            obj("np_lamp", 8, -13),
+            obj("np_crate", -76, 11),
             obj("loot_tier_1", 60, -12),
             obj("loot_tier_1", -60, 12),
-            obj("crate_gift_02", -20, -13, 0.85),
+            obj("np_present_02", -20, -13, 0.85),
         ],
     },
 
@@ -347,7 +377,7 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", -3, 0),
             obj("loot_tier_1", 4, -3),
             obj("loot_tier_prism_perk", -4, 3),
-            obj("crate_01x", 5, 3, 0.8),
+            obj("np_crate", 5, 3, 0.8),
         ],
     },
 
@@ -366,25 +396,31 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
         mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 0), v2.create(48, 40))],
         floor: {
             surfaces: [],
-            imgs: [{ sprite: "prismfall-village-floor.img", scale: 1, alpha: 1, tint: 0xffffff }],
+            imgs: [{
+                sprite: "prismfall3d-village-floor-0.img",
+                pos: v2.create(0, 0),
+                scale: 16 / 12,
+                alpha: 1,
+                tint: 0xffffff,
+            }],
         },
         ceiling: { zoomRegions: [], imgs: [] },
         mapObjects: [
-            obj("house_red_01x", -26, 19),
-            obj("house_red_02x", 25, 19),
-            obj("shack_01x", -30, -24),
-            obj("shack_01x", 30, -24),
-            obj("tree_holiday_giant", 0, -27),
-            obj("crate_gift_01", -6, -20, 0.85),
-            obj("crate_gift_02", 6, -20, 0.85),
-            obj("crate_gift_03", -7, -34, 0.85),
-            obj("crate_gift_01", 7, -34, 0.85),
-            obj("lamp_holiday_01", 39, 2.8),
-            obj("lamp_holiday_01", 21, -5.8),
-            obj("lamp_holiday_01", 6, 1.3),
-            obj("lamp_holiday_01", -7, -7.3),
-            obj("lamp_holiday_01", -22, -0.7),
-            obj("lamp_holiday_01", -40, -9.1),
+            obj("np_ginger", -26, 19),
+            obj("np_ginger", 25, 19),
+            obj("np_ginger", -30, -24),
+            obj("np_ginger", 30, -24),
+            obj("np_tree", 0, -27),
+            obj("np_present_01", -6, -20, 0.85),
+            obj("np_present_02", 6, -20, 0.85),
+            obj("np_present_03", -7, -34, 0.85),
+            obj("np_present_01", 7, -34, 0.85),
+            obj("np_lamp", 39, 2.8),
+            obj("np_lamp", 21, -5.8),
+            obj("np_lamp", 6, 1.3),
+            obj("np_lamp", -7, -7.3),
+            obj("np_lamp", -22, -0.7),
+            obj("np_lamp", -40, -9.1),
             obj("prism_fence", 0, 31),
             obj("prism_fence", 42, -12),
             obj("prism_fence", -42, -14),

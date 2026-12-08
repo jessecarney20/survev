@@ -19,10 +19,11 @@ import bpy  # noqa: E402
 import assets  # noqa: E402
 import build_plans  # noqa: E402
 import lib3d as L  # noqa: E402
+import landmarks3d  # noqa: E402
 import northpole  # noqa: E402
 
 BANDED = {**assets.ASSETS, **northpole.NP_ASSETS}
-PICTURES = {**build_plans.PLAN_ASSETS, **northpole.NP_PLAN_ASSETS}
+PICTURES = {**build_plans.PLAN_ASSETS, **northpole.NP_PLAN_ASSETS, **landmarks3d.LANDMARK_ASSETS}
 
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 # --check: build every scene without rendering, to catch mistakes quickly

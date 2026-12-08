@@ -1584,3 +1584,20 @@ const SkinDefs: Record<string, OutfitDef> = {
 };
 
 export const OutfitDefs = { ...BaseDefs, ...SkinDefs };
+
+// Prismfall 3D players: the plain body, hands and feet are Blender-rendered
+// (client/art/prismfall3d/players.py) in neutral grey, so each outfit's tints
+// colour a shaded 3D character instead of a flat circle.
+for (const def of Object.values(OutfitDefs)) {
+    const img = def.skinImg;
+    if (!img) continue;
+    if (img.baseSprite === "player-base-01.img") img.baseSprite = "player-base-3d.img";
+    if (img.footSprite === "player-feet-01.img") img.footSprite = "player-feet-3d.img";
+    const hands = img.handSprite;
+    if (hands === "player-hands-01.img") {
+        img.handSprite = "player-hands-3d.img";
+    } else if (hands && typeof hands === "object") {
+        if (hands.left === "player-hands-01.img") hands.left = "player-hands-3d.img";
+        if (hands.right === "player-hands-01.img") hands.right = "player-hands-3d.img";
+    }
+}

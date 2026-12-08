@@ -15,6 +15,8 @@ function gun(id: string, base: string, name: string, overrides: Partial<GunDef>)
         ...overrides,
         name,
         lootImg: { ...def.lootImg, sprite: `loot-weapon-3d-${id}.img` },
+        // a shot synthesized for this gun (client/art/prismfall3d/sounds.py)
+        sound: { ...def.sound, shoot: `${id}_01` },
         worldImg: {
             ...def.worldImg,
             sprite: `gun-3d-${id}-top.img`,
