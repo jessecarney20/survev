@@ -290,22 +290,12 @@ def glow_sprite():
 
 
 def write_all(out_dir):
+    # The Heart, its crystals and its crack glow are now made in Blender
+    # (client/art/prismfall3d/heart.py and assets.py); only the soft glow sprite
+    # is still drawn here.
     files = {
-        "prismfall-heart-floor.svg": floor(),
         "prismfall-glow.svg": glow_sprite(),
-        "prismfall-heart-spire.svg": spire(),
-        "prismfall-shell-chunk-01.svg": chunk(3, "violet"),
-        "prismfall-shell-chunk-02.svg": chunk(8, "turquoise"),
-        "prismfall-crystal-cyan-01.svg": small_cluster(21, "cyan"),
-        "prismfall-crystal-violet-01.svg": small_cluster(22, "violet"),
-        "prismfall-crystal-turquoise-01.svg": small_cluster(23, "turquoise"),
-        "prismfall-formation-cyan.svg": giant_formation(31, "cyan"),
-        "prismfall-formation-violet.svg": giant_formation(32, "amethyst"),
-        "prismfall-formation-turquoise.svg": giant_formation(33, "turquoise"),
-        "prismfall-formation-obsidian.svg": giant_formation(34, "obsidian"),
     }
-    for i, band in enumerate(crack_bands()):
-        files[f"prismfall-heart-cracks-{i + 1}.svg"] = band
     for name, data in files.items():
         with open(f"{out_dir}/{name}", "w") as fh:
             fh.write(data)

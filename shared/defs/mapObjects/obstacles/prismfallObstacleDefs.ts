@@ -110,7 +110,7 @@ const crackGlow = (n: number, delay: number) =>
     createLight({
         sprite: `prismfall-heart-cracks-${n}.img`,
         scale: 2,
-        alpha: 0.3,
+        alpha: 0.18,
         tint: 0xaef6ff,
         wave: { period: 7, delay },
     });
@@ -189,15 +189,16 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
         health: 300,
         collision: collider.createAabbExtents(v2.create(0.06, 0.25), v2.create(1.5, 1.2)),
         map: { color: 0xa5ecf5 },
-        img: { sprite: "prismfall-cutblock.img", scale: 0.5 },
+        img: { sprite: "prismfall3d-cutblock-0.img", scale: 0.5 },
     }),
     prism_orrery_core: createCrystal({
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 2.5),
         map: { display: true, color: 0xa660e8, scale: 1 },
         img: {
-            sprite: "prismfall-orrery-core.img",
+            sprite: "prismfall3d-orrery-core-0.img",
             scale: 0.5,
+            bands: bands3d("orrery-core"),
             zIdx: 12,
             glow: { sprite: "prismfall-glow.img", scale: 1.8, alpha: 0.3, tint: 0xd9b8ff, pulse: 0.8 },
         },
@@ -207,7 +208,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
         collision: collider.createCircle(v2.create(0, 0), 0.7),
         hitParticle: "goldChip",
         map: { display: false },
-        img: { sprite: "prismfall-orrery-post.img", scale: 0.5 },
+        img: { sprite: "prismfall3d-orrery-post-0.img", scale: 0.5, bands: bands3d("orrery-post") },
         sound: { bullet: "barrel_bullet", punch: "barrel_bullet" },
     }),
     prism_span_post: createCrystal({
@@ -215,8 +216,9 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
         collision: collider.createCircle(v2.create(0, 0), 0.95),
         map: { display: false },
         img: {
-            sprite: "prismfall-span-post.img",
+            sprite: "prismfall3d-span-post-0.img",
             scale: 0.5,
+            bands: bands3d("span-post"),
             zIdx: 12,
             glow: { sprite: "prismfall-glow.img", scale: 0.7, alpha: 0.3, tint: 0xc9a2ff, pulse: 1.1 },
         },
@@ -227,7 +229,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
         hitParticle: "woodChip",
         explodeParticle: "woodPlank",
         map: { display: false },
-        img: { sprite: "prismfall-fence.img", scale: 0.5 },
+        img: { sprite: "prismfall3d-fence-0.img", scale: 0.5 },
         sound: { bullet: "wood_prop_bullet", punch: "wood_prop_bullet", explode: "wall_break_01" },
     }),
     prism_crystal_obsidian_01: createCrystal({
@@ -292,8 +294,12 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     }),
 
     // --- 3D snowy pines and boulders (the island's trees and rocks) ---
+    // the pine kit (client/art/prismfall3d/pines.py): ordinary pines frame the routes,
+    // decorated ones gather at destinations
     prism_pine_01: createPine("pine-01", 1),
     prism_pine_02: createPine("pine-02", 0.85),
+    prism_pine_03: createPine("pine-03", 0.95),
+    prism_pine_deco: createPine("pine-deco", 1, 0x3d6b4c),
     prism_rock_01: createRock("rock-01", 1.9),
     prism_rock_02: createRock("rock-02", 1.5),
 
@@ -331,7 +337,8 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
 };
 
 /** a Blender-rendered snowy pine: trunk collision, boughs drawn over players like other trees */
-function createPine(name: string, size: number): ObstacleDef {
+/** a pine from the Blender pine kit, rendered at 32 px per unit */
+function createPine(name: string, size: number, mapColor = 0x2f5a45): ObstacleDef {
     return {
         type: "obstacle",
         scale: { createMin: 0.9, createMax: 1.1, destroy: 0.5 },
@@ -345,12 +352,12 @@ function createPine(name: string, size: number): ObstacleDef {
         reflectBullets: false,
         isTree: true,
         loot: [],
-        map: { display: true, color: 0x2f5a45, scale: 2.5 * size },
+        map: { display: true, color: mapColor, scale: 2.5 * size },
         terrain: { grass: true, beach: false },
         img: {
             sprite: `prismfall3d-${name}-0.img`,
             residue: "map-tree-res-01.img",
-            scale: 16 / 24,
+            scale: 16 / 32,
             alpha: 1,
             tint: 0xffffff,
             zIdx: 800,

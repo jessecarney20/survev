@@ -312,24 +312,81 @@ def ginger_floor():
 
 
 def ginger_roof():
+    """A steep gingerbread roof: the two slopes catch the light differently so it reads
+    as a roof from straight above, with a soft snow blanket and icing along the eaves."""
     ginger_walls()
-    roof = roof_material("gingershingle", "#9b5a2a", "#f5f2ea", 1.6, 0.25, 0.55)
-    gable("roof", roof, -8.9, 8.9, -6.9, 6.9, 3.0, 5.8, axis="x")
+    x0, x1, y0, y1, z0, z1 = -8.9, 8.9, -6.9, 6.9, 3.0, 7.6
+    gable("roof", gingerbread_tiles("M_Gingerbread_Tiles"), x0, x1, y0, y1, z0, z1, axis="x")
+    snow_blanket("roof_snow", snow_mat(), x0, x1, y0, y1, z0, z1)
     icing = glossy("#fbfaf5", 0.3)
     for y in (-6.95, 6.95):
-        L.box("icing", icing, (17.9, 0.35, 0.22), (0, y, 2.95), bevel=0.08)
+        L.box("icing", icing, (17.9, 0.4, 0.26), (0, y, 2.92), bevel=0.1)
     colors = ["#d3192a", "#1fa35b", "#e8b923", "#9a3bd1", "#2a7de1"]
     for k in range(9):
-        sphere(glossy(colors[k % 5], 0.2), (-7.6 + k * 1.9, 0, 5.82), 0.38, 0.65, segments=14)
+        sphere(glossy(colors[k % 5], 0.2), (-7.6 + k * 1.9, 0, z1 + 0.05), 0.4, 0.65, segments=14)
     cane = stripes("roofcane", "#f7f7f7", "#d3192a", 7)
     for x in (-8.6, 8.6):
         for y in (-6.6, 6.6):
             tube(cane, (x, y, 2.1), 0.32, 4.2)
     brick = B.mat_brick("chim", "#8c2f23", "#d8cbbb")
-    L.box("chimney", brick, (1.4, 1.4, 3.2), (-5.4, 3.6, 3.6))
-    L.box("chimcap", snow_mat(), (1.7, 1.7, 0.2), (-5.4, 3.6, 6.8))
-    L.box("chimhole", L.mat_solid("soot", "#120c0a"), (0.9, 0.9, 0.1), (-5.4, 3.6, 6.95))
+    L.box("chimney", brick, (1.4, 1.4, 4.4), (-5.4, 3.6, 4.2))
+    L.box("chimcap", snow_mat(), (1.75, 1.75, 0.24), (-5.4, 3.6, 8.6))
+    L.box("chimhole", L.mat_solid("soot", "#120c0a"), (0.9, 0.9, 0.1), (-5.4, 3.6, 8.8))
     B.string_lights([(-8.9, -7.1), (8.9, -7.1)], 3.1, spacing=0.9, size=0.17)
+
+
+def gingerbread_tiles(name):
+    """Rows of gingerbread tiles with darker seams, no snow (the snow is real geometry)."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.6
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    brick.inputs["Scale"].default_value = 1.1
+    brick.inputs["Mortar Size"].default_value = 0.03
+    brick.inputs["Brick Width"].default_value = 0.9
+    brick.inputs["Row Height"].default_value = 0.42
+    brick.inputs["Color1"].default_value = (*L.hex_to_rgb("#a7652f"), 1)
+    brick.inputs["Color2"].default_value = (*L.hex_to_rgb("#93552a"), 1)
+    brick.inputs["Mortar"].default_value = (*L.hex_to_rgb("#5b3216"), 1)
+    nt.links.new(coord.outputs["Object"], brick.inputs["Vector"])
+    nt.links.new(brick.outputs["Color"], bsdf.inputs["Base Color"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.4
+    nt.links.new(brick.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def snow_blanket(name, mat, x0, x1, y0, y1, z0, z1):
+    """Snow over the top of both slopes of a gable (ridge along x), with a soft,
+    scalloped lower edge like icing."""
+    ym, half = (y0 + y1) / 2, (y1 - y0) / 2
+    nx, nt = 60, 12
+    for side in (-1, 1):
+        bm = bmesh.new()
+        grid = []
+        for i in range(nx + 1):
+            x = x0 + 0.15 + (x1 - x0 - 0.3) * i / nx
+            edge = 0.56 + 0.07 * math.sin(x * 1.3) + 0.05 * math.sin(x * 3.4 + side)
+            row = []
+            for j in range(nt + 1):
+                t = edge * j / nt
+                y = ym + side * t * half
+                roof_z = z1 - (z1 - z0) * t
+                lift = 0.2 * (1 - (j / nt) ** 4) + 0.03
+                row.append(bm.verts.new((x, y, roof_z + lift)))
+            grid.append(row)
+        for i in range(nx):
+            for j in range(nt):
+                bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        for f in bm.faces:
+            if f.normal.z < 0:
+                f.normal_flip()
+        L.new_object(f"{name}_{'N' if side > 0 else 'S'}", bm, mat, smooth=True)
 
 
 def post_walls():
@@ -450,37 +507,58 @@ def plaza_floor():
 
 
 def pond_floor():
-    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=17.5, depth=0.1, location=(0, 0, -0.05))
+    """The frozen pond as a skating rink: smooth, glossy pale-blue ice with a figure
+    eight worn into it by skates, inside its snow banks."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=17.5, depth=0.1, location=(0, 0, -0.05))
     ice = bpy.context.active_object
-    mat = bpy.data.materials.new("pondice")
+    ice.name = "Rink_Ice"
+    mat = bpy.data.materials.new("M_Rink_Ice")
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = nt.nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 0.08
+    bsdf.inputs["Roughness"].default_value = 0.05
     bsdf.inputs["Coat Weight"].default_value = 1.0
     coord = nt.nodes.new("ShaderNodeTexCoord")
-    vor = nt.nodes.new("ShaderNodeTexVoronoi")
-    vor.feature = "DISTANCE_TO_EDGE"
-    vor.inputs["Scale"].default_value = 0.35
-    nt.links.new(coord.outputs["Object"], vor.inputs["Vector"])
+    length = nt.nodes.new("ShaderNodeVectorMath")
+    length.operation = "LENGTH"
+    nt.links.new(coord.outputs["Object"], length.inputs[0])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (*L.hex_to_rgb("#e9f8ff"), 1)
-    ramp.color_ramp.elements[1].position = 0.03
-    ramp.color_ramp.elements[1].color = (*L.hex_to_rgb("#8fcde8"), 1)
-    nt.links.new(vor.outputs["Distance"], ramp.inputs["Fac"])
+    ramp.color_ramp.elements[0].color = (*L.hex_to_rgb("#d7f2fb"), 1)
+    ramp.color_ramp.elements[1].position = 1.0
+    ramp.color_ramp.elements[1].color = (*L.hex_to_rgb("#a9dcef"), 1)
+    nt.links.new(length.outputs["Value"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     ice.data.materials.append(mat)
+    # the worn figure eight: many fine skate lines along a lemniscate
+    rng = L.rng_for("rink", 6)
+    worn = L.mat_solid("M_Rink_SkateMarks", "#f4fbff", rough=0.45)
+    a = 11.5
+    for line in range(14):
+        offset = rng.uniform(-0.75, 0.75)
+        pts = []
+        n = 220
+        for k in range(n + 1):
+            t = k / n * math.tau
+            d = 1 + math.sin(t) ** 2
+            x, y = a * math.cos(t) / d, a * math.sin(t) * math.cos(t) / d
+            pts.append((x, y))
+        bm = bmesh.new()
+        verts = []
+        for k, (x, y) in enumerate(pts):
+            x2, y2 = pts[(k + 1) % len(pts)]
+            nx, ny = -(y2 - y), x2 - x
+            ln = math.hypot(nx, ny) or 1
+            ox, oy = nx / ln * offset, ny / ln * offset
+            w = 0.035 + 0.02 * rng.random()
+            verts.append((bm.verts.new((x + ox + nx / ln * w, y + oy + ny / ln * w, 0.006)), bm.verts.new((x + ox - nx / ln * w, y + oy - ny / ln * w, 0.006))))
+        for k in range(len(verts) - 1):
+            bm.faces.new((verts[k][0], verts[k + 1][0], verts[k + 1][1], verts[k][1]))
+        L.new_object(f"Rink_SkateLine_{line:02d}", bm, worn)
     snow = L.mat_snowy("bank", "#ffffff", snow_from=-1, snow_to=0)
-    rng = L.rng_for("bank", 6)
     for k in range(46):
-        a = k * math.tau / 46
+        ang = k * math.tau / 46
         r = 18.2 + rng.uniform(-0.3, 0.4)
-        L.rock("bank", snow, rng.uniform(1.0, 1.7), rng.uniform(0.35, 0.7), rng, subdiv=2, rough=0.12).location = (math.cos(a) * r, math.sin(a) * r, 0)
-    scratch = L.mat_solid("scratch", "#ffffff", rough=0.3)
-    for k in range(7):
-        bpy.ops.mesh.primitive_torus_add(major_radius=rng.uniform(4, 12), minor_radius=0.04, location=(rng.uniform(-4, 4), rng.uniform(-4, 4), 0.01))
-        bpy.context.active_object.scale = (1, rng.uniform(0.5, 0.9), 0.2)
-        bpy.context.active_object.data.materials.append(scratch)
+        L.rock("bank", snow, rng.uniform(1.0, 1.7), rng.uniform(0.35, 0.7), rng, subdiv=2, rough=0.12).location = (math.cos(ang) * r, math.sin(ang) * r, 0)
 
 
 # name: (builder, canvas, cuts, final pixels per unit)
@@ -502,11 +580,11 @@ NP_ASSETS = {
 # floors and roofs: (builder, canvas (w, h), centre, pixels per unit)
 NP_PLAN_ASSETS = {
     "np-ginger-floor": (ginger_floor, (20, 16), (0, 0), 24),
-    "np-ginger-roof": (ginger_roof, (24, 20), (1.5, -1.5), 24),
+    "np-ginger-roof": (ginger_roof, (24, 20), (1.5, -1.5), 32),
     "np-post-floor": (post_floor, (28, 22), (0, 0), 20),
     "np-post-roof": (post_roof, (32, 26), (2, -2), 20),
     "np-stable-floor": (stable_floor, (32, 18), (0, 0), 20),
     "np-stable-roof": (stable_roof, (36, 24), (2, -2.5), 20),
     "np-plaza-floor": (plaza_floor, (48, 48), (0, 0), 16),
-    "np-pond-floor": (pond_floor, (44, 44), (0, 0), 16),
+    "np-pond-floor": (pond_floor, (44, 44), (0, 0), 32),
 }

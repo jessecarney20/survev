@@ -52,7 +52,7 @@ def finish(render_dir):
             tinted.putalpha(alpha)
             tinted.alpha_composite(img)
             img = tinted
-        # premultiply so the halving does not leave dark fringes
+        # Pillow resamples RGBA on premultiplied colour, so edges get no dark or light fringe
         small = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS, reducing_gap=3.0)
         small.save(os.path.join(MAP_DIR, f"prismfall3d-{name}-{band}.png"), optimize=True)
         done.setdefault(name, []).append(small)

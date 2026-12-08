@@ -448,12 +448,12 @@ const SkinDefs: Record<string, OutfitDef> = {
     outfitPrismWarden: defineOutfitSkin("outfitBase", {
         name: "Prism Warden",
         rarity: Rarity.Epic,
-        lore: "Midnight armour with a crystal shoulder grown from the Heart of Prismfall.",
+        lore: "Midnight armour, a silver strap and a crystal shoulder grown from the Heart of Prismfall.",
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-3d-prism-warden.img",
-            handTint: 0x2d3d74,
-            handSprite: "player-hands-01.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-3d-prism-warden.img",
             footTint: 0x1b2550,
             footSprite: "player-feet-01.img",
             backpackTint: 0x141c3d,

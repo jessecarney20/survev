@@ -1,58 +1,97 @@
 # Prismfall 3D art (Blender)
 
-Everything here is built from Python. There are no `.blend` files, so every model
-can be edited as text and rendered again.
+Every model is built by Python scripts that run inside Blender, so the art can
+be edited as text and rendered again. Each scene is also saved as an editable
+`.blend` in [`blend/`](blend/) with clearly named objects (`Warden_Strap`,
+`Geode_Wall_1`, `Pine01_Tier3_Branch07`...), materials (`M_Brass_Brushed`,
+`M_Snow_Soft`...), the game camera (`CAM_Game_TopDown`, with its pixels per
+unit and band cuts stored as custom properties), the key light
+(`L_Key_TopLeft`) and a `README_export` text block that says how it is exported.
+
+## Regenerate everything with one command
+
+```sh
+bash client/art/prismfall3d/regenerate.sh                 # everything (about 2 hours on 4 cores)
+bash client/art/prismfall3d/regenerate.sh players         # player bodies and fists (under a minute)
+bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
+bash client/art/prismfall3d/regenerate.sh ground          # snow ground, Heart crack glow, player shading
+```
+
+You need Blender 4 (on Ubuntu: `sudo apt install blender`) and Python 3 with
+Pillow and numpy. Renders go to `$PRISMFALL_RENDER_DIR` (default
+`/tmp/prismfall3d-renders`); the finished sprites go straight into
+`client/public/img`. Add `--check` after asset names to build the scenes in
+seconds without rendering, and `PREVIEW_PERCENT=25` in front of a `map` command
+for a quick small preview (do not finish previews into the game).
+
+## Files
 
 | File | What it holds |
 | --- | --- |
-| `lib3d.py` | Scene setup (top-down camera, sun from the top-left, shadow catcher), materials, basic shapes, the band renderer |
-| `assets.py` | Obstacles: crystal clusters, giant formations, the Heart spire, pines, rocks, the meteor, the radio mast |
+| `style.py` | The shared look: palette, materials, the key light, the gameplay camera, edge bevels, saving `.blend` files |
+| `players.py`, `finish_players.py` | Player bodies (round shells) and fists, the default (tinted by each outfit) and the four Prismfall skins, including the Prism Warden |
+| `review_players.py`, `review_props.py` | Review sheets: players turned through 8 directions and props, at gameplay size on snow, grass and dark water |
+| `pines.py` | The pine kit: shared branch and snow-cap meshes, three snow levels, and the decorated pine for destinations |
+| `heart.py` | The Heart Geode floor and walls, and the crack paths shared with the animated glow overlays |
+| `village.py` | Emberglass Village's cobbled streets and plaza (one height-field surface, no seams) |
+| `bridge.py` | Glasswater Bridge: planks, rails, the broken notch, icicles, the entrances |
+| `lib3d.py` | Scene setup for map renders (top-down camera, key light, shadow catcher), basic shapes, the band renderer |
+| `assets.py` | Obstacles: crystal clusters, giant formations, the Heart spire, rocks, the meteor, the radio mast |
 | `plans.py` | Floor plans of Kringle Works, Starfall Crater, the Geode Vault, Frostbite Outpost and the Frostbite Bunker. It also writes their collision walls to `shared/defs/mapObjects/buildings/prismfallPlans.ts` |
-| `build_plans.py` | The 3D models of those buildings, floors and roofs |
-| `render_all.py` | Renders everything (or the names you give it) with Cycles |
+| `build_plans.py` | Those buildings in 3D. Kringle Works has candy-striped chimneys, the brass gear sign and the gift-loading yard |
+| `landmarks3d.py` | Mirror Quarry (with its cyan crystal cuts), Violet Hollows (the violet skylight and cave mouths), the Astral Orrery (brass bands) and the river |
+| `northpole.py` | Every object of the North Pole map, and the gingerbread houses also used in the village |
+| `render_all.py` | Renders everything (or the names you give it) with Cycles and saves the `.blend` sources |
 | `finish.py` | Halves the renders into game sprites in `client/public/img/map/prismfall3d-*.png` and writes the band heights to `shared/defs/mapObjects/obstacles/prismfall3dBands.ts` |
-| `northpole.py` | Every object of the North Pole map: presents, ornaments, candy canes, snowmen, ice, lamps, benches, the giant tree, the gingerbread house, post office, stables, plaza and pond |
-| `guns.py`, `finish_guns.py` | The six new guns: a side view for the loot icon (`img/loot/loot-weapon-3d-*.png`) and a top view held in the hands (`img/guns/gun-3d-*-top.png`) |
-| `player_shading.py` | The sphere shading and soft shadow drawn on players in Prismfall and the North Pole |
-| `snow_tile.py` | The seamless snow ground (`client/public/img/prismfall/snow-tile.png`) |
+| `guns.py`, `finish_guns.py` | The six new guns: a side view for the loot icon and a top view held in the hands |
+| `player_shading.py` | The world-fixed sphere shading and soft shadow drawn on players |
+| `snow_tile.py` | The seamless snow ground (`client/public/img/prismfall/snow-tile.png`, 32 px per unit) |
+| `regenerate.sh` | The one command that runs all of the above |
 
-## Rendering
+## The style
 
-You need Blender 4 (on Ubuntu: `sudo apt install blender`) and Python 3 with Pillow and numpy.
+- **Camera.** Orthographic, straight down, like the game. Map art is 32 pixels per
+  game unit (24 for the biggest landmark floors); the game shows about 34 px per
+  unit at 1080p. Renders are made at twice the size and halved, for clean edges.
+- **Light.** One broad key light from the top-left of the screen, 48 degrees up;
+  shadows fall to the bottom-right. Things the game rotates (player bodies and
+  fists) are lit from straight above instead; the world-fixed overlay in
+  `client/src/objects/player.ts` adds the top-left key in the game.
+- **Palette.** Charcoal, spruce green, cranberry red, brushed brass, amethyst and
+  glacier cyan, plus snow, ice, wood and stone. The brightest values are kept
+  for ice edges, lit windows and the Heart Geode's core.
+- **Edges.** Crystals get broad flat facets with painted faces (a dark base, one
+  saturated face, one bright cut face) that read the same at any angle; metal
+  gets a narrow bevel that catches the light at game size; wood gets soft
+  rounded edges; stone gets chipped, faceted ones.
+- **Grounds blend in.** Floors fade out or end in snow at their edges, so the
+  island's own ground shows through and nothing looks pasted on.
+
+## Players
+
+The body is a 140 px sprite (scale 0.25, 64 px per unit): a 63.5 px round shell
+plus a 3 px outline, 66.5 px in all like the original art, centred on its
+rotation centre, front of the player toward +x. Fists are 76 px sprites (scale
+0.175), centred, with their outline out to 36 px, so the game's hand positions,
+spacing and draw order are unchanged. Check them with:
 
 ```sh
-# everything (about 40 minutes on 4 CPU cores)
-blender -b --factory-startup -P client/art/prismfall3d/render_all.py -- /tmp/renders
-# or only some assets
-blender -b --factory-startup -P client/art/prismfall3d/render_all.py -- /tmp/renders pine-01 workshop-roof
-# turn the renders into sprites
-python3 client/art/prismfall3d/finish.py /tmp/renders
-# the guns
-blender -b --factory-startup -P client/art/prismfall3d/guns.py -- /tmp/gun-renders
-python3 client/art/prismfall3d/finish_guns.py /tmp/gun-renders
-# after changing walls in plans.py
-python3 client/art/prismfall3d/plans.py
+python3 client/art/prismfall3d/review_players.py /tmp/players.png default prism-warden
 ```
 
-Add `--check` after the output folder to build every scene without rendering. It
-catches mistakes in seconds.
+## Height bands
 
-## How the 3D look works
+Tall objects are rendered in **height bands**. Band 0 is the ground slice plus
+the whole object's shadow. Each higher band is the part of the model between two
+heights. In the game (`client/src/objects/obstacle.ts`), each band is pushed away
+from the screen centre by `height / (100 - height)` of its distance from the
+camera, like real perspective from an eye 100 units up, so pines and crystal
+formations lean and show their sides as you walk past. Bands taller than a
+player are drawn over players, like tree tops. In performance mode one flat
+picture (`-flat.png`) is drawn instead.
 
-- The camera looks straight down like the game camera, so the art lines up with
-  collision. Light comes from the top-left and shadows fall to the bottom-right,
-  matching the rest of Prismfall.
-- Tall objects are rendered in **height bands**. Band 0 is the ground slice plus
-  the whole object's shadow. Each higher band is the part of the model between
-  two heights. In the game (`client/src/objects/obstacle.ts`), each band is
-  pushed away from the screen centre by `height / (100 - height)` of its
-  distance from the camera, like real perspective from an eye 100 units up. As
-  you walk past a crystal formation or a pine, you see it lean and show its
-  sides.
-- Bands taller than a player are drawn over players, like tree tops.
-
-To add a 3D obstacle, add a builder and an entry to `ASSETS` in `assets.py`,
-then render and finish it. Then define the obstacle in
-`shared/defs/mapObjects/obstacles/prismfallObstacleDefs.ts` with
+To add a 3D obstacle, add a builder and an entry to a registry (`ASSETS` in
+`assets.py`, `PINE_ASSETS` in `pines.py`...), render and finish it, then define
+the obstacle in `shared/defs/mapObjects/obstacles/prismfallObstacleDefs.ts` with
 `sprite: "prismfall3d-<name>-0.img"`, `scale: 16 / <pixels per unit>` and
 `bands: bands3d("<name>")`.

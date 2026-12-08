@@ -153,7 +153,9 @@ export class Game {
             }
         }
 
-        this.map.init();
+        // the same map every time, for screenshots and art reviews: SURVEV_MAP_SEED=1234 pnpm play
+        const fixedSeed = Number(process.env.SURVEV_MAP_SEED);
+        this.map.init(Number.isInteger(fixedSeed) && fixedSeed > 0 ? fixedSeed : undefined);
 
         this.logger.info(`Created in ${Date.now() - start} ms`);
 

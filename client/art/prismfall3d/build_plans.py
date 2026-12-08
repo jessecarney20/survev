@@ -174,8 +174,8 @@ def workshop_shell(with_roof):
     walls_from(P.WORKSHOP["walls"], brick, 3.2)
     if not with_roof:
         return
-    # standing-seam red metal with sharp patches of snow
-    roof_mat = mat_roof_snow("roofmetal", "#b23a30", "#7e231d")
+    # standing-seam red metal; the snow lies in drifts along each valley (added below)
+    roof_mat = mat_brick("M_Roof_RedMetal", "#b23a30", "#7e231d", scale=0.55, row=0.07, width=3.0, rough=0.4)
     glass = L.mat_crystal("skylight", "#8fd8ff", glow=0.5, transmission=0.0, rough=0.05)
     # sawtooth roof: a steep skylight facing south, then a long slope down to
     # the north that catches the sun
@@ -205,12 +205,36 @@ def workshop_shell(with_roof):
         for f in obj.data.polygons:
             if f.material_index not in (0, 1):
                 f.material_index = 2
-    # chimneys with snow caps and a sooty opening
+        # snow drifted into the valley at the foot of this bay's long slope
+        drift_y = b0 + bay - 0.75
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.0, depth=46.0, location=(0, drift_y, 3.25), rotation=(0, math.radians(90), 0))
+        drift = bpy.context.active_object
+        drift.name = f"Workshop_RoofDrift_{i}"
+        drift.scale = (0.32, 1.0, 1.0)
+        drift.data.materials.append(L.mat_snowy("roofdrift", "#ffffff", snow_from=-1, snow_to=0))
+        for poly in drift.data.polygons:
+            poly.use_smooth = True
+    # candy-striped chimneys: tapered, so the striped sides show from straight above;
+    # the smoke in the game comes out of the same two spots
     soot = L.mat_solid("soot", "#140d0a", rough=1.0)
+    stripes = mat_candy_stripes("M_Chimney_CandyStripes")
     for x, y in ((-15, 10.0), (-8.5, 10.0)):
-        L.box("chimney", brick, (2.2, 2.2, 3.4), (x, y, 3.2))
-        L.box("chimney_cap", L.mat_snowy("cap", "#ffffff", snow_from=0.0, snow_to=0.1), (2.5, 2.5, 0.22), (x, y, 6.6))
-        L.box("chimney_hole", soot, (1.2, 1.2, 0.1), (x, y, 6.8))
+        bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=2.3, radius2=0.85, depth=3.0, location=(x, y, 4.9))
+        ch = bpy.context.active_object
+        ch.name = f"Workshop_Chimney_{x:+.0f}"
+        ch.data.materials.append(stripes)
+        for poly in ch.data.polygons:
+            poly.use_smooth = True
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.82, minor_radius=0.12, major_segments=48, minor_segments=10, location=(x, y, 6.42))
+        cap = bpy.context.active_object
+        cap.name = f"Workshop_ChimneySnow_{x:+.0f}"
+        cap.data.materials.append(L.mat_snowy("cap", "#ffffff", snow_from=0.0, snow_to=0.1))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.7, depth=0.1, location=(x, y, 6.42))
+        hole = bpy.context.active_object
+        hole.name = f"Workshop_ChimneyHole_{x:+.0f}"
+        hole.data.materials.append(L.mat_solid("M_Chimney_Soot", "#3a1a14", rough=0.9))
+    # the brass gear sign: a big cog lying on the roof, readable from far away
+    brass_gear(-15.5, -8.6, 5.85)
     sign = mat_glow("sign", "#ffdf6b", 3.0)
     red = L.mat_solid("signboard", "#b3121f", rough=0.4, coat=0.5)
     L.box("signboard", red, (20, 3.2, 0.3), (2, -9.5, 5.6))
@@ -219,12 +243,118 @@ def workshop_shell(with_roof):
     string_lights(edge, 3.45, spacing=1.2, size=0.24)
 
 
+def mat_candy_stripes(name):
+    """Red and white stripes that spiral round a chimney."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.35
+    bsdf.inputs["Coat Weight"].default_value = 0.6
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coord.outputs["Object"], sep.inputs["Vector"])
+    ang = nt.nodes.new("ShaderNodeMath")
+    ang.operation = "ARCTAN2"
+    nt.links.new(sep.outputs["Y"], ang.inputs[0])
+    nt.links.new(sep.outputs["X"], ang.inputs[1])
+    spiral = nt.nodes.new("ShaderNodeMath")
+    spiral.operation = "MULTIPLY_ADD"
+    spiral.inputs[1].default_value = 3.0 / math.pi  # three turns of stripes round the chimney
+    nt.links.new(ang.outputs[0], spiral.inputs[0])
+    nt.links.new(sep.outputs["Z"], spiral.inputs[2])
+    frac = nt.nodes.new("ShaderNodeMath")
+    frac.operation = "PINGPONG"
+    frac.inputs[1].default_value = 0.5
+    nt.links.new(spiral.outputs[0], frac.inputs[0])
+    step = nt.nodes.new("ShaderNodeMapRange")
+    step.inputs["From Min"].default_value = 0.22
+    step.inputs["From Max"].default_value = 0.28
+    nt.links.new(frac.outputs[0], step.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(step.outputs["Result"], mix.inputs["Factor"])
+    mix.inputs[6].default_value = (*L.hex_to_rgb("#c41f33"), 1)
+    mix.inputs[7].default_value = (*L.hex_to_rgb("#f6f1e7"), 1)
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    return mat
+
+
+def brass_gear(x, y, z, radius=3.0, teeth=14):
+    """A brushed-brass cog lying face up, with a red enamel centre and a brass bow."""
+    import bmesh as _bm
+
+    brass = L.mat_solid("M_Gear_Brass", "#c99a46", metallic=1.0, rough=0.28)
+    bm = _bm.new()
+    outline = []
+    for k in range(teeth * 4):
+        a = math.tau * k / (teeth * 4)
+        r = radius if (k % 4) in (1, 2) else radius - 0.55
+        outline.append((math.cos(a) * r, math.sin(a) * r))
+    top = [bm.verts.new((px, py, 0.18)) for px, py in outline]
+    bot = [bm.verts.new((px, py, -0.18)) for px, py in outline]
+    bm.faces.new(top)
+    bm.faces.new(list(reversed(bot)))
+    for k in range(len(outline)):
+        k2 = (k + 1) % len(outline)
+        bm.faces.new((bot[k], bot[k2], top[k2], top[k]))
+    _bm.ops.recalc_face_normals(bm, faces=bm.faces)
+    gear = L.new_object("Workshop_GearSign", bm)
+    gear.data.materials.append(brass)
+    gear.location = (x, y, z)
+    m = gear.modifiers.new("Bevel", "BEVEL")
+    m.width = 0.06
+    m.segments = 2
+    m.limit_method = "ANGLE"
+    enamel = L.mat_solid("M_Gear_Enamel", "#b3263e", rough=0.3, coat=0.8)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=radius * 0.52, depth=0.12, location=(x, y, z + 0.22))
+    c = bpy.context.active_object
+    c.name = "Workshop_GearSign_Enamel"
+    c.data.materials.append(enamel)
+    bpy.ops.mesh.primitive_torus_add(major_radius=radius * 0.56, minor_radius=0.09, major_segments=64, minor_segments=8, location=(x, y, z + 0.26))
+    rim = bpy.context.active_object
+    rim.name = "Workshop_GearSign_Rim"
+    rim.data.materials.append(brass)
+    # a brass bow in the middle: two loops and two tails
+    for side in (-1, 1):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.42, minor_radius=0.11, major_segments=24, minor_segments=8, location=(x + side * 0.42, y + 0.1, z + 0.36))
+        loop = bpy.context.active_object
+        loop.name = f"Workshop_GearSign_Bow_{side:+d}"
+        loop.scale = (1.0, 0.7, 0.5)
+        loop.data.materials.append(brass)
+        L.box(f"Workshop_GearSign_Tail_{side:+d}", brass, (0.22, 0.9, 0.08), (x + side * 0.3, y - 0.55, z + 0.32))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.2, location=(x, y + 0.1, z + 0.4))
+    knot = bpy.context.active_object
+    knot.name = "Workshop_GearSign_Knot"
+    knot.data.materials.append(brass)
+
+
+def loading_yard():
+    """The gift-loading yard outside the east loading bay: a concrete apron, hazard
+    stripes along the dock, painted bays and pallet tracks (the presents and crates
+    stacked there are real objects placed by the building)."""
+    concrete = mat_textured("M_Yard_Concrete", "#9da2a8", "#bfc3c8", scale=2.2)
+    floor_slab("Yard_Apron", concrete, 30.0, -4.0, 13.0, 16.0)
+    yellow = L.mat_solid("M_Hazard_Yellow", "#f2c230", rough=0.5)
+    black = L.mat_solid("M_Hazard_Black", "#1d1d20", rough=0.6)
+    for k in range(10):
+        L.box(f"Yard_Hazard_{k}", yellow if k % 2 == 0 else black, (0.9, 1.55, 0.03), (24.2 + 0.0, -11.2 + k * 1.6, 0.015))
+    paint = L.mat_solid("M_Yard_Paint", "#f4f4f0", rough=0.6)
+    for yy in (-10.0, -4.0, 2.0):
+        L.box(f"Yard_BayLine_{yy:+.0f}", paint, (10.0, 0.18, 0.02), (30.8, yy, 0.02))
+    wood = L.mat_solid("M_Pallet_Wood", "#a87b4f", rough=0.8)
+    for py in (-7.0, -1.0):
+        for k in range(5):
+            L.box(f"Yard_Pallet_{py:+.0f}_{k}", wood, (2.6, 0.32, 0.12), (33.0, py - 1.0 + k * 0.5, 0.06))
+
+
 def workshop_floor():
     planks = mat_planks("planks", "#a8774a")
     floor_slab("floor", planks, 0, 0, 44, 30)
     concrete = mat_textured("dock", "#8d9096", "#b4b7bd", scale=3)
     floor_slab("dock", concrete, 23.5, -4, 3, 8)
     workshop_shell(False)
+    loading_yard()
     belt = L.mat_solid("belt", "#262a30", rough=0.5)
     rail = L.mat_solid("rail", "#c7ccd4", metallic=0.9, rough=0.3)
     for y in (3, -5):
@@ -710,8 +840,8 @@ def heart_floor():
 # name: (builder, canvas (w, h) in units, centre, pixels per unit, flat render?)
 PLAN_ASSETS = {
     "heart-floor": (heart_floor, (70, 70), (0, 0), 16),
-    "workshop-floor": (workshop_floor, (50, 36), (0.5, 0), 20),
-    "workshop-roof": (lambda: workshop_shell(True), (56, 44), (2.5, -3.0), 20),
+    "workshop-floor": (workshop_floor, (64, 36), (7.5, 0), 32),
+    "workshop-roof": (lambda: workshop_shell(True), (56, 44), (2.5, -3.0), 32),
     "crater-floor": (crater_floor, (60, 60), (0, 0), 16),
     "vault-floor": (vault_floor, (50, 40), (0, 0.5), 20),
     "outpost-floor": (outpost_floor, (28, 22), (0, 2), 20),

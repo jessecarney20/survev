@@ -707,6 +707,7 @@ export const LoadoutAtlas: AtlasDef = {
         "player/player-base-3d-obsidian-ghost.png",
         "player/player-base-3d-aurora-knight.png",
         "player/player-hands-3d.png",
+        "player/player-hands-3d-prism-warden.png",
         "player/player-feet-3d.png",
         "player/player-base-holiday-01.svg",
         "player/player-base-prism-warden.svg",

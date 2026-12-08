@@ -87,7 +87,7 @@ const mapDef: PartialMapDef = {
                 [p(0.5, 0.815), p(0.5, 0.69)],
             ],
         },
-        groundTexture: { url: "img/prismfall/snow-tile.png", unitsPerTile: 30, alpha: 1 },
+        groundTexture: { url: "img/prismfall/snow-tile.png", unitsPerTile: 32, alpha: 1 },
         playerShading: true,
     },
     /* STRIP_FROM_PROD_CLIENT:START */
@@ -147,8 +147,9 @@ const mapDef: PartialMapDef = {
                 // Blender-rendered pines and boulders instead of the flat trees and stones
                 tree_10: 0,
                 stone_01x: 40,
-                prism_pine_01: 110,
-                prism_pine_02: 80,
+                prism_pine_01: 80,
+                prism_pine_02: 60,
+                prism_pine_03: 50,
                 prism_rock_01: 120,
                 prism_rock_02: 110,
                 container_01x: 2,

@@ -4480,11 +4480,15 @@ export class Player extends BaseGameObject {
                 this.game.botBarn.setDifficulty(difficulty);
             }
             if (msg.tpBuilding) {
-                const target = this.game.map.buildings.find((b) => b.type === msg.tpBuilding);
+                // "type" or "type:spot" (a named arrival point at that landmark)
+                const buildingType = msg.tpBuilding.split(":")[0];
+                const target = this.game.map.buildings.find((b) => b.type === buildingType);
                 if (target) {
                     // land just south of the landmark centre, on the ground layer
                     // (or in front of the door or the bunker stairs)
                     const offsets: Record<string, Vec2> = {
+                        "prism_heart:south": v2.create(0, -24),
+                        "prism_workshop:far": v2.create(0, -32),
                         prism_workshop: v2.create(0, -19),
                         prism_crater: v2.create(0, 19.5),
                         prism_outpost: v2.create(0, 11.5),
@@ -4493,7 +4497,8 @@ export class Player extends BaseGameObject {
                         np_stable: v2.create(0, -10),
                         np_ginger: v2.create(0, -9),
                     };
-                    v2.set(this.pos, v2.add(target.pos, offsets[target.type] ?? v2.create(0, -6)));
+                    const offset = offsets[msg.tpBuilding] ?? offsets[target.type] ?? v2.create(0, -6);
+                    v2.set(this.pos, v2.add(target.pos, offset));
                     this.layer = 0;
                     this.setDirty();
                     this.game.grid.updateObject(this);

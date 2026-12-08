@@ -124,12 +124,34 @@ def render_bands(path_prefix, cuts):
         objects = [o for o in scene.objects if o.type in ("MESH", "FONT") and o is not ground]
         for o in objects:
             o.visible_camera = False
+        # only the sun's shadow is kept, so lamps and glowing parts sit this pass out
+        lamps = [o for o in scene.objects if o.type == "LIGHT" and o.data.type != "SUN" and not o.hide_render]
+        for o in lamps:
+            o.hide_render = True
+        glow_off = []
+        for o in objects:
+            if o.visible_shadow is False:
+                continue
+            for slot in o.material_slots:
+                m = slot.material
+                if m and m.use_nodes and m not in glow_off:
+                    b = m.node_tree.nodes.get("Principled BSDF")
+                    if b and b.inputs["Emission Strength"].default_value > 0 and not b.inputs["Emission Strength"].is_linked:
+                        glow_off.append((m, b.inputs["Emission Strength"].default_value))
+                        b.inputs["Emission Strength"].default_value = 0.0
+        samples = scene.cycles.samples
+        scene.cycles.samples = max(8, samples // 3)
         cam.data.clip_start = 0.001
         cam.data.clip_end = CAM_Z + 10.0
         scene.render.filepath = shadow_path
         bpy.ops.render.render(write_still=True)
+        scene.cycles.samples = samples
         for o in objects:
             o.visible_camera = True
+        for o in lamps:
+            o.hide_render = False
+        for m, strength in glow_off:
+            m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = strength
     elif os.path.exists(shadow_path):
         os.remove(shadow_path)
     ground.hide_render = True

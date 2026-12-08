@@ -8,6 +8,7 @@ Rendered by render_all.py (registry LANDMARK_ASSETS).
 import math
 
 import bpy
+from mathutils import Vector
 
 import build_plans as B
 import lib3d as L
@@ -75,6 +76,42 @@ def quarry_floor():
         L.box("bulb", glow, (0.45, 0.45, 0.3), (x * 1.04 - cx * 0.04, y * 1.05 - cy * 0.05, 2.0))
     # the lower path behind the big formation in the north-west
     L.box("lowerpath", gravel, (16, 3.2, 0.1), (-31, 24, -0.05))
+    # angular cyan cuts: crystal exposed along every terrace wall, cut into flat facets
+    import style as S
+
+    dark = S.mat_flat("M_QuarryCut_Dark", "cyan_deep")
+    sat = S.mat_flat("M_QuarryCut_Saturated", "cyan")
+    bright = S.mat_flat("M_QuarryCut_Bright", "cyan_bright", 1.1)
+    for i, (outer, inner, top) in enumerate(levels):
+        ax, ay = inner
+        per = 4 * (ax + ay)
+        n = int(per / 2.3)
+        for k in range(n):
+            d = (k + rng.uniform(0.2, 0.8)) / n * per
+            # walk the rectangle of the terrace's inner edge
+            if d < 2 * ax:
+                x, y, nx, ny = cx - ax + d, cy + ay, 0, -1
+            elif d < 2 * ax + 2 * ay:
+                x, y, nx, ny = cx + ax, cy + ay - (d - 2 * ax), -1, 0
+            elif d < 4 * ax + 2 * ay:
+                x, y, nx, ny = cx + ax - (d - 2 * ax - 2 * ay), cy - ay, 0, 1
+            else:
+                x, y, nx, ny = cx - ax, cy - ay + (d - 4 * ax - 2 * ay), 1, 0
+            bpy.ops.mesh.primitive_cylinder_add(vertices=rng.choice((4, 5, 6)), radius=rng.uniform(0.35, 0.75), depth=rng.uniform(1.0, 2.4), location=(x + nx * 0.4, y + ny * 0.4, top - 0.9))
+            cut_gem = bpy.context.active_object
+            cut_gem.name = f"Quarry_CyanCut_{i}_{k:02d}"
+            heading = math.atan2(ny, nx)
+            cut_gem.rotation_euler = (math.radians(rng.uniform(55, 80)) * (1 if nx or ny else 1), 0, heading + math.pi / 2 + rng.uniform(-0.3, 0.3))
+            S.shade_flat(cut_gem)
+            bpy.context.view_layer.update()
+            for m in (dark, sat, bright):
+                cut_gem.data.materials.append(m)
+            mw = cut_gem.matrix_world.to_3x3()
+            normals = [(mw @ poly.normal).normalized() for poly in cut_gem.data.polygons]
+            key = Vector((-0.5, 0.5, 0.7)).normalized()
+            best = max(range(len(normals)), key=lambda j: normals[j].dot(key))
+            for j, poly in enumerate(cut_gem.data.polygons):
+                poly.material_index = 2 if j == best else (1 if normals[j].z > 0.3 else 0)
     # snow piled at the foot of each terrace wall
     snow = N.snow_mat()
     for i, (outer, inner, top) in enumerate(levels):
@@ -83,6 +120,75 @@ def quarry_floor():
 
 
 # ---------------------------------------------------------------- Violet Hollows
+
+# where the cave's entrances are (gaps in HOLLOWS_WALLS): south and west
+CAVE_MOUTHS = [(0.0, -20.6), (-26.6, 0.0)]
+
+
+def hill_material():
+    """Snow on the gentle tops, dark violet rock on the steep sides, a soft blend between."""
+    mat = bpy.data.materials.new("M_Hollows_Hill")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.8
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 0.18
+    noise.inputs["Detail"].default_value = 1.0
+    nt.links.new(geo.outputs["Position"], noise.inputs["Vector"])
+    add = nt.nodes.new("ShaderNodeMath")
+    add.operation = "MULTIPLY_ADD"
+    add.inputs[1].default_value = 0.12
+    nt.links.new(noise.outputs["Fac"], add.inputs[0])
+    nt.links.new(sep.outputs["Z"], add.inputs[2])
+    snow = nt.nodes.new("ShaderNodeMapRange")
+    snow.inputs["From Min"].default_value = 0.6
+    snow.inputs["From Max"].default_value = 0.78
+    snow.interpolation_type = "SMOOTHSTEP"
+    nt.links.new(add.outputs["Value"], snow.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(snow.outputs["Result"], mix.inputs["Factor"])
+    mix.inputs[6].default_value = (*L.hex_to_rgb("#6a6784"), 1)
+    mix.inputs[7].default_value = (*L.hex_to_rgb("#eef3f9"), 1)
+    nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+    return mat
+
+
+def violet_well(name, radius):
+    """Looking down into the glowing cave: near-black violet in the middle, bright violet at the rim."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 1.1
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    length = nt.nodes.new("ShaderNodeVectorMath")
+    length.operation = "LENGTH"
+    nt.links.new(coord.outputs["Object"], length.inputs[0])
+    # 0 at the centre, 1 at the rim of a disc of this radius
+    norm = nt.nodes.new("ShaderNodeMath")
+    norm.operation = "DIVIDE"
+    norm.inputs[1].default_value = radius
+    nt.links.new(length.outputs["Value"], norm.inputs[0])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*L.hex_to_rgb("#1e0a40"), 1)
+    mid = ramp.color_ramp.elements.new(0.7)
+    mid.color = (*L.hex_to_rgb("#3a1a78"), 1)
+    rim = ramp.color_ramp.elements.new(0.92)
+    rim.color = (*L.hex_to_rgb("#8a5cf6"), 1)
+    ramp.color_ramp.elements[-1].color = (*L.hex_to_rgb("#c9b0ff"), 1)
+    nt.links.new(norm.outputs["Value"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    return mat
+
 
 HOLLOWS_WALLS = [(0, 21.25, 28.5, 1.25), (-16.25, -21.25, 12.25, 1.25), (16.25, -21.25, 12.25, 1.25), (27.25, 0, 1.25, 20), (-27.25, -12, 1.25, 8), (-27.25, 12, 1.25, 8)]
 
@@ -109,10 +215,10 @@ def hollows_floor():
         if i % 2 == 0:
             B.lamp((x * 0.9, y * 0.9, 1.6), "#b48cff" if i % 4 else "#8cefff", 120, 0.6)
     # daylight falling through the skylight
-    sun = B.mat_glow("sunpool", "#fff4dc", 1.6)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=5.5, depth=0.02, location=(0, 0, 0.01))
+    sun = B.mat_glow("sunpool", "#d9e2ff", 0.45)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=5.0, depth=0.02, location=(0, 0, 0.01))
     bpy.context.active_object.data.materials.append(sun)
-    B.lamp((0, 0, 6), "#fff1da", 900, 3.0)
+    B.lamp((0, 0, 6), "#e6ecff", 260, 3.0)
     snow = N.snow_mat()
     for k in range(10):
         a = k * math.tau / 10
@@ -135,16 +241,28 @@ def hollows_roof():
             h += a * math.exp(-((x - bx) ** 2 + (y - by) ** 2) / (r * r)) * ex
         if x * x + y * y < 4.2**2:
             h = -0.5  # the skylight
+        for mx, my in CAVE_MOUTHS:
+            d = math.hypot(x - mx, y - my)
+            if d < 6.0:
+                h = min(h, -0.6 + 0.6 * (d / 6.0) ** 2 + h * (d / 6.0) ** 2)  # the hill dips into each mouth
         v.co.z = h if ex > 0 else -0.5
     for p in hill.data.polygons:
-        p.use_smooth = False
-    mat = L.mat_snowy("mountain", "#3e3947", rough=0.85, snow_from=0.86, snow_to=0.98, noise_scale=0.9, patch=0.7)
-    hill.data.materials.append(mat)
-    # the skylight: a hole with ice crystals around it and a violet glow below
-    hole = L.mat_solid("skyhole", "#0b0912", rough=0.9)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=4.2, depth=0.05, location=(0, 0, -0.4))
-    bpy.context.active_object.data.materials.append(hole)
-    glow = B.mat_glow("skyglow", "#b48cff", 4.0)
+        p.use_smooth = True
+    hill.name = "Hollows_Hill"
+    hill.data.materials.append(hill_material())
+    # the skylight: a deep violet well glowing up out of the cave, ringed with ice
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=4.2, depth=0.05, location=(0, 0, -0.4))
+    well = bpy.context.active_object
+    well.name = "Hollows_SkylightWell"
+    well.data.materials.append(violet_well("M_Hollows_Well", 4.2))
+    # the cave mouths: the same deep violet glow where the hill dips into each opening
+    for k, (mx, my) in enumerate(CAVE_MOUTHS):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=2.7, depth=0.05, location=(mx, my, 0.05))
+        mouth = bpy.context.active_object
+        mouth.name = f"Hollows_CaveMouth_{k + 1}"
+        mouth.scale = (1.0, 0.75, 1.0) if abs(my) > abs(mx) else (0.75, 1.0, 1.0)
+        mouth.data.materials.append(violet_well(f"M_Hollows_Mouth_{k + 1}", 2.7))
+    glow = B.mat_glow("skyglow", "#8a5cf6", 1.3)
     bpy.ops.mesh.primitive_torus_add(major_radius=3.6, minor_radius=0.35, location=(0, 0, -0.3))
     bpy.context.active_object.data.materials.append(glow)
     ice = L.mat_crystal("skyice", "#bfefff", glow=0.4)
@@ -157,15 +275,46 @@ def hollows_roof():
 # ---------------------------------------------------------------- Astral Orrery
 
 
+def brass_band(name, mat, radius, width, height):
+    """A flat brass band (rectangular section) with a narrow bevel that catches the light."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=160, radius=radius + width / 2, depth=height, location=(0, 0, height / 2))
+    outer = bpy.context.active_object
+    outer.name = name
+    bpy.ops.mesh.primitive_cylinder_add(vertices=160, radius=radius - width / 2, depth=height * 3, location=(0, 0, height / 2))
+    inner = bpy.context.active_object
+    mod = outer.modifiers.new("Hollow", "BOOLEAN")
+    mod.operation = "DIFFERENCE"
+    mod.object = inner
+    bpy.context.view_layer.objects.active = outer
+    bpy.ops.object.modifier_apply(modifier="Hollow")
+    bpy.data.objects.remove(inner)
+    bev = outer.modifiers.new("Bevel", "BEVEL")
+    bev.width = min(0.05, height * 0.3)
+    bev.segments = 2
+    bev.limit_method = "ANGLE"
+    outer.data.materials.append(mat)
+    return outer
+
+
 def orrery_floor():
     slate = L.mat_solid("slate", "#1d2233", rough=0.25, coat=0.8)
     bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=16, depth=0.4, location=(0, 0, -0.2))
     bpy.context.active_object.data.materials.append(slate)
     gold = L.mat_solid("orrerygold", "#d4a43c", metallic=0.95, rough=0.22)
-    for r, w in ((12.5, 0.35), (15.6, 0.25), (10.5, 0.18)):
-        bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=w, location=(0, 0, 0.02))
-        bpy.context.active_object.scale = (1, 1, 0.4)
-        bpy.context.active_object.data.materials.append(gold)
+    for r, w in ((12.5, 0.6), (15.6, 0.45), (10.5, 0.3)):
+        brass_band(f"Orrery_Band_{r:.0f}", gold, r, w, 0.16)
+    # tick marks round the outer band, a longer one every quarter
+    for k in range(48):
+        a = k * math.tau / 48
+        long = k % 12 == 0
+        length = 1.0 if long else 0.5
+        rr = 14.2 if long else 14.45
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(math.cos(a) * rr, math.sin(a) * rr, 0.08))
+        tick = bpy.context.active_object
+        tick.name = f"Orrery_Tick_{k:02d}"
+        tick.scale = (length, 0.12 if long else 0.08, 0.06)
+        tick.rotation_euler = (0, 0, a)
+        tick.data.materials.append(gold)
     enamel = L.mat_solid("enamel", "#16245a", rough=0.15, coat=1.0)
     bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=10.3, depth=0.1, location=(0, 0, 0.02))
     bpy.context.active_object.data.materials.append(enamel)
@@ -191,7 +340,7 @@ def orrery_floor():
     # brass armillary rings, tilted so they read as 3D from above
     brass = L.mat_solid("brass", "#b8893a", metallic=0.9, rough=0.3)
     for tilt, spin in ((60, 0), (60, 90), (75, 45)):
-        bpy.ops.mesh.primitive_torus_add(major_radius=5.2, minor_radius=0.12, location=(0, 0, 1.2), rotation=(math.radians(tilt), 0, math.radians(spin)))
+        bpy.ops.mesh.primitive_torus_add(major_radius=5.2, minor_radius=0.09, major_segments=96, minor_segments=8, location=(0, 0, 1.2), rotation=(math.radians(tilt), 0, math.radians(spin)))
         bpy.context.active_object.data.materials.append(brass)
     snow = N.snow_mat()
     for k in range(24):
@@ -297,10 +446,10 @@ def crossing_floor():
 
 # name: (builder, canvas (w, h), centre, pixels per unit)
 LANDMARK_ASSETS = {
-    "quarry-floor": (quarry_floor, (76, 64), (2, 0), 16),
-    "hollows-floor": (hollows_floor, (60, 48), (0, 0), 16),
-    "hollows-roof": (hollows_roof, (66, 54), (2, -2), 16),
-    "orrery-floor": (orrery_floor, (36, 36), (0, 0), 20),
+    "quarry-floor": (quarry_floor, (76, 64), (2, 0), 24),
+    "hollows-floor": (hollows_floor, (60, 48), (0, 0), 24),
+    "hollows-roof": (hollows_roof, (66, 54), (2, -2), 24),
+    "orrery-floor": (orrery_floor, (36, 36), (0, 0), 32),
     "village-floor": (village_floor, (100, 84), (0, 0), 12),
     "crossing-floor": (crossing_floor, (280, 18), (0, 0), 10),
 }

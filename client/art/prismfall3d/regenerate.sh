@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+#
+# Regenerates the Blender-made Prismfall art and puts it into the game.
+# Needs Blender 4 on the PATH and Python 3 with Pillow and numpy.
+#
+#   bash client/art/prismfall3d/regenerate.sh                  # everything (about 2 hours on 4 cores)
+#   bash client/art/prismfall3d/regenerate.sh players          # player bodies and fists (under a minute)
+#   bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
+#   bash client/art/prismfall3d/regenerate.sh ground           # snow tile, Heart crack glow, player shading (seconds)
+#   bash client/art/prismfall3d/regenerate.sh guns             # the six new guns
+#
+# Renders go to $PRISMFALL_RENDER_DIR (default /tmp/prismfall3d-renders); the
+# finished sprites go straight into client/public/img and the band heights into
+# shared/defs/mapObjects/obstacles/prismfall3dBands.ts. Each Blender scene is
+# also saved, editable, to client/art/prismfall3d/blend/<asset>.blend.
+#
+# Asset names are the keys of the registries in render_all.py (pine-01,
+# heart-floor, village-floor, bridge-deck, workshop-roof, ...).
+# Add --check after the names to build the scenes without rendering.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUT="${PRISMFALL_RENDER_DIR:-/tmp/prismfall3d-renders}"
+WHAT="${1:-all}"
+[ $# -gt 0 ] && shift
+
+blend() { blender -b --factory-startup -P "$@"; }
+
+players() {
+    blend "$HERE/players.py" -- "$OUT/players" "$@"
+    python3 "$HERE/finish_players.py" "$OUT/players"
+}
+
+map() {
+    blend "$HERE/render_all.py" -- "$OUT/map" "$@"
+    python3 "$HERE/finish.py" "$OUT/map"
+}
+
+ground() {
+    python3 "$HERE/snow_tile.py"
+    python3 "$HERE/heart.py"
+    python3 "$HERE/player_shading.py"
+}
+
+guns() {
+    blend "$HERE/guns.py" -- "$OUT/guns"
+    python3 "$HERE/finish_guns.py" "$OUT/guns"
+}
+
+case "$WHAT" in
+    players) players "$@" ;;
+    map) map "$@" ;;
+    ground) ground ;;
+    guns) guns ;;
+    all)
+        ground
+        players
+        map
+        guns
+        ;;
+    *)
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns]" >&2
+        exit 1
+        ;;
+esac
+echo "done: rebuild the game (pnpm play) to see the new art"

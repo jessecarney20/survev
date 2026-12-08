@@ -67,6 +67,7 @@ border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#
 /** Prismfall landmarks for the "Go to landmark" list (only works on Prismfall) */
 const LANDMARKS: Array<[string, string]> = [
     ["prism_heart", "The Heart"],
+    ["prism_heart:south", "The Heart (south entrance)"],
     ["prism_quarry", "Mirror Quarry"],
     ["prism_hollows", "Violet Hollows"],
     ["prism_orrery", "Astral Orrery"],
@@ -75,6 +76,7 @@ const LANDMARKS: Array<[string, string]> = [
     ["prism_village", "Emberglass Village"],
     ["prism_candy_arch_v", "Candy Arch (north)"],
     ["prism_workshop", "Kringle Works"],
+    ["prism_workshop:far", "Kringle Works (from the road)"],
     ["prism_crater", "Starfall Crater (Geode Vault)"],
     ["prism_outpost", "Frostbite Outpost (bunker)"],
     ["np_plaza", "North Pole: Santa's Plaza"],

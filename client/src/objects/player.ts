@@ -393,7 +393,7 @@ export class Player implements AbstractObject {
         this.bodyContainer.addChild(this.helmetSprite);
 
         this.shadeSprite.texture = PIXI.Texture.from("img/prismfall/player-shade.png");
-        this.shadeSprite.scale.set(0.27, 0.27);
+        this.shadeSprite.scale.set(0.26, 0.26);
         this.shadeSprite.visible = false;
         this.dropShadowSprite.texture = PIXI.Texture.from("img/prismfall/player-shadow.png");
         this.dropShadowSprite.position.set(3.5, 4.5);

@@ -103,8 +103,8 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
                     collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(6.7, 6.7))],
                 },
             ],
-            // rendered in Blender (client/art/prismfall3d/build_plans.py, heart_floor)
-            imgs: [{ sprite: "prismfall3d-heart-floor-0.img", scale: 1, alpha: 1, tint: 0xffffff }],
+            // rendered in Blender (client/art/prismfall3d/heart.py), 32 px per unit
+            imgs: [{ sprite: "prismfall3d-heart-floor-0.img", scale: 0.5, alpha: 1, tint: 0xffffff }],
         },
         ceiling: { zoomRegions: [], imgs: [] },
         mapObjects: [
@@ -117,6 +117,10 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_prism_perk", 4, -6),
             ...heartShell(),
             ...heartChamber(),
+            // decorated pines beside each entrance (destinations get the festive trees)
+            obj("prism_pine_deco", 32.7, 12.5),
+            obj("prism_pine_deco", -12.5, 32.7),
+            obj("prism_pine_deco", -14.2, -32.0),
         ],
     },
 
@@ -142,7 +146,7 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             imgs: [{
                 sprite: "prismfall3d-quarry-floor-0.img",
                 pos: v2.create(2, 0),
-                scale: 1,
+                scale: 16 / 24,
                 alpha: 1,
                 tint: 0xffffff,
             }],
@@ -194,7 +198,7 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             imgs: [{
                 sprite: "prismfall3d-hollows-floor-0.img",
                 pos: v2.create(0, 0),
-                scale: 1,
+                scale: 16 / 24,
                 alpha: 1,
                 tint: 0xffffff,
             }],
@@ -210,7 +214,7 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             imgs: [{
                 sprite: "prismfall3d-hollows-roof-0.img",
                 pos: v2.create(2, -2),
-                scale: 1,
+                scale: 16 / 24,
                 alpha: 1,
                 tint: 0xffffff,
             }],
@@ -258,7 +262,7 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             imgs: [{
                 sprite: "prismfall3d-orrery-floor-0.img",
                 pos: v2.create(0, 0),
-                scale: 0.8,
+                scale: 0.5,
                 alpha: 1,
                 tint: 0xffffff,
             }],
@@ -324,7 +328,8 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
                     alpha: 1,
                     tint: 0xffffff,
                 },
-                { sprite: "prismfall-span.img", scale: 0.5, alpha: 1, tint: 0xffffff },
+                // the wooden bridge rendered in Blender (client/art/prismfall3d/bridge.py)
+                { sprite: "prismfall3d-bridge-deck-0.img", pos: v2.create(0, 0), scale: 0.5, alpha: 1, tint: 0xffffff },
             ],
         },
         ceiling: { zoomRegions: [], imgs: [] },
@@ -373,7 +378,8 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
                 },
             ],
             vision: { width: 4 },
-            imgs: [{ sprite: "prismfall-station-ceiling.img", scale: 0.5, alpha: 1, tint: 0xffffff }],
+            // rendered in Blender (client/art/prismfall3d/props.py)
+            imgs: [{ sprite: "prismfall3d-station-roof-0.img", scale: 0.5, alpha: 1, tint: 0xffffff }],
         },
         mapObjects: [
             obj("prism_station_wall_h3", -5, 6),
@@ -404,10 +410,11 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
         mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 0), v2.create(48, 40))],
         floor: {
             surfaces: [],
+            // cobbled streets and plaza rendered in Blender (client/art/prismfall3d/village.py)
             imgs: [{
                 sprite: "prismfall3d-village-floor-0.img",
-                pos: v2.create(0, 0),
-                scale: 16 / 12,
+                pos: v2.create(0, -2),
+                scale: 0.5,
                 alpha: 1,
                 tint: 0xffffff,
             }],
@@ -419,6 +426,8 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             obj("np_ginger", -30, -24),
             obj("np_ginger", 30, -24),
             obj("np_tree", 0, -27),
+            obj("prism_pine_deco", -13, 8),
+            obj("prism_pine_deco", 13, 8),
             obj("np_present_01", -6, -20, 0.85),
             obj("np_present_02", 6, -20, 0.85),
             obj("np_present_03", -7, -34, 0.85),
@@ -459,8 +468,9 @@ function candyArch(vertical: boolean): BuildingDef {
             zoomRegions: [],
             imgs: [
                 {
-                    sprite: vertical ? "prismfall-candy-arch-v.img" : "prismfall-candy-arch.img",
-                    scale: 0.7,
+                    // rendered in Blender (client/art/prismfall3d/props.py)
+                    sprite: vertical ? "prismfall3d-candy-arch-v-0.img" : "prismfall3d-candy-arch-0.img",
+                    scale: 0.5,
                     alpha: 0.95,
                     tint: 0xffffff,
                 },
@@ -508,12 +518,17 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
             shapes: [
                 { collider: collider.createAabbExtents(v2.create(0, 0), v2.create(22.5, 15.5)), color: 0x7a3328 },
                 { collider: collider.createAabbExtents(v2.create(2, -9.5), v2.create(10, 1.6)), color: 0xb3121f },
+                // the gift-loading yard
+                { collider: collider.createAabbExtents(v2.create(30, -4), v2.create(6.5, 8)), color: 0x9da2a8 },
             ],
         },
-        mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 0), v2.create(26, 19))],
+        mapObstacleBounds: [
+            collider.createAabbExtents(v2.create(0, 0), v2.create(26, 19)),
+            collider.createAabbExtents(v2.create(30, -4), v2.create(8, 9.5)),
+        ],
         floor: {
             surfaces: [{ type: "house", collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(22, 15))] }],
-            imgs: [img("prismfall3d-workshop-floor-0.img", 0.5, 0, 0.8)],
+            imgs: [img("prismfall3d-workshop-floor-0.img", 7.5, 0, 0.5)],
         },
         ceiling: {
             zoomRegions: [
@@ -523,7 +538,7 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
                 },
             ],
             vision: { width: 4 },
-            imgs: [img("prismfall3d-workshop-roof-0.img", 2.5, -3, 0.8)],
+            imgs: [img("prismfall3d-workshop-roof-0.img", 2.5, -3, 0.5)],
         },
         // smoke from both chimneys
         occupiedEmitters: [
@@ -540,6 +555,13 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
             obj("np_present_01", -18, 11, 0.85),
             obj("np_present_02", 4, 11.5, 0.85),
             obj("np_present_03", 18, -12, 0.85),
+            // presents and crates waiting in the loading yard
+            obj("np_present_01", 33, -7, 0.9),
+            obj("np_present_02", 33, -1, 0.9),
+            obj("np_present_03", 28.6, 2.6, 0.85),
+            obj("np_crate", 35.2, -10.4),
+            obj("prism_pine_deco", -27.5, -14),
+            obj("prism_pine_deco", -27.5, 13),
         ],
     },
 
@@ -758,7 +780,7 @@ export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
     np_ginger: npHouse(
         "np-ginger",
         { pos: [0, 0], scale: 16 / 24 },
-        { pos: [1.5, -1.5], scale: 16 / 24 },
+        { pos: [1.5, -1.5], scale: 0.5 },
         [8, 6],
         0xa8632f,
         "house",
@@ -834,7 +856,7 @@ export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
             shapes: [{ collider: collider.createCircle(v2.create(0, 0), 17.5), color: 0x9fd6ec }],
         },
         mapObstacleBounds: [collider.createAabbExtents(v2.create(0, 0), v2.create(22, 22))],
-        floor: { surfaces: [], imgs: [img("prismfall3d-np-pond-floor-0.img", 0, 0, 1)] },
+        floor: { surfaces: [], imgs: [img("prismfall3d-np-pond-floor-0.img", 0, 0, 0.5)] },
         ceiling: { zoomRegions: [], imgs: [] },
         mapObjects: [
             obj("np_ice", -6, 4),

@@ -103,8 +103,9 @@ const mapDef: PartialMapDef = {
         ],
         densitySpawns: [
             {
-                prism_pine_01: 120,
-                prism_pine_02: 95,
+                prism_pine_01: 85,
+                prism_pine_02: 70,
+                prism_pine_03: 60,
                 prism_rock_01: 110,
                 prism_rock_02: 100,
                 np_candycane: 45,
