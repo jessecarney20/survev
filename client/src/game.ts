@@ -21,6 +21,7 @@ import { GameObjectDefs } from "../../shared/defs/register.ts";
 import { type Connection, ConnectionState, WebsocketConnection } from "../../shared/net/connection.ts";
 import { SpectateAction } from "../../shared/net/spectateMsg.ts";
 import type { GameWsDisconnectReason } from "../../shared/types/api.ts";
+import { CinematicOverlay } from "./cinematic.ts";
 import { device } from "./device.ts";
 import { EmoteBarn } from "./emote.ts";
 import { errorLogManager } from "./errorLogs.ts";
@@ -113,6 +114,8 @@ export class Game {
     m_activePlayer!: Player;
     /** owner menu ESP lines, drawn above everything else */
     espGfx = new PIXI.Graphics();
+    /** film-like finish over the world on the 3D maps */
+    cinematic!: CinematicOverlay;
     m_validateAlpha!: boolean;
     m_targetZoom!: number;
     m_debugZoom!: number;
@@ -283,6 +286,8 @@ export class Game {
         }
         // Render ordering
         this.m_debugDisplay = new PIXI.Graphics();
+        this.cinematic = new CinematicOverlay();
+        this.cinematic.resize(device.screenWidth, device.screenHeight);
         const pixiContainers = [
             this.m_map.display.ground,
             this.m_renderer.layers[0],
@@ -292,6 +297,7 @@ export class Game {
             this.m_renderer.layers[3],
             this.m_debugDisplay,
             this.m_gas.gasRenderer.display,
+            this.cinematic.container,
             this.m_touch.container,
             this.m_emoteBarn.container,
             this.m_uiManager.container,
@@ -1123,6 +1129,7 @@ export class Game {
         this.m_uiManager.resize(this.m_map, this.m_camera);
         this.m_touch.resize();
         this.m_renderer.resize(this.m_map, this.m_camera);
+        this.cinematic?.resize(device.screenWidth, device.screenHeight);
     }
 
     m_processGameUpdate(msg: net.UpdateMsg) {
@@ -1353,6 +1360,7 @@ export class Game {
                 this.m_bulletBarn.onMapLoad(this.m_map);
                 this.m_particleBarn.onMapLoad(this.m_map);
                 this.m_uiManager.onMapLoad(this.m_map, this.m_camera);
+                this.cinematic.setEnabled(!!this.m_map.getMapDef().biome.playerShading);
                 const frostVignette = document.getElementById("frost-vignette");
                 if (frostVignette) {
                     const frost = perfMode.enabled ? 0 : this.m_map.getMapDef().biome.frostVignette ?? 0;
