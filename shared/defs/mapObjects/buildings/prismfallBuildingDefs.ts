@@ -1,6 +1,10 @@
 import { collider } from "../../../utils/collider.ts";
+import { util } from "../../../utils/util.ts";
 import { v2, type Vec2 } from "../../../utils/v2.ts";
+import { BaseBuildingDefs } from "./baseBuildingDefs.ts";
 import type { BuildingDef } from "./buildingDefs.ts";
+import { CacheDefs } from "./cacheDefs.ts";
+import { ModeBuildingDefs } from "./modeBuildingDefs.ts";
 import { PRISM_PLANS } from "./prismfallPlans.ts";
 
 //
@@ -728,7 +732,44 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_scopes_sniper", 8, -18),
         ],
     },
+
+    // ---------- survev's stock houses and barns with Blender roofs ----------
+    // (client/art/prismfall3d/roofs.py) Same walls, doors, loot and roof hiding.
+    prism_house_red_01x: prismRoofed(ModeBuildingDefs.house_red_01x, "house-roof-01", 0, 0),
+    prism_house_red_02x: prismRoofed(ModeBuildingDefs.house_red_02x, "house-roof-02", 0, 0),
+    prism_barn_01x: prismRoofed(ModeBuildingDefs.barn_01x, "barn-roof", 0, 0.2),
+    prism_barn_02x: prismRoofed(ModeBuildingDefs.barn_02x, "barn-roof", 0, 0.2),
+
+    // the anti-tank hedgehog as welded steel I-beams (stock3d.py), same two walls
+    prism_hedgehog_01: (() => {
+        const def = util.mergeDeep({}, BaseBuildingDefs.hedgehog_01) as BuildingDef;
+        def.ori = 0;
+        delete def.oris;
+        def.floor = { ...def.floor, imgs: [img("prismfall3d-hedgehog-flat.img", 0, 0, 16 / 32)] };
+        return def;
+    })(),
+    // the leaf-pile cache, its bush drawn as the poinsettia juniper
+    prism_cache_06: (() => {
+        const def = util.mergeDeep({}, CacheDefs.cache_06) as BuildingDef;
+        def.mapObjects = def.mapObjects.map((o) =>
+            o.type === "bush_07" || o.type === "bush_07x" ? { ...o, type: "prism_bush_07x" } : o
+        );
+        return def;
+    })(),
 };
+
+/**
+ * A stock building whose roof drawing (and its snow decals) is replaced by one
+ * Blender picture covering the same area. It keeps one orientation, so the light
+ * on its roof comes from the island's key light like everything else.
+ */
+function prismRoofed(base: BuildingDef, roof: string, x: number, y: number): BuildingDef {
+    const def = util.mergeDeep({}, base) as BuildingDef;
+    def.ori = 0;
+    delete def.oris;
+    def.ceiling = { ...def.ceiling, imgs: [img(`prismfall3d-${roof}-0.img`, x, y, 16 / 32)] };
+    return def;
+}
 
 // ---------------------------------------------------------------------------
 // North Pole buildings (client/art/prismfall3d/northpole.py)

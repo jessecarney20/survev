@@ -3,6 +3,9 @@
 export const PRISM_BANDS: Record<string, number[]> = {
     "chunk-01": [1.5, 2.28],
     "chunk-02": [1.5, 2.24],
+    "crate-ammo": [1.59],
+    "crate-strong": [2.68],
+    "crate-wood": [2.36],
     "crystal-cyan": [1.65, 2.91],
     "crystal-obsidian": [1.65, 2.91],
     "crystal-turquoise": [1.65, 2.91],
@@ -11,6 +14,8 @@ export const PRISM_BANDS: Record<string, number[]> = {
     "formation-obsidian": [1.65, 2.75, 3.85, 4.95, 6.05, 7.15, 8.25, 9.35, 11.0],
     "formation-turquoise": [1.65, 2.75, 3.85, 4.95, 6.05, 7.15, 8.25, 9.35, 11.03],
     "formation-violet": [1.65, 2.75, 3.85, 4.95, 6.05, 7.15, 8.25, 9.35, 11.05],
+    "gift-blue": [2.66],
+    "hedgehog": [2.14],
     "mast": [3.75, 6.25, 8.75, 11.46],
     "meteor": [1.5, 2.5, 3.56],
     "np-candycane": [1.8, 2.82],
@@ -18,6 +23,7 @@ export const PRISM_BANDS: Record<string, number[]> = {
     "np-snowman": [1.8, 3.0, 4.11],
     "orrery-core": [1.8, 3.1],
     "orrery-post": [2.62],
+    "peppermint-barrel": [1.81],
     "pine-01": [2.6, 3.8, 5.0, 6.2, 7.47],
     "pine-02": [2.6, 3.8, 5.0, 5.8],
     "pine-03": [2.6, 3.8, 5.0, 6.2, 7.27],
@@ -26,4 +32,5 @@ export const PRISM_BANDS: Record<string, number[]> = {
     "pine-lit": [2.6, 3.8, 5.0, 6.2, 7.27],
     "span-post": [2.47],
     "spire": [1.2, 2.0, 2.8, 3.6, 4.4, 5.2, 6.0, 7.79],
+    "steel-drum": [2.03],
 };

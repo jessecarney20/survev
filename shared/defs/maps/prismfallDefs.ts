@@ -157,6 +157,16 @@ const mapDef: PartialMapDef = {
                 stone_01x: 0,
                 crate_gift_01: 0,
                 crate_gift_02: 0,
+                crate_gift_03: 0,
+                barrel_01: 0,
+                barrel_holiday_01: 0,
+                crate_01x: 0,
+                crate_02x: 0,
+                crate_03: 0,
+                crate_03x: 0,
+                silo_01: 0,
+                hedgehog_01: 0,
+                cache_06: 0,
                 prism_pine_01: 87,
                 prism_pine_02: 67,
                 prism_pine_03: 56,
@@ -170,6 +180,15 @@ const mapDef: PartialMapDef = {
                 np_present_01: 8,
                 np_present_02: 16,
                 np_present_03: 8,
+                prism_gift_blue: 6,
+                prism_steel_drum: 36,
+                prism_peppermint_barrel: 40,
+                prism_crate_wood: 12,
+                prism_crate_strong: 4,
+                prism_crate_ammo: 9,
+                prism_silo: 8,
+                prism_hedgehog_01: 24,
+                prism_cache_06: 12,
                 container_01x: 2,
                 container_02: 2,
                 container_03: 2,
@@ -204,6 +223,16 @@ const mapDef: PartialMapDef = {
                 // the giant gift trees, from the pine kit
                 delete spawns.tree_holiday_giant;
                 spawns.prism_tree_giant = 2;
+                // the stock houses and barns, with Blender roofs
+                for (const type of ["house_red_01x", "house_red_02x", "barn_01x", "barn_02x"]) {
+                    spawns[`prism_${type}`] = spawns[type];
+                    delete spawns[type];
+                }
+                // the few stock trees placed by name, from the pine kit
+                if (spawns.tree_02) {
+                    spawns.prism_pine_03 = spawns.tree_02;
+                    delete spawns.tree_02;
+                }
                 return spawns;
             })(),
         ],

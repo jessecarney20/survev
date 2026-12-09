@@ -339,6 +339,18 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_tree_giant: render3d(MapObstacleDefs.tree_holiday_giant, "pine-giant", 24, 0.75),
     // snowy juniper shrubs to hide in, in place of the flat bushes
     prism_shrub: render3d(MapObstacleDefs.bush_01x, "shrub", 32, 1, { map: { color: 0x2f5a45 } }),
+    // survev's stock props in the Prismfall style (client/art/prismfall3d/stock3d.py),
+    // keeping their collision, health, loot and explosions
+    prism_peppermint_barrel: render3d(MapObstacleDefs.barrel_holiday_01, "peppermint-barrel", 32, 1),
+    prism_steel_drum: render3d(MapObstacleDefs.barrel_01, "steel-drum", 32, 1),
+    prism_crate_wood: render3d(CrateDefs.crate_01x, "crate-wood", 32, 1),
+    prism_crate_strong: render3d(CrateDefs.crate_02x, "crate-strong", 32, 1),
+    prism_crate_ammo: render3d(CrateDefs.crate_03, "crate-ammo", 32, 1),
+    prism_gift_blue: render3d(CrateDefs.crate_gift_03, "gift-blue", 32, 1),
+    prism_silo: render3d(MapObstacleDefs.silo_01, "silo", 32, 1),
+    // the leaf-pile bush (cache_06, it hides loot): the juniper with red poinsettias, so it
+    // still stands out from ordinary bushes as the stock one does
+    prism_bush_07x: render3d(MapObstacleDefs.bush_07x, "shrub-poinsettia", 32, 1, { map: { color: 0x2f5a45 } }),
     prism_rock_01: createRock("rock-01", 1.9),
     prism_rock_02: createRock("rock-02", 1.5),
 

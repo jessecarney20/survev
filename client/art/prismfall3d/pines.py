@@ -434,6 +434,29 @@ def build_shrub():
                 p.use_smooth = True
 
 
+def build_shrub_poinsettia():
+    """The leaf-pile bush (it hides loot): the juniper with red poinsettias on
+    top, so players can tell it from an ordinary bush, as with the stock one."""
+    build_shrub()
+    rng = random.Random("poinsettia")
+    red = S.mat_paint("M_Poinsettia_Red", "cranberry", rough=0.45)
+    gold = S.mat_paint("M_Poinsettia_Centre", "brass_light", rough=0.4, emit=0.3, emit_color="brass_light")
+    spots = [(0.15, -0.1, 2.12)] + [(math.cos(a) * 1.35, math.sin(a) * 1.35, 1.22) for a in (0.5, 1.9, 3.1, 4.4, 5.6)]
+    for k, (x, y, z) in enumerate(spots):
+        turn = rng.uniform(0, math.tau)
+        for i in range(6):
+            a = turn + i * math.tau / 6
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=1, location=(x + math.cos(a) * 0.22, y + math.sin(a) * 0.22, z))
+            petal = bpy.context.active_object
+            petal.name = f"Poinsettia{k}_Petal{i}"
+            petal.scale = (0.24, 0.1, 0.04)
+            petal.rotation_euler = (0, 0, a)
+            petal.data.materials.append(red)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.08, location=(x, y, z + 0.04))
+        bpy.context.active_object.name = f"Poinsettia{k}_Centre"
+        bpy.context.active_object.data.materials.append(gold)
+
+
 def shrub_material():
     """Juniper green, darker in the hollows, with snow only on the flattest tops."""
     import lib3d as L
@@ -462,4 +485,5 @@ PINE_ASSETS = {
     "pine-lit": (build_pine_lit, 18, [0, 2.0, 3.2, 4.4, 5.6, 6.8, 99], 32),
     "pine-giant": (build_pine_giant, 34, [0, 3.0, 5.5, 8.0, 10.5, 13.0, 15.5, 18.0, 99], 24),
     "shrub": (build_shrub, 8, [0, 99], 32),
+    "shrub-poinsettia": (build_shrub_poinsettia, 8, [0, 99], 32),
 }

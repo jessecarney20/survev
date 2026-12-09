@@ -33,6 +33,8 @@ for a quick small preview (do not finish previews into the game).
 | `review_players.py`, `review_props.py` | Review sheets: players turned through 8 directions and props, at gameplay size on snow, grass and dark water |
 | `pines.py` | The tree kit: shared branch and snow-cap meshes, three snowy pines, fairy-light pines for the open map, the decorated pine for destinations, the giant gift tree, and the snowy juniper shrub players hide in |
 | `heart.py` | The Heart Geode floor and walls, and the fissures (tapered dark grooves with light inside, brightest by the core) shared with the animated glow overlays |
+| `stock3d.py` | Survev's stock props in the Prismfall style, matching their collision: peppermint barrel, steel fuel drum, wood crate, steel-bracketed crate, olive ammo crate, the blue gift crate and the grain silo |
+| `roofs.py` | 3D roofs for the stock red houses and barns (hip roofs with shingles, a lit skylight, chimney and Christmas lights; a red corrugated barn with cupolas and a weathervane), covering exactly the area of the stock roof drawings |
 | `village.py` | Emberglass Village's cobbled streets and plaza (one height-field surface, no seams) |
 | `bridge.py` | Glasswater Bridge: planks, rails, the broken notch, icicles, the entrances |
 | `lib3d.py` | Scene setup for map renders (top-down camera, key light, shadow catcher), basic shapes, the band renderer |

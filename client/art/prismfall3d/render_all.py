@@ -25,9 +25,11 @@ import northpole  # noqa: E402
 import heart  # noqa: E402
 import pines  # noqa: E402
 import props  # noqa: E402
+import roofs  # noqa: E402
+import stock3d  # noqa: E402
 import village  # noqa: E402
 
-BANDED = {**assets.ASSETS, **northpole.NP_ASSETS, **pines.PINE_ASSETS, **props.PROP_ASSETS}
+BANDED = {**assets.ASSETS, **northpole.NP_ASSETS, **pines.PINE_ASSETS, **props.PROP_ASSETS, **stock3d.STOCK_ASSETS}
 # assets whose editable scene is saved to blend/<name>.blend when rendered
 SAVE_BLEND = (
     set(pines.PINE_ASSETS)
@@ -36,6 +38,8 @@ SAVE_BLEND = (
     | set(bridge.BRIDGE_ASSETS)
     | set(props.PROP_ASSETS)
     | set(props.PROP_PICTURES)
+    | set(stock3d.STOCK_ASSETS)
+    | set(roofs.ROOF_PICTURES)
     | {"workshop-roof", "workshop-floor", "quarry-floor", "hollows-floor", "hollows-roof", "orrery-floor"}
     | {"np-ginger-roof", "np-pond-floor", "station-roof"}
 )
@@ -52,6 +56,9 @@ PICTURE_SAMPLES = {
     "hollows-roof": 16,
     "orrery-floor": 20,
     "np-pond-floor": 16,
+    "house-roof-01": 24,
+    "house-roof-02": 24,
+    "barn-roof": 24,
 }
 
 
@@ -75,7 +82,7 @@ def save_blend(name, size, cuts, ppu):
     os.makedirs(BLEND_DIR, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0  # no .blend1 backups
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND_DIR, f"{name}.blend"), compress=True, check_existing=False)
-PICTURES = {**build_plans.PLAN_ASSETS, **northpole.NP_PLAN_ASSETS, **landmarks3d.LANDMARK_ASSETS, **heart.HEART_ASSETS, **village.VILLAGE_ASSETS, **bridge.BRIDGE_ASSETS, **props.PROP_PICTURES}
+PICTURES = {**build_plans.PLAN_ASSETS, **northpole.NP_PLAN_ASSETS, **landmarks3d.LANDMARK_ASSETS, **heart.HEART_ASSETS, **village.VILLAGE_ASSETS, **bridge.BRIDGE_ASSETS, **props.PROP_PICTURES, **roofs.ROOF_PICTURES}
 
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 # --check: build every scene without rendering, to catch mistakes quickly
