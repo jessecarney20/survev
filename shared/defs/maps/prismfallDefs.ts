@@ -189,11 +189,18 @@ const mapDef: PartialMapDef = {
                 prism_silo: 8,
                 prism_hedgehog_01: 24,
                 prism_cache_06: 12,
-                container_01x: 2,
-                container_02: 2,
-                container_03: 2,
-                container_04: 2,
-                shack_01x: 4,
+                container_01x: 0,
+                container_02: 0,
+                container_03: 0,
+                container_04: 0,
+                shack_01x: 0,
+                outhouse_01x: 0,
+                prism_container_01x: 2,
+                prism_container_02: 2,
+                prism_container_03: 2,
+                prism_container_04: 2,
+                prism_shack_01x: 4,
+                prism_outhouse_01x: 5,
                 prism_crystal_cyan_01: 28,
                 prism_crystal_violet_01: 28,
                 prism_crystal_turquoise_01: 22,
@@ -224,7 +231,17 @@ const mapDef: PartialMapDef = {
                 delete spawns.tree_holiday_giant;
                 spawns.prism_tree_giant = 2;
                 // the stock houses and barns, with Blender roofs
-                for (const type of ["house_red_01x", "house_red_02x", "barn_01x", "barn_02x"]) {
+                for (
+                    const type of [
+                        "house_red_01x",
+                        "house_red_02x",
+                        "barn_01x",
+                        "barn_02x",
+                        "hut_01x",
+                        "hut_02x",
+                        "hut_03",
+                    ]
+                ) {
                     spawns[`prism_${type}`] = spawns[type];
                     delete spawns[type];
                 }
@@ -259,6 +276,8 @@ const mapDef: PartialMapDef = {
                 woodpile_03: "prism_woodpile_03",
                 bush_07: "prism_bush_07x",
                 bush_07x: "prism_bush_07x",
+                table_03: "prism_table_03x",
+                table_03x: "prism_table_03x",
             },
         ],
     },

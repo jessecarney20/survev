@@ -174,6 +174,37 @@ def table():
     _ball("Table_Flame", (0.07, 0.07, 0.14), (-0.6, 0.0, h + 0.92), m["flame"], segments=12)
 
 
+def table_round():
+    """The round kitchen table (table_03x): a lace cloth, two mugs of cocoa and
+    a plate of gingerbread men."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    h = 2.4
+    _cyl("RoundTable_Top", 2.45, 0.16, (0, 0, h), m["wood_light"], verts=64)
+    _cyl("RoundTable_Pedestal", 0.35, h, (0, 0, h / 2), m["wood"])
+    lace = S.mat_paint("M_Lace", "#f5f0e6", rough=0.8)
+    _cyl("RoundTable_Cloth", 1.5, 0.03, (0, 0, h + 0.09), lace, verts=48)
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.5, minor_radius=0.05, major_segments=48, minor_segments=6, location=(0, 0, h + 0.1))
+    K._active().data.materials.append(m["red"])
+    mug = S.mat_paint("M_Mug", "cranberry", rough=0.3, coat=0.6)
+    cocoa = S.mat_paint("M_Cocoa", "#5a3420", rough=0.3)
+    for k, (x, y) in enumerate(((1.0, 0.9), (-1.1, -0.8))):
+        _cyl(f"RoundTable_Mug_{k}", 0.3, 0.55, (x, y, h + 0.36), mug)
+        _cyl(f"RoundTable_Cocoa_{k}", 0.25, 0.02, (x, y, h + 0.62), cocoa)
+        _ball(f"RoundTable_Marshmallow_{k}", (0.09, 0.09, 0.06), (x + 0.06, y - 0.04, h + 0.64), m["porcelain"], segments=8)
+    _cyl("RoundTable_Plate", 0.7, 0.06, (0.1, -0.05, h + 0.12), m["porcelain"], verts=40)
+    ginger = S.mat_paint("M_Gingerbread", "#a5642f", rough=0.7)
+    icing = S.mat_paint("M_Icing", "#fbf7f0", rough=0.4)
+    for k, (x, y, a) in enumerate(((-0.15, 0.15, 0.4), (0.35, -0.25, -0.5))):
+        _ball(f"RoundTable_GingerHead_{k}", (0.16, 0.16, 0.04), (x + math.cos(a + 1.57) * 0.32, y + math.sin(a + 1.57) * 0.32, h + 0.18), ginger, segments=12)
+        body = K._box(f"RoundTable_GingerBody_{k}", (0.34, 0.42, 0.06), (x, y, h + 0.18), ginger, bevel=0.08, rot_z=a)
+        body.name = f"RoundTable_GingerBody_{k}"
+        K._box(f"RoundTable_GingerArms_{k}", (0.62, 0.12, 0.06), (x + math.cos(a + 1.57) * 0.08, y + math.sin(a + 1.57) * 0.08, h + 0.18), ginger, bevel=0.05, rot_z=a)
+        for j in (-1, 1):
+            _ball(f"RoundTable_Button_{k}{j}", (0.035, 0.035, 0.02), (x + math.cos(a + 1.57) * j * 0.08, y + math.sin(a + 1.57) * j * 0.08, h + 0.22), icing, segments=8)
+
+
 def oven():
     bpy, S = K._bpy()
     _indoor()
@@ -380,6 +411,7 @@ FURNITURE_ASSETS = {
     "furn-drawers": (drawers, 8, [0, 1.6, 99], 32),
     "furn-stand": (stand, 6, [0, 1.4, 99], 32),
     "furn-table": (table, 8, [0, 99], 32),
+    "furn-table-round": (table_round, 7, [0, 99], 32),
     "furn-toilet": (toilet, 6, [0, 1.2, 99], 32),
     "furn-oven": (oven, 6, [0, 1.5, 99], 32),
     "furn-fridge": (fridge, 7, [0, 2.0, 99], 32),

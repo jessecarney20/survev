@@ -339,7 +339,10 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     // the giant gift tree (shoot it for presents), now from the same pine kit
     prism_tree_giant: render3d(MapObstacleDefs.tree_holiday_giant, "pine-giant", 24, 0.75),
     // snowy juniper shrubs to hide in, in place of the flat bushes
-    prism_shrub: render3d(MapObstacleDefs.bush_01x, "shrub", 32, 1, { map: { color: 0x2f5a45 } }),
+    prism_shrub: render3d(MapObstacleDefs.bush_01x, "shrub", 32, 1, {
+        map: { color: 0x2f5a45 },
+        img: { residue: "prismfall3d-shrub-rubble-0.img" },
+    }),
     // survev's stock props in the Prismfall style (client/art/prismfall3d/stock3d.py),
     // keeping their collision, health, loot and explosions
     prism_peppermint_barrel: render3d(MapObstacleDefs.barrel_holiday_01, "peppermint-barrel", 32, 1),
@@ -364,10 +367,17 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_tree_interior_11: render3d(MapObstacleDefs.tree_interior_11, "furn-tree-indoor", 32, 1),
     prism_woodpile_03: render3d(MapObstacleDefs.woodpile_03, "furn-woodpile", 32, 1),
     // the potted bushes in houses and barns: the juniper, without snow
-    prism_bush_02: render3d(MapObstacleDefs.bush_02, "shrub-indoor", 32, 1, { map: { color: 0x2f5a45 } }),
+    prism_bush_02: render3d(MapObstacleDefs.bush_02, "shrub-indoor", 32, 1, {
+        map: { color: 0x2f5a45 },
+        img: { residue: "prismfall3d-shrub-rubble-0.img" },
+    }),
+    prism_table_03x: render3d(FurnitureDefs.table_03x, "furn-table-round", 32, 1),
     // the leaf-pile bush (cache_06, it hides loot): the juniper with red poinsettias, so it
     // still stands out from ordinary bushes as the stock one does
-    prism_bush_07x: render3d(MapObstacleDefs.bush_07x, "shrub-poinsettia", 32, 1, { map: { color: 0x2f5a45 } }),
+    prism_bush_07x: render3d(MapObstacleDefs.bush_07x, "shrub-poinsettia", 32, 1, {
+        map: { color: 0x2f5a45 },
+        img: { residue: "prismfall3d-shrub-rubble-0.img" },
+    }),
     prism_rock_01: createRock("rock-01", 1.9),
     prism_rock_02: createRock("rock-02", 1.5),
 
@@ -424,7 +434,7 @@ function createPine(name: string, size: number, mapColor = 0x2f5a45): ObstacleDe
         terrain: { grass: true, beach: false },
         img: {
             sprite: `prismfall3d-${name}-0.img`,
-            residue: "map-tree-res-01.img",
+            residue: "prismfall3d-stump-0.img", // a sawn 3D stump with roots
             scale: 16 / 32,
             alpha: 1,
             tint: 0xffffff,
@@ -458,7 +468,7 @@ function createRock(name: string, rad: number): ObstacleDef {
         terrain: { grass: true, beach: true },
         img: {
             sprite: `prismfall3d-${name}-0.img`,
-            residue: "map-stone-res-01.img",
+            residue: "prismfall3d-rock-rubble-0.img", // broken 3D chunks
             scale: 0.5,
             alpha: 1,
             tint: 0xffffff,

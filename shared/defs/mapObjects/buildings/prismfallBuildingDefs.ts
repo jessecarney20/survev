@@ -741,6 +741,18 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     prism_barn_01x: prismRoofed(ModeBuildingDefs.barn_01x, "barn-roof", 0, 0.2),
     prism_barn_02x: prismRoofed(ModeBuildingDefs.barn_02x, "barn-roof", 0, 0.2),
 
+    // the small stock buildings with Blender roofs (roofs.py): the shack's stovepipe smokes
+    prism_outhouse_01x: prismRoofed(ModeBuildingDefs.outhouse_01x, "outhouse-roof", 0, 1.45),
+    prism_shack_01x: prismRoofed(ModeBuildingDefs.shack_01x, "shack-roof", 0, 0.965, v2.create(3.5, 3.0)),
+    prism_container_01x: prismRoofed(ModeBuildingDefs.container_01x, "container-red", 0, 2.475),
+    prism_container_02: prismRoofed(BaseBuildingDefs.container_02, "container-blue", 0, 2.475),
+    prism_container_03: prismRoofed(BaseBuildingDefs.container_03, "container-green", 0, 2.475),
+    prism_container_04: prismRoofed(BaseBuildingDefs.container_04, "container-open", 0, 0),
+    // huts face the river with their pier, so they keep turning; their thatch is lit from above
+    prism_hut_01x: prismHut(ModeBuildingDefs.hut_01x),
+    prism_hut_02x: prismHut(ModeBuildingDefs.hut_02x),
+    prism_hut_03: prismHut(BaseBuildingDefs.hut_03),
+
     // the anti-tank hedgehog as welded steel I-beams (stock3d.py), same two walls
     prism_hedgehog_01: (() => {
         const def = util.mergeDeep({}, BaseBuildingDefs.hedgehog_01) as BuildingDef;
@@ -765,6 +777,7 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
  * on its roof comes from the island's key light like everything else.
  */
 function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chimney?: Vec2): BuildingDef {
+    if (!base) throw new Error(`prismRoofed: no stock building for ${roof}`);
     const def = util.mergeDeep({}, base) as BuildingDef;
     def.ori = 0;
     delete def.oris;
@@ -791,6 +804,14 @@ function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chim
             },
         ];
     }
+    return def;
+}
+
+/** a hut with the Blender thatch roof; it keeps its own orientation */
+function prismHut(base: BuildingDef): BuildingDef {
+    if (!base) throw new Error("prismHut: no stock hut");
+    const def = util.mergeDeep({}, base) as BuildingDef;
+    def.ceiling = { ...def.ceiling, imgs: [img("prismfall3d-hut-roof-0.img", 0, 0, 16 / 32)] };
     return def;
 }
 

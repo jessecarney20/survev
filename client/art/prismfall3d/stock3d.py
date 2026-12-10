@@ -412,6 +412,107 @@ def hedgehog():
         _snow_pile(f"Hedgehog_Drift_{k}", (x, y, 0.0), 0.75, 0.55, 0.35, k)
 
 
+# ------------------------------------------------------------------ residues
+# What is left when something is destroyed. The game draws a residue at the
+# object's destroy scale (pines and boulders shrink to half), so these are
+# modelled at twice the size they appear.
+
+
+def stump():
+    """A felled pine: a sawn stump with growth rings, bark, roots and wood chips."""
+    bpy, S = _bpy()
+    import pines as P
+
+    bark = _wood("M_StumpBark", "#7a5236", "#4a2f1d", grain_scale=4.0)
+    rings = S.mat_paint("M_StumpRings", "#c99660", rough=0.8)
+    nt, nodes, links = _nodes(rings)
+    coord = nodes.new("ShaderNodeTexCoord")
+    wave = nodes.new("ShaderNodeTexWave")
+    wave.wave_type = "RINGS"
+    wave.rings_direction = "Z"  # concentric on the sawn top
+    wave.inputs["Scale"].default_value = 3.2
+    wave.inputs["Distortion"].default_value = 0.6
+    links.new(coord.outputs["Object"], wave.inputs["Vector"])
+    links.new(_mix_color(nt, _math(nt, "POWER", wave.outputs["Fac"], 3.0), "#d8a66c", "#9b6a3d"), nodes["Principled BSDF"].inputs["Base Color"])
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.05, depth=0.9, location=(0, 0, 0.45))
+    st = _active()
+    st.name = "Stump_Trunk"
+    st.data.materials.append(bark)
+    st.data.materials.append(rings)
+    for poly in st.data.polygons:
+        if poly.normal.z > 0.9:
+            poly.material_index = 1
+    rng = random.Random("stump")
+    for k in range(5):
+        a = k * math.tau / 5 + rng.uniform(-0.3, 0.3)
+        bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=0.42, radius2=0.18, depth=1.0, location=(math.cos(a) * 1.15, math.sin(a) * 1.15, 0.16))
+        r = _active()
+        r.name = f"Stump_Root_{k}"
+        r.rotation_euler = (0, math.radians(78), a)
+        r.data.materials.append(bark)
+    chip = S.mat_paint("M_WoodChip", "#d0a06a", rough=0.8)
+    for k in range(9):
+        a = rng.uniform(0, math.tau)
+        d = rng.uniform(1.4, 2.2)
+        c = _box(f"Stump_Chip_{k}", (rng.uniform(0.25, 0.45), 0.12, 0.05), (math.cos(a) * d, math.sin(a) * d, 0.03), chip, rot_z=rng.uniform(0, math.pi))
+        c.name = f"Stump_Chip_{k}"
+
+
+def rock_rubble():
+    """A boulder shot to pieces: a few broken chunks with snow on them."""
+    bpy, S = _bpy()
+    import lib3d as L
+
+    rng = random.Random("rubble")
+    stone = S.mat_paint("M_RubbleStone", "#6e7480", rough=0.85)
+    for k in range(6):
+        a = k * math.tau / 6 + rng.uniform(-0.3, 0.3)
+        d = rng.uniform(0.4, 1.4) if k else 0.0
+        chunk = L.rock("Rubble_Chunk", stone, rng.uniform(0.45, 0.75), 0.45, rng, subdiv=1, rough=0.3)
+        chunk.name = f"Rubble_Chunk_{k}"
+        chunk.location = (math.cos(a) * d, math.sin(a) * d, 0.0)
+    _snow_pile("Rubble_Snow", (-0.3, 0.3, 0.35), 0.5, 0.3, 0.1, 3)
+
+
+def shrub_rubble():
+    """A shot-up juniper: broken leafy sprigs and bare twigs scattered flat, a few berries."""
+    bpy, S = _bpy()
+    import pines as P
+
+    rng = random.Random("shrub-rubble")
+    leaf = P.shrub_material(False)
+    twig = S.mat_paint("M_Twig", "#5a3b27", rough=0.8)
+    berry = S.mat_paint("M_Berry_Cranberry", "cranberry", rough=0.25, coat=0.8)
+    tex = bpy.data.textures.get("T_Shrub_Leaves") or bpy.data.textures.new("T_Shrub_Leaves", "VORONOI")
+    tex.noise_scale = 0.12
+    for k in range(7):
+        a = rng.uniform(0, math.tau)
+        d = rng.uniform(0.2, 1.5)
+        cx, cy = math.cos(a) * d, math.sin(a) * d
+        heading = rng.uniform(0, math.pi)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.04, depth=1.1, location=(cx, cy, 0.05), rotation=(0, math.pi / 2, heading))
+        _active().name = f"ShrubRubble_Twig_{k}"
+        _active().data.materials.append(twig)
+        for j in range(3):
+            t = (j - 1) * 0.32
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=rng.uniform(0.18, 0.26), location=(cx + math.cos(heading) * t, cy + math.sin(heading) * t, 0.1))
+            s = _active()
+            s.name = f"ShrubRubble_Sprig_{k}{j}"
+            s.scale = (1, 1, 0.55)
+            dsp = s.modifiers.new("Leaves", "DISPLACE")
+            dsp.texture = tex
+            dsp.texture_coords = "OBJECT"
+            dsp.strength = 0.08
+            s.data.materials.append(leaf)
+            S.shade_smooth(s)
+    for k in range(5):
+        a = rng.uniform(0, math.tau)
+        d = rng.uniform(0.3, 1.4)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.08, location=(math.cos(a) * d, math.sin(a) * d, 0.14))
+        _active().name = f"ShrubRubble_Berry_{k}"
+        _active().data.materials.append(berry)
+
+
 # ------------------------------------------------------------------ silo
 
 
@@ -515,4 +616,7 @@ STOCK_ASSETS = {
     "gift-blue": (gift_blue, 12, [0, 1.6, 99], 32),
     "silo": (silo, 34, [0, 99], 32),
     "hedgehog": (hedgehog, 10, [0, 1.4, 99], 32),
+    "stump": (stump, 6, [0, 99], 32),
+    "rock-rubble": (rock_rubble, 5, [0, 99], 32),
+    "shrub-rubble": (shrub_rubble, 5, [0, 99], 32),
 }

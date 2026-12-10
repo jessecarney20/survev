@@ -49,7 +49,7 @@ def _op(nt, kind, a, b=None, clamp=False):
     return m.outputs[0]
 
 
-def _snow_mask(nt, base_z, height, line=0.45, noise_scale=0.12):
+def _snow_mask(nt, base_z, height, line=0.45, noise_scale=0.12, edge=0.05):
     """1 where snow lies: on the upper part of the roof, with a ragged lower edge."""
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
@@ -62,19 +62,19 @@ def _snow_mask(nt, base_z, height, line=0.45, noise_scale=0.12):
     v = _op(nt, "ADD", v, _op(nt, "MULTIPLY", _op(nt, "SUBTRACT", noise.outputs["Fac"], 0.5), 0.4))
     m = nt.nodes.new("ShaderNodeMapRange")
     m.interpolation_type = "SMOOTHSTEP"
-    m.inputs["From Min"].default_value = line - 0.05
-    m.inputs["From Max"].default_value = line + 0.05
+    m.inputs["From Min"].default_value = line - edge
+    m.inputs["From Max"].default_value = line + edge
     nt.links.new(v, m.inputs["Value"])
     return m.outputs["Result"], noise.outputs["Fac"]
 
 
-def _snowy(mat, pattern_color, pattern_bump, base_z, height, line):
+def _snowy(mat, pattern_color, pattern_bump, base_z, height, line, edge=0.05, noise_scale=0.12):
     """Mix a roof surface with snow lying on its upper part."""
     import style as S
 
     nt = mat.node_tree
     b = nt.nodes["Principled BSDF"]
-    mask, noise = _snow_mask(nt, base_z, height, line)
+    mask, noise = _snow_mask(nt, base_z, height, line, noise_scale, edge)
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     nt.links.new(mask, mix.inputs["Factor"])
@@ -99,7 +99,7 @@ def _snowy(mat, pattern_color, pattern_bump, base_z, height, line):
     nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
 
 
-def shingles(name, color, alt, base_z, height, line=0.45, row=0.42, width=0.8):
+def shingles(name, color, alt, base_z, height, line=0.45, row=0.42, width=0.8, edge=0.05, noise_scale=0.12):
     """Overlapping shingle rows parallel to the eave (object X along the eave, Y up
     the slope): each row darker at its lower edge, faint staggered seams, and a
     little colour variation from shingle to shingle."""
@@ -148,11 +148,11 @@ def shingles(name, color, alt, base_z, height, line=0.45, row=0.42, width=0.8):
     for ch in ("Red", "Green", "Blue"):
         nt.links.new(shade, comb.inputs[ch])
     nt.links.new(comb.outputs["Color"], mul.inputs[7])
-    _snowy(mat, mul.outputs[2], _op(nt, "MULTIPLY", row_shade.outputs["Result"], 0.8), base_z, height, line)
+    _snowy(mat, mul.outputs[2], _op(nt, "MULTIPLY", row_shade.outputs["Result"], 0.8), base_z, height, line, edge, noise_scale)
     return mat
 
 
-def corrugated(name, color, base_z, height, line=0.5):
+def corrugated(name, color, base_z, height, line=0.5, edge=0.05, noise_scale=0.12):
     """Painted corrugated metal: ribs running up the slope (object X along the eave)."""
     bpy, S = _bpy()
     mat = S.mat_paint(name, color, rough=0.45, metal=0.35)
@@ -177,7 +177,7 @@ def corrugated(name, color, base_z, height, line=0.5):
     nt.links.new(_op(nt, "MULTIPLY", rib, 0.18), ribbed.inputs["Factor"])
     nt.links.new(wear.outputs[2], ribbed.inputs[6])
     ribbed.inputs[7].default_value = (0.75, 0.75, 0.75, 1)
-    _snowy(mat, ribbed.outputs[2], _op(nt, "MULTIPLY", rib, 0.6), base_z, height, line)
+    _snowy(mat, ribbed.outputs[2], _op(nt, "MULTIPLY", rib, 0.6), base_z, height, line, edge, noise_scale)
     return mat
 
 
@@ -383,9 +383,120 @@ def barn_roof():
     eave_lights("Barn", [(W - 0.3, cy + D - 0.3), (-W + 0.3, cy + D - 0.3), (-W + 0.3, cy - D + 0.3), (W - 0.3, cy - D + 0.3)], z0 + 0.15, spacing=1.1, palette=("#ffcf70", "#fff1c9"))
 
 
+# ------------------------------------------------------------------ small buildings
+# Each covers its building's walls plus a small overhang (the walls are listed in
+# brackets). Outhouses, shacks and containers keep one orientation on Prismfall,
+# so they use the island's key light; huts must face the river with their pier and
+# still turn, so the hut roof is lit from straight above.
+
+
+def _stovepipe(prefix, x, y, z, height=1.6):
+    bpy, S = _bpy()
+    iron = S.mat_paint("M_Stovepipe", "#26282d", rough=0.5, metal=0.6)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.28, depth=height, location=(x, y, z + height / 2))
+    _active().name = f"{prefix}_Stovepipe"
+    _active().data.materials.append(iron)
+    bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=0.55, radius2=0.08, depth=0.35, location=(x, y, z + height + 0.25))
+    _active().name = f"{prefix}_StovepipeCap"
+    _active().data.materials.append(iron)
+    _snow_cap(f"{prefix}_StovepipeSnow", (x - 0.1, y + 0.1, z + height + 0.36), 0.32, 0.25, 0.08)
+
+
+def outhouse_roof():
+    """Outhouse (walls x +-3.75, y -1.9..4.8): a shed roof of weathered boards,
+    high at the back, a vent pipe, snow on the upper half."""
+    bpy, S = _bpy()
+    x0, x1, y0, y1, H = -4.05, 4.05, -2.2, 5.1, 1.3
+    boards = shingles("M_Outhouse_Boards", "#7a5a3c", "#8f6c49", 0.0, H, line=0.74, row=0.6, width=2.6, edge=0.02, noise_scale=0.45)
+    slope("Outhouse_Roof", (x1, y0), (x0, y0), (x1, y1, H), (x0, y1, H), 0.0, boards)
+    vent = S.mat_paint("M_Vent", "#5d6168", rough=0.45, metal=0.6)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.2, depth=0.8, location=(2.4, 3.8, H + 0.1))
+    _active().name = "Outhouse_Vent"
+    _active().data.materials.append(vent)
+    _snow_cap("Outhouse_VentSnow", (2.4, 3.8, H + 0.52), 0.24, 0.24, 0.07)
+
+
+def shack_roof():
+    """Shack (walls x -5.9..5.9, y -2.75..4.7): rusty corrugated tin sloping to the
+    front, a stovepipe at the back (it smokes), snow on the upper part."""
+    bpy, S = _bpy()
+    x0, x1, y0, y1, H = -6.2, 6.2, -3.05, 4.98, 1.6
+    tin = corrugated("M_Shack_Tin", "#7d6f63", 0.0, H, line=0.74, edge=0.02, noise_scale=0.4)
+    slope("Shack_Roof", (x1, y0), (x0, y0), (x1, y1, H), (x0, y1, H), 0.0, tin)
+    # two overlapping sheets: a darker seam where they meet
+    seam = S.mat_paint("M_Shack_Seam", "#4a4038", rough=0.6, metal=0.4)
+    rise = math.atan2(H, y1 - y0)
+    s = _box("Shack_Seam", (0.12, math.hypot(H, y1 - y0) + 0.05, 0.05), (0, 0, 0), seam)
+    s.location = (0.4, (y0 + y1) / 2, H / 2 + 0.03)
+    s.rotation_euler = (rise, 0, 0)
+    _stovepipe("Shack", 3.5, 3.0, H * (3.0 - y0) / (y1 - y0))
+
+
+def hut_roof():
+    """Hut (14 x 14): a thatched pyramid with a snowy top and a wooden finial."""
+    bpy, S = _bpy()
+    import furniture
+
+    furniture._indoor()
+    W, H = 7.5, 5.0
+    straw = shingles("M_Hut_Thatch", "#c79a4e", "#a97f39", 0.0, H, line=0.8, row=1.0, width=0.32, edge=0.02, noise_scale=0.3)
+    corners = [(W, W), (-W, W), (-W, -W), (W, -W)]
+    for i in range(4):
+        a, b = corners[i], corners[(i + 1) % 4]
+        slope(f"Hut_Thatch_{i}", a, b, (0, 0, H), (0, 0, H), 0.0, straw)
+    wood = S.mat_paint("M_Hut_Finial", "wood_dark", rough=0.6)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.45, depth=0.6, location=(0, 0, H + 0.1))
+    _active().name = "Hut_FinialBase"
+    _active().data.materials.append(wood)
+    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.5, radius2=0.05, depth=0.9, location=(0, 0, H + 0.8))
+    _active().name = "Hut_Finial"
+    _active().data.materials.append(wood)
+
+
+def _container(prefix, color, length, cy):
+    """A shipping container's roof: painted corrugated steel (ribs across the
+    width), corner castings, edge rails, snow lying in patches."""
+    bpy, S = _bpy()
+    w, z = 2.9, 2.6
+    steel = corrugated(f"M_{prefix}_Steel", color, z - 1.0, 2.0, line=0.53, edge=0.012, noise_scale=0.5)
+    y0, y1 = cy - length / 2, cy + length / 2
+    # eave along the length, so the ribs run across the width
+    slope(f"{prefix}_Top", (w, y0), (w, y1), (-w, y0, z + 0.02), (-w, y1, z + 0.02), z, steel)
+    dark = S.mat_paint("M_Container_Casting", "#1f2125", rough=0.5, metal=0.5)
+    for x in (-w + 0.2, w - 0.2):
+        for y in (y0 + 0.2, y1 - 0.2):
+            _box(f"{prefix}_Casting", (0.4, 0.4, 0.22), (x, y, z + 0.05), dark, bevel=0.03)
+    rail = S.mat_paint(f"M_{prefix}_Rail", color, rough=0.45, metal=0.4)
+    for x in (-w + 0.08, w - 0.08):
+        _box(f"{prefix}_Rail", (0.16, length - 0.8, 0.14), (x, cy, z + 0.05), rail)
+
+
+def container_red():
+    _container("ContainerRed", "#a3242f", 11.75, 2.475)
+
+
+def container_blue():
+    _container("ContainerBlue", "#2b4a8a", 11.75, 2.475)
+
+
+def container_green():
+    _container("ContainerGreen", "#2f5d47", 11.75, 2.475)
+
+
+def container_open():
+    _container("ContainerOpen", "#b5602f", 12.0, 0.0)
+
+
 # drawn above players as a building ceiling: (builder, canvas (w, h), centre, pixels per unit)
 ROOF_PICTURES = {
     "house-roof-01": (house_roof_01, (30, 27), (0, 0), 32),
     "house-roof-02": (house_roof_02, (30, 27), (0, 0), 32),
     "barn-roof": (barn_roof, (50, 30.5), (0, 0.2), 32),
+    "outhouse-roof": (outhouse_roof, (8.1, 7.3), (0, 1.45), 32),
+    "shack-roof": (shack_roof, (12.4, 8.05), (0, 0.965), 32),
+    "hut-roof": (hut_roof, (15, 15), (0, 0), 32),
+    "container-red": (container_red, (5.8, 11.75), (0, 2.475), 32),
+    "container-blue": (container_blue, (5.8, 11.75), (0, 2.475), 32),
+    "container-green": (container_green, (5.8, 11.75), (0, 2.475), 32),
+    "container-open": (container_open, (5.8, 12.0), (0, 0), 32),
 }
