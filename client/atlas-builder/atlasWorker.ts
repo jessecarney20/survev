@@ -33,6 +33,9 @@ export type WorkerToMainMsg = Array<{
 const cache = new ImageManager();
 cache.loadFromDisk();
 
+/** atlases of rendered art, stored as high-quality lossy WebP */
+const LOSSY_ATLASES = new Set<string>(["prismfall"]);
+
 export class AtlasBuilder {
     packer: MaxRectsPacker;
 
@@ -208,11 +211,14 @@ export class AtlasBuilder {
                 resolve(buff);
             });
         });
-        const buff = await sharp(rawBuff).webp({
-            lossless: true,
-            preset: "icon",
-            effort: this.isProduction ? 6 : 0,
-        }).toBuffer();
+        // flat vector art packs best losslessly; the Blender-rendered Prismfall
+        // art (soft light, gradients) is about a third of the size as high-quality
+        // lossy WebP with no visible difference, and keeps its alpha exact
+        const buff = await sharp(rawBuff).webp(
+            LOSSY_ATLASES.has(this.name)
+                ? { quality: 90, alphaQuality: 100, smartSubsample: true, effort: this.isProduction ? 6 : 0 }
+                : { lossless: true, preset: "icon", effort: this.isProduction ? 6 : 0 },
+        ).toBuffer();
 
         this.atlases.push({
             res: res,

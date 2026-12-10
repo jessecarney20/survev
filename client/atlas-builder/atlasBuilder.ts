@@ -59,7 +59,7 @@ export type ImgCache = Record<
 
 // increment every time logic that may change the output is done
 // so it invalidates old cache
-const ATLAS_HASH_VERSION = 1;
+const ATLAS_HASH_VERSION = 2;
 
 export class ImageManager {
     private cache: ImgCache = {};

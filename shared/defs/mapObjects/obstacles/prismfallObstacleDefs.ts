@@ -3,6 +3,7 @@ import { type DeepPartial, util } from "../../../utils/util.ts";
 import { v2 } from "../../../utils/v2.ts";
 import { PRISM_BOX_SIZES } from "../buildings/prismfallPlans.ts";
 import { CrateDefs } from "./crateDefs.ts";
+import { FurnitureDefs } from "./furnitureDefs.ts";
 import { MapObstacleDefs } from "./mapObstacleDefs.ts";
 import type { ObstacleDef } from "./obstacleDefs.ts";
 import { PRISM_BANDS } from "./prismfall3dBands.ts";
@@ -348,6 +349,22 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_crate_ammo: render3d(CrateDefs.crate_03, "crate-ammo", 32, 1),
     prism_gift_blue: render3d(CrateDefs.crate_gift_03, "gift-blue", 32, 1),
     prism_silo: render3d(MapObstacleDefs.silo_01, "silo", 32, 1),
+    // furniture in the stock buildings (client/art/prismfall3d/furniture.py), lit from
+    // above so it can turn with a floor plan; swapped in by the map's spawnReplacements
+    prism_drawers_01: render3d(FurnitureDefs.drawers_01, "furn-drawers", 32, 1),
+    prism_stand_01: render3d(FurnitureDefs.stand_01, "furn-stand", 32, 1),
+    prism_table_01x: render3d(FurnitureDefs.table_01x, "furn-table", 32, 1),
+    prism_toilet_01: render3d(FurnitureDefs.toilet_01, "furn-toilet", 32, 1),
+    prism_toilet_02: render3d(FurnitureDefs.toilet_02, "furn-toilet", 32, 1),
+    prism_oven_01: render3d(FurnitureDefs.oven_01, "furn-oven", 32, 1),
+    prism_refrigerator_01: render3d(FurnitureDefs.refrigerator_01, "furn-fridge", 32, 1),
+    prism_bookshelf_01: render3d(FurnitureDefs.bookshelf_01, "furn-bookshelf", 32, 1),
+    prism_couch_01: render3d(FurnitureDefs.couch_01, "furn-couch", 32, 1),
+    prism_pot_01: render3d(FurnitureDefs.pot_01, "furn-pot", 32, 1),
+    prism_tree_interior_11: render3d(MapObstacleDefs.tree_interior_11, "furn-tree-indoor", 32, 1),
+    prism_woodpile_03: render3d(MapObstacleDefs.woodpile_03, "furn-woodpile", 32, 1),
+    // the potted bushes in houses and barns: the juniper, without snow
+    prism_bush_02: render3d(MapObstacleDefs.bush_02, "shrub-indoor", 32, 1, { map: { color: 0x2f5a45 } }),
     // the leaf-pile bush (cache_06, it hides loot): the juniper with red poinsettias, so it
     // still stands out from ordinary bushes as the stock one does
     prism_bush_07x: render3d(MapObstacleDefs.bush_07x, "shrub-poinsettia", 32, 1, { map: { color: 0x2f5a45 } }),

@@ -735,8 +735,9 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
 
     // ---------- survev's stock houses and barns with Blender roofs ----------
     // (client/art/prismfall3d/roofs.py) Same walls, doors, loot and roof hiding.
-    prism_house_red_01x: prismRoofed(ModeBuildingDefs.house_red_01x, "house-roof-01", 0, 0),
-    prism_house_red_02x: prismRoofed(ModeBuildingDefs.house_red_02x, "house-roof-02", 0, 0),
+    // (smoke rises from each house's chimney, where roofs.py puts it)
+    prism_house_red_01x: prismRoofed(ModeBuildingDefs.house_red_01x, "house-roof-01", 0, 0, v2.create(8, -6)),
+    prism_house_red_02x: prismRoofed(ModeBuildingDefs.house_red_02x, "house-roof-02", 0, 0, v2.create(-8, 6)),
     prism_barn_01x: prismRoofed(ModeBuildingDefs.barn_01x, "barn-roof", 0, 0.2),
     prism_barn_02x: prismRoofed(ModeBuildingDefs.barn_02x, "barn-roof", 0, 0.2),
 
@@ -763,11 +764,33 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
  * Blender picture covering the same area. It keeps one orientation, so the light
  * on its roof comes from the island's key light like everything else.
  */
-function prismRoofed(base: BuildingDef, roof: string, x: number, y: number): BuildingDef {
+function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chimney?: Vec2): BuildingDef {
     const def = util.mergeDeep({}, base) as BuildingDef;
     def.ori = 0;
     delete def.oris;
     def.ceiling = { ...def.ceiling, imgs: [img(`prismfall3d-${roof}-0.img`, x, y, 16 / 32)] };
+    // the living-room tree and the potted bushes opt out of the map's
+    // replacements, so swap them here
+    const swap: Record<string, string> = { tree_interior_11: "prism_tree_interior_11", bush_02: "prism_bush_02" };
+    def.mapObjects = def.mapObjects.map((o) =>
+        typeof o.type === "string" && swap[o.type] ? { ...o, type: swap[o.type] } : o
+    );
+    if (chimney) {
+        def.occupiedEmitters = [
+            ...(def.occupiedEmitters ?? []),
+            // parented to the roof, like the stock cabin's chimney, so the smoke
+            // draws above the roof instead of under it
+            {
+                type: "cabin_smoke_parent",
+                pos: chimney,
+                rot: 0,
+                scale: 1,
+                layer: 0,
+                parentToCeiling: true,
+                alwaysOn: true,
+            },
+        ];
+    }
     return def;
 }
 

@@ -193,7 +193,7 @@ def bark_material():
     return S.mat_paint("M_Pine_Bark", "wood_dark", rough=0.85)
 
 
-def pine(prefix, seed, size=1.0, tiers=5, snow=0.55, shapes=("narrow", "wide"), spread=1.0):
+def pine(prefix, seed, size=1.0, tiers=5, snow=0.55, shapes=("narrow", "wide"), spread=1.0, caps=True):
     """Build one pine at the origin. Returns its objects."""
     rng = random.Random(f"pine-{seed}")
     needles = needle_material()
@@ -227,7 +227,7 @@ def pine(prefix, seed, size=1.0, tiers=5, snow=0.55, shapes=("narrow", "wide"), 
             # snow: more branches get a cap, and bigger caps, the snowier the tree;
             # the upper tiers hold a little more
             amount = max(0.0, min(1.0, snow + 0.12 * t + rng.uniform(-0.1, 0.1)))
-            if rng.random() < 0.3 + 0.7 * amount:
+            if caps and rng.random() < 0.3 + 0.7 * amount:
                 cm = snowcap_mesh(shape)
                 if not cm.materials:
                     cm.materials.append(S.mat_snow("M_Snow_Soft", rough=0.75))
@@ -386,12 +386,20 @@ def build_pine_giant():
     ornaments("PineGiant", 5, size=2.3, tiers=7, count=70, lights=120)
 
 
-def build_shrub():
+def build_shrub_indoor():
+    """The juniper as a potted plant indoors: no snow on it, lit from above."""
+    import furniture
+
+    furniture._indoor()
+    build_shrub(snow=False)
+
+
+def build_shrub(snow=True):
     """A snowy juniper shrub with a few cranberry berries: the bush players hide in.
     Round from above so its edge is easy to read; many small leafy clumps so it
     reads as foliage, with snow lying only on the flattest tops."""
     rng = random.Random("shrub")
-    leaf = shrub_material()
+    leaf = shrub_material(snow)
     berry = S.mat_paint("M_Berry_Cranberry", "cranberry", rough=0.25, coat=0.8)
     clumps = [(0.0, 0.0, 0.95, 1.25)]
     for k in range(6):
@@ -457,11 +465,14 @@ def build_shrub_poinsettia():
         bpy.context.active_object.data.materials.append(gold)
 
 
-def shrub_material():
+def shrub_material(snow=True):
     """Juniper green, darker in the hollows, with snow only on the flattest tops."""
     import lib3d as L
 
-    mat = L.mat_snowy("M_Shrub_SnowyJuniper", S.PALETTE["spruce"], rough=0.8, snow_from=0.86, snow_to=0.96, noise_scale=2.2, patch=0.5)
+    if snow:
+        mat = L.mat_snowy("M_Shrub_SnowyJuniper", S.PALETTE["spruce"], rough=0.8, snow_from=0.86, snow_to=0.96, noise_scale=2.2, patch=0.5)
+    else:
+        mat = L.mat_snowy("M_Shrub_Juniper", S.PALETTE["spruce"], rough=0.8, snow_from=5.0, snow_to=6.0, noise_scale=2.2, patch=0.0)
     nt = mat.node_tree
     base = nt.nodes["Principled BSDF"]
     # leaf texture on the green: light and dark needles
@@ -486,4 +497,5 @@ PINE_ASSETS = {
     "pine-giant": (build_pine_giant, 34, [0, 3.0, 5.5, 8.0, 10.5, 13.0, 15.5, 18.0, 99], 24),
     "shrub": (build_shrub, 8, [0, 99], 32),
     "shrub-poinsettia": (build_shrub_poinsettia, 8, [0, 99], 32),
+    "shrub-indoor": (build_shrub_indoor, 8, [0, 99], 32),
 }

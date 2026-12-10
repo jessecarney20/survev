@@ -1,0 +1,391 @@
+"""
+The furniture inside survev's stock houses, barns and outhouses on Prismfall,
+rebuilt in 3D. Each keeps the stock object's footprint (its sprite size) and
+facing: the back is at +y, the front (handles, doors, seat) at -y, so the
+collision of the stock object it replaces still fits it.
+
+Indoor furniture can be turned by its building's floor plan, so it is lit from
+straight above with a soft light (no long shadow that would turn with it).
+
+- drawers   drawers_01 (5 x 2.8): a dresser with a lamp, a photo frame and a candle
+- stand     stand_01 (2.5 x 2.8): a nightstand with a lamp and books
+- table     table_01x (5 x 4): Santa's table: runner, cookies, a glass of milk, a candle in holly
+- toilet    toilet_01 / toilet_02 (4 x 4): white porcelain, lid down, chrome lever
+- oven      oven_01 (3.4 x 2.9, explodes): enamel stove, cast-iron burners, a pot on the hob
+- fridge    refrigerator_01 (3.4 x 2.9): a rounded retro fridge in cranberry, chrome handle
+- bookshelf bookshelf_01 (7 x 2): a tall shelf of books, a plant and a lamp on top
+- pot       pot_01 (circle r 1.5): a terracotta pot with a poinsettia
+- tree-indoor tree_interior_11 (8 x 8): a decorated tree on a skirt, presents beneath
+- couch     couch_01 (9 x 3): a spruce velvet sofa, cushions, a pillow and a knitted throw
+- woodpile  woodpile_03 (6.5 x 3.5): stacked logs with staggered ends
+"""
+
+import math
+import random
+
+import stock3d as K
+
+
+def _indoor():
+    """Soft light from straight above: right at any turn of the floor plan."""
+    import bpy
+
+    sun = bpy.data.objects.get("sun")
+    if sun is not None:
+        sun.rotation_euler = (0.0, 0.0, 0.0)
+        sun.data.angle = math.radians(38)
+        sun.data.energy = 2.8
+
+
+def _cyl(name, r, depth, loc, mat, verts=32, r2=None, smooth=True):
+    bpy, S = K._bpy()
+    if r2 is None:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc)
+    else:
+        bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r, radius2=r2, depth=depth, location=loc)
+    o = K._active()
+    o.name = name
+    o.data.materials.append(mat)
+    if smooth:
+        S.shade_smooth(o)
+    return o
+
+
+def _ball(name, scale, loc, mat, segments=24):
+    bpy, S = K._bpy()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=segments // 2, radius=1, location=loc)
+    o = K._active()
+    o.name = name
+    o.scale = scale
+    o.data.materials.append(mat)
+    S.shade_smooth(o)
+    return o
+
+
+def _mats():
+    bpy, S = K._bpy()
+    return {
+        "wood": K._wood("M_Furn_Walnut", "#7a4b2c", "#4f2e18"),
+        "wood_light": K._wood("M_Furn_Oak", "#b07a4a", "#7d5230"),
+        "brass": S.mat_metal("M_Brass_Brushed", "brass", rough=0.3),
+        "chrome": S.mat_metal("M_Chrome", "silver", rough=0.12),
+        "porcelain": S.mat_paint("M_Porcelain", "#e6e4df", rough=0.3, coat=0.3),
+        "cream": S.mat_paint("M_Lampshade", "#f1e4c8", rough=0.7, emit=0.6, emit_color="#ffd9a0"),
+        "flame": S.mat_paint("M_CandleFlame", "#ffd27a", rough=0.5, emit=3.0, emit_color="#ffcf70"),
+        "candle": S.mat_paint("M_CandleWax", "#f3eadb", rough=0.5),
+        "red": S.mat_paint("M_Cranberry", "cranberry", rough=0.45, coat=0.3),
+        "green": S.mat_paint("M_HollyGreen", "spruce", rough=0.5),
+        "dark": S.mat_paint("M_CastIron", "#1c1d21", rough=0.6, metal=0.4),
+    }
+
+
+def _lamp(prefix, x, y, z, m, size=1.0):
+    """A small table lamp: brass base, a warm glowing shade."""
+    _cyl(f"{prefix}_LampBase", 0.28 * size, 0.12, (x, y, z + 0.06), m["brass"])
+    _cyl(f"{prefix}_LampStem", 0.06 * size, 0.6 * size, (x, y, z + 0.4 * size), m["brass"])
+    _cyl(f"{prefix}_LampShade", 0.5 * size, 0.45 * size, (x, y, z + 0.85 * size), m["cream"], r2=0.32 * size)
+
+
+def _candle(prefix, x, y, z, m, h=0.45):
+    _cyl(f"{prefix}_Candle", 0.1, h, (x, y, z + h / 2), m["candle"], verts=16)
+    _ball(f"{prefix}_Flame", (0.06, 0.06, 0.12), (x, y, z + h + 0.1), m["flame"], segments=12)
+
+
+# ------------------------------------------------------------------ bedroom
+
+
+def drawers():
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    h = 2.5
+    K._box("Drawers_Body", (4.8, 2.3, h), (0, 0.15, h / 2), m["wood"], bevel=0.05)
+    K._box("Drawers_Top", (5.0, 2.55, 0.12), (0, 0.15, h + 0.06), m["wood"], bevel=0.04)
+    for row in range(3):
+        for col in (-1, 1):
+            z = 0.45 + row * 0.75
+            K._box(f"Drawers_Front_{row}{col}", (2.25, 0.06, 0.62), (col * 1.18, -1.03, z), m["wood_light"], bevel=0.02)
+            _ball(f"Drawers_Knob_{row}{col}", (0.08, 0.06, 0.08), (col * 1.18, -1.08, z), m["brass"], segments=10)
+    doily = S.mat_paint("M_Doily", "#f5f0e6", rough=0.8)
+    _cyl("Drawers_Doily", 0.6, 0.02, (-1.5, 0.4, h + 0.13), doily, verts=24)
+    _lamp("Drawers", -1.5, 0.4, h + 0.12, m)
+    frame = K._box("Drawers_Photo", (0.8, 0.1, 0.65), (0.35, 0.75, h + 0.45), m["brass"], bevel=0.02)
+    frame.rotation_euler = (math.radians(-12), 0, math.radians(8))
+    holder = _cyl("Drawers_CandleHolder", 0.2, 0.06, (1.6, 0.15, h + 0.15), m["brass"])
+    holder.name = "Drawers_CandleHolder"
+    _candle("Drawers", 1.6, 0.15, h + 0.18, m)
+
+
+def stand():
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    h = 2.2
+    K._box("Stand_Body", (2.3, 2.3, h), (0, 0.15, h / 2), m["wood"], bevel=0.05)
+    K._box("Stand_Top", (2.5, 2.55, 0.1), (0, 0.15, h + 0.05), m["wood"], bevel=0.04)
+    K._box("Stand_Drawer", (1.9, 0.06, 0.6), (0, -1.03, h - 0.5), m["wood_light"], bevel=0.02)
+    _ball("Stand_Knob", (0.08, 0.06, 0.08), (0, -1.08, h - 0.5), m["brass"], segments=10)
+    _lamp("Stand", -0.35, 0.45, h + 0.1, m, size=0.85)
+    for k, (c, t) in enumerate((("#2e5b48", 0.16), ("#771528", 0.14), ("#c49a4c", 0.12))):
+        b = K._box(f"Stand_Book_{k}", (0.9, 0.62, t), (0.45, -0.35, h + 0.1 + t / 2 + 0.15 * k), S.mat_paint(f"M_Book_{k}", c, rough=0.6), bevel=0.02)
+        b.rotation_euler = (0, 0, math.radians(-10 + 9 * k))
+
+
+# ------------------------------------------------------------------ kitchen
+
+
+def table():
+    """Santa's table: a red runner, a plate of cookies, a glass of milk, a candle in holly."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    h = 2.4
+    top = K._box("Table_Top", (4.9, 3.9, 0.16), (0, 0, h), m["wood_light"], bevel=0.25, segments=4)
+    top.name = "Table_Top"
+    for x in (-2.1, 2.1):
+        for y in (-1.6, 1.6):
+            K._box("Table_Leg", (0.3, 0.3, h), (x, y, h / 2), m["wood"], bevel=0.04)
+    runner = S.mat_paint("M_TableRunner", "cranberry", rough=0.75)
+    K._box("Table_Runner", (4.95, 1.25, 0.03), (0, 0, h + 0.09), runner, bevel=0.01)
+    K._box("Table_RunnerTrimN", (4.95, 0.08, 0.035), (0, 0.6, h + 0.09), S.mat_paint("M_RunnerTrim", "brass_light", rough=0.5))
+    K._box("Table_RunnerTrimS", (4.95, 0.08, 0.035), (0, -0.6, h + 0.09), S.mat_paint("M_RunnerTrim", "brass_light", rough=0.5))
+    # cookies on a plate (where the stock table has them: top right) and the milk below
+    _cyl("Table_Plate", 0.72, 0.06, (1.35, 1.05, h + 0.12), m["porcelain"], verts=40)
+    cookie = S.mat_paint("M_Cookie", "#b97a3e", rough=0.7)
+    chip = S.mat_paint("M_Chip", "#3b2416", rough=0.6)
+    rng = random.Random("cookies")
+    for k, (x, y) in enumerate(((1.15, 1.2), (1.55, 1.15), (1.35, 0.8), (1.6, 0.85))):
+        c = _cyl(f"Table_Cookie_{k}", 0.26, 0.07, (x, y, h + 0.19 + 0.05 * (k % 2)), cookie, verts=20)
+        K._bpy()[1].bevel(c, 0.03)
+        for j in range(3):
+            a = rng.uniform(0, math.tau)
+            _ball(f"Table_Chip_{k}{j}", (0.045, 0.045, 0.02), (x + math.cos(a) * 0.13, y + math.sin(a) * 0.13, h + 0.24 + 0.05 * (k % 2)), chip, segments=8)
+    glass = S.mat_paint("M_GlassMilk", "#fbfaf6", rough=0.08, coat=1.0)
+    _cyl("Table_Milk", 0.27, 0.6, (1.55, -0.45, h + 0.38), glass)
+    # a candle in a ring of holly in the middle
+    holly = m["green"]
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.42, minor_radius=0.12, major_segments=24, minor_segments=8, location=(-0.6, 0.0, h + 0.17))
+    K._active().name = "Table_HollyRing"
+    K._active().data.materials.append(holly)
+    for k in range(5):
+        a = k * math.tau / 5 + 0.3
+        _ball(f"Table_Berry_{k}", (0.07, 0.07, 0.07), (-0.6 + math.cos(a) * 0.42, math.sin(a) * 0.42, h + 0.27), m["red"], segments=10)
+    _cyl("Table_CandleRed", 0.13, 0.7, (-0.6, 0.0, h + 0.47), m["red"], verts=16)
+    _ball("Table_Flame", (0.07, 0.07, 0.14), (-0.6, 0.0, h + 0.92), m["flame"], segments=12)
+
+
+def oven():
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    enamel = S.mat_paint("M_Oven_Enamel", "#eef0ee", rough=0.2, coat=0.6)
+    h = 2.3
+    K._box("Oven_Body", (3.3, 2.6, h), (0, 0.1, h / 2), enamel, bevel=0.08)
+    K._box("Oven_Backsplash", (3.3, 0.4, 0.6), (0, 1.25, h + 0.3), enamel, bevel=0.06)
+    for k, x in enumerate((-1.1, -0.37, 0.37, 1.1)):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.12, depth=0.12, location=(x, 1.04, h + 0.35), rotation=(math.pi / 2, 0, 0))
+        K._active().name = f"Oven_Knob_{k}"
+        K._active().data.materials.append(m["dark"])
+    for k, (x, y) in enumerate(((-0.8, 0.45), (0.8, 0.45), (-0.8, -0.6), (0.8, -0.6))):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.38, minor_radius=0.06, major_segments=28, minor_segments=6, location=(x, y, h + 0.03))
+        K._active().name = f"Oven_Burner_{k}"
+        K._active().data.materials.append(m["dark"])
+        for a in (0, math.pi / 2):
+            g = K._box(f"Oven_Grate_{k}{a:.0f}", (0.9, 0.06, 0.05), (x, y, h + 0.06), m["dark"])
+            g.rotation_euler = (0, 0, a + math.pi / 4)
+    # a red pot simmering on the back-left burner
+    _cyl("Oven_Pot", 0.42, 0.5, (-0.8, 0.45, h + 0.33), m["red"], verts=32)
+    _cyl("Oven_PotLid", 0.4, 0.06, (-0.8, 0.45, h + 0.6), m["chrome"], verts=32)
+    _ball("Oven_PotKnob", (0.07, 0.07, 0.05), (-0.8, 0.45, h + 0.66), m["dark"], segments=10)
+    bar = K._box("Oven_Handle", (2.6, 0.1, 0.1), (0, -1.28, h - 0.35), m["chrome"], bevel=0.03)
+    bar.name = "Oven_Handle"
+
+
+def fridge():
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    enamel = S.mat_paint("M_Fridge_Enamel", "#9a1d2b", rough=0.45, coat=0.15)
+    h = 4.0
+    K._box("Fridge_Body", (3.2, 2.6, h), (0, 0.12, h / 2), enamel, bevel=0.38, segments=5)
+    K._box("Fridge_Handle", (0.14, 0.14, 1.2), (1.2, -1.24, h - 1.1), m["chrome"], bevel=0.05)
+    K._box("Fridge_Badge", (0.5, 0.04, 0.12), (0, -1.19, h - 0.5), m["chrome"], bevel=0.01)
+    jar = S.mat_paint("M_CookieJar", "#f2ede4", rough=0.2, coat=0.8)
+    _cyl("Fridge_CookieJar", 0.36, 0.55, (-0.7, 0.4, h + 0.27), jar)
+    _cyl("Fridge_JarLid", 0.3, 0.12, (-0.7, 0.4, h + 0.6), m["brass"])
+    _ball("Fridge_Orange_0", (0.2, 0.2, 0.2), (0.6, 0.55, h + 0.2), S.mat_paint("M_Orange", "#e8902a", rough=0.6), segments=14)
+    _ball("Fridge_Orange_1", (0.2, 0.2, 0.2), (0.95, 0.3, h + 0.2), S.mat_paint("M_Orange", "#e8902a", rough=0.6), segments=14)
+
+
+def toilet():
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    p = m["porcelain"]
+    K._box("Toilet_Tank", (2.6, 0.95, 1.6), (0, 1.45, 0.8 + 0.5), p, bevel=0.15, segments=3)
+    K._box("Toilet_TankLid", (2.75, 1.05, 0.14), (0, 1.45, 2.17), p, bevel=0.06)
+    K._box("Toilet_Lever", (0.4, 0.08, 0.08), (-1.05, 0.95, 1.9), m["chrome"], bevel=0.02)
+    bowl = _ball("Toilet_Bowl", (1.1, 1.35, 0.6), (0, -0.25, 0.6), p, segments=32)
+    bowl.name = "Toilet_Bowl"
+    _ball("Toilet_Lid", (1.05, 1.3, 0.08), (0, -0.25, 1.18), p, segments=32)
+    _ball("Toilet_Hinge", (0.5, 0.12, 0.08), (0, 0.85, 1.2), m["chrome"], segments=12)
+
+
+# ------------------------------------------------------------------ living room
+
+
+def bookshelf():
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    h, w, d = 4.4, 6.9, 1.9
+    wood = m["wood"]
+    K._box("Shelf_Back", (w, 0.12, h), (0, d / 2 - 0.06, h / 2), wood)
+    for x in (-w / 2 + 0.08, w / 2 - 0.08):
+        K._box("Shelf_Side", (0.16, d, h), (x, 0, h / 2), wood, bevel=0.03)
+    for z in (0.08, 1.5, 2.95, h - 0.06):
+        K._box("Shelf_Board", (w, d, 0.12), (0, 0, z), wood, bevel=0.03)
+    rng = random.Random("books")
+    colours = ["#771528", "#2e5b48", "#22346e", "#c49a4c", "#56361f", "#b3263e", "#43237f"]
+    for z0 in (0.14, 1.56, 3.01):
+        x = -w / 2 + 0.25
+        while x < w / 2 - 0.45:
+            t = rng.uniform(0.18, 0.32)
+            bh = rng.uniform(0.9, 1.25)
+            b = K._box("Shelf_Book", (t, d * 0.8, bh), (x + t / 2, -0.05, z0 + bh / 2), S.mat_paint(f"M_Book_{rng.randrange(7)}", rng.choice(colours), rough=0.6))
+            if rng.random() < 0.12:
+                b.rotation_euler = (0, math.radians(14), 0)
+            x += t + 0.03
+    # on top, what you see from above: a row of books between brass bookends,
+    # a little plant and a brass globe
+    x = -1.6
+    for k in range(11):
+        t = rng.uniform(0.2, 0.3)
+        bh = rng.uniform(0.85, 1.1)
+        K._box(f"Shelf_TopBook_{k}", (t, 1.3, bh), (x + t / 2, 0.0, h + bh / 2), S.mat_paint(f"M_Book_{k % 7}", colours[k % 7], rough=0.6), bevel=0.02)
+        x += t + 0.02
+    for bx in (-1.7, x + 0.08):
+        K._box("Shelf_Bookend", (0.08, 1.2, 0.9), (bx, 0.0, h + 0.45), m["brass"], bevel=0.02)
+    pot = S.mat_paint("M_Terracotta", "#b5603a", rough=0.75)
+    _cyl("Shelf_PlantPot", 0.32, 0.4, (-2.6, 0.1, h + 0.2), pot, r2=0.4)
+    leaf = m["green"]
+    for k in range(7):
+        a = k * math.tau / 7
+        lf = _ball(f"Shelf_Leaf_{k}", (0.45, 0.14, 0.05), (-2.6 + math.cos(a) * 0.3, 0.1 + math.sin(a) * 0.3, h + 0.5), leaf, segments=10)
+        lf.rotation_euler = (0, math.radians(-20), a)
+    _ball("Shelf_Globe", (0.42, 0.42, 0.42), (2.55, 0.1, h + 0.55), S.mat_paint("M_Globe", "#2b4fa3", rough=0.3, coat=0.6))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.5, minor_radius=0.03, location=(2.55, 0.1, h + 0.55), rotation=(math.radians(66), 0, 0))
+    K._active().data.materials.append(m["brass"])
+    _cyl("Shelf_GlobeFoot", 0.25, 0.1, (2.55, 0.1, h + 0.08), m["brass"])
+
+
+def couch():
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    velvet = S.mat_paint("M_Velvet_Spruce", "#2f5d47", rough=0.85)
+    velvet.node_tree.nodes["Principled BSDF"].inputs["Sheen Weight"].default_value = 0.8
+    K._box("Couch_Base", (8.8, 2.8, 1.0), (0, 0, 0.5), velvet, bevel=0.15, segments=3)
+    K._box("Couch_Back", (8.6, 0.8, 2.4), (0, 1.0, 1.2), velvet, bevel=0.3, segments=4)
+    for x in (-4.05, 4.05):
+        K._box("Couch_Arm", (0.75, 2.8, 1.7), (x, 0, 0.85), velvet, bevel=0.3, segments=4)
+    for x in (-1.85, 1.85):
+        K._box("Couch_Seat", (3.6, 1.95, 0.45), (x, -0.35, 1.2), velvet, bevel=0.2, segments=4)
+    pillow = K._box("Couch_Pillow", (1.3, 0.45, 1.1), (-2.7, 0.45, 1.75), m["red"], bevel=0.2, segments=4)
+    pillow.rotation_euler = (math.radians(-20), 0, math.radians(12))
+    throw = S.mat_paint("M_KnitThrow", "#efe6d6", rough=0.95)
+    t = K._box("Couch_Throw", (2.1, 2.6, 0.12), (2.6, -0.1, 1.5), throw, bevel=0.05)
+    t.rotation_euler = (0, math.radians(8), math.radians(-6))
+
+
+def pot():
+    """A terracotta pot with a poinsettia: festive, and still a pot you can break for loot."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    clay = S.mat_paint("M_Terracotta", "#b5603a", rough=0.75)
+    _cyl("Pot_Body", 1.1, 1.5, (0, 0, 0.75), clay, verts=40, r2=1.38)
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.36, minor_radius=0.12, major_segments=40, minor_segments=8, location=(0, 0, 1.5))
+    K._active().name = "Pot_Rim"
+    K._active().data.materials.append(clay)
+    _cyl("Pot_Soil", 1.28, 0.05, (0, 0, 1.38), S.mat_paint("M_Soil", "#2b1d14", rough=0.95), verts=40)
+    leaf = m["green"]
+    red = m["red"]
+    gold = S.mat_paint("M_Poinsettia_Centre", "brass_light", rough=0.4, emit=0.3, emit_color="brass_light")
+    for k in range(8):
+        a = k * math.tau / 8 + 0.2
+        lf = _ball(f"Pot_Leaf_{k}", (0.72, 0.26, 0.06), (math.cos(a) * 0.62, math.sin(a) * 0.62, 1.62), leaf, segments=12)
+        lf.rotation_euler = (0, math.radians(-12), a)
+    for k in range(7):
+        a = k * math.tau / 7
+        br = _ball(f"Pot_Bract_{k}", (0.55, 0.2, 0.05), (math.cos(a) * 0.42, math.sin(a) * 0.42, 1.82), red, segments=12)
+        br.rotation_euler = (0, math.radians(-15), a)
+    for k in range(5):
+        a = k * math.tau / 5 + 0.4
+        _ball(f"Pot_Bud_{k}", (0.06, 0.06, 0.06), (math.cos(a) * 0.08, math.sin(a) * 0.08, 1.95), gold, segments=8)
+
+
+def tree_indoor():
+    """The living-room Christmas tree: no snow, ornaments and lights, a red tree
+    skirt and presents peeking out from under the branches."""
+    bpy, S = K._bpy()
+    import pines as P
+
+    _indoor()
+    P.pine("PineIndoor", 6, size=0.78, tiers=5, snow=0.0, shapes=("narrow", "wide"), caps=False)
+    P.ornaments("PineIndoor", 6, size=0.78, tiers=5, count=20, lights=40)
+    skirt = S.mat_paint("M_TreeSkirt", "cranberry", rough=0.8)
+    _cyl("PineIndoor_Skirt", 2.6, 0.06, (0, 0, 0.04), skirt, verts=48)
+    bpy.ops.mesh.primitive_torus_add(major_radius=2.6, minor_radius=0.09, major_segments=48, minor_segments=8, location=(0, 0, 0.06))
+    K._active().name = "PineIndoor_SkirtTrim"
+    K._active().data.materials.append(S.mat_paint("M_SkirtTrim", "#f5f0e6", rough=0.8))
+    papers = [("#2b4fa3", "brass_light"), ("cranberry", "#f5f0e6"), ("spruce", "brass_light"), ("#c49a4c", "cranberry")]
+    for k, (a, (paper, band)) in enumerate(zip((0.6, 2.2, 3.7, 5.1), papers)):
+        r = 3.3
+        x, y = math.cos(a) * r, math.sin(a) * r
+        s = 0.9 + 0.2 * (k % 2)
+        box = K._box(f"PineIndoor_Present_{k}", (s, s, 0.8), (x, y, 0.4), S.mat_paint(f"M_Present_{k}", paper, rough=0.45), bevel=0.04)
+        box.rotation_euler = (0, 0, a)
+        rib = S.mat_paint(f"M_PresentRibbon_{k}", band, rough=0.35, coat=0.4)
+        for rot in (0, math.pi / 2):
+            rb = K._box(f"PineIndoor_Ribbon_{k}", (s + 0.03, 0.16, 0.83), (x, y, 0.4), rib)
+            rb.rotation_euler = (0, 0, a + rot)
+
+
+def woodpile():
+    """Split logs stacked three rows high, the ends staggered."""
+    bpy, S = K._bpy()
+    _indoor()
+
+    bark = K._wood("M_LogBark", "#6a4630", "#3a2416", grain_scale=4.0)
+    end = S.mat_paint("M_LogEnd", "#c79a64", rough=0.8)
+    rng = random.Random("woodpile")
+    for row, (n, z) in enumerate(((4, 0.42), (3, 1.15), (2, 1.85))):
+        for k in range(n):
+            y = (k - (n - 1) / 2) * 0.82
+            r = rng.uniform(0.36, 0.42)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=r, depth=5.6 + rng.uniform(-0.4, 0.4), location=(rng.uniform(-0.25, 0.25), y, z), rotation=(0, math.pi / 2, 0))
+            log = K._active()
+            log.name = f"Woodpile_Log_{row}{k}"
+            log.data.materials.append(bark)
+            log.data.materials.append(end)
+            for poly in log.data.polygons:
+                if abs(poly.normal.z) > 0.9:  # the cut ends (the cylinder axis is local Z)
+                    poly.material_index = 1
+
+
+
+# name: (builder, canvas size in units, band cuts in units, final pixels per unit)
+FURNITURE_ASSETS = {
+    "furn-drawers": (drawers, 8, [0, 1.6, 99], 32),
+    "furn-stand": (stand, 6, [0, 1.4, 99], 32),
+    "furn-table": (table, 8, [0, 99], 32),
+    "furn-toilet": (toilet, 6, [0, 1.2, 99], 32),
+    "furn-oven": (oven, 6, [0, 1.5, 99], 32),
+    "furn-fridge": (fridge, 7, [0, 2.0, 99], 32),
+    "furn-bookshelf": (bookshelf, 10, [0, 2.2, 99], 32),
+    "furn-couch": (couch, 12, [0, 1.2, 99], 32),
+    "furn-pot": (pot, 5, [0, 1.0, 99], 32),
+    "furn-tree-indoor": (tree_indoor, 12, [0, 1.6, 2.6, 3.5, 4.4, 99], 32),
+    "furn-woodpile": (woodpile, 9, [0, 1.2, 99], 32),
+}

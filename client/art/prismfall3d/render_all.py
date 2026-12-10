@@ -18,6 +18,7 @@ import bpy  # noqa: E402
 
 import assets  # noqa: E402
 import bridge  # noqa: E402
+import furniture  # noqa: E402
 import build_plans  # noqa: E402
 import lib3d as L  # noqa: E402
 import landmarks3d  # noqa: E402
@@ -29,7 +30,7 @@ import roofs  # noqa: E402
 import stock3d  # noqa: E402
 import village  # noqa: E402
 
-BANDED = {**assets.ASSETS, **northpole.NP_ASSETS, **pines.PINE_ASSETS, **props.PROP_ASSETS, **stock3d.STOCK_ASSETS}
+BANDED = {**assets.ASSETS, **northpole.NP_ASSETS, **pines.PINE_ASSETS, **props.PROP_ASSETS, **stock3d.STOCK_ASSETS, **furniture.FURNITURE_ASSETS}
 # assets whose editable scene is saved to blend/<name>.blend when rendered
 SAVE_BLEND = (
     set(pines.PINE_ASSETS)
@@ -39,6 +40,7 @@ SAVE_BLEND = (
     | set(props.PROP_ASSETS)
     | set(props.PROP_PICTURES)
     | set(stock3d.STOCK_ASSETS)
+    | set(furniture.FURNITURE_ASSETS)
     | set(roofs.ROOF_PICTURES)
     | {"workshop-roof", "workshop-floor", "quarry-floor", "hollows-floor", "hollows-roof", "orrery-floor"}
     | {"np-ginger-roof", "np-pond-floor", "station-roof"}

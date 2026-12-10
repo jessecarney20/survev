@@ -237,6 +237,30 @@ const mapDef: PartialMapDef = {
             })(),
         ],
         randomSpawns: [{ spawns: ["police_01x", "bank_01x"], choose: 1 }],
+        // furniture and the leaf-pile bush everywhere (in every building, and when
+        // chosen at random) become their 3D versions; crates, drums and trees are
+        // swapped where they are placed instead, as buildings can turn them and
+        // their shadows must keep falling the island's way
+        spawnReplacements: [
+            {
+                ...Holiday.mapGen.spawnReplacements[0],
+                table_01: "prism_table_01x",
+                table_01x: "prism_table_01x",
+                drawers_01: "prism_drawers_01",
+                stand_01: "prism_stand_01",
+                toilet_01: "prism_toilet_01",
+                toilet_02: "prism_toilet_02",
+                oven_01: "prism_oven_01",
+                refrigerator_01: "prism_refrigerator_01",
+                bookshelf_01: "prism_bookshelf_01",
+                couch_01: "prism_couch_01",
+                pot_01: "prism_pot_01",
+                tree_interior_11: "prism_tree_interior_11",
+                woodpile_03: "prism_woodpile_03",
+                bush_07: "prism_bush_07x",
+                bush_07x: "prism_bush_07x",
+            },
+        ],
     },
     /* STRIP_FROM_PROD_CLIENT:END */
 };
