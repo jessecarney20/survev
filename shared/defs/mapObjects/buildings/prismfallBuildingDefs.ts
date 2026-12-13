@@ -501,6 +501,18 @@ const img = (sprite: string, x: number, y: number, scale: number) => ({
     tint: 0xffffff,
 });
 
+/** stock floor drawings and their lit 3D versions (client/art/prismfall3d/interiors.py) */
+const LIT_FLOORS: Record<string, string> = {
+    "map-building-house-floor-01.img": "prismfall3d-floor-house-01-0.img",
+    "map-building-house-floor-02.img": "prismfall3d-floor-house-02-0.img",
+    "map-building-barn-floor-01.img": "prismfall3d-floor-barn-0.img",
+    "map-building-outhouse-floor.img": "prismfall3d-floor-outhouse-0.img",
+    "map-building-shack-floor-01.img": "prismfall3d-floor-shack-0.img",
+    "map-building-hut-floor-01.img": "prismfall3d-floor-hut-0.img",
+    "map-building-container-floor-01.img": "prismfall3d-floor-container-0.img",
+    "map-building-container-open-floor.img": "prismfall3d-floor-container-open-0.img",
+};
+
 export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     // ---------- Kringle Works: the toy factory ----------
     // Brick walls, a snowy sawtooth roof with skylights and chimneys, conveyor
@@ -776,9 +788,25 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
  * Blender picture covering the same area. It keeps one orientation, so the light
  * on its roof comes from the island's key light like everything else.
  */
+
+/**
+ * The floor you see when the roof hides: the same drawing, lit like a room
+ * (relief and varnish, light from above, daylight through the windows, soft
+ * shade along the walls). Same size and place; the tint is baked in.
+ */
+function litFloor(def: BuildingDef) {
+    def.floor = {
+        ...def.floor,
+        imgs: def.floor.imgs.map((i) =>
+            LIT_FLOORS[i.sprite] ? { ...i, sprite: LIT_FLOORS[i.sprite], tint: 0xffffff } : i
+        ),
+    };
+}
+
 function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chimney?: Vec2): BuildingDef {
     if (!base) throw new Error(`prismRoofed: no stock building for ${roof}`);
     const def = util.mergeDeep({}, base) as BuildingDef;
+    litFloor(def);
     def.ori = 0;
     delete def.oris;
     def.ceiling = { ...def.ceiling, imgs: [img(`prismfall3d-${roof}-0.img`, x, y, 16 / 32)] };
@@ -811,6 +839,7 @@ function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chim
 function prismHut(base: BuildingDef): BuildingDef {
     if (!base) throw new Error("prismHut: no stock hut");
     const def = util.mergeDeep({}, base) as BuildingDef;
+    litFloor(def);
     def.ceiling = { ...def.ceiling, imgs: [img("prismfall3d-hut-roof-0.img", 0, 0, 16 / 32)] };
     return def;
 }

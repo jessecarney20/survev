@@ -362,6 +362,9 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_oven_01: render3d(FurnitureDefs.oven_01, "furn-oven", 32, 1),
     prism_refrigerator_01: render3d(FurnitureDefs.refrigerator_01, "furn-fridge", 32, 1),
     prism_bookshelf_01: render3d(FurnitureDefs.bookshelf_01, "furn-bookshelf", 32, 1),
+    // the loot variants share the same pieces (same size, their own loot)
+    prism_drawers_02: render3d(FurnitureDefs.drawers_02, "furn-drawers", 32, 1),
+    prism_bookshelf_02: render3d(FurnitureDefs.bookshelf_02, "furn-bookshelf", 32, 1),
     prism_couch_01: render3d(FurnitureDefs.couch_01, "furn-couch", 32, 1),
     prism_pot_01: render3d(FurnitureDefs.pot_01, "furn-pot", 32, 1),
     prism_tree_interior_11: render3d(MapObstacleDefs.tree_interior_11, "furn-tree-indoor", 32, 1),

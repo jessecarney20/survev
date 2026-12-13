@@ -122,6 +122,9 @@ def render_bands(path_prefix, cuts):
     shadow_path = f"{path_prefix}-shadow.png"
     if scene.render.film_transparent:
         objects = [o for o in scene.objects if o.type in ("MESH", "FONT") and o is not ground]
+        # objects hidden from the camera on purpose (walls that only cast light and
+        # shade) must stay hidden afterwards
+        seen = {o.name: o.visible_camera for o in objects}
         for o in objects:
             o.visible_camera = False
         # only the sun's shadow is kept, so lamps and glowing parts sit this pass out
@@ -147,7 +150,7 @@ def render_bands(path_prefix, cuts):
         bpy.ops.render.render(write_still=True)
         scene.cycles.samples = samples
         for o in objects:
-            o.visible_camera = True
+            o.visible_camera = seen[o.name]
         for o in lamps:
             o.hide_render = False
         for m, strength in glow_off:

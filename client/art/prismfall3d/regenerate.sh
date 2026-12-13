@@ -32,6 +32,10 @@ players() {
 }
 
 map() {
+    # the lit floors (interiors.py) need the buildings' walls and the stock floors as textures
+    (cd "$HERE/../../.." && npx tsx client/art/prismfall3d/export_interiors.ts)
+    node "$HERE/floor_textures.cjs" "$OUT/floortex"
+    export PRISMFALL_FLOOR_TEX="$OUT/floortex"
     blend "$HERE/render_all.py" -- "$OUT/map" "$@"
     python3 "$HERE/finish.py" "$OUT/map"
 }

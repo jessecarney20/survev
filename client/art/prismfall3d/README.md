@@ -35,6 +35,8 @@ for a quick small preview (do not finish previews into the game).
 | `heart.py` | The Heart Geode floor and walls, and the fissures (tapered dark grooves with light inside, brightest by the core) shared with the animated glow overlays |
 | `stock3d.py` | Survev's stock props in the Prismfall style, matching their collision: peppermint barrel, steel fuel drum, wood crate, steel-bracketed crate, olive ammo crate, the blue gift crate and the grain silo |
 | `roofs.py` | 3D roofs for the stock red houses and barns (hip roofs with shingles, a lit skylight, chimney and Christmas lights; a red corrugated barn with cupolas and a weathervane), covering exactly the area of the stock roof drawings |
+| `interiors.py` | Lit floors for the stock buildings: each keeps its stock floor drawing and adds relief, varnish, warm light from above, daylight through the windows and soft shade along the walls (walls and windows from `interiors.json`, written by `export_interiors.ts`; textures by `floor_textures.cjs`) |
+| `furniture.py` | 3D furniture for the stock buildings, lit from above so it can turn with a floor plan |
 | `village.py` | Emberglass Village's cobbled streets and plaza (one height-field surface, no seams) |
 | `bridge.py` | Glasswater Bridge: planks, rails, the broken notch, icicles, the entrances |
 | `lib3d.py` | Scene setup for map renders (top-down camera, key light, shadow catcher), basic shapes, the band renderer |

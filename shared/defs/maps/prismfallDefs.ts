@@ -264,6 +264,8 @@ const mapDef: PartialMapDef = {
                 table_01: "prism_table_01x",
                 table_01x: "prism_table_01x",
                 drawers_01: "prism_drawers_01",
+                drawers_02: "prism_drawers_02",
+                bookshelf_02: "prism_bookshelf_02",
                 stand_01: "prism_stand_01",
                 toilet_01: "prism_toilet_01",
                 toilet_02: "prism_toilet_02",

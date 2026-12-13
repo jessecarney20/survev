@@ -1,0 +1,938 @@
+{
+  "house_red_01x": {
+    "sprite": "map-building-house-floor-01",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 16777215,
+    "walls": [
+      {
+        "type": "brick_wall_ext_12",
+        "x0": -15,
+        "x1": -3,
+        "y0": 12.5,
+        "y1": 13.5
+      },
+      {
+        "type": "brick_wall_ext_14",
+        "x0": 1,
+        "x1": 15,
+        "y0": 12.5,
+        "y1": 13.5
+      },
+      {
+        "type": "brick_wall_ext_5",
+        "x0": -15,
+        "x1": -14,
+        "y0": 7.5,
+        "y1": 12.5
+      },
+      {
+        "type": "brick_wall_ext_10",
+        "x0": -15,
+        "x1": -14,
+        "y0": -5.5,
+        "y1": 4.5
+      },
+      {
+        "type": "brick_wall_ext_4",
+        "x0": -15,
+        "x1": -14,
+        "y0": -12.5,
+        "y1": -8.5
+      },
+      {
+        "type": "brick_wall_ext_5",
+        "x0": -15,
+        "x1": -10,
+        "y0": -13.5,
+        "y1": -12.5
+      },
+      {
+        "type": "brick_wall_ext_5",
+        "x0": -7,
+        "x1": -2,
+        "y0": -13.5,
+        "y1": -12.5
+      },
+      {
+        "type": "brick_wall_ext_5",
+        "x0": 2,
+        "x1": 7,
+        "y0": -13.5,
+        "y1": -12.5
+      },
+      {
+        "type": "brick_wall_ext_5",
+        "x0": 10,
+        "x1": 15,
+        "y0": -13.5,
+        "y1": -12.5
+      },
+      {
+        "type": "brick_wall_ext_8",
+        "x0": 14,
+        "x1": 15,
+        "y0": 4.5,
+        "y1": 12.5
+      },
+      {
+        "type": "brick_wall_ext_9",
+        "x0": 14,
+        "x1": 15,
+        "y0": -7.5,
+        "y1": 1.5
+      },
+      {
+        "type": "brick_wall_ext_2",
+        "x0": 14,
+        "x1": 15,
+        "y0": -12.5,
+        "y1": -10.5
+      },
+      {
+        "type": "house_wall_int_9",
+        "x0": -14,
+        "x1": -5,
+        "y0": -1.5,
+        "y1": -0.5
+      },
+      {
+        "type": "house_wall_int_5",
+        "x0": 4,
+        "x1": 5,
+        "y0": -8.5,
+        "y1": -3.5
+      },
+      {
+        "type": "house_wall_int_9",
+        "x0": 5,
+        "x1": 14,
+        "y0": -4.5,
+        "y1": -3.5
+      },
+      {
+        "type": "house_wall_int_8",
+        "x0": 5,
+        "x1": 6,
+        "y0": 4.5,
+        "y1": 12.5
+      },
+      {
+        "type": "house_wall_int_4",
+        "x0": 6,
+        "x1": 10,
+        "y0": 6.5,
+        "y1": 7.5
+      },
+      {
+        "type": "house_column_1",
+        "x0": 5,
+        "x1": 7,
+        "y0": 2.5,
+        "y1": 4.5
+      },
+      {
+        "type": "house_column_1",
+        "x0": 5,
+        "x1": 7,
+        "y0": -3.5,
+        "y1": -1.5
+      }
+    ],
+    "windows": [
+      {
+        "type": "house_window_01",
+        "x0": -15.15,
+        "x1": -14.35,
+        "y0": 4,
+        "y1": 8
+      },
+      {
+        "type": "house_window_01",
+        "x0": -15.15,
+        "x1": -14.35,
+        "y0": -9,
+        "y1": -5
+      },
+      {
+        "type": "house_window_01",
+        "x0": -10.5,
+        "x1": -6.5,
+        "y0": -13.65,
+        "y1": -12.85
+      },
+      {
+        "type": "house_window_01",
+        "x0": 6.5,
+        "x1": 10.5,
+        "y0": -13.65,
+        "y1": -12.85
+      },
+      {
+        "type": "house_window_01",
+        "x0": 14.35,
+        "x1": 15.15,
+        "y0": -11,
+        "y1": -7
+      },
+      {
+        "type": "house_window_01",
+        "x0": 14.35,
+        "x1": 15.15,
+        "y0": 1,
+        "y1": 5
+      }
+    ]
+  },
+  "house_red_02x": {
+    "sprite": "map-building-house-floor-02",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 16777215,
+    "walls": [
+      {
+        "type": "brick_wall_ext_5",
+        "x0": -15,
+        "x1": -10,
+        "y0": 12.5,
+        "y1": 13.5
+      },
+      {
+        "type": "brick_wall_ext_15",
+        "x0": -7,
+        "x1": 8,
+        "y0": 12.5,
+        "y1": 13.5
+      },
+      {
+        "type": "brick_wall_ext_3",
+        "x0": 12,
+        "x1": 15,
+        "y0": 12.5,
+        "y1": 13.5
+      },
+      {
+        "type": "brick_wall_ext_5",
+        "x0": -15,
+        "x1": -14,
+        "y0": 7.5,
+        "y1": 12.5
+      },
+      {
+        "type": "brick_wall_ext_10",
+        "x0": -15,
+        "x1": -14,
+        "y0": -5.5,
+        "y1": 4.5
+      },
+      {
+        "type": "brick_wall_ext_4",
+        "x0": -15,
+        "x1": -14,
+        "y0": -12.5,
+        "y1": -8.5
+      },
+      {
+        "type": "brick_wall_ext_5",
+        "x0": -15,
+        "x1": -10,
+        "y0": -13.5,
+        "y1": -12.5
+      },
+      {
+        "type": "brick_wall_ext_5",
+        "x0": -7,
+        "x1": -2,
+        "y0": -13.5,
+        "y1": -12.5
+      },
+      {
+        "type": "brick_wall_ext_13",
+        "x0": 2,
+        "x1": 15,
+        "y0": -13.5,
+        "y1": -12.5
+      },
+      {
+        "type": "brick_wall_ext_8",
+        "x0": 14,
+        "x1": 15,
+        "y0": 4.5,
+        "y1": 12.5
+      },
+      {
+        "type": "brick_wall_ext_9",
+        "x0": 14,
+        "x1": 15,
+        "y0": -7.5,
+        "y1": 1.5
+      },
+      {
+        "type": "brick_wall_ext_2",
+        "x0": 14,
+        "x1": 15,
+        "y0": -12.5,
+        "y1": -10.5
+      },
+      {
+        "type": "house_wall_int_5",
+        "x0": -1,
+        "x1": 0,
+        "y0": 7.5,
+        "y1": 12.5
+      },
+      {
+        "type": "house_wall_int_14",
+        "x0": -14,
+        "x1": 0,
+        "y0": 2.5,
+        "y1": 3.5
+      },
+      {
+        "type": "house_wall_int_11",
+        "x0": -14,
+        "x1": -3,
+        "y0": -2.5,
+        "y1": -1.5
+      },
+      {
+        "type": "house_wall_int_4",
+        "x0": 10,
+        "x1": 14,
+        "y0": 0.5,
+        "y1": 1.5
+      },
+      {
+        "type": "house_wall_int_4",
+        "x0": 10,
+        "x1": 14,
+        "y0": -7.5,
+        "y1": -6.5
+      },
+      {
+        "type": "house_column_1",
+        "x0": 3,
+        "x1": 5,
+        "y0": -4,
+        "y1": -2
+      }
+    ],
+    "windows": [
+      {
+        "type": "house_window_01",
+        "x0": -10.5,
+        "x1": -6.5,
+        "y0": 12.85,
+        "y1": 13.65
+      },
+      {
+        "type": "house_window_01",
+        "x0": -15.15,
+        "x1": -14.35,
+        "y0": 4,
+        "y1": 8
+      },
+      {
+        "type": "house_window_01",
+        "x0": -15.15,
+        "x1": -14.35,
+        "y0": -9,
+        "y1": -5
+      },
+      {
+        "type": "house_window_01",
+        "x0": -10.5,
+        "x1": -6.5,
+        "y0": -13.65,
+        "y1": -12.85
+      },
+      {
+        "type": "house_window_01",
+        "x0": 14.35,
+        "x1": 15.15,
+        "y0": -11,
+        "y1": -7
+      },
+      {
+        "type": "house_window_01",
+        "x0": 14.35,
+        "x1": 15.15,
+        "y0": 1,
+        "y1": 5
+      }
+    ]
+  },
+  "barn_01x": {
+    "sprite": "map-building-barn-floor-01",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 16777215,
+    "walls": [
+      {
+        "type": "brick_wall_ext_4",
+        "x0": -25,
+        "x1": -24,
+        "y0": 7,
+        "y1": 11
+      },
+      {
+        "type": "brick_wall_ext_3",
+        "x0": -24,
+        "x1": -21,
+        "y0": 10,
+        "y1": 11
+      },
+      {
+        "type": "brick_wall_ext_12",
+        "x0": -25,
+        "x1": -24,
+        "y0": -8,
+        "y1": 4
+      },
+      {
+        "type": "brick_wall_ext_4",
+        "x0": -25,
+        "x1": -24,
+        "y0": -15,
+        "y1": -11
+      },
+      {
+        "type": "brick_wall_ext_3",
+        "x0": -24,
+        "x1": -21,
+        "y0": -15,
+        "y1": -14
+      },
+      {
+        "type": "brick_wall_ext_16",
+        "x0": -18,
+        "x1": -2,
+        "y0": 10,
+        "y1": 11
+      },
+      {
+        "type": "brick_wall_ext_16",
+        "x0": 2,
+        "x1": 18,
+        "y0": 10,
+        "y1": 11
+      },
+      {
+        "type": "brick_wall_ext_16",
+        "x0": -18,
+        "x1": -2,
+        "y0": -15,
+        "y1": -14
+      },
+      {
+        "type": "brick_wall_ext_6",
+        "x0": 2,
+        "x1": 8,
+        "y0": -15,
+        "y1": -14
+      },
+      {
+        "type": "brick_wall_ext_4",
+        "x0": -6,
+        "x1": -5,
+        "y0": 11,
+        "y1": 15
+      },
+      {
+        "type": "brick_wall_ext_4",
+        "x0": 5,
+        "x1": 6,
+        "y0": 11,
+        "y1": 15
+      },
+      {
+        "type": "brick_wall_ext_3",
+        "x0": -5,
+        "x1": -2,
+        "y0": 14,
+        "y1": 15
+      },
+      {
+        "type": "brick_wall_ext_3",
+        "x0": 2,
+        "x1": 5,
+        "y0": 14,
+        "y1": 15
+      },
+      {
+        "type": "brick_wall_ext_4",
+        "x0": 24,
+        "x1": 25,
+        "y0": 7,
+        "y1": 11
+      },
+      {
+        "type": "brick_wall_ext_3",
+        "x0": 21,
+        "x1": 24,
+        "y0": 10,
+        "y1": 11
+      },
+      {
+        "type": "brick_wall_ext_13",
+        "x0": 11,
+        "x1": 24,
+        "y0": -15,
+        "y1": -14
+      },
+      {
+        "type": "brick_wall_ext_19",
+        "x0": 24,
+        "x1": 25,
+        "y0": -15,
+        "y1": 4
+      },
+      {
+        "type": "brick_wall_ext_1",
+        "x0": 23,
+        "x1": 24,
+        "y0": -2,
+        "y1": -1
+      },
+      {
+        "type": "barn_wall_int_6",
+        "x0": -24,
+        "x1": -18,
+        "y0": 0,
+        "y1": 1
+      },
+      {
+        "type": "barn_wall_int_6",
+        "x0": -24,
+        "x1": -18,
+        "y0": -5,
+        "y1": -4
+      },
+      {
+        "type": "barn_wall_int_5",
+        "x0": -14,
+        "x1": -9,
+        "y0": 0,
+        "y1": 1
+      },
+      {
+        "type": "barn_wall_int_2",
+        "x0": -14,
+        "x1": -12,
+        "y0": -5,
+        "y1": -4
+      },
+      {
+        "type": "barn_wall_int_7",
+        "x0": -10,
+        "x1": -3,
+        "y0": -5,
+        "y1": -4
+      },
+      {
+        "type": "barn_wall_int_8",
+        "x0": -12,
+        "x1": -11,
+        "y0": -14,
+        "y1": -6
+      },
+      {
+        "type": "barn_wall_int_8",
+        "x0": -8,
+        "x1": -7,
+        "y0": 2,
+        "y1": 10
+      },
+      {
+        "type": "barn_wall_int_5",
+        "x0": -4,
+        "x1": -3,
+        "y0": -14,
+        "y1": -9
+      },
+      {
+        "type": "barn_wall_int_7",
+        "x0": 7,
+        "x1": 14,
+        "y0": 0,
+        "y1": 1
+      },
+      {
+        "type": "barn_wall_int_5",
+        "x0": 14,
+        "x1": 15,
+        "y0": 5,
+        "y1": 10
+      },
+      {
+        "type": "barn_wall_int_13",
+        "x0": 14,
+        "x1": 15,
+        "y0": -14,
+        "y1": -1
+      },
+      {
+        "type": "barn_wall_int_4",
+        "x0": 15,
+        "x1": 19,
+        "y0": -2,
+        "y1": -1
+      },
+      {
+        "type": "barn_column_1",
+        "x0": -9,
+        "x1": -7,
+        "y0": 0,
+        "y1": 2
+      },
+      {
+        "type": "barn_column_1",
+        "x0": -12,
+        "x1": -10,
+        "y0": -6,
+        "y1": -4
+      },
+      {
+        "type": "barn_column_1",
+        "x0": 14,
+        "x1": 16,
+        "y0": -1,
+        "y1": 1
+      }
+    ],
+    "windows": [
+      {
+        "type": "house_window_01",
+        "x0": -25.15,
+        "x1": -24.35,
+        "y0": 3.5,
+        "y1": 7.5
+      },
+      {
+        "type": "house_window_01",
+        "x0": -25.15,
+        "x1": -24.35,
+        "y0": -11.5,
+        "y1": -7.5
+      },
+      {
+        "type": "house_window_01",
+        "x0": -21.5,
+        "x1": -17.5,
+        "y0": 10.35,
+        "y1": 11.15
+      },
+      {
+        "type": "house_window_01",
+        "x0": -21.5,
+        "x1": -17.5,
+        "y0": -15.15,
+        "y1": -14.35
+      },
+      {
+        "type": "house_window_01",
+        "x0": 7.5,
+        "x1": 11.5,
+        "y0": -15.15,
+        "y1": -14.35
+      },
+      {
+        "type": "house_window_01",
+        "x0": 24.35,
+        "x1": 25.15,
+        "y0": 3.5,
+        "y1": 7.5
+      },
+      {
+        "type": "house_window_01",
+        "x0": 17.5,
+        "x1": 21.5,
+        "y0": 10.35,
+        "y1": 11.15
+      }
+    ]
+  },
+  "outhouse_01x": {
+    "sprite": "map-building-outhouse-floor",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 16777215,
+    "walls": [
+      {
+        "type": "outhouse_wall_top",
+        "x0": -3.2,
+        "x1": 3.2,
+        "y0": 4.11,
+        "y1": 4.81
+      },
+      {
+        "type": "outhouse_wall_side",
+        "x0": 3.05,
+        "x1": 3.75,
+        "y0": -1.37,
+        "y1": 4.83
+      },
+      {
+        "type": "outhouse_wall_side",
+        "x0": -3.75,
+        "x1": -3.05,
+        "y0": -1.37,
+        "y1": 4.83
+      },
+      {
+        "type": "outhouse_wall_bot",
+        "x0": -3.8,
+        "x1": -1.5,
+        "y0": -1.87,
+        "y1": -1.17
+      },
+      {
+        "type": "outhouse_wall_bot",
+        "x0": 1.5,
+        "x1": 3.8,
+        "y0": -1.87,
+        "y1": -1.17
+      }
+    ],
+    "windows": []
+  },
+  "shack_01x": {
+    "sprite": "map-building-shack-floor-01",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 16777215,
+    "walls": [
+      {
+        "type": "shack_wall_bot",
+        "x0": -5.24,
+        "x1": 2.26,
+        "y0": -2.75,
+        "y1": -2.05
+      },
+      {
+        "type": "shack_wall_side_left",
+        "x0": -5.8999999999999995,
+        "x1": -5.2,
+        "y0": -2.74,
+        "y1": 4.12
+      },
+      {
+        "type": "shack_wall_top",
+        "x0": -5.8999999999999995,
+        "x1": 5.3,
+        "y0": 3.98,
+        "y1": 4.68
+      },
+      {
+        "type": "shack_wall_side_right",
+        "x0": 5.2,
+        "x1": 5.8999999999999995,
+        "y0": -2.8499999999999996,
+        "y1": 4.75
+      }
+    ],
+    "windows": []
+  },
+  "hut_01x": {
+    "sprite": "map-building-hut-floor-01",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 16777215,
+    "walls": [
+      {
+        "type": "hut_wall_int_4",
+        "x0": -6,
+        "x1": -2,
+        "y0": -7,
+        "y1": -6
+      },
+      {
+        "type": "hut_wall_int_4",
+        "x0": 2,
+        "x1": 6,
+        "y0": -7,
+        "y1": -6
+      },
+      {
+        "type": "hut_wall_int_5",
+        "x0": -7,
+        "x1": -6,
+        "y0": 2,
+        "y1": 7
+      },
+      {
+        "type": "hut_wall_int_6",
+        "x0": -7,
+        "x1": -6,
+        "y0": -7,
+        "y1": -1
+      },
+      {
+        "type": "hut_wall_int_12",
+        "x0": -6,
+        "x1": 6,
+        "y0": 6,
+        "y1": 7
+      },
+      {
+        "type": "hut_wall_int_14",
+        "x0": 6,
+        "x1": 7,
+        "y0": -7,
+        "y1": 7
+      }
+    ],
+    "windows": [
+      {
+        "type": "hut_window_open_01",
+        "x0": -7.15,
+        "x1": -6.35,
+        "y0": -1.5,
+        "y1": 2.5
+      }
+    ]
+  },
+  "container_01x": {
+    "sprite": "map-building-container-floor-01",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 2703694,
+    "walls": [
+      {
+        "type": "container_wall_top",
+        "x0": -2.75,
+        "x1": 2.75,
+        "y0": 7.55,
+        "y1": 8.35
+      },
+      {
+        "type": "container_wall_side",
+        "x0": 1.9500000000000002,
+        "x1": 2.75,
+        "y0": -3.4,
+        "y1": 7.6
+      },
+      {
+        "type": "container_wall_side",
+        "x0": -2.75,
+        "x1": -1.9500000000000002,
+        "y0": -3.4,
+        "y1": 7.6
+      }
+    ],
+    "windows": []
+  },
+  "container_02": {
+    "sprite": "map-building-container-floor-01",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 2703694,
+    "walls": [
+      {
+        "type": "container_wall_top",
+        "x0": -2.75,
+        "x1": 2.75,
+        "y0": 7.55,
+        "y1": 8.35
+      },
+      {
+        "type": "container_wall_side",
+        "x0": 1.9500000000000002,
+        "x1": 2.75,
+        "y0": -3.4,
+        "y1": 7.6
+      },
+      {
+        "type": "container_wall_side",
+        "x0": -2.75,
+        "x1": -1.9500000000000002,
+        "y0": -3.4,
+        "y1": 7.6
+      }
+    ],
+    "windows": []
+  },
+  "container_03": {
+    "sprite": "map-building-container-floor-01",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 2703694,
+    "walls": [
+      {
+        "type": "container_wall_top",
+        "x0": -2.75,
+        "x1": 2.75,
+        "y0": 7.55,
+        "y1": 8.35
+      },
+      {
+        "type": "container_wall_side",
+        "x0": 1.9500000000000002,
+        "x1": 2.75,
+        "y0": -3.4,
+        "y1": 7.6
+      },
+      {
+        "type": "container_wall_side",
+        "x0": -2.75,
+        "x1": -1.9500000000000002,
+        "y0": -3.4,
+        "y1": 7.6
+      }
+    ],
+    "windows": []
+  },
+  "container_04": {
+    "sprite": "map-building-container-open-floor",
+    "scale": 0.5,
+    "pos": {
+      "x": 0,
+      "y": 0
+    },
+    "tint": 3560807,
+    "walls": [
+      {
+        "type": "container_wall_side_open",
+        "x0": 1.9500000000000002,
+        "x1": 2.75,
+        "y0": -6,
+        "y1": 6
+      },
+      {
+        "type": "container_wall_side_open",
+        "x0": -2.75,
+        "x1": -1.9500000000000002,
+        "y0": -6,
+        "y1": 6
+      }
+    ],
+    "windows": []
+  }
+}
