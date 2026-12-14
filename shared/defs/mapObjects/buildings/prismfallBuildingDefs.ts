@@ -760,6 +760,19 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     prism_container_02: prismRoofed(BaseBuildingDefs.container_02, "container-blue", 0, 2.475),
     prism_container_03: prismRoofed(BaseBuildingDefs.container_03, "container-green", 0, 2.475),
     prism_container_04: prismRoofed(BaseBuildingDefs.container_04, "container-open", 0, 0),
+    // the police station and the bank (one of the two is on each map)
+    prism_police_01x: withChildren(prismRoofed(ModeBuildingDefs.police_01x, "police-roof", 0, 0), {
+        hedgehog_01: "prism_hedgehog_01",
+    }),
+    prism_bank_01x: withChildren(prismRoofed(ModeBuildingDefs.bank_01x, "bank-roof", 0, 0), {
+        vault_01: "prism_vault_01",
+    }),
+    // the bank's vault: the bank's 3D roof covers it (and hides while you are inside)
+    prism_vault_01: (() => {
+        const def = util.mergeDeep({}, BaseBuildingDefs.vault_01) as BuildingDef;
+        def.ceiling = { ...def.ceiling, imgs: [] };
+        return def;
+    })(),
     // huts face the river with their pier, so they keep turning; their thatch is lit from above
     prism_hut_01x: prismHut(ModeBuildingDefs.hut_01x),
     prism_hut_02x: prismHut(ModeBuildingDefs.hut_02x),
@@ -832,6 +845,14 @@ function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chim
             },
         ];
     }
+    return def;
+}
+
+/** swap some of a building's child objects or buildings for their Prismfall versions */
+function withChildren(def: BuildingDef, swap: Record<string, string>): BuildingDef {
+    def.mapObjects = def.mapObjects.map((o) =>
+        typeof o.type === "string" && swap[o.type] ? { ...o, type: swap[o.type] } : o
+    );
     return def;
 }
 

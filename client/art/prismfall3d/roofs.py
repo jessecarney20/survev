@@ -487,6 +487,148 @@ def container_open():
     _container("ContainerOpen", "#b5602f", 12.0, 0.0)
 
 
+# ------------------------------------------------------------------ police station and bank
+# Both are several roof sections; each section covers exactly the area of the
+# stock roof drawing it replaces (positions in building units, +y north).
+
+
+def membrane(name, color, z, line=0.56):
+    """A flat roof: membrane sheets with faint seams, snow lying in crisp patches."""
+    bpy, S = _bpy()
+    mat = S.mat_paint(name, color, rough=0.7)
+    nt = mat.node_tree
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coord.outputs["Object"], sep.inputs["Vector"])
+    seam = _op(nt, "FRACT", _op(nt, "DIVIDE", sep.outputs["X"], 2.4))
+    edge = nt.nodes.new("ShaderNodeMapRange")
+    nt.links.new(_op(nt, "MINIMUM", seam, _op(nt, "SUBTRACT", 1.0, seam)), edge.inputs["Value"])
+    edge.inputs["From Max"].default_value = 0.03
+    edge.inputs["To Min"].default_value = 0.82
+    edge.inputs["To Max"].default_value = 1.0
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    mul.inputs[6].default_value = (*S.rgb(color), 1)
+    comb = nt.nodes.new("ShaderNodeCombineColor")
+    for ch in ("Red", "Green", "Blue"):
+        nt.links.new(edge.outputs["Result"], comb.inputs[ch])
+    nt.links.new(comb.outputs["Color"], mul.inputs[7])
+    _snowy(mat, mul.outputs[2], _op(nt, "MULTIPLY", edge.outputs["Result"], 0.4), z - 1.0, 2.0, line, edge=0.012, noise_scale=0.35)
+    return mat
+
+
+def _flat_roof(prefix, x0, x1, y0, y1, z, mat, trim):
+    """A flat roof slab inside a low parapet."""
+    _box(f"{prefix}_Slab", (x1 - x0, y1 - y0, 0.3), ((x0 + x1) / 2, (y0 + y1) / 2, z - 0.15), mat)
+    t = 0.45
+    for i, (cx, cy, sx, sy) in enumerate((((x0 + x1) / 2, y1 - t / 2, x1 - x0, t), ((x0 + x1) / 2, y0 + t / 2, x1 - x0, t), (x0 + t / 2, (y0 + y1) / 2, t, y1 - y0), (x1 - t / 2, (y0 + y1) / 2, t, y1 - y0))):
+        _box(f"{prefix}_Parapet_{i}", (sx, sy, 0.55), (cx, cy, z + 0.2), trim, bevel=0.04)
+
+
+def _vent(prefix, x, y, z, sx, sy, mat):
+    """A rooftop vent: a box with a low pyramid cap (where the stock drawing has one)."""
+    bpy, S = _bpy()
+    _box(f"{prefix}_VentBox", (sx, sy, 0.7), (x, y, z + 0.35), mat, bevel=0.05)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=max(sx, sy) * 0.72, radius2=0.05, depth=0.55, location=(x, y, z + 0.98), rotation=(0, 0, math.pi / 4))
+    cap = _active()
+    cap.name = f"{prefix}_VentCap"
+    cap.scale = (sx / max(sx, sy), sy / max(sx, sy), 1)
+    cap.data.materials.append(mat)
+    S.shade_flat(cap)
+
+
+def _hvac(prefix, x, y, z, body, dark):
+    """An air-conditioning unit with a round fan grille."""
+    bpy, S = _bpy()
+    _box(f"{prefix}_HVAC", (3.0, 2.4, 1.2), (x, y, z + 0.6), body, bevel=0.06)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.8, depth=0.06, location=(x - 0.5, y, z + 1.22))
+    _active().name = f"{prefix}_HVACFan"
+    _active().data.materials.append(dark)
+    for a in (0, math.pi / 2):
+        _box(f"{prefix}_HVACGuard", (1.6, 0.08, 0.05), (x - 0.5, y, z + 1.27), body, rot_z=a)
+    _snow_cap(f"{prefix}_HVACSnow", (x + 0.8, y + 0.4, z + 1.22), 0.55, 0.4, 0.1)
+
+
+def _hip(prefix, x0, x1, y0, y1, z0, pitch, mat):
+    """A hip roof over a rectangle, the ridge along the long side."""
+    run = min(x1 - x0, y1 - y0) / 2
+    H = run * math.tan(math.radians(pitch))
+    if (x1 - x0) >= (y1 - y0):
+        ra, rb = (x0 + run, (y0 + y1) / 2, z0 + H), (x1 - run, (y0 + y1) / 2, z0 + H)
+        slope(f"{prefix}_N", (x1, y1), (x0, y1), rb, ra, z0, mat)
+        slope(f"{prefix}_S", (x0, y0), (x1, y0), ra, rb, z0, mat)
+        slope(f"{prefix}_W", (x0, y1), (x0, y0), ra, ra, z0, mat)
+        slope(f"{prefix}_E", (x1, y0), (x1, y1), rb, rb, z0, mat)
+    else:
+        ra, rb = ((x0 + x1) / 2, y0 + run, z0 + H), ((x0 + x1) / 2, y1 - run, z0 + H)
+        slope(f"{prefix}_W", (x0, y1), (x0, y0), rb, ra, z0, mat)
+        slope(f"{prefix}_E", (x1, y0), (x1, y1), ra, rb, z0, mat)
+        slope(f"{prefix}_S", (x0, y0), (x1, y0), ra, ra, z0, mat)
+        slope(f"{prefix}_N", (x1, y1), (x0, y1), rb, rb, z0, mat)
+    return H
+
+
+def police_roof():
+    """Police station: a flat, two-level roof over the offices (vents, air
+    conditioning, a radio mast with a red light) and an L of slate hip roofs
+    over the cells and garage."""
+    bpy, S = _bpy()
+    roof = membrane("M_Police_Membrane", "#4b4f5a", 4.0)
+    roof_low = membrane("M_Police_MembraneLow", "#43464f", 3.4)
+    trim = S.mat_paint("M_Police_Parapet", "#5d626d", rough=0.6)
+    steel = S.mat_paint("M_Rooftop_Steel", "#9aa3ae", rough=0.45, metal=0.5)
+    dark = S.mat_paint("M_Rooftop_Dark", "#22252b", rough=0.6)
+    _flat_roof("PoliceUpper", -42.5, -0.6, 5.6, 18.5, 4.0, roof, trim)
+    _flat_roof("PoliceLower", -42.5, -6.6, -1.4, 5.6, 3.4, roof_low, trim)
+    _vent("PoliceVentA", -35.0, 12.0, 4.0, 1.45, 2.9, steel)
+    _vent("PoliceVentB", -11.3, 14.0, 4.0, 2.9, 1.45, steel)
+    _hvac("PoliceHVAC", -24.0, 9.0, 4.0, steel, dark)
+    _hvac("PoliceHVAC2", -18.5, 1.8, 3.4, steel, dark)
+    # radio mast with a red aircraft light
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.12, depth=7.0, location=(-5.0, 15.5, 4.0 + 3.5))
+    _active().name = "Police_RadioMast"
+    _active().data.materials.append(steel)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=6, radius=0.28, location=(-5.0, 15.5, 11.1))
+    _active().name = "Police_MastLight"
+    _active().data.materials.append(S.mat_paint("M_MastLight", "#ff3b3b", rough=0.3, emit=2.5, emit_color="#ff3b3b"))
+    # slate hip roofs in an L: the garage's roof butts against the wing's
+    slate = shingles("M_Police_Slate", "#56473c", "#64544a", 3.6, 6.4, line=0.8, row=0.45, width=0.85, edge=0.03, noise_scale=0.18)
+    _hip("PoliceWing", -0.5, 21.5, -22.5, 22.5, 3.6, 30, slate)
+    _hip("PoliceGarage", 21.46, 42.46, 2.5, 22.5, 3.6, 30, slate)
+    eave_lights("Police", [(42.1, 22.15), (-0.15, 22.15), (-0.15, -22.15), (21.15, -22.15), (21.15, 2.85), (42.1, 2.85)], 3.75, spacing=1.1, palette=("cranberry", "#ffcf70", "spruce_light", "cyan"))
+
+
+def bank_roof():
+    """Bank: a tall centre block with a brass-trimmed parapet and a big skylight
+    lit warm from inside, between two lower wings; vents where the stock roof has them."""
+    bpy, S = _bpy()
+    roof = membrane("M_Bank_Roof", "#6f5a44", 5.0)
+    wing = membrane("M_Bank_Wing", "#5e4b39", 4.0)
+    brass = S.mat_metal("M_Brass_Brushed", "brass", rough=0.3)
+    stone = S.mat_paint("M_Bank_Stone", "#b8ad9c", rough=0.7)
+    steel = S.mat_paint("M_Rooftop_Steel", "#9aa3ae", rough=0.45, metal=0.5)
+    _flat_roof("BankCentre", -5.6, 17.6, -19.6, 19.6, 5.0, roof, stone)
+    _flat_roof("BankWingW", -26.5, -5.5, -5.5, 19.5, 4.0, wing, stone)
+    _flat_roof("BankWingE", 17.5, 26.5, -3.5, 19.5, 4.0, wing, stone)
+    # a brass line along the top of the centre block's parapet
+    for i, (cx, cy, sx, sy) in enumerate(((6.0, 19.4, 23.2, 0.12), (6.0, -19.4, 23.2, 0.12), (-5.4, 0.0, 0.12, 39.2), (17.4, 0.0, 0.12, 39.2))):
+        _box(f"Bank_BrassTrim_{i}", (sx, sy, 0.08), (cx, cy, 5.5), brass)
+    # the skylight over the banking hall, glowing warm
+    frame = S.mat_paint("M_Bank_SkylightFrame", "charcoal", rough=0.5, metal=0.4)
+    glass = S.mat_paint("M_Bank_Skylight", "#c8873c", rough=0.15, emit=0.55, emit_color="window")
+    _box("Bank_SkylightCurb", (13.6, 7.6, 0.5), (6.0, 0.05, 5.2), frame, bevel=0.05)
+    _box("Bank_SkylightGlass", (13.0, 7.0, 0.1), (6.0, 0.05, 5.5), glass)
+    for k in range(1, 6):
+        _box(f"Bank_SkylightBar_{k}", (0.12, 7.0, 0.14), (6.0 - 6.5 + k * 13.0 / 6, 0.05, 5.6), frame)
+    _box("Bank_SkylightSpine", (13.0, 0.14, 0.14), (6.0, 0.05, 5.6), frame)
+    _vent("BankVentC", 6.0, -13.5, 5.0, 2.9, 1.45, steel)
+    _vent("BankVentW", -22.0, 4.0, 4.0, 1.45, 2.9, steel)
+    _vent("BankVentE", 22.0, 4.0, 4.0, 1.45, 2.9, steel)
+    eave_lights("Bank", [(17.3, 19.3), (-5.3, 19.3), (-5.3, -19.3), (17.3, -19.3)], 5.3, spacing=1.0, palette=("#ffcf70", "#fff1c9"))
+
+
 # drawn above players as a building ceiling: (builder, canvas (w, h), centre, pixels per unit)
 ROOF_PICTURES = {
     "house-roof-01": (house_roof_01, (30, 27), (0, 0), 32),
@@ -499,4 +641,6 @@ ROOF_PICTURES = {
     "container-blue": (container_blue, (5.8, 11.75), (0, 2.475), 32),
     "container-green": (container_green, (5.8, 11.75), (0, 2.475), 32),
     "container-open": (container_open, (5.8, 12.0), (0, 0), 32),
+    "police-roof": (police_roof, (85.0, 45.0), (0.0, 0.0), 32),
+    "bank-roof": (bank_roof, (53.0, 39.2), (0.0, 0.0), 32),
 }

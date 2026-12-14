@@ -253,7 +253,7 @@ const mapDef: PartialMapDef = {
                 return spawns;
             })(),
         ],
-        randomSpawns: [{ spawns: ["police_01x", "bank_01x"], choose: 1 }],
+        randomSpawns: [{ spawns: ["prism_police_01x", "prism_bank_01x"], choose: 1 }],
         // furniture and the leaf-pile bush everywhere (in every building, and when
         // chosen at random) become their 3D versions; crates, drums and trees are
         // swapped where they are placed instead, as buildings can turn them and

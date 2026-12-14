@@ -85,6 +85,8 @@ const LANDMARKS: Array<[string, string]> = [
     ["prism_shack_01x", "A shack"],
     ["prism_hut_01x", "A hut by the river"],
     ["prism_container_01x", "A shipping container"],
+    ["prism_police_01x", "The police station"],
+    ["prism_bank_01x", "The bank"],
     ["prism_hedgehog_01", "An anti-tank hedgehog"],
     ["prism_silo", "A grain silo"],
     ["prism_candy_arch_v", "Candy Arch (north)"],

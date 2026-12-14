@@ -66,6 +66,8 @@ PICTURE_SAMPLES = {
     "floor-house-01": 32,
     "floor-house-02": 32,
     "floor-barn": 28,
+    "police-roof": 20,
+    "bank-roof": 20,
 }
 
 

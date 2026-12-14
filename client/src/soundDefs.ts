@@ -1736,6 +1736,19 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/ui/ammo_pickup_01.mp3",
             volume: 1,
         },
+        // hit markers (hitMarkers.ts)
+        hitmarker_01: {
+            path: "audio/ui/hitmarker_01.mp3",
+            volume: 1,
+        },
+        knockdown_01: {
+            path: "audio/ui/knockdown_01.mp3",
+            volume: 1,
+        },
+        kill_confirm_01: {
+            path: "audio/ui/kill_confirm_01.mp3",
+            volume: 1,
+        },
         clothes_pickup_01: {
             path: "audio/ui/clothes_pickup_01.mp3",
             volume: 1,

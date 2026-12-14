@@ -4504,6 +4504,8 @@ export class Player extends BaseGameObject {
                         prism_shack_01x: v2.create(0, -9),
                         prism_hut_01x: v2.create(14, 0),
                         prism_container_01x: v2.create(7, 2),
+                        prism_police_01x: v2.create(-20, -10),
+                        prism_bank_01x: v2.create(-14, -16),
                         prism_silo: v2.create(0, -12),
                         prism_outpost: v2.create(0, 11.5),
                         np_plaza: v2.create(0, -15),

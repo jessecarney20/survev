@@ -27,6 +27,7 @@ import { EmoteBarn } from "./emote.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
+import { HitMarkers } from "./hitMarkers.ts";
 import { type InputHandler, Key } from "./input.ts";
 import type { InputBinds, InputBindUi } from "./inputBinds.ts";
 import type { SoundHandle } from "./lib/createJS.ts";
@@ -82,6 +83,7 @@ export class Game {
     m_map!: Map;
     m_playerBarn!: PlayerBarn;
     m_bulletBarn!: BulletBarn;
+    m_hitMarkers!: HitMarkers;
     m_flareBarn!: FlareBarn;
     m_projectileBarn!: ProjectileBarn;
     m_explosionBarn!: ExplosionBarn;
@@ -226,6 +228,8 @@ export class Game {
         this.m_map = new Map(this.m_decalBarn);
         this.m_playerBarn = new PlayerBarn();
         this.m_bulletBarn = new BulletBarn();
+        this.m_hitMarkers = new HitMarkers(this.m_audioManager, () => (device.touch ? null : this.m_input.mousePos));
+        this.m_bulletBarn.onLocalHit = (pos) => this.m_hitMarkers.hit(pos);
         this.m_flareBarn = new FlareBarn();
         this.m_projectileBarn = new ProjectileBarn();
         this.m_explosionBarn = new ExplosionBarn();
@@ -316,6 +320,7 @@ export class Game {
         this.espGfx = new PIXI.Graphics();
         this.espGfx.interactiveChildren = false;
         this.m_pixi.stage.addChild(this.espGfx);
+        this.m_pixi.stage.addChild(this.m_hitMarkers.container);
         // Local vars
         this.m_playing = false;
         this.m_gameOver = false;
@@ -862,6 +867,7 @@ export class Game {
             this.m_audioManager,
         );
         this.m_flareBarn.m_update(dt, this.m_map, this.m_activePlayer, this.m_renderer);
+        this.m_hitMarkers.update(dt, this.m_camera);
         this.m_projectileBarn.m_update(
             dt,
             this.m_particleBarn,
@@ -1447,6 +1453,10 @@ export class Game {
                         ? this.m_ui2Manager.getKillCountText(msg.killerKills)
                         : "";
                     this.m_ui2Manager.displayKillMessage(killText, killCountText);
+                    if (!suicide) {
+                        if (msg.killed) this.m_hitMarkers.kill();
+                        else if (msg.downed) this.m_hitMarkers.down();
+                    }
                 } else if (msg.targetId == this.m_activeId && msg.downed && !msg.killed) {
                     const downedText = this.m_ui2Manager.getDownedText(
                         killerName,

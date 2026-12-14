@@ -78,6 +78,8 @@ const FLASH_LIFE = 0.08;
 
 export class BulletBarn {
     flashes: Array<{ sprite: PIXI.Sprite; pos: Vec2; life: number; size: number }> = [];
+    /** called when one of the active player's bullets hits another player (hit markers) */
+    onLocalHit: ((pos: Vec2) => void) | null = null;
 
     addFlash(pos: Vec2, layer: number, tint: number, renderer: Renderer, size: number) {
         if (perfMode.enabled) return;
@@ -495,6 +497,9 @@ export class BulletBarn {
                                 layer: collidedPlayer.layer,
                                 filter: "muffled",
                             });
+                            if (b.playerId == activePlayer.__id && collidedPlayer != activePlayer) {
+                                this.onLocalHit?.(col.point);
+                            }
                         }
                         hit = col.collidable;
                     } else if (col.type == "pan") {
