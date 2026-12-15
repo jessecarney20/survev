@@ -1749,6 +1749,11 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/ui/kill_confirm_01.mp3",
             volume: 1,
         },
+        // low health (damageFeedback.ts)
+        heartbeat_01: {
+            path: "audio/ui/heartbeat_01.mp3",
+            volume: 1,
+        },
         clothes_pickup_01: {
             path: "audio/ui/clothes_pickup_01.mp3",
             volume: 1,

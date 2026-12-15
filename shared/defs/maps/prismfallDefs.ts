@@ -245,6 +245,20 @@ const mapDef: PartialMapDef = {
                     spawns[`prism_${type}`] = spawns[type];
                     delete spawns[type];
                 }
+                // the camps, Santa's sleigh, the pirate chest (stock3d.py) and the greenhouse (roofs.py), in 3D
+                for (
+                    const [stock, prism] of [
+                        ["camp_01", "prism_camp_01"],
+                        ["sleigh_crate_01", "prism_sleigh"],
+                        ["chest_01", "prism_pirate_chest"],
+                        ["greenhouse_02", "prism_greenhouse_02"],
+                    ]
+                ) {
+                    if (spawns[stock]) {
+                        spawns[prism] = spawns[stock];
+                        delete spawns[stock];
+                    }
+                }
                 // the few stock trees placed by name, from the pine kit
                 if (spawns.tree_02) {
                     spawns.prism_pine_03 = spawns.tree_02;

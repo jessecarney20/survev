@@ -513,6 +513,31 @@ const LIT_FLOORS: Record<string, string> = {
     "map-building-container-open-floor.img": "prismfall3d-floor-container-open-0.img",
 };
 
+/**
+ * Stock trees, drums, crates and bushes round (and in) a building, as their 3D
+ * versions. Their light is baked in, so they always stand upright: no turn of
+ * their own and none from the building. All are round or square, so turning
+ * them back changes no cover.
+ */
+const YARD: Record<string, string> = {
+    tree_01: "prism_pine_01",
+    tree_10: "prism_pine_02",
+    tree_09: "prism_pine_03",
+    tree_02: "prism_tree_02",
+    tree_02h: "prism_tree_02h",
+    barrel_01: "prism_steel_drum",
+    crate_01: "prism_crate_wood",
+    crate_01x: "prism_crate_wood",
+    crate_02: "prism_crate_strong",
+    crate_02x: "prism_crate_strong",
+    crate_03: "prism_crate_ammo",
+    bush_01: "prism_shrub",
+    bush_01x: "prism_shrub",
+    cache_06: "prism_cache_06",
+    campfire_01: "prism_campfire",
+    woodpile_03: "prism_woodpile_03",
+};
+
 export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     // ---------- Kringle Works: the toy factory ----------
     // Brick walls, a snowy sawtooth roof with skylights and chimneys, conveyor
@@ -760,6 +785,9 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     prism_container_02: prismRoofed(BaseBuildingDefs.container_02, "container-blue", 0, 2.475),
     prism_container_03: prismRoofed(BaseBuildingDefs.container_03, "container-green", 0, 2.475),
     prism_container_04: prismRoofed(BaseBuildingDefs.container_04, "container-open", 0, 0),
+    // the greenhouse under frosted glass (roofs.py); the glass still shatters
+    // once enough of its walls are shot out
+    prism_greenhouse_02: prismRoofed(ModeBuildingDefs.greenhouse_02, "greenhouse-roof", 0, 0),
     // the police station and the bank (one of the two is on each map)
     prism_police_01x: withChildren(prismRoofed(ModeBuildingDefs.police_01x, "police-roof", 0, 0), {
         hedgehog_01: "prism_hedgehog_01",
@@ -784,6 +812,13 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
         def.ori = 0;
         delete def.oris;
         def.floor = { ...def.floor, imgs: [img("prismfall3d-hedgehog-flat.img", 0, 0, 16 / 32)] };
+        return def;
+    })(),
+    // the woodland camp: the 3D campfire (it still heals), pines, juniper, drums,
+    // crates and woodpiles; trampled snow where the stock camp has grey gravel
+    prism_camp_01: (() => {
+        const def = withYard(util.mergeDeep({}, ModeBuildingDefs.camp_01) as BuildingDef);
+        def.mapGroundPatches = (def.mapGroundPatches ?? []).map((p) => ({ ...p, color: 0xc9d2dd }));
         return def;
     })(),
     // the leaf-pile cache, its bush drawn as the poinsettia juniper
@@ -829,6 +864,7 @@ function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chim
     def.mapObjects = def.mapObjects.map((o) =>
         typeof o.type === "string" && swap[o.type] ? { ...o, type: swap[o.type] } : o
     );
+    withYard(def);
     if (chimney) {
         def.occupiedEmitters = [
             ...(def.occupiedEmitters ?? []),
@@ -848,6 +884,22 @@ function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chim
     return def;
 }
 
+
+function withYard(def: BuildingDef): BuildingDef {
+    def.mapObjects = def.mapObjects.map((o) => {
+        if (typeof o.type === "string") {
+            return YARD[o.type] ? { ...o, type: YARD[o.type], ori: 0, inheritOri: false } : o;
+        }
+        // one picked at random from a weighted list
+        const types = Object.entries(o.type ?? {});
+        if (!types.some(([t]) => YARD[t])) return o;
+        const picked: Record<string, number> = {};
+        for (const [t, w] of types) picked[YARD[t] ?? t] = (picked[YARD[t] ?? t] ?? 0) + w;
+        return { ...o, type: picked, ori: 0, inheritOri: false };
+    });
+    return def;
+}
+
 /** swap some of a building's child objects or buildings for their Prismfall versions */
 function withChildren(def: BuildingDef, swap: Record<string, string>): BuildingDef {
     def.mapObjects = def.mapObjects.map((o) =>
@@ -862,7 +914,7 @@ function prismHut(base: BuildingDef): BuildingDef {
     const def = util.mergeDeep({}, base) as BuildingDef;
     litFloor(def);
     def.ceiling = { ...def.ceiling, imgs: [img("prismfall3d-hut-roof-0.img", 0, 0, 16 / 32)] };
-    return def;
+    return withYard(def);
 }
 
 // ---------------------------------------------------------------------------

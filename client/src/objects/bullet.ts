@@ -80,6 +80,8 @@ export class BulletBarn {
     flashes: Array<{ sprite: PIXI.Sprite; pos: Vec2; life: number; size: number }> = [];
     /** called when one of the active player's bullets hits another player (hit markers) */
     onLocalHit: ((pos: Vec2) => void) | null = null;
+    /** called when someone else's bullet hits the watched player (damage direction) */
+    onLocalHurt: ((dir: Vec2) => void) | null = null;
 
     addFlash(pos: Vec2, layer: number, tint: number, renderer: Renderer, size: number) {
         if (perfMode.enabled) return;
@@ -499,6 +501,8 @@ export class BulletBarn {
                             });
                             if (b.playerId == activePlayer.__id && collidedPlayer != activePlayer) {
                                 this.onLocalHit?.(col.point);
+                            } else if (collidedPlayer == activePlayer && b.playerId != activePlayer.__id) {
+                                this.onLocalHurt?.(b.dir);
                             }
                         }
                         hit = col.collidable;

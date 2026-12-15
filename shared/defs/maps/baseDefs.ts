@@ -699,7 +699,7 @@ export const Main: MapDef = {
         tier_pumpkin_candy: [{ name: "", weight: 1, count: 1 }],
         tier_pumpkin_perks: [{ name: "halloween_mystery", count: 1, weight: 1 }],
         // Prismfall: boost perks you can pick up at the landmarks and from gifts
-        tier_prism_perks: [
+        tier_prismfall_perks: [
             { name: "windwalk", count: 1, weight: 1 },
             { name: "steelskin", count: 1, weight: 1 },
             { name: "field_medic", count: 1, weight: 1 },
@@ -722,7 +722,7 @@ export const Main: MapDef = {
             { name: "helmet02", count: 1, weight: 0.8 },
             { name: "4xscope", count: 1, weight: 0.4 },
             { name: "outfitHolidaySweater", count: 1, weight: 0.25 },
-            { name: "tier_prism_perks", count: 1, weight: 0.5 },
+            { name: "tier_prismfall_perks", count: 1, weight: 0.5 },
         ],
         // Holiday map: bonus roll from snowmen
         tier_holiday_snowman: [

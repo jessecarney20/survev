@@ -629,6 +629,117 @@ def bank_roof():
     eave_lights("Bank", [(17.3, 19.3), (-5.3, 19.3), (-5.3, -19.3), (17.3, -19.3)], 5.3, spacing=1.0, palette=("#ffcf70", "#fff1c9"))
 
 
+def greenhouse_roof():
+    """The greenhouse: a pitched roof of frosted glass on white-painted iron glazing
+    bars, snow drifted against the bars at the foot of every pane and along the
+    gutters, a crested ridge, and the planted beds showing blurred through the glass."""
+    bpy, S = _bpy()
+    rng = random.Random("greenhouse")
+    hw, hl = 12.5, 19.5
+    ze, zr = 3.2, 3.2 + hw * math.tan(math.radians(26))
+    pitch = math.atan2(zr - ze, hw)
+    # inside: a stone floor, the wooden walk down the middle, planters full of green
+    floor = S.mat_paint("M_GH_Floor", "#a7a197", rough=0.9)
+    walk = S.mat_paint("M_GH_Walk", "#b08a55", rough=0.8)
+    _box("GH_Floor", (2 * hw, 2 * hl, 0.1), (0, 0, 0.0), floor)
+    _box("GH_Walk", (3.6, 2 * hl, 0.12), (0, 0, 0.04), walk)
+    wood = S.mat_paint("M_GH_Planter", "#6b4022", rough=0.8)
+    soil = S.mat_paint("M_GH_Soil", "#3a2a1e", rough=0.95)
+    leaf = S.mat_paint("M_GH_Leaf", "#4e9a3c", rough=0.6)
+    leaf_dark = S.mat_paint("M_GH_LeafDark", "#2f6f33", rough=0.6)
+    bloom = S.mat_paint("M_GH_Bloom", "#e04a3a", rough=0.5)
+    for k, (x, y, sx, sy) in enumerate(((-4.5, 14.5, 3.2, 6.5), (4.5, 14.5, 3.2, 6.5), (-7.0, 2.5, 7.5, 3.0), (7.0, 2.5, 7.5, 3.0),
+                                        (-7.0, -2.5, 7.5, 3.0), (7.0, -2.5, 7.5, 3.0), (-4.5, -14.5, 3.2, 6.5), (4.5, -14.5, 3.2, 6.5),
+                                        (-9.5, 11.0, 4.0, 3.0), (9.5, 11.0, 4.0, 3.0), (9.5, -11.0, 4.0, 3.0))):
+        _box(f"GH_Planter_{k}", (sx, sy, 1.0), (x, y, 0.5), wood, bevel=0.05)
+        _box(f"GH_Soil_{k}", (sx - 0.4, sy - 0.4, 0.1), (x, y, 1.0), soil)
+        for j in range(int(sx * sy / 2.2)):
+            px = x + rng.uniform(-sx / 2 + 0.5, sx / 2 - 0.5)
+            py = y + rng.uniform(-sy / 2 + 0.5, sy / 2 - 0.5)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.45, 0.8), location=(px, py, 1.25))
+            o = _active()
+            o.name = f"GH_Plant_{k}_{j}"
+            o.scale = (1, 1, 0.6)
+            o.data.materials.append(leaf if rng.random() < 0.6 else leaf_dark)
+            if rng.random() < 0.18:
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.2, location=(px + 0.2, py, 1.65))
+                _active().name = f"GH_Bloom_{k}_{j}"
+                _active().data.materials.append(bloom)
+    # the glass: pale, frosted, letting the sun through to the beds. Snow drifts
+    # against the bar at the foot of every pane (wavy along its top edge), and
+    # lies in a few ragged patches higher up.
+    slope_len = hw / math.cos(pitch)
+    glass = S.mat_paint("M_GH_Glass", "#dcf5ee", rough=0.34, coat=0.6)
+    nt = glass.node_tree
+    nodes, links = nt.nodes, nt.links
+    b = nodes["Principled BSDF"]
+    b.inputs["Transmission Weight"].default_value = 0.48
+    b.inputs["IOR"].default_value = 1.45
+    snow_b = nodes.new("ShaderNodeBsdfPrincipled")
+    snow_b.inputs["Base Color"].default_value = (*S.rgb("snow"), 1)
+    snow_b.inputs["Roughness"].default_value = 0.8
+    coord = nodes.new("ShaderNodeTexCoord")
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coord.outputs["Object"], sep.inputs["Vector"])
+    # slope() puts X along the eave and Y up the slope: three panes from eave to ridge
+    row = _op(nt, "FRACT", _op(nt, "DIVIDE", sep.outputs["Y"], slope_len / 3))
+    wave = nodes.new("ShaderNodeTexNoise")
+    wave.inputs["Scale"].default_value = 0.8
+    wave.inputs["Detail"].default_value = 3.0
+    links.new(coord.outputs["Object"], wave.inputs["Vector"])
+    ripple = nodes.new("ShaderNodeTexNoise")
+    ripple.inputs["Scale"].default_value = 4.0
+    links.new(coord.outputs["Object"], ripple.inputs["Vector"])
+    depth = _op(nt, "ADD", _op(nt, "MULTIPLY", wave.outputs["Fac"], 0.56), _op(nt, "MULTIPLY", ripple.outputs["Fac"], 0.07))
+    drift = _op(nt, "LESS_THAN", row, _op(nt, "SUBTRACT", depth, 0.13))
+    blot = nodes.new("ShaderNodeTexNoise")
+    blot.inputs["Scale"].default_value = 0.3
+    blot.inputs["Detail"].default_value = 6.0
+    blot.inputs["Roughness"].default_value = 0.62
+    links.new(coord.outputs["Object"], blot.inputs["Vector"])
+    patch = _op(nt, "GREATER_THAN", blot.outputs["Fac"], 0.61)
+    mix = nodes.new("ShaderNodeMixShader")
+    links.new(_op(nt, "MAXIMUM", drift, patch), mix.inputs["Fac"])
+    links.new(b.outputs["BSDF"], mix.inputs[1])
+    links.new(snow_b.outputs["BSDF"], mix.inputs[2])
+    links.new(mix.outputs["Shader"], nodes["Material Output"].inputs["Surface"])
+    for side in (-1, 1):
+        g = slope(f"GH_Glass_{side}", (side * hw, -hl * side), (side * hw, hl * side), (0, -hl * side, zr), (0, hl * side, zr), ze, glass)
+        g.visible_shadow = False
+    # glazing bars down each slope, purlins along it, the ridge and the gutters
+    paint = S.mat_paint("M_GH_Iron", "#eef0ee", rough=0.4, coat=0.3)
+    bays = 13
+    for side in (-1, 1):
+        for i in range(bays + 1):
+            y = -hl + i * 2 * hl / bays
+            bar = _box(f"GH_Bar_{side}_{i}", (slope_len, 0.16 if 0 < i < bays else 0.3, 0.14), (side * hw / 2, y, (ze + zr) / 2 + 0.07), paint)
+            bar.rotation_euler = (0, side * pitch, 0)
+        for f in (1 / 3, 2 / 3):
+            x = side * hw * f
+            z = zr - (zr - ze) * f + 0.08
+            pur = _box(f"GH_Purlin_{side}_{f:.2f}", (0.14, 2 * hl, 0.12), (x, 0, z), paint)
+            pur.rotation_euler = (0, side * pitch, 0)
+        gut = _box(f"GH_Gutter_{side}", (0.45, 2 * hl + 0.3, 0.3), (side * (hw - 0.1), 0, ze), paint, bevel=0.04)
+    _box("GH_Ridge", (0.5, 2 * hl + 0.2, 0.3), (0, 0, zr + 0.1), paint, bevel=0.05)
+    # cresting along the ridge: little fleur-de-lis spikes, ball finials at the ends
+    for i in range(int(2 * hl / 1.2) + 1):
+        y = -hl + 0.2 + i * 1.2
+        bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.12, radius2=0.0, depth=0.55, location=(0, y, zr + 0.5))
+        _active().name = f"GH_Crest_{i}"
+        _active().data.materials.append(paint)
+    for y in (-hl + 0.1, hl - 0.1):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.32, location=(0, y, zr + 0.55))
+        _active().name = f"GH_Finial_{y:+.0f}"
+        _active().data.materials.append(paint)
+        S.shade_smooth(_active())
+    # a ridge of snow along the top, broken where the cresting pokes through
+    snow = S.mat_snow("M_Snow_Soft", rough=0.75)
+    for k in range(7):
+        y = -hl + 2.0 + k * (2 * hl - 4) / 6 + rng.uniform(-0.8, 0.8)
+        ln = rng.uniform(2.6, 4.2)
+        _box(f"GH_RidgeSnow_{k}", (0.62, ln, 0.16), (0, y, zr + 0.27), snow, bevel=0.07)
+
+
 # drawn above players as a building ceiling: (builder, canvas (w, h), centre, pixels per unit)
 ROOF_PICTURES = {
     "house-roof-01": (house_roof_01, (30, 27), (0, 0), 32),
@@ -643,4 +754,5 @@ ROOF_PICTURES = {
     "container-open": (container_open, (5.8, 12.0), (0, 0), 32),
     "police-roof": (police_roof, (85.0, 45.0), (0.0, 0.0), 32),
     "bank-roof": (bank_roof, (53.0, 39.2), (0.0, 0.0), 32),
+    "greenhouse-roof": (greenhouse_roof, (25.0, 39.0), (0.0, 0.0), 32),
 }

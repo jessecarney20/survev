@@ -11,6 +11,10 @@ so cover and loot work exactly as before:
 - gift-blue          crate_gift_03 (4.5 x 4.5): midnight-blue wrapping, silver ribbon and bow
 - silo               silo_01 (circle r 7.75): galvanised grain silo, ribbed cone roof, ladder, snow
 - hedgehog           hedgehog_01 (two 6 x 1 walls in a cross): welded steel I-beams with snow drifts
+- sleigh             sleigh_crate_01 (7.2 x 3.6): Santa's red lacquered sleigh, gold runners, full of presents
+- sleigh-empty       its residue: the empty sleigh with scraps of wrapping paper
+- campfire           campfire_01 (circle r 1.375): stone ring, leaning logs, glowing embers and flames
+- chest              chest_01 (4.5 x 3.2): a pirate chest, domed lid, iron straps, the skull and crossbones
 
 Render: bash client/art/prismfall3d/regenerate.sh map peppermint-barrel steel-drum ...
 """
@@ -607,6 +611,351 @@ def silo():
 
 
 # name: (builder, canvas size in units, band cuts in units, final pixels per unit)
+# ------------------------------------------------------------------ round 8: sleigh, campfire, chest
+
+
+def _present(name, loc, w, d, h, paper, ribbon, rot=0.0, bow=True):
+    """A small wrapped present: box, crossed ribbon and a little bow."""
+    bpy, S = _bpy()
+    x, y, z = loc
+    b = _box(f"{name}_Box", (w, d, h), (x, y, z + h / 2), paper, bevel=0.03, rot_z=rot)
+    rw = min(w, d) * 0.2
+    _box(f"{name}_RibX", (w + 0.02, rw, h + 0.02), (x, y, z + h / 2), ribbon, bevel=0.01, rot_z=rot)
+    _box(f"{name}_RibY", (rw, d + 0.02, h + 0.02), (x, y, z + h / 2), ribbon, bevel=0.01, rot_z=rot)
+    if bow:
+        r = min(w, d) * 0.16
+        for a in (35, 215):
+            ang = rot + math.radians(a)
+            bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=r * 0.38, major_segments=24, minor_segments=8,
+                                             location=(x + math.cos(ang) * r, y + math.sin(ang) * r, z + h + r * 0.35))
+            loop = _active()
+            loop.name = f"{name}_Bow_{a}"
+            loop.scale = (1.0, 0.62, 0.7)
+            loop.rotation_euler = (math.radians(28), 0, ang)
+            loop.data.materials.append(ribbon)
+            S.shade_smooth(loop)
+    return b
+
+
+def sleigh(empty=False):
+    """Santa's sleigh as a loot crate: a red lacquered tub with a gold rim, gold
+    runners curling up at the front, full of presents and a sack, snow in the corners.
+    Empty, it is what is left once the presents have been shot out of it."""
+    bpy, S = _bpy()
+    import bmesh
+
+    import lib3d as L
+
+    lacquer = S.mat_paint("M_Sleigh_Lacquer", "#b81f33", rough=0.26, coat=0.85)
+    velvet = S.mat_paint("M_Sleigh_Velvet", "#5a0d19", rough=0.95)
+    gold = S.mat_metal("M_Sleigh_Gold", "#e1b45a", rough=0.24)
+    # body outline: square-ish back, a rounded nose to the right (+x)
+    x0, x1, hw = -3.45, 3.35, 1.75
+    nose = 1.25
+    pts = [(x0 + 0.35, -hw), (x1 - nose, -hw)]
+    for i in range(1, 12):
+        a = -math.pi / 2 + i * math.pi / 12
+        pts.append((x1 - nose + math.cos(a) * nose, math.sin(a) * hw))
+    pts += [(x1 - nose, hw), (x0 + 0.35, hw)]
+    for i in range(1, 4):
+        a = math.pi / 2 + i * math.pi / 8
+        pts.append((x0 + 0.35 + math.cos(a) * 0.35, hw - 0.35 + math.sin(a) * 0.35))
+    for i in range(0, 4):
+        a = math.pi + i * math.pi / 8
+        pts.append((x0 + 0.35 + math.cos(a) * 0.35, -hw + 0.35 + math.sin(a) * 0.35))
+    z0, z1 = 0.5, 1.95
+    bm = bmesh.new()
+    verts = [bm.verts.new((x, y, z0)) for x, y in pts]
+    face = bm.faces.new(verts)
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    top = [e for e in ext["geom"] if isinstance(e, bmesh.types.BMFace)][0]
+    bmesh.ops.translate(bm, verts=top.verts, vec=(0, 0, z1 - z0))
+    inset = bmesh.ops.inset_region(bm, faces=[top], thickness=0.24, depth=0)
+    ext2 = bmesh.ops.extrude_face_region(bm, geom=[top])
+    inner = [e for e in ext2["geom"] if isinstance(e, bmesh.types.BMFace)][0]
+    bmesh.ops.translate(bm, verts=inner.verts, vec=(0, 0, -0.95))
+    bmesh.ops.delete(bm, geom=[top], context="FACES")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    body = L.new_object("Sleigh_Body", bm, lacquer, smooth=False)
+    body.data.materials.append(velvet)
+    body.data.materials.append(gold)
+    for poly in body.data.polygons:
+        cz = poly.center.z
+        if poly.normal.z > 0.9 and cz > z1 - 0.05:
+            poly.material_index = 2  # the gold rim
+        elif cz < z1 - 0.1 and poly.normal.z > 0.5:
+            poly.material_index = 1  # the floor of the tub
+        elif cz < z1 - 0.1 and abs(poly.normal.z) < 0.5:
+            # inner walls face inwards; outer walls face out
+            c = poly.center
+            inside = abs(c.y) < hw - 0.12 and c.x > x0 + 0.12 and (c.x < x1 - nose or math.hypot((c.x - (x1 - nose)) / nose, c.y / hw) < 0.9)
+            poly.material_index = 1 if inside else 0
+    S.bevel(body, 0.05, segments=2)
+    # a gold band low round the outside
+    for side in (-1, 1):
+        _box(f"Sleigh_Band_{side}", (x1 - nose - x0 - 0.5, 0.05, 0.14), (0.5 * (x0 + x1 - nose) + 0.1, side * (hw + 0.02), z0 + 0.45), gold, bevel=0.02)
+    # runners: gold rails under each side that curl up round the nose
+    for side in (-1, 1):
+        y = side * (hw + 0.2)
+        cu = bpy.data.curves.new(f"Sleigh_Runner_{side}", "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = 0.11
+        cu.bevel_resolution = 4
+        sp = cu.splines.new("NURBS")
+        ctrl = [(-3.75, y, 0.12), (-2.0, y, 0.12), (1.5, y, 0.12), (3.2, y, 0.14), (4.05, y, 0.6), (4.15, y, 1.35), (3.75, y, 1.75), (3.45, y, 1.45), (3.6, y, 1.2)]
+        sp.points.add(len(ctrl) - 1)
+        for pnt, c in zip(sp.points, ctrl):
+            pnt.co = (*c, 1)
+        sp.order_u = 3
+        sp.use_endpoint_u = True
+        sp.resolution_u = 16
+        ob = bpy.data.objects.new(f"Sleigh_Runner_{side}", cu)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.data.materials.append(gold)
+        for k, x in enumerate((-2.7, -0.4, 1.9)):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.07, depth=0.5, location=(x, side * (hw + 0.1), 0.35))
+            st = _active()
+            st.name = f"Sleigh_Strut_{side}_{k}"
+            st.rotation_euler = (side * math.radians(-18), 0, 0)
+            st.data.materials.append(gold)
+    # what's inside: a sack at the back, presents everywhere else
+    floor = z1 - 0.95
+    _snow_pile("Sleigh_Snow_Back", (x0 + 0.35, 1.25, z1 + 0.02), 0.45, 0.35, 0.12, 5)
+    _snow_pile("Sleigh_Snow_Nose", (x1 - 0.55, -0.9, z1 + 0.02), 0.35, 0.3, 0.1, 6)
+    if empty:
+        # torn paper and a loose ribbon on the velvet
+        rng = random.Random("sleigh-empty")
+        for k in range(7):
+            pc = ("#2f7a4a", "#c0263a", "#2c4fa8", "#e2b33c", "#7b3fb0")[k % 5]
+            m = S.mat_paint(f"M_Sleigh_Scrap_{k}", pc, rough=0.5, coat=0.2)
+            _box(f"Sleigh_Scrap_{k}", (rng.uniform(0.3, 0.6), rng.uniform(0.2, 0.45), 0.03),
+                 (rng.uniform(-2.6, 2.2), rng.uniform(-1.1, 1.1), floor + 0.02), m, rot_z=rng.uniform(0, math.pi))
+        return
+    sack = S.mat_paint("M_Sleigh_Sack", "#8e6a46", rough=0.95)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(-2.35, 0.25, floor + 0.55))
+    sk = _active()
+    sk.name = "Sleigh_Sack"
+    sk.scale = (0.95, 1.2, 0.75)
+    tex = bpy.data.textures.get("T_Sack") or bpy.data.textures.new("T_Sack", "CLOUDS")
+    tex.noise_scale = 0.35
+    d = sk.modifiers.new("Folds", "DISPLACE")
+    d.texture = tex
+    d.strength = 0.12
+    sk.data.materials.append(sack)
+    S.shade_smooth(sk)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.26, minor_radius=0.07, location=(-2.55, 0.05, floor + 1.25))
+    _active().name = "Sleigh_SackTie"
+    _active().data.materials.append(S.mat_paint("M_Sleigh_Cord", "#d6b35f", rough=0.6))
+    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.38, radius2=0.12, depth=0.35, location=(-2.6, 0.02, floor + 1.4))
+    _active().name = "Sleigh_SackMouth"
+    _active().data.materials.append(sack)
+    rng = random.Random("sleigh")
+    papers = [("#2f7a4a", "#e9c46a"), ("#e8e2d6", "#c0263a"), ("#2c4fa8", "#e9edf2"), ("#e2b33c", "#b3263e"),
+              ("#7b3fb0", "#e9c46a"), ("#c0263a", "#2f7a4a"), ("#1f6b6b", "#f2e3c2"), ("#d8d8e2", "#2c4fa8"), ("#b3263e", "#e9c46a")]
+    spots = [(-1.05, 0.85, 1.0, 0.9, 0.8), (-0.95, -0.7, 1.1, 1.0, 0.9), (0.15, 0.95, 0.85, 0.8, 0.7), (0.25, -0.05, 1.0, 1.05, 1.0),
+             (0.3, -1.0, 0.8, 0.7, 0.6), (1.35, 0.7, 0.9, 0.85, 0.75), (1.4, -0.55, 0.95, 0.95, 0.85), (2.35, 0.1, 0.8, 0.8, 0.7), (-1.9, -1.05, 0.7, 0.6, 0.6)]
+    for k, ((x, y, w, dd, h), (pc, rc)) in enumerate(zip(spots, papers)):
+        paper = S.mat_paint(f"M_Sleigh_Paper_{k}", pc, rough=0.42, coat=0.35)
+        ribbon = S.mat_paint(f"M_Sleigh_Ribbon_{k}", rc, rough=0.32, coat=0.5)
+        _present(f"Sleigh_Gift_{k}", (x, y, floor), w, dd, h, paper, ribbon, rot=rng.uniform(-0.35, 0.35))
+    # a couple stacked on top
+    for k, (x, y, w, h, base) in enumerate(((0.3, 0.0, 0.62, 0.5, 1.0), (-1.0, -0.65, 0.55, 0.45, 0.9))):
+        paper = S.mat_paint(f"M_Sleigh_PaperTop_{k}", ("#c0263a", "#e9c46a")[k], rough=0.42, coat=0.35)
+        ribbon = S.mat_paint(f"M_Sleigh_RibbonTop_{k}", ("#e9edf2", "#2f7a4a")[k], rough=0.32, coat=0.5)
+        _present(f"Sleigh_GiftTop_{k}", (x, y, floor + base), w, w, h, paper, ribbon, rot=rng.uniform(-0.6, 0.6))
+    # snow on one of the lids
+    _snow_pile("Sleigh_Snow_Gift", (1.4, -0.55, floor + 0.88), 0.3, 0.25, 0.08, 7)
+
+
+def _flame_material(name, color, strength):
+    bpy, S = _bpy()
+    return S.mat_paint(name, color, rough=0.9, emit=strength, emit_color=color)
+
+
+def campfire():
+    """A ring of stones round a small fire: logs leaning together over glowing
+    embers, charred where they burn, flames licking up between them."""
+    bpy, S = _bpy()
+    import lib3d as L
+
+    rng = random.Random("campfire")
+    stone = S.mat_paint("M_Fire_Stone", "#7a7f88", rough=0.85)
+    soot = S.mat_paint("M_Fire_StoneSoot", "#3d3c3e", rough=0.9)
+    ring_r = 1.18
+    for k in range(11):
+        a = k * math.tau / 11 + rng.uniform(-0.08, 0.08)
+        r = L.rock(f"Fire_Stone_{k}", stone, rng.uniform(0.3, 0.36), rng.uniform(0.22, 0.3), rng, subdiv=2, rough=0.18)
+        r.location = (math.cos(a) * ring_r, math.sin(a) * ring_r, 0.0)
+        r.data.materials.append(soot)
+        # the side facing the fire is blackened
+        for poly in r.data.polygons:
+            n = poly.normal
+            if n.x * -math.cos(a) + n.y * -math.sin(a) > 0.35:
+                poly.material_index = 1
+    # ash bed
+    ash = S.mat_paint("M_Fire_Ash", "#4a4440", rough=0.95)
+    nt, nodes, links = _nodes(ash)
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 9.0
+    links.new(_mix_color(nt, noise.outputs["Fac"], "#2b2726", "#8d857c"), nodes["Principled BSDF"].inputs["Base Color"])
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.98, depth=0.06, location=(0, 0, 0.03))
+    _active().name = "Fire_Ash"
+    _active().data.materials.append(ash)
+    # embers
+    ember = _flame_material("M_Fire_Ember", "#ff6a1f", 7.0)
+    for k in range(26):
+        a = rng.uniform(0, math.tau)
+        d = math.sqrt(rng.uniform(0, 1)) * 0.75
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.05, 0.11), location=(math.cos(a) * d, math.sin(a) * d, 0.07))
+        _active().name = f"Fire_Ember_{k}"
+        _active().data.materials.append(ember)
+    # logs leaning together; their inner ends charred and glowing in the cracks
+    bark = _wood("M_Fire_Bark", "#6e4a2e", "#3e2716", grain_scale=5.0)
+    char = S.mat_paint("M_Fire_Char", "#1d1918", rough=0.85)
+    nt, nodes, links = _nodes(char)
+    vor = nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "DISTANCE_TO_EDGE"
+    vor.inputs["Scale"].default_value = 7.0
+    crack = nodes.new("ShaderNodeMapRange")
+    crack.inputs["From Min"].default_value = 0.0
+    crack.inputs["From Max"].default_value = 0.06
+    crack.inputs["To Min"].default_value = 9.0
+    crack.inputs["To Max"].default_value = 0.0
+    links.new(vor.outputs["Distance"], crack.inputs["Value"])
+    b = nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value = (*S.rgb("#ff5a14"), 1)
+    links.new(crack.outputs["Result"], b.inputs["Emission Strength"])
+    for k in range(5):
+        a = k * math.tau / 5 + rng.uniform(-0.2, 0.2) + 0.3
+        length = 1.45
+        bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=rng.uniform(0.13, 0.17), depth=length)
+        lg = _active()
+        lg.name = f"Fire_Log_{k}"
+        lg.data.materials.append(bark)
+        lg.data.materials.append(char)
+        for poly in lg.data.polygons:
+            if poly.center.z > length * 0.05:  # the end that points into the fire
+                poly.material_index = 1
+        tilt = math.radians(62)
+        mid = 0.55
+        lg.rotation_euler = (0, -tilt, a)
+        lg.location = (math.cos(a) * mid, math.sin(a) * mid, 0.42)
+    # flames: a few glowing tongues, orange outside and yellow at the heart
+    outer = _flame_material("M_Fire_FlameOuter", "#ff7a26", 9.0)
+    core = _flame_material("M_Fire_FlameCore", "#ffd36b", 14.0)
+    for k, (dx, dy, r, h) in enumerate(((0.0, 0.0, 0.36, 1.05), (0.22, 0.12, 0.22, 0.7), (-0.2, 0.15, 0.2, 0.65), (0.05, -0.24, 0.22, 0.7))):
+        bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=r, radius2=0.0, depth=h, location=(dx, dy, 0.1 + h / 2))
+        f = _active()
+        f.name = f"Fire_Flame_{k}"
+        f.data.materials.append(outer)
+        f.visible_shadow = False
+        S.shade_smooth(f)
+        bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=r * 0.55, radius2=0.0, depth=h * 1.08, location=(dx, dy, 0.1 + h * 0.54))
+        c = _active()
+        c.name = f"Fire_FlameCore_{k}"
+        c.data.materials.append(core)
+        c.visible_shadow = False
+        S.shade_smooth(c)
+    # the fire lights the stones from inside
+    light = bpy.data.lights.new("Fire_Light", "POINT")
+    light.energy = 45
+    light.color = (1.0, 0.55, 0.25)
+    light.shadow_soft_size = 0.35
+    # no shadows from the fire: the stones would throw a ring of shade on the
+    # ground all round, which the shadow catcher keeps as a grey disk
+    light.use_shadow = False
+    if hasattr(light, "cycles") and hasattr(light.cycles, "cast_shadow"):
+        light.cycles.cast_shadow = False
+    lo = bpy.data.objects.new("Fire_Light", light)
+    lo.location = (0, 0, 0.75)
+    bpy.context.scene.collection.objects.link(lo)
+    # a little snow on the far side of a few stones
+    for k in (2, 6, 9):
+        a = k * math.tau / 11
+        _snow_pile(f"Fire_Snow_{k}", (math.cos(a) * (ring_r + 0.2), math.sin(a) * (ring_r + 0.2), 0.12), 0.22, 0.16, 0.08, k)
+
+
+def chest():
+    """A pirate's treasure chest: plank body and a domed lid, iron straps, brass
+    corners and lock, and the skull and crossbones on the lid that marks treasure."""
+    bpy, S = _bpy()
+    import bmesh
+
+    import lib3d as L
+
+    plank = _wood("M_Chest_Plank", "#9a5a2a", "#5e3315", grain_scale=2.6)
+    iron = S.mat_metal("M_Chest_Iron", "#3b3d44", rough=0.5)
+    brass = S.mat_metal("M_Chest_Brass", "#e1ad3f", rough=0.28)
+    bone = S.mat_paint("M_Chest_Bone", "#efe7d4", rough=0.55)
+    socket = S.mat_paint("M_Chest_Socket", "#1b1512", rough=0.8)
+    L_, W, H = 4.3, 3.0, 1.35
+    _box("Chest_Body", (L_, W, H), (0, 0, H / 2), plank, bevel=0.05)
+    # domed lid: half a cylinder along x
+    dome = 0.75
+    def half_cyl(name, length, radius, height, x, mat):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=radius, radius2=radius, depth=length)
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=__import__("mathutils").Matrix.Rotation(math.pi / 2, 3, "Y"))
+        for v in bm.verts:
+            if v.co.z < 0:
+                v.co.z = 0
+            v.co.z *= height / radius
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = L.new_object(name, bm, mat, smooth=True)
+        o.location = (x, 0, H)
+        return o
+    lid = half_cyl("Chest_Lid", L_ - 0.02, W / 2, dome, 0, plank)
+    S.bevel(lid, 0.03)
+    for k, x in enumerate((-1.95, -1.15, 1.15, 1.95)):
+        st = half_cyl(f"Chest_Strap_{k}", 0.24, W / 2 + 0.035, dome + 0.035, x, iron)
+        _box(f"Chest_StrapSide_{k}_a", (0.24, 0.05, H), (x, W / 2 + 0.02, H / 2), iron)
+        _box(f"Chest_StrapSide_{k}_b", (0.24, 0.05, H), (x, -W / 2 - 0.02, H / 2), iron)
+        for j, y in enumerate((-1.2, -0.55, 0.55, 1.2)):
+            z = H + dome * math.sqrt(max(0.0, 1 - (y / (W / 2)) ** 2)) + 0.04
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=5, radius=0.06, location=(x, y, z))
+            _active().name = f"Chest_Rivet_{k}_{j}"
+            _active().data.materials.append(brass)
+    # brass corners and lock
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            _box(f"Chest_Corner_{sx}{sy}", (0.42, 0.42, H + 0.06), (sx * (L_ / 2 - 0.19), sy * (W / 2 - 0.19), (H + 0.06) / 2), brass, bevel=0.04)
+    _box("Chest_Lock", (0.55, 0.16, 0.6), (0, -W / 2 - 0.05, H - 0.05), brass, bevel=0.04)
+    _box("Chest_Keyhole", (0.09, 0.05, 0.2), (0, -W / 2 - 0.14, H - 0.1), socket)
+    # skull and crossbones on top of the lid
+    top = H + dome
+    for k, a in enumerate((35, -35)):
+        ang = math.radians(a)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.09, depth=1.35, location=(0, 0, top + 0.03))
+        bn = _active()
+        bn.name = f"Chest_Bone_{k}"
+        bn.rotation_euler = (0, math.pi / 2, ang)
+        bn.data.materials.append(bone)
+        for e in (-1, 1):
+            for side in (-1, 1):
+                px = math.cos(ang) * 0.68 * e - math.sin(ang) * 0.07 * side
+                py = math.sin(ang) * 0.68 * e + math.cos(ang) * 0.07 * side
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=6, radius=0.11, location=(px, py, top + 0.03))
+                _active().name = f"Chest_BoneEnd_{k}_{e}_{side}"
+                _active().data.materials.append(bone)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=14, radius=1, location=(0, 0.06, top + 0.06))
+    sk = _active()
+    sk.name = "Chest_Skull"
+    sk.scale = (0.38, 0.36, 0.14)
+    sk.data.materials.append(bone)
+    S.shade_smooth(sk)
+    _box("Chest_Jaw", (0.36, 0.2, 0.12), (0, -0.28, top + 0.05), bone, bevel=0.05)
+    for x in (-0.14, 0.14):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.085, depth=0.02, location=(x, 0.1, top + 0.2))
+        _active().name = f"Chest_Eye_{x:+.2f}"
+        _active().data.materials.append(socket)
+    _box("Chest_Nose", (0.07, 0.08, 0.02), (0, -0.07, top + 0.2), socket)
+    for k, x in enumerate((-0.12, -0.04, 0.04, 0.12)):
+        _box(f"Chest_Tooth_{k}", (0.025, 0.12, 0.02), (x, -0.29, top + 0.115), socket)
+    _snow_pile("Chest_Snow_L", (-1.65, 0.55, H + 0.55), 0.38, 0.4, 0.11, 8)
+    _snow_pile("Chest_Snow_R", (1.6, -0.35, H + 0.6), 0.3, 0.3, 0.09, 9)
+
+
 STOCK_ASSETS = {
     "peppermint-barrel": (peppermint_barrel, 9, [0, 1.3, 99], 32),
     "steel-drum": (steel_drum, 9, [0, 1.4, 99], 32),
@@ -619,4 +968,8 @@ STOCK_ASSETS = {
     "stump": (stump, 6, [0, 99], 32),
     "rock-rubble": (rock_rubble, 5, [0, 99], 32),
     "shrub-rubble": (shrub_rubble, 5, [0, 99], 32),
+    "sleigh": (sleigh, 10, [0, 1.3, 99], 32),
+    "sleigh-empty": (lambda: sleigh(empty=True), 10, [0, 99], 32),
+    "campfire": (campfire, 4.5, [0, 99], 32),
+    "chest": (chest, 6, [0, 1.3, 99], 32),
 }

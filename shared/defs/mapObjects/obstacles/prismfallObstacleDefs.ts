@@ -369,6 +369,28 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_pot_01: render3d(FurnitureDefs.pot_01, "furn-pot", 32, 1),
     prism_tree_interior_11: render3d(MapObstacleDefs.tree_interior_11, "furn-tree-indoor", 32, 1),
     prism_woodpile_03: render3d(MapObstacleDefs.woodpile_03, "furn-woodpile", 32, 1),
+    // the small fruiting trees at camps keep their loot, drawn as the juniper
+    prism_tree_02: render3d(MapObstacleDefs.tree_02, "shrub", 32, 1, {
+        map: { color: 0x2f5a45 },
+        img: { residue: "prismfall3d-shrub-rubble-0.img" },
+    }),
+    prism_tree_02h: render3d(MapObstacleDefs.tree_02h, "shrub", 32, 1, {
+        map: { color: 0x2f5a45 },
+        img: { residue: "prismfall3d-shrub-rubble-0.img" },
+    }),
+    // round 8 (stock3d.py): Santa's sleigh full of presents, the camps' fire and the
+    // pirate chest, each with the stock object's collision, loot and sounds
+    prism_sleigh: render3d(CrateDefs.sleigh_crate_01, "sleigh", 32, 1, {
+        scale: { destroy: 0.85 },
+        img: { residue: "prismfall3d-sleigh-empty-0.img" },
+    }),
+    // (no glow sprite: on bright snow it reads as a grey disk; the embers glow in the render)
+    prism_campfire: render3d(MapObstacleDefs.campfire_01, "campfire", 32, 1, {
+        // the stock fire is drawn at half size; the render is already to scale
+        scale: { createMin: 1, createMax: 1, destroy: 0.8 },
+        collision: collider.createCircle(v2.create(0, 0), 1.375),
+    }),
+    prism_pirate_chest: render3d(CrateDefs.chest_01, "chest", 32, 1),
     // the potted bushes in houses and barns: the juniper, without snow
     prism_bush_02: render3d(MapObstacleDefs.bush_02, "shrub-indoor", 32, 1, {
         map: { color: 0x2f5a45 },

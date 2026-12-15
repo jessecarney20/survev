@@ -27,6 +27,7 @@ import { EmoteBarn } from "./emote.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
+import { DamageFeedback } from "./damageFeedback.ts";
 import { HitMarkers } from "./hitMarkers.ts";
 import { type InputHandler, Key } from "./input.ts";
 import type { InputBinds, InputBindUi } from "./inputBinds.ts";
@@ -84,6 +85,7 @@ export class Game {
     m_playerBarn!: PlayerBarn;
     m_bulletBarn!: BulletBarn;
     m_hitMarkers!: HitMarkers;
+    m_damageFeedback!: DamageFeedback;
     m_flareBarn!: FlareBarn;
     m_projectileBarn!: ProjectileBarn;
     m_explosionBarn!: ExplosionBarn;
@@ -230,6 +232,8 @@ export class Game {
         this.m_bulletBarn = new BulletBarn();
         this.m_hitMarkers = new HitMarkers(this.m_audioManager, () => (device.touch ? null : this.m_input.mousePos));
         this.m_bulletBarn.onLocalHit = (pos) => this.m_hitMarkers.hit(pos);
+        this.m_damageFeedback = new DamageFeedback(this.m_audioManager);
+        this.m_bulletBarn.onLocalHurt = (dir) => this.m_damageFeedback.hurt(dir);
         this.m_flareBarn = new FlareBarn();
         this.m_projectileBarn = new ProjectileBarn();
         this.m_explosionBarn = new ExplosionBarn();
@@ -320,6 +324,7 @@ export class Game {
         this.espGfx = new PIXI.Graphics();
         this.espGfx.interactiveChildren = false;
         this.m_pixi.stage.addChild(this.espGfx);
+        this.m_pixi.stage.addChild(this.m_damageFeedback.container);
         this.m_pixi.stage.addChild(this.m_hitMarkers.container);
         // Local vars
         this.m_playing = false;
@@ -868,6 +873,7 @@ export class Game {
         );
         this.m_flareBarn.m_update(dt, this.m_map, this.m_activePlayer, this.m_renderer);
         this.m_hitMarkers.update(dt, this.m_camera);
+        this.m_damageFeedback.update(dt, this.m_camera, this.m_activePlayer);
         this.m_projectileBarn.m_update(
             dt,
             this.m_particleBarn,
