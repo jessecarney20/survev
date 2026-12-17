@@ -63,5 +63,5 @@ for (const name of BUILDINGS) {
     };
 }
 const here = dirname(fileURLToPath(import.meta.url));
-writeFileSync(join(here, "interiors.json"), `${JSON.stringify(out, null, 1)}\n`);
+writeFileSync(join(here, "interiors.json"), `${JSON.stringify(out, null, 2)}\n`);
 console.log("wrote interiors.json for", Object.keys(out).join(", "));

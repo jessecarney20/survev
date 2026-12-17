@@ -29,6 +29,7 @@ import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
 import { DamageFeedback } from "./damageFeedback.ts";
 import { HitMarkers } from "./hitMarkers.ts";
+import { KillStreak } from "./killStreak.ts";
 import { type InputHandler, Key } from "./input.ts";
 import type { InputBinds, InputBindUi } from "./inputBinds.ts";
 import type { SoundHandle } from "./lib/createJS.ts";
@@ -86,6 +87,7 @@ export class Game {
     m_bulletBarn!: BulletBarn;
     m_hitMarkers!: HitMarkers;
     m_damageFeedback!: DamageFeedback;
+    m_killStreak!: KillStreak;
     m_flareBarn!: FlareBarn;
     m_projectileBarn!: ProjectileBarn;
     m_explosionBarn!: ExplosionBarn;
@@ -234,6 +236,7 @@ export class Game {
         this.m_bulletBarn.onLocalHit = (pos) => this.m_hitMarkers.hit(pos);
         this.m_damageFeedback = new DamageFeedback(this.m_audioManager);
         this.m_bulletBarn.onLocalHurt = (dir) => this.m_damageFeedback.hurt(dir);
+        this.m_killStreak = new KillStreak(this.m_audioManager);
         this.m_flareBarn = new FlareBarn();
         this.m_projectileBarn = new ProjectileBarn();
         this.m_explosionBarn = new ExplosionBarn();
@@ -384,6 +387,7 @@ export class Game {
             this.m_renderer.m_free();
             this.m_input.m_free();
             this.m_audioManager.stopAll();
+            this.m_killStreak.reset();
 
             while (this.m_pixi.stage.children.length > 0) {
                 const c = this.m_pixi.stage.children[0];
@@ -1460,8 +1464,10 @@ export class Game {
                         : "";
                     this.m_ui2Manager.displayKillMessage(killText, killCountText);
                     if (!suicide) {
-                        if (msg.killed) this.m_hitMarkers.kill();
-                        else if (msg.downed) this.m_hitMarkers.down();
+                        if (msg.killed) {
+                            this.m_hitMarkers.kill();
+                            this.m_killStreak.kill();
+                        } else if (msg.downed) this.m_hitMarkers.down();
                     }
                 } else if (msg.targetId == this.m_activeId && msg.downed && !msg.killed) {
                     const downedText = this.m_ui2Manager.getDownedText(

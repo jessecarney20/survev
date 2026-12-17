@@ -7,7 +7,8 @@ so cover and loot work exactly as before:
 - steel-drum         barrel_01 (circle r 1.75): a steel fuel drum with a hazard ring on the lid
 - crate-wood         crate_01x (4.5 x 4.5): framed plank crate with a diagonal brace, snow on the lid
 - crate-strong       crate_02x (4.5 x 4.5): darker crate with steel corner brackets and a red ribbon and bow
-- crate-ammo         crate_03 / crate_03x (3.15 x 3.15): olive grenade crate, the grenade stencilled on the lid
+- crate-ammo         crate_03 (3.15 x 3.15): olive grenade crate, the grenade stencilled on the lid
+- crate-snowball     crate_03x (3.15 x 3.15): the open teal crate heaped with snowballs
 - gift-blue          crate_gift_03 (4.5 x 4.5): midnight-blue wrapping, silver ribbon and bow
 - silo               silo_01 (circle r 7.75): galvanised grain silo, ribbed cone roof, ladder, snow
 - hedgehog           hedgehog_01 (two 6 x 1 walls in a cross): welded steel I-beams with snow drifts
@@ -611,6 +612,45 @@ def silo():
 
 
 # name: (builder, canvas size in units, band cuts in units, final pixels per unit)
+def crate_snowball():
+    """The snowball crate: an open teal crate with icy corner caps, heaped with
+    snowballs (players know it by what is inside, so the heap shows from above)."""
+    bpy, S = _bpy()
+    teal = S.mat_paint("M_Snowball_Teal", "#0f7f78", rough=0.6)
+    teal_light = S.mat_paint("M_Snowball_TealLight", "#16a89e", rough=0.55)
+    cap = S.mat_paint("M_Snowball_Cap", "#c4f6f4", rough=0.3, coat=0.4)
+    s, h, t = 3.1, 1.5, 0.34
+    _box("SnowballCrate_Floor", (s, s, 0.4), (0, 0, 0.2), teal, bevel=0.04)
+    for i, (x, y, sx, sy) in enumerate(((0, s / 2 - t / 2, s - 2 * t, t), (0, -s / 2 + t / 2, s - 2 * t, t), (s / 2 - t / 2, 0, t, s - 2 * t), (-s / 2 + t / 2, 0, t, s - 2 * t))):
+        _box(f"SnowballCrate_Wall_{i}", (sx, sy, h), (x, y, h / 2), teal_light if i < 2 else teal, bevel=0.04)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            _box(f"SnowballCrate_Cap_{sx}{sy}", (t + 0.08, t + 0.08, h + 0.1), (sx * (s / 2 - t / 2), sy * (s / 2 - t / 2), (h + 0.1) / 2), cap, bevel=0.05)
+    # the snowballs: a heaped layer, then a few on top
+    ball = S.mat_snow("M_Snowball", rough=0.6)
+    tex = bpy.data.textures.get("T_Snowball") or bpy.data.textures.new("T_Snowball", "CLOUDS")
+    tex.noise_scale = 0.12
+    rng = random.Random("snowballs")
+    spots = []
+    inner = s - 2 * t
+    for gx in range(3):
+        for gy in range(3):
+            spots.append(((gx - 1) * inner / 3 + rng.uniform(-0.06, 0.06), (gy - 1) * inner / 3 + rng.uniform(-0.06, 0.06), h - 0.15, 0.4))
+    for x, y in ((-0.38, -0.36), (0.36, -0.34), (-0.34, 0.38), (0.4, 0.36)):
+        spots.append((x + rng.uniform(-0.05, 0.05), y + rng.uniform(-0.05, 0.05), h + 0.42, 0.38))
+    spots.append((0.02, 0.0, h + 0.82, 0.36))
+    for k, (x, y, z, r) in enumerate(spots):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=14, radius=r * rng.uniform(0.94, 1.06), location=(x, y, z))
+        o = _active()
+        o.name = f"SnowballCrate_Ball_{k}"
+        d = o.modifiers.new("Packed", "DISPLACE")
+        d.texture = tex
+        d.texture_coords = "OBJECT"
+        d.strength = 0.05
+        o.data.materials.append(ball)
+        S.shade_smooth(o)
+
+
 # ------------------------------------------------------------------ round 8: sleigh, campfire, chest
 
 
@@ -962,6 +1002,7 @@ STOCK_ASSETS = {
     "crate-wood": (crate_wood, 11, [0, 1.6, 99], 32),
     "crate-strong": (crate_strong, 11, [0, 1.6, 99], 32),
     "crate-ammo": (crate_ammo, 8, [0, 1.1, 99], 32),
+    "crate-snowball": (crate_snowball, 8, [0, 1.1, 99], 32),
     "gift-blue": (gift_blue, 12, [0, 1.6, 99], 32),
     "silo": (silo, 34, [0, 99], 32),
     "hedgehog": (hedgehog, 10, [0, 1.4, 99], 32),

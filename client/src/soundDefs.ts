@@ -1754,6 +1754,19 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/ui/heartbeat_01.mp3",
             volume: 1,
         },
+        // kill streaks (killStreak.ts)
+        streak_02: {
+            path: "audio/ui/streak_02.mp3",
+            volume: 1,
+        },
+        streak_03: {
+            path: "audio/ui/streak_03.mp3",
+            volume: 1,
+        },
+        streak_04: {
+            path: "audio/ui/streak_04.mp3",
+            volume: 1,
+        },
         clothes_pickup_01: {
             path: "audio/ui/clothes_pickup_01.mp3",
             volume: 1,

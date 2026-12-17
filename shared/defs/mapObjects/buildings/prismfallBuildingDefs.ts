@@ -531,6 +531,7 @@ const YARD: Record<string, string> = {
     crate_02: "prism_crate_strong",
     crate_02x: "prism_crate_strong",
     crate_03: "prism_crate_ammo",
+    crate_03x: "prism_crate_snowball",
     bush_01: "prism_shrub",
     bush_01x: "prism_shrub",
     cache_06: "prism_cache_06",
@@ -583,8 +584,8 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
         },
         // smoke from both chimneys
         occupiedEmitters: [
-            { type: "campfire_smoke", pos: v2.create(-15, 10), rot: 0, scale: 1, layer: 0, alwaysOn: true },
-            { type: "campfire_smoke", pos: v2.create(-8.5, 10), rot: 0, scale: 1, layer: 0, alwaysOn: true },
+            { type: "snow_campfire_smoke", pos: v2.create(-15, 10), rot: 0, scale: 1, layer: 0, alwaysOn: true },
+            { type: "snow_campfire_smoke", pos: v2.create(-8.5, 10), rot: 0, scale: 1, layer: 0, alwaysOn: true },
         ],
         mapObjects: [
             ...plan("workshop"),
@@ -613,8 +614,8 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
         type: "building",
         // smoke still rising from the meteor
         occupiedEmitters: [
-            { type: "campfire_smoke", pos: v2.create(0, 0), rot: 0, scale: 1.4, layer: 0, alwaysOn: true },
-            { type: "campfire_smoke", pos: v2.create(1.4, -0.9), rot: 0, scale: 1, layer: 0, alwaysOn: true },
+            { type: "snow_campfire_smoke", pos: v2.create(0, 0), rot: 0, scale: 1.4, layer: 0, alwaysOn: true },
+            { type: "snow_campfire_smoke", pos: v2.create(1.4, -0.9), rot: 0, scale: 1, layer: 0, alwaysOn: true },
         ],
         ori: 0,
         terrain: { grass: true, beach: false },
@@ -819,6 +820,13 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     prism_camp_01: (() => {
         const def = withYard(util.mergeDeep({}, ModeBuildingDefs.camp_01) as BuildingDef);
         def.mapGroundPatches = (def.mapGroundPatches ?? []).map((p) => ({ ...p, color: 0xc9d2dd }));
+        // soft smoke that reads as smoke on snow, drifting off in the open (not
+        // tied to the camp's roof layer, which hides while you stand in the camp)
+        def.occupiedEmitters = (def.occupiedEmitters ?? []).map((e) =>
+            e.type === "campfire_smoke"
+                ? { ...e, type: "snow_campfire_smoke", parentToCeiling: false, alwaysOn: true }
+                : e
+        );
         return def;
     })(),
     // the leaf-pile cache, its bush drawn as the poinsettia juniper
@@ -871,7 +879,7 @@ function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chim
             // parented to the roof, like the stock cabin's chimney, so the smoke
             // draws above the roof instead of under it
             {
-                type: "cabin_smoke_parent",
+                type: "snow_chimney_smoke",
                 pos: chimney,
                 rot: 0,
                 scale: 1,
@@ -956,7 +964,7 @@ function npHouse(
             imgs: [img(`prismfall3d-${name}-roof-0.img`, roof.pos[0], roof.pos[1], roof.scale)],
         },
         occupiedEmitters: chimney
-            ? [{ type: "campfire_smoke", pos: chimney, rot: 0, scale: 1, layer: 0, alwaysOn: true }]
+            ? [{ type: "snow_campfire_smoke", pos: chimney, rot: 0, scale: 1, layer: 0, alwaysOn: true }]
             : [],
         mapObjects: objects,
     };

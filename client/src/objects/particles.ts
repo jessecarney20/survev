@@ -208,12 +208,52 @@ export class Emitter {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Soft smoke for the snow maps. The stock smoke puff is a flat, hard-edged blob:
+// on grass it reads as smoke, on snow as a grey disk. These are billowy puffs
+// with soft edges, drawn once at runtime and cached under their own names.
+// ---------------------------------------------------------------------------
+const SOFT_SMOKE = ["part-smoke-soft-01.img", "part-smoke-soft-02.img"];
+let softSmokeReady = false;
+function ensureSoftSmoke() {
+    if (softSmokeReady || typeof document === "undefined") return;
+    softSmokeReady = true;
+    SOFT_SMOKE.forEach((name, k) => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        const g = canvas.getContext("2d")!;
+        // a fixed seed per puff, so every match looks the same
+        let seed = 7 + k * 101;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return seed / 2147483647;
+        };
+        const lump = (x: number, y: number, r: number, a: number) => {
+            const grad = g.createRadialGradient(x, y, 0, x, y, r);
+            grad.addColorStop(0, `rgba(255,255,255,${a})`);
+            grad.addColorStop(0.55, `rgba(255,255,255,${a * 0.55})`);
+            grad.addColorStop(1, "rgba(255,255,255,0)");
+            g.fillStyle = grad;
+            g.fillRect(x - r, y - r, r * 2, r * 2);
+        };
+        lump(size / 2, size / 2, size * 0.42, 0.5);
+        for (let i = 0; i < 9; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = size * (0.08 + rand() * 0.16);
+            lump(size / 2 + Math.cos(a) * d, size / 2 + Math.sin(a) * d, size * (0.16 + rand() * 0.14), 0.32 + rand() * 0.2);
+        }
+        PIXI.Texture.addToCache(PIXI.Texture.from(canvas), name);
+    });
+}
+
 export class ParticleBarn {
     particles: Particle[] = [];
     emitters: Emitter[] = [];
     valueAdjust = 1;
 
     constructor(public renderer: Renderer) {
+        ensureSoftSmoke();
         for (let i = 0; i < 256; i++) {
             this.particles[i] = new Particle();
         }
@@ -2522,6 +2562,31 @@ const ParticleDefs: Record<string, ParticleDef> = {
             return util.rgbToInt(util.hsvToRgb(0, 0, util.random(0.69, 0.695)));
         },
     },
+    // chimney, campfire and crater smoke on the snow maps (soft puffs, see ensureSoftSmoke)
+    snowSmoke: {
+        image: SOFT_SMOKE,
+        life: new Range(3.2, 3.6),
+        drag: new Range(0.2, 0.22),
+        rotVel: new Range(Math.PI * 0.15, Math.PI * 0.3),
+        scale: {
+            start: new Range(0.24, 0.3),
+            end: new Range(0.8, 0.9),
+            lerp: new Range(0, 1),
+        },
+        alpha: {
+            start: 0.62,
+            end: 0,
+            lerp: new Range(0.7, 1),
+        },
+        alphaIn: {
+            start: 0,
+            end: 0.62,
+            lerp: new Range(0, 0.12),
+        },
+        color: function() {
+            return util.rgbToInt(util.hsvToRgb(0.6, 0.05, util.random(0.58, 0.64)));
+        },
+    },
     bathhouseSteam: {
         image: ["part-smoke-02.img", "part-smoke-03.img"],
         life: new Range(10, 12),
@@ -3581,6 +3646,25 @@ const EmitterDefs: Record<string, EmitterDef> = {
         rate: new Range(2, 4),
         radius: 0,
         speed: new Range(1, 1.5),
+        angle: Math.PI * 0.1,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+    },
+    // the same, with soft puffs that read as smoke on snow
+    snow_chimney_smoke: {
+        particle: "snowSmoke",
+        rate: new Range(0.72, 0.83),
+        radius: 0,
+        speed: new Range(64, 96),
+        angle: Math.PI * 0.1,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+    },
+    snow_campfire_smoke: {
+        particle: "snowSmoke",
+        rate: new Range(0.9, 1.3),
+        radius: 0,
+        speed: new Range(2.2, 3),
         angle: Math.PI * 0.1,
         rot: new Range(0, Math.PI * 2),
         maxCount: Number.MAX_VALUE,

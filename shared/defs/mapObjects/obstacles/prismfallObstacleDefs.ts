@@ -350,6 +350,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_crate_wood: render3d(CrateDefs.crate_01x, "crate-wood", 32, 1),
     prism_crate_strong: render3d(CrateDefs.crate_02x, "crate-strong", 32, 1),
     prism_crate_ammo: render3d(CrateDefs.crate_03, "crate-ammo", 32, 1),
+    prism_crate_snowball: render3d(CrateDefs.crate_03x, "crate-snowball", 32, 1),
     prism_gift_blue: render3d(CrateDefs.crate_gift_03, "gift-blue", 32, 1),
     prism_silo: render3d(MapObstacleDefs.silo_01, "silo", 32, 1),
     // furniture in the stock buildings (client/art/prismfall3d/furniture.py), lit from
