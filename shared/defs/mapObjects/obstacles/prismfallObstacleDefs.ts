@@ -4,6 +4,7 @@ import { v2 } from "../../../utils/v2.ts";
 import { PRISM_BOX_SIZES } from "../buildings/prismfallPlans.ts";
 import { CrateDefs } from "./crateDefs.ts";
 import { FurnitureDefs } from "./furnitureDefs.ts";
+import { InteractableDefs } from "./interactableDefs.ts";
 import { MapObstacleDefs } from "./mapObstacleDefs.ts";
 import type { ObstacleDef } from "./obstacleDefs.ts";
 import { PRISM_BANDS } from "./prismfall3dBands.ts";
@@ -370,6 +371,23 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_pot_01: render3d(FurnitureDefs.pot_01, "furn-pot", 32, 1),
     prism_tree_interior_11: render3d(MapObstacleDefs.tree_interior_11, "furn-tree-indoor", 32, 1),
     prism_woodpile_03: render3d(MapObstacleDefs.woodpile_03, "furn-woodpile", 32, 1),
+    // the police station and the bank (furniture.py, round 10), swapped in by the
+    // map's spawnReplacements; lit from above, so they turn with the floor plan
+    prism_locker_01: render3d(FurnitureDefs.locker_01, "furn-locker", 32, 1),
+    prism_locker_02: render3d(FurnitureDefs.locker_02, "furn-locker-gold", 32, 1),
+    prism_toilet_03: render3d(FurnitureDefs.toilet_03, "furn-toilet-steel", 32, 1),
+    prism_toilet_04: render3d(FurnitureDefs.toilet_04, "furn-toilet-stash", 32, 1),
+    prism_vending_01: render3d(FurnitureDefs.vending_01, "furn-vending", 32, 1),
+    prism_control_panel_01: render3d(InteractableDefs.control_panel_01, "furn-console", 32, 1, {
+        // pressed, its red button goes dark
+        button: { useImg: "prismfall3d-furn-console-used-0.img" },
+    }),
+    prism_crate_06: render3d(CrateDefs.crate_06, "furn-crate-police", 32, 1),
+    prism_fire_ext_01: render3d(FurnitureDefs.fire_ext_01, "furn-extinguisher", 32, 1),
+    prism_sandbags_01: render3d(MapObstacleDefs.sandbags_01, "furn-sandbags", 32, 1),
+    prism_deposit_box_01: render3d(FurnitureDefs.deposit_box_01, "furn-deposit", 32, 1),
+    prism_deposit_box_02: render3d(FurnitureDefs.deposit_box_02, "furn-deposit-gold", 32, 1),
+    prism_crate_05: render3d(CrateDefs.crate_05, "furn-gold-crate", 32, 1),
     // the small fruiting trees at camps keep their loot, drawn as the juniper
     prism_tree_02: render3d(MapObstacleDefs.tree_02, "shrub", 32, 1, {
         map: { color: 0x2f5a45 },

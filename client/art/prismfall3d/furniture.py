@@ -18,6 +18,17 @@ straight above with a soft light (no long shadow that would turn with it).
 - tree-indoor tree_interior_11 (8 x 8): a decorated tree on a skirt, presents beneath
 - couch     couch_01 (9 x 3): a spruce velvet sofa, cushions, a pillow and a knitted throw
 - woodpile  woodpile_03 (6.5 x 3.5): stacked logs with staggered ends
+
+Police station and bank:
+- locker / locker-gold  locker_01 / locker_02 (3 x 1.2): steel lockers; the gold padlock marks police loot
+- toilet-steel / toilet-stash  toilet_03 / toilet_04 (circle 1.18): a cell toilet; the stash one has a taped package
+- vending   vending_01 (3.4 x 2.5): a soda machine with a glass top full of cans
+- console   control_panel_01 (4.5 x 3.4): monitors, keypad, slider and the big red button
+- crate-police  crate_06 (4.5 x 2.2): an olive equipment case on a wooden skid
+- extinguisher  fire_ext_01 (circle r 1): a red extinguisher beside its cabinet
+- sandbags  sandbags_01 (6.2 x 2.8): two courses of burlap bags with snow on top
+- deposit / deposit-gold  deposit_box_01 / deposit_box_02 (5 x 2): walls of safe-deposit boxes, steel or brass
+- gold-crate  crate_05 (4 x 4): the vault's crate packed with gold ingots
 """
 
 import math
@@ -407,6 +418,281 @@ def woodpile():
 
 
 # name: (builder, canvas size in units, band cuts in units, final pixels per unit)
+# ------------------------------------------------------------------ police station and bank
+# (round 10) Where two stock variants differ in loot, the 3D ones keep the cue:
+# the gold padlock (police loot), the taped package in the cell toilet, the
+# brass deposit wall.
+
+
+def _locker(lock_color):
+    """A bank of three steel police lockers, louvred doors, a padlock on the left
+    that hangs out in front, big enough to see from above (its colour tells the loot)."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    steel = S.mat_paint("M_Locker_Steel", "#958c76", rough=0.5)
+    seam = S.mat_paint("M_Locker_Seam", "#4a463e", rough=0.6)
+    h, y0, y1 = 3.0, -0.45, 0.75
+    K._box("Locker_Back", (3.0, y1 - y0, h - 0.3), (0, (y0 + y1) / 2, (h - 0.3) / 2), seam)
+    for k, x in enumerate((-1.0, 0.0, 1.0)):
+        K._box(f"Locker_Unit_{k}", (0.95, y1 - y0 - 0.04, h - 0.02), (x, (y0 + y1) / 2, h / 2), steel, bevel=0.04)
+        for j in range(3):
+            K._box(f"Locker_Vent_{k}_{j}", (0.07, 0.62, 0.03), (x + 0.18 + j * 0.13, 0.2, h + 0.005), seam)
+        K._box(f"Locker_Handle_{k}", (0.1, 0.16, 0.5), (x + 0.3, y0 - 0.06, h - 0.45), m["chrome"], bevel=0.02)
+    lock = S.mat_metal(f"M_Padlock_{lock_color}", lock_color, rough=0.22)
+    px, py, pz = -1.15, y0 - 0.3, h - 0.55
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.17, minor_radius=0.05, location=(px, py + 0.12, pz + 0.22))
+    K._active().name = "Locker_Shackle"
+    K._active().data.materials.append(m["chrome"])
+    K._box("Locker_Hasp", (0.14, 0.34, 0.1), (px, y0 - 0.1, pz + 0.22), m["chrome"], bevel=0.02)
+    K._box("Locker_Padlock", (0.5, 0.26, 0.46), (px, py, pz), lock, bevel=0.07)
+    _ball("Locker_PadlockFace", (0.25, 0.14, 0.24), (px, py, pz + 0.1), lock, segments=18)
+
+
+def locker():
+    _locker("#9aa1ab")
+
+
+def locker_gold():
+    _locker("#e3b341")
+
+
+def _toilet_steel(stash):
+    """A prison-cell toilet in brushed steel: one piece, no lid, a push button."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    steel = S.mat_metal("M_CellSteel", "#b9bec6", rough=0.35)
+    water = S.mat_paint("M_ToiletWater", "#8fb6c7", rough=0.05, coat=0.8)
+    K._box("CellToilet_Back", (2.4, 1.0, 1.7), (0, 1.0, 0.85), steel, bevel=0.12, segments=3)
+    _cyl("CellToilet_Button", 0.14, 0.08, (0.7, 1.0, 1.73), m["chrome"], verts=20)
+    bowl = _ball("CellToilet_Bowl", (1.05, 1.25, 0.55), (0, -0.05, 0.5), steel, segments=32)
+    bowl.name = "CellToilet_Bowl"
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.12, major_segments=40, minor_segments=10, location=(0, -0.05, 1.0))
+    rim = K._active()
+    rim.name = "CellToilet_Rim"
+    rim.scale = (1.0, 1.2, 1.0)
+    rim.data.materials.append(steel)
+    S.shade_smooth(rim)
+    _ball("CellToilet_Water", (0.62, 0.78, 0.04), (0, -0.12, 0.92), water, segments=28)
+    if stash:
+        # someone's stash: a package in brown tape, half in the water
+        tape = S.mat_paint("M_StashTape", "#8a5a2b", rough=0.45, coat=0.4)
+        pk = K._box("CellToilet_Stash", (0.55, 0.36, 0.22), (0.12, -0.2, 0.98), tape, bevel=0.06)
+        pk.rotation_euler = (0, 0, math.radians(28))
+        band = K._box("CellToilet_StashBand", (0.1, 0.38, 0.24), (0.12, -0.2, 0.98), S.mat_paint("M_StashBand", "#d9c9a4", rough=0.6))
+        band.rotation_euler = (0, 0, math.radians(28))
+
+
+def toilet_steel():
+    _toilet_steel(False)
+
+
+def toilet_stash():
+    _toilet_steel(True)
+
+
+def vending():
+    """A soda machine: a blue cabinet with a window on top full of cans lying in
+    rows (their colours show from above), the coin panel and the delivery flap."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    blue = S.mat_paint("M_Vend_Blue", "#1f47c4", rough=0.35, coat=0.5)
+    trim = S.mat_paint("M_Vend_Trim", "#e9edf2", rough=0.4)
+    back = S.mat_paint("M_Vend_Back", "#dfe9ff", rough=0.5, emit=0.8, emit_color="#cfe3ff")
+    h, y0, y1 = 3.3, -1.1, 1.4
+    lo = h - 0.5
+    K._box("Vend_Body", (3.4, y1 - y0, lo), (0, (y0 + y1) / 2, lo / 2), blue, bevel=0.08)
+    # the window: an open top round a lit back panel, cans lying in rows on it
+    for e, (x0, x1, yy0, yy1) in enumerate(((-1.7, 1.7, 1.1, 1.4), (-1.7, 1.7, y0, -0.8), (1.45, 1.7, -0.8, 1.1), (-1.7, -1.45, -0.8, 1.1))):
+        K._box(f"Vend_Rim_{e}", (x1 - x0, yy1 - yy0, 0.5), ((x0 + x1) / 2, (yy0 + yy1) / 2, lo + 0.25), blue, bevel=0.04)
+    K._box("Vend_Lightbox", (2.9, 1.9, 0.05), (0, 0.15, lo + 0.02), back)
+    for e, (x, y, sx, sy) in enumerate(((0, 1.15, 3.1, 0.2), (0, -0.85, 3.1, 0.2), (1.5, 0.15, 0.2, 2.2), (-1.5, 0.15, 0.2, 2.2))):
+        K._box(f"Vend_Frame_{e}", (sx, sy, 0.14), (x, y, h + 0.04), trim, bevel=0.03)
+    cans = ["#d6202f", "#1d9a4a", "#f2b705", "#5a2ca0", "#ff6a13", "#16a3d9"]
+    for r in range(4):
+        col = cans[r % len(cans)]
+        mat = S.mat_paint(f"M_Can_{col}", col, rough=0.3, metal=0.4, coat=0.6)
+        for c in range(3):
+            x = -0.95 + c * 0.95
+            y = -0.5 + r * 0.45
+            o = _cyl(f"Vend_Can_{r}_{c}", 0.19, 0.78, (x, y, h - 0.2), mat, verts=24)
+            o.rotation_euler = (0, math.pi / 2, 0)
+            for e in (-1, 1):
+                cap = _cyl(f"Vend_CanEnd_{r}_{c}_{e}", 0.18, 0.03, (x + e * 0.39, y, h - 0.2), m["chrome"], verts=24)
+                cap.rotation_euler = (0, math.pi / 2, 0)
+    K._box("Vend_Flap", (2.0, 0.08, 0.5), (0, y0 - 0.02, 0.55), m["dark"], bevel=0.03)
+    K._box("Vend_CoinPanel", (0.5, 0.08, 0.8), (1.25, y0 - 0.02, 2.2), m["chrome"], bevel=0.02)
+
+
+def console(used=False):
+    """The cell-block control console: two glowing monitors, a keypad, a slider,
+    a speaker grille and the big red button that opens the cells (dark once
+    it has been pressed)."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    body = S.mat_paint("M_Console_Body", "#4a4f57", rough=0.5, metal=0.3)
+    panel = S.mat_paint("M_Console_Panel", "#2a2e34", rough=0.6)
+    screen = S.mat_paint("M_Console_Screen", "#1c3a3a", rough=0.2, emit=1.6, emit_color="#3fe0c8")
+    red = (S.mat_paint("M_Console_RedOff", "#4a2a2a", rough=0.4, coat=0.4) if used
+           else S.mat_paint("M_Console_Red", "#e01b24", rough=0.3, coat=0.6, emit=0.4, emit_color="#ff3030"))
+    h = 1.6
+    K._box("Console_Body", (4.5, 3.3, h), (0, 0, h / 2), body, bevel=0.08)
+    K._box("Console_Deck", (4.2, 1.6, 0.06), (0, -0.7, h + 0.02), panel)
+    K._box("Console_Hood", (4.2, 1.25, 0.6), (0, 0.95, h + 0.3), body, bevel=0.06)
+    for k, x in enumerate((-0.6, 0.85)):
+        K._box(f"Console_Monitor_{k}", (1.3, 1.0, 0.05), (x, 0.95, h + 0.62), screen)
+        # a little star of a crack on each, like the stock drawing's
+        for a in range(3):
+            g = K._box(f"Console_Glint_{k}_{a}", (0.5, 0.03, 0.01), (x, 0.95, h + 0.65), S.mat_paint("M_Console_Glint", "#bff7ef", rough=0.3, emit=2.0, emit_color="#bff7ef"))
+            g.rotation_euler = (0, 0, a * math.pi / 3)
+    for r in range(2):
+        for c in range(2):
+            K._box(f"Console_Key_{r}{c}", (0.32, 0.32, 0.08), (-1.75 + c * 0.38, 1.05 - r * 0.38, h + 0.64), panel, bevel=0.02)
+    _cyl("Console_RedButton", 0.32, 0.22, (0.35, -0.7, h + 0.13), red, verts=32)
+    _cyl("Console_RedRing", 0.42, 0.06, (0.35, -0.7, h + 0.05), m["chrome"], verts=32)
+    K._box("Console_SliderTrack", (0.12, 1.1, 0.04), (-1.1, -0.7, h + 0.06), m["dark"])
+    K._box("Console_Slider", (0.32, 0.18, 0.18), (-1.1, -0.85, h + 0.14), m["dark"], bevel=0.03)
+    for j in range(6):
+        K._box(f"Console_Grille_{j}", (0.7, 0.05, 0.02), (1.45, -0.35 - j * 0.12, h + 0.06), m["dark"])
+    for x in (1.25, 1.65):
+        _cyl(f"Console_Knob_{x:.2f}", 0.13, 0.14, (x, -1.25, h + 0.1), m["dark"], verts=16)
+
+
+def crate_police():
+    """The police equipment case: an olive steel box with four ribs, on a wooden skid."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    olive = S.mat_paint("M_PoliceCase", "#5c7a5c", rough=0.5, metal=0.25)
+    rib = S.mat_paint("M_PoliceCaseRib", "#8fb08f", rough=0.45, metal=0.25)
+    skid = K._wood("M_PoliceSkid", "#7a4b23", "#4b2c12")
+    K._box("PoliceCase_Skid", (4.6, 2.3, 0.35), (0, 0, 0.18), skid, bevel=0.03)
+    K._box("PoliceCase_Box", (4.0, 1.8, 1.4), (0, 0, 0.35 + 0.7), olive, bevel=0.18, segments=3)
+    for k, x in enumerate((-1.2, -0.4, 0.4, 1.2)):
+        K._box(f"PoliceCase_Rib_{k}", (0.16, 1.2, 0.12), (x, 0, 1.79), rib, bevel=0.05)
+    for x in (-1.75, 1.75):
+        K._box(f"PoliceCase_Latch_{x:+.0f}", (0.3, 0.1, 0.3), (x, -0.92, 1.3), m["chrome"], bevel=0.02)
+
+
+def extinguisher():
+    """A red fire extinguisher standing beside its wall cabinet."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    red = S.mat_paint("M_Ext_Red", "#d4171f", rough=0.3, coat=0.7)
+    dark_red = S.mat_paint("M_Ext_Cabinet", "#6b1015", rough=0.5)
+    K._box("Ext_Cabinet", (1.0, 1.4, 2.6), (-0.72, 0.1, 1.3), dark_red, bevel=0.05)
+    K._box("Ext_CabinetGlass", (0.82, 1.2, 0.04), (-0.72, 0.1, 2.62), S.mat_paint("M_Ext_Glass", "#f0d6d6", rough=0.1, coat=1.0))
+    _cyl("Ext_Body", 0.55, 2.0, (0.35, 0, 1.0), red, verts=36)
+    _ball("Ext_Shoulder", (0.55, 0.55, 0.3), (0.35, 0, 2.0), red, segments=28)
+    _cyl("Ext_Valve", 0.18, 0.35, (0.35, 0, 2.38), m["chrome"], verts=20)
+    K._box("Ext_Lever", (0.9, 0.14, 0.1), (0.62, 0, 2.55), m["dark"], bevel=0.03)
+    K._box("Ext_Grip", (0.8, 0.14, 0.1), (0.58, 0, 2.42), m["dark"], bevel=0.03)
+    _ball("Ext_Gauge", (0.12, 0.12, 0.05), (0.35, -0.2, 2.45), S.mat_paint("M_Ext_Gauge", "#f4f4f4", rough=0.3), segments=14)
+    hose = K._box("Ext_Hose", (0.12, 0.9, 0.12), (0.05, -0.35, 1.6), m["dark"], bevel=0.05)
+    hose.rotation_euler = (0, 0, math.radians(-25))
+
+
+def sandbags():
+    """A sandbag wall: two courses of plump burlap bags, ties at the ends, snow on top."""
+    bpy, S = K._bpy()
+    _indoor()
+    burlap = K._wood("M_Burlap", "#b88a50", "#7a5730", grain_scale=9.0)
+    tie = S.mat_paint("M_BurlapTie", "#5e4020", rough=0.8)
+    rng = random.Random("sandbags")
+    tex = bpy.data.textures.get("T_Sandbag") or bpy.data.textures.new("T_Sandbag", "CLOUDS")
+    tex.noise_scale = 0.35
+    def bag(name, x, y, z, rot):
+        o = K._box(name, (1.5, 1.08, 0.56), (x, y, z), burlap, bevel=0.24, segments=4, rot_z=rot)
+        d = o.modifiers.new("Lumpy", "DISPLACE")
+        d.texture = tex
+        d.strength = 0.07
+        S.shade_smooth(o)
+        for e in (-1, 1):
+            _ball(f"{name}_Tie{e}", (0.12, 0.2, 0.14), (x + math.cos(rot) * 0.78 * e, y + math.sin(rot) * 0.78 * e, z), tie, segments=10)
+    for row, y in enumerate((-0.62, 0.62)):
+        for k in range(4):
+            bag(f"Sandbag_Low_{row}_{k}", -2.35 + k * 1.56 + (0.3 if row else 0), y, 0.3, rng.uniform(-0.06, 0.06))
+    for k in range(3):
+        bag(f"Sandbag_High_{k}", -1.55 + k * 1.56 + 0.15, rng.uniform(-0.1, 0.1), 0.85, rng.uniform(-0.06, 0.06))
+    K._snow_pile("Sandbag_Snow", (-0.7, 0.1, 1.15), 0.7, 0.4, 0.12, 3)
+    K._snow_pile("Sandbag_Snow2", (1.5, -0.12, 1.13), 0.42, 0.3, 0.1, 4)
+
+
+def _deposit(brass):
+    """A wall of safe-deposit boxes: rows of small numbered doors with keyholes,
+    and the big combination dial; the brass wall is the one worth opening."""
+    bpy, S = K._bpy()
+    _indoor()
+    m = _mats()
+    face = S.mat_metal("M_Deposit_Brass", "#c79a3a", rough=0.28) if brass else S.mat_metal("M_Deposit_Steel", "#8a9099", rough=0.32)
+    frame = S.mat_paint("M_Deposit_Frame", "#3a3d43", rough=0.5, metal=0.4)
+    h, y0, y1 = 1.6, -0.85, 1.15
+    K._box("Deposit_Cabinet", (5.0, y1 - y0, h), (0, (y0 + y1) / 2, h / 2), frame, bevel=0.05)
+    cols, rows = 8, 3
+    for r in range(rows):
+        for c in range(cols):
+            x = -2.1 + c * 0.6
+            y = -0.45 + r * 0.55
+            if c >= 6 and r <= 1:
+                continue  # room for the dial
+            K._box(f"Deposit_Door_{r}_{c}", (0.52, 0.47, 0.06), (x, y, h + 0.02), face, bevel=0.015)
+            _cyl(f"Deposit_Key_{r}_{c}", 0.05, 0.03, (x + 0.15, y, h + 0.06), m["dark"], verts=10)
+    dials = [(1.8, -0.17)] if not brass else [(1.55, -0.17), (2.05, -0.17)]
+    for k, (x, y) in enumerate(dials):
+        _cyl(f"Deposit_Dial_{k}", 0.26 if not brass else 0.2, 0.12, (x, y, h + 0.07), m["chrome"], verts=32)
+        _cyl(f"Deposit_DialHub_{k}", 0.1, 0.08, (x, y, h + 0.17), m["dark"], verts=16)
+
+
+def deposit():
+    _deposit(False)
+
+
+def deposit_gold():
+    _deposit(True)
+
+
+def gold_crate():
+    """The vault's crate of gold: a low wooden crate packed with ingots, a few
+    stacked crosswise on top."""
+    bpy, S = K._bpy()
+    _indoor()
+    import bmesh
+
+    import lib3d as L
+
+    gold = S.mat_metal("M_GoldBar", "#f2b62c", rough=0.18)
+    wood = K._wood("M_GoldCrate", "#8a5a2c", "#56361a")
+    s, h, t = 3.9, 0.8, 0.22
+    K._box("GoldCrate_Floor", (s, s, 0.2), (0, 0, 0.1), wood)
+    for i, (x, y, sx, sy) in enumerate(((0, s / 2 - t / 2, s, t), (0, -s / 2 + t / 2, s, t), (s / 2 - t / 2, 0, t, s - 2 * t), (-s / 2 + t / 2, 0, t, s - 2 * t))):
+        K._box(f"GoldCrate_Wall_{i}", (sx, sy, h), (x, y, h / 2), wood, bevel=0.03)
+    def ingot(name, x, y, z, rot):
+        # a trapezoid bar: wider at the base
+        bm = bmesh.new()
+        lx, ly, lz, top = 0.42, 0.17, 0.2, 0.75
+        pts = [(-lx, -ly, 0), (lx, -ly, 0), (lx, ly, 0), (-lx, ly, 0), (-lx * top, -ly * top, lz), (lx * top, -ly * top, lz), (lx * top, ly * top, lz), (-lx * top, ly * top, lz)]
+        v = [bm.verts.new(p) for p in pts]
+        for f in ((0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+            bm.faces.new([v[i] for i in f])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = L.new_object(name, bm, gold)
+        o.location = (x, y, z)
+        o.rotation_euler = (0, 0, rot)
+        S.bevel(o, 0.02)
+        return o
+    k = 0
+    for r in range(8):
+        for c in range(3):
+            ingot(f"GoldCrate_Bar_{k}", -1.05 + c * 1.05, -1.48 + r * 0.42, 0.2, 0.0)
+            k += 1
+    for j, (x, y) in enumerate(((-0.5, -0.8), (0.55, -0.8), (-0.5, 0.1), (0.55, 0.1), (0.0, 0.95))):
+        ingot(f"GoldCrate_Top_{j}", x, y, 0.42, math.pi / 2)
+
+
 FURNITURE_ASSETS = {
     "furn-drawers": (drawers, 8, [0, 1.6, 99], 32),
     "furn-stand": (stand, 6, [0, 1.4, 99], 32),
@@ -420,4 +706,17 @@ FURNITURE_ASSETS = {
     "furn-pot": (pot, 5, [0, 1.0, 99], 32),
     "furn-tree-indoor": (tree_indoor, 12, [0, 1.6, 2.6, 3.5, 4.4, 99], 32),
     "furn-woodpile": (woodpile, 9, [0, 1.2, 99], 32),
+    "furn-locker": (locker, 4.5, [0, 1.6, 99], 32),
+    "furn-locker-gold": (locker_gold, 4.5, [0, 1.6, 99], 32),
+    "furn-toilet-steel": (toilet_steel, 4, [0, 1.0, 99], 32),
+    "furn-toilet-stash": (toilet_stash, 4, [0, 1.0, 99], 32),
+    "furn-vending": (vending, 5, [0, 1.8, 99], 32),
+    "furn-console": (console, 6, [0, 1.2, 99], 32),
+    "furn-console-used": (lambda: console(used=True), 6, [0, 1.2, 99], 32),
+    "furn-crate-police": (crate_police, 6, [0, 99], 32),
+    "furn-extinguisher": (extinguisher, 4, [0, 1.3, 99], 32),
+    "furn-sandbags": (sandbags, 9, [0, 99], 32),
+    "furn-deposit": (deposit, 6, [0, 99], 32),
+    "furn-deposit-gold": (deposit_gold, 6, [0, 99], 32),
+    "furn-gold-crate": (gold_crate, 5, [0, 99], 32),
 }
