@@ -2906,6 +2906,24 @@ const ParticleDefs: Record<string, ParticleDef> = {
         alpha: { start: 0.9, end: 0, lerp: new Range(0, 1) },
         color: 0xf2f6fa,
     },
+    // a blizzard's driving snow (blizzard.ts): fast, wind-blown, short-lived
+    blizzardFlake: {
+        image: ["part-snow-01.img"],
+        life: new Range(1.1, 1.7),
+        drag: new Range(0, 0),
+        rotVel: new Range(Math.PI * 0.5, Math.PI),
+        scale: {
+            start: new Range(0.06, 0.15),
+            end: new Range(0.05, 0.12),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.75, 1) },
+        alphaIn: { start: 0, end: 0.95, lerp: new Range(0, 0.08) },
+        color: function() {
+            return util.rgbToInt(util.hsvToRgb(0.58, util.random(0, 0.06), util.random(0.94, 1)));
+        },
+        ignoreValueAdjust: true,
+    },
     snowHoliday: {
         image: ["part-snow-01.img"],
         life: new Range(10, 15),
@@ -3784,6 +3802,17 @@ const EmitterDefs: Record<string, EmitterDef> = {
         radius: 70,
         speed: new Range(0.8, 1.8),
         angle: Math.PI * 0.25,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+        zOrd: 999,
+    },
+    // the blizzard (blizzard.ts sets the spawn rate from the storm's strength)
+    blizzard_snow: {
+        particle: "blizzardFlake",
+        rate: new Range(0.004, 0.006),
+        radius: 60,
+        speed: new Range(30, 44),
+        angle: Math.PI * 0.12,
         rot: new Range(0, Math.PI * 2),
         maxCount: Number.MAX_VALUE,
         zOrd: 999,

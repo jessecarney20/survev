@@ -19,7 +19,13 @@ const BUILDINGS = [
     "container_02",
     "container_03",
     "container_04",
+    // (round 11) bigger buildings: one picture per floor drawing, lit room by room
+    "police_01x",
+    "bank_01x",
 ];
+
+/** buildings lit room by room (their roof-hiding regions are the rooms); the rest use one room */
+const BY_ROOM = new Set(["police_01x", "bank_01x"]);
 
 type Box = { type: string; x0: number; x1: number; y0: number; y1: number };
 
@@ -35,32 +41,49 @@ for (const name of BUILDINGS) {
     const def = defs[name];
     const walls: Box[] = [];
     const windows: Box[] = [];
-    for (const o of def.mapObjects ?? []) {
-        if (typeof o.type !== "string") continue;
-        const od = defs[o.type];
-        const c = od?.type === "obstacle" ? od.collision : undefined;
-        if (!c || c.type !== 1) continue;
-        const a = rotate(c.min, o.ori ?? 0);
-        const b = rotate(c.max, o.ori ?? 0);
-        const box = {
-            type: o.type,
-            x0: Math.min(a.x, b.x) + o.pos.x,
-            x1: Math.max(a.x, b.x) + o.pos.x,
-            y0: Math.min(a.y, b.y) + o.pos.y,
-            y1: Math.max(a.y, b.y) + o.pos.y,
-        };
-        if (/window/.test(o.type)) windows.push(box);
-        else if (od.isWall || /wall|column/.test(o.type)) walls.push(box);
-    }
-    const floor = def.floor.imgs[0];
-    out[name] = {
-        sprite: floor.sprite.replace(/\.img$/, ""),
-        scale: floor.scale,
-        pos: floor.pos ?? { x: 0, y: 0 },
-        tint: floor.tint ?? 0xffffff,
-        walls,
-        windows,
+    // walls and windows, also those of buildings inside it (the bank's vault)
+    const collect = (d: any, ox: number, oy: number, depth: number) => {
+        for (const o of d.mapObjects ?? []) {
+            if (typeof o.type !== "string") continue;
+            const od = defs[o.type];
+            if (!od) continue;
+            if (od.type !== "obstacle") {
+                if (depth < 2 && BY_ROOM.has(name)) collect(od, ox + o.pos.x, oy + o.pos.y, depth + 1);
+                continue;
+            }
+            const c = od.collision;
+            if (!c || c.type !== 1) continue;
+            const a = rotate(c.min, o.ori ?? 0);
+            const b = rotate(c.max, o.ori ?? 0);
+            const box = {
+                type: o.type,
+                x0: Math.min(a.x, b.x) + o.pos.x + ox,
+                x1: Math.max(a.x, b.x) + o.pos.x + ox,
+                y0: Math.min(a.y, b.y) + o.pos.y + oy,
+                y1: Math.max(a.y, b.y) + o.pos.y + oy,
+            };
+            if (/window/.test(o.type)) windows.push(box);
+            else if (od.isWall || /wall|column/.test(o.type)) walls.push(box);
+        }
     };
+    collect(def, 0, 0, 0);
+    const rooms = BY_ROOM.has(name)
+        ? (def.ceiling?.zoomRegions ?? [])
+            .filter((z: any) => z.zoomIn)
+            .map((z: any) => ({ x0: z.zoomIn.min.x, x1: z.zoomIn.max.x, y0: z.zoomIn.min.y, y1: z.zoomIn.max.y }))
+        : undefined;
+    const floors = BY_ROOM.has(name) ? def.floor.imgs : def.floor.imgs.slice(0, 1);
+    floors.forEach((floor: any, k: number) => {
+        out[k === 0 ? name : `${name}-${k + 1}`] = {
+            sprite: floor.sprite.replace(/\.img$/, ""),
+            scale: floor.scale,
+            pos: floor.pos ?? { x: 0, y: 0 },
+            tint: floor.tint ?? 0xffffff,
+            walls,
+            windows,
+            ...(rooms ? { rooms } : {}),
+        };
+    });
 }
 const here = dirname(fileURLToPath(import.meta.url));
 writeFileSync(join(here, "interiors.json"), `${JSON.stringify(out, null, 2)}\n`);

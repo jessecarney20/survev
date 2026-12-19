@@ -62,8 +62,22 @@ export default class Camera {
     m_applyShake() {
         if (this.m_shakeEnabled) {
             this.m_pos = v2.add(this.m_pos, v2.randomUnit(this.m_shakeInt));
+            this.m_pos = v2.add(this.m_pos, this.m_kick);
         }
         this.m_shakeInt = 0;
+    }
+
+    /** recoil: a short push of the view back from where you shoot (off with screen shake) */
+    m_kick = v2.create(0, 0);
+
+    m_addKick(dir: Vec2, amount: number) {
+        this.m_kick = v2.add(this.m_kick, v2.mul(dir, -amount));
+        const len = v2.length(this.m_kick);
+        if (len > 0.6) this.m_kick = v2.mul(this.m_kick, 0.6 / len);
+    }
+
+    m_updateKick(dt: number) {
+        this.m_kick = v2.mul(this.m_kick, Math.exp(-dt * 16));
     }
 }
 export { Camera };

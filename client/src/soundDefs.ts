@@ -1659,6 +1659,12 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
         },
     },
     ambient: {
+        // the blizzard's howling wind, looped (blizzard.ts)
+        blizzard_wind_01: {
+            path: "audio/ambient/blizzard_wind_01.mp3",
+            volume: 1,
+            loadPriority: 1,
+        },
         ambient_wind_01: {
             path: "audio/ambient/ambient_wind_01.mp3",
             volume: 1,
@@ -1765,6 +1771,24 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
         },
         streak_04: {
             path: "audio/ui/streak_04.mp3",
+            volume: 1,
+        },
+        // match callouts, victory and death (matchEvents.ts, deathFx.ts)
+        callout_01: {
+            path: "audio/ui/callout_01.mp3",
+            volume: 1,
+        },
+        victory_fanfare_01: {
+            path: "audio/ui/victory_fanfare_01.mp3",
+            volume: 1,
+        },
+        firework_01: {
+            path: "audio/ui/firework_01.mp3",
+            volume: 1,
+            maxInstances: 6,
+        },
+        death_01: {
+            path: "audio/ui/death_01.mp3",
             volume: 1,
         },
         clothes_pickup_01: {

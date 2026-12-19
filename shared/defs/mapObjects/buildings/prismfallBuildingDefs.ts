@@ -511,6 +511,11 @@ const LIT_FLOORS: Record<string, string> = {
     "map-building-hut-floor-01.img": "prismfall3d-floor-hut-0.img",
     "map-building-container-floor-01.img": "prismfall3d-floor-container-0.img",
     "map-building-container-open-floor.img": "prismfall3d-floor-container-open-0.img",
+    // (lit room by room: the police station's parking lot stays in daylight)
+    "map-building-police-floor-01.img": "prismfall3d-floor-police-01-0.img",
+    "map-building-police-floor-02.img": "prismfall3d-floor-police-02-0.img",
+    "map-building-bank-floor-01.img": "prismfall3d-floor-bank-01-0.img",
+    "map-building-bank-floor-02.img": "prismfall3d-floor-bank-02-0.img",
 };
 
 /**

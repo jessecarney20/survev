@@ -27,9 +27,13 @@ import { EmoteBarn } from "./emote.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
+import { Announcer } from "./announcer.ts";
+import { Blizzard } from "./blizzard.ts";
 import { DamageFeedback } from "./damageFeedback.ts";
+import { DeathFx } from "./deathFx.ts";
 import { HitMarkers } from "./hitMarkers.ts";
 import { KillStreak } from "./killStreak.ts";
+import { MatchEvents } from "./matchEvents.ts";
 import { type InputHandler, Key } from "./input.ts";
 import type { InputBinds, InputBindUi } from "./inputBinds.ts";
 import type { SoundHandle } from "./lib/createJS.ts";
@@ -88,6 +92,10 @@ export class Game {
     m_hitMarkers!: HitMarkers;
     m_damageFeedback!: DamageFeedback;
     m_killStreak!: KillStreak;
+    m_announcer!: Announcer;
+    m_matchEvents!: MatchEvents;
+    m_deathFx!: DeathFx;
+    m_blizzard!: Blizzard;
     m_flareBarn!: FlareBarn;
     m_projectileBarn!: ProjectileBarn;
     m_explosionBarn!: ExplosionBarn;
@@ -236,7 +244,21 @@ export class Game {
         this.m_bulletBarn.onLocalHit = (pos) => this.m_hitMarkers.hit(pos);
         this.m_damageFeedback = new DamageFeedback(this.m_audioManager);
         this.m_bulletBarn.onLocalHurt = (dir) => this.m_damageFeedback.hurt(dir);
-        this.m_killStreak = new KillStreak(this.m_audioManager);
+        this.m_announcer = new Announcer();
+        this.m_killStreak = new KillStreak(this.m_audioManager, this.m_announcer);
+        this.m_matchEvents = new MatchEvents(this.m_audioManager, this.m_announcer);
+        this.m_deathFx = new DeathFx(
+            this.m_pixi.stage,
+            this.m_audioManager,
+            this.m_pixi.renderer.type === PIXI.RENDERER_TYPE.WEBGL && !perfMode.enabled,
+        );
+        this.m_blizzard = new Blizzard(this.m_particleBarn, this.m_audioManager, this.m_announcer, perfMode.enabled);
+        // recoil: your own shots push the view back a touch, heavier guns more
+        this.m_bulletBarn.onShot = (playerId, dir, damage) => {
+            if (playerId === this.m_localId && this.m_activeId === this.m_localId) {
+                this.m_camera.m_addKick(dir, math.clamp(damage / 110, 0.04, 0.3));
+            }
+        };
         this.m_flareBarn = new FlareBarn();
         this.m_projectileBarn = new ProjectileBarn();
         this.m_explosionBarn = new ExplosionBarn();
@@ -308,6 +330,8 @@ export class Game {
             this.m_renderer.layers[3],
             this.m_debugDisplay,
             this.m_gas.gasRenderer.display,
+            // the blizzard's white-out: over the world, under the HUD and the minimap
+            this.m_blizzard.container,
             this.cinematic.container,
             this.m_touch.container,
             this.m_emoteBarn.container,
@@ -388,6 +412,10 @@ export class Game {
             this.m_input.m_free();
             this.m_audioManager.stopAll();
             this.m_killStreak.reset();
+            this.m_announcer.clear();
+            this.m_matchEvents.reset();
+            this.m_blizzard.reset();
+            this.m_deathFx.stop();
 
             while (this.m_pixi.stage.children.length > 0) {
                 const c = this.m_pixi.stage.children[0];
@@ -453,6 +481,7 @@ export class Game {
         this.updateAmbience();
 
         this.m_camera.m_pos = v2.copy(this.m_activePlayer.m_visualPos);
+        this.m_camera.m_updateKick(dt);
         this.m_camera.m_applyShake();
         const zoom = this.m_activePlayer.m_getZoom();
 
@@ -878,6 +907,8 @@ export class Game {
         this.m_flareBarn.m_update(dt, this.m_map, this.m_activePlayer, this.m_renderer);
         this.m_hitMarkers.update(dt, this.m_camera);
         this.m_damageFeedback.update(dt, this.m_camera, this.m_activePlayer);
+        this.m_deathFx.update(dt, this.m_activePlayer, !this.m_spectating && this.m_activeId === this.m_localId);
+        this.m_blizzard.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
         this.m_projectileBarn.m_update(
             dt,
             this.m_particleBarn,
@@ -1658,6 +1689,7 @@ export class Game {
                     this.m_ui2Manager,
                 );
                 if (localTeamId == msg.winningTeamId) {
+                    this.m_matchEvents.victory(this.teamMode > 1);
                     this.victoryMusic = this.m_audioManager.playSound(this.m_map.getMapDef().biome.ambience.music, {
                         channel: "music",
                         delay: 1300,
@@ -1695,6 +1727,10 @@ export class Game {
                 msg.deserialize(stream);
                 if (msg.teamAliveCounts.length == 1) {
                     this.m_uiManager.updatePlayersAlive(msg.teamAliveCounts[0]);
+                    this.m_matchEvents.alive(
+                        msg.teamAliveCounts[0],
+                        !this.m_spectating && !!this.m_activePlayer && !this.m_activePlayer.m_netData.m_dead,
+                    );
                 } else if (msg.teamAliveCounts.length >= 2) {
                     this.m_uiManager.updatePlayersAliveRed(msg.teamAliveCounts[0]);
                     this.m_uiManager.updatePlayersAliveBlue(msg.teamAliveCounts[1]);

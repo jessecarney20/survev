@@ -184,28 +184,44 @@ def interior(name, lit=True):
     mx, my = (rx0 + rx1) / 2, (ry0 + ry1) / 2
     if not lit:
         return
-    # outside the walls (doorsteps, open doors) it is daylight: a sun straight down
-    # (right however a building turns) and a hidden roof that keeps it out of the room
-    if walls:
-        roof = _hidden_box("Roof_Hidden", rx0 - 0.1, rx1 + 0.1, ry0 - 0.1, ry1 + 0.1, 0.2)
+    # the rooms: the building's roof-hiding regions where it has several (the police
+    # station's parking lot is outside them, in daylight), else one room inside the walls
+    rooms = lay.get("rooms") or ([{"x0": rx0, "x1": rx1, "y0": ry0, "y1": ry1}] if walls else [])
+    # outside the rooms (doorsteps, open doors, yards) it is daylight: a sun straight
+    # down (right however a building turns), and hidden roofs keep it out of the rooms
+    for k, r in enumerate(rooms):
+        roof = _hidden_box(f"Roof_Hidden_{k}", r["x0"] - 0.1, r["x1"] + 0.1, r["y0"] - 0.1, r["y1"] + 0.1, 0.2)
         roof.location.z = 3.5
     sun = bpy.data.objects["sun"]
     sun.data.energy = 2.1 * SUN.get(name, 1.0)
     sun.data.angle = math.radians(12)
     sun.rotation_euler = (0, 0, 0)
-    # warm light from above, a little smaller than the room so the edges fall off
-    area = (rx1 - rx0) * (ry1 - ry0)
+    # warm light from above each room, a little smaller than it so the edges fall off
     # (small rooms lose more of it to their walls: BRIGHTNESS evens them out)
-    power = 1.0 * area * BRIGHTNESS.get(name, 1.0)
-    _area("Light_Ceiling", (mx, my, 3.3), ((rx1 - rx0) * 0.8, (ry1 - ry0) * 0.8), power, "#fff3e2", (0, 0, -1))
+    for k, r in enumerate(rooms):
+        w_, h_ = r["x1"] - r["x0"], r["y1"] - r["y0"]
+        power = 1.0 * w_ * h_ * BRIGHTNESS.get(name.split("-")[0], 1.0)
+        _area(f"Light_Ceiling_{k}", ((r["x0"] + r["x1"]) / 2, (r["y0"] + r["y1"]) / 2, 3.3), (w_ * 0.8, h_ * 0.8), power, "#fff3e2", (0, 0, -1))
+    def room_centre(x, y):
+        # the room a window looks into: the one it is nearest to
+        best = min(rooms, key=lambda r: max(r["x0"] - x, 0, x - r["x1"]) + max(r["y0"] - y, 0, y - r["y1"])) if rooms else None
+        return ((best["x0"] + best["x1"]) / 2, (best["y0"] + best["y1"]) / 2) if best else (mx, my)
     # cool daylight in through each window, angled down onto the floor inside
     for i, w in enumerate(lay["windows"]):
         wx, wy = (w["x0"] + w["x1"]) / 2, (w["y0"] + w["y1"]) / 2
+        mx, my = room_centre(wx, wy)
         long = max(w["x1"] - w["x0"], w["y1"] - w["y0"])
         if (w["x1"] - w["x0"]) < (w["y1"] - w["y0"]):  # in a wall running north-south
             inward = (1.0 if mx > wx else -1.0, 0.0)
         else:
             inward = (0.0, 1.0 if my > wy else -1.0)
+        # a window between two rooms lets in no daylight (only buildings lit room by
+        # room know where outdoors is)
+        if lay.get("rooms"):
+            def indoors(x, y):
+                return any(r["x0"] <= x <= r["x1"] and r["y0"] <= y <= r["y1"] for r in rooms)
+            if indoors(wx - inward[0] * 1.5, wy - inward[1] * 1.5) and indoors(wx + inward[0] * 1.5, wy + inward[1] * 1.5):
+                continue
         # just outside the glass, shining in and down: a cool pool on the floor inside
         loc = (wx - inward[0] * 1.2, wy - inward[1] * 1.2, 2.6)
         _area(f"Light_Window_{i}", loc, (long, 0.8) if inward[0] == 0 else (0.8, long), 40.0 * long, "#eef3ff", (inward[0], inward[1], -0.55))
@@ -222,6 +238,9 @@ BRIGHTNESS = {
     "hut_01x": 1.56,
     "container_01x": 2.03,
     "container_04": 2.19,
+    # (measured: rooms at about 89-91% of the stock drawing)
+    "police_01x": 1.98,
+    "bank_01x": 1.9,
 }
 # the stock drawings shade the containers' open doors, so their daylight is softer
 SUN = {"container_01x": 0.36, "container_04": 0.5}
@@ -246,4 +265,8 @@ INTERIOR_PICTURES = {
     "floor-hut": _picture("hut_01x"),
     "floor-container": _picture("container_01x"),
     "floor-container-open": _picture("container_04"),
+    "floor-police-01": _picture("police_01x"),
+    "floor-police-02": _picture("police_01x-2"),
+    "floor-bank-01": _picture("bank_01x"),
+    "floor-bank-02": _picture("bank_01x-2"),
 }

@@ -80,6 +80,8 @@ export class BulletBarn {
     flashes: Array<{ sprite: PIXI.Sprite; pos: Vec2; life: number; size: number }> = [];
     /** called when one of the active player's bullets hits another player (hit markers) */
     onLocalHit: ((pos: Vec2) => void) | null = null;
+    /** called for each new bullet as it leaves the barrel (recoil kick) */
+    onShot: ((playerId: number, dir: Vec2, damage: number) => void) | null = null;
     /** called when someone else's bullet hits the watched player (damage direction) */
     onLocalHurt: ((dir: Vec2) => void) | null = null;
 
@@ -190,6 +192,9 @@ export class BulletBarn {
         b.whizHeard = false;
         b.combatStims = bullet.combatStims;
         b.particleTicker = util.random(0.05, 0.15);
+        if (bullet.reflectCount === 0 && !bulletDef.shrapnel) {
+            this.onShot?.(bullet.playerId, b.dir, bulletDef.damage);
+        }
 
         const angleRadians = Math.atan2(b.dir.x, b.dir.y);
         b.container.rotation = angleRadians - Math.PI / 2;

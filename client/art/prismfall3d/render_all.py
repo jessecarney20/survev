@@ -50,6 +50,10 @@ SAVE_BLEND = (
 BLEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blend")
 # the large 32 px-per-unit pictures: samples per pixel (at 2x, so 4x that per sprite pixel)
 PICTURE_SAMPLES = {
+    "floor-police-01": 24,
+    "floor-police-02": 24,
+    "floor-bank-01": 24,
+    "floor-bank-02": 24,
     "greenhouse-roof": 64,
     "heart-floor": 18,
     "village-floor": 16,
