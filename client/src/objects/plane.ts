@@ -43,6 +43,8 @@ class Plane {
 
     rad!: number;
     planeSound!: string;
+    /** a meteor shower's 'plane' is never seen */
+    hidden = false;
 
     constructor() {
         this.sprite.anchor.set(0.5, 0.5);
@@ -85,6 +87,13 @@ class Plane {
 
         this.sprite.visible = true;
         this.sprite.rotation = Math.atan2(this.planeDir.x, this.planeDir.y);
+        // Starfall: on the snow maps an airstrike is a meteor shower, with no plane to see or hear
+        this.hidden = this.type == GameConfig.Plane.Airstrike
+            && !!map.getMapDef().biome.particles.camera?.includes("snow");
+        if (this.hidden) {
+            this.sprite.visible = false;
+            this.planeSound = "";
+        }
     }
 
     m_free(audioManager: AudioManager) {
@@ -236,12 +245,14 @@ export class PlaneBarn {
         }
 
         p.m_init(data, map);
-        this.onPlane?.(data);
+        if (data.action === GameConfig.Plane.Airdrop) this.onPlane?.(data);
         return p;
     }
 
-    /** called when a plane appears (supply drop and airstrike callouts) */
+    /** called when a supply plane comes into view (the supply drop callout) */
     onPlane: ((data: PlaneData) => void) | null = null;
+    /** called when an airstrike zone is marked; zones reach every player */
+    onAirstrike: ((data: UpdateMsg["airstrikeZones"][number]) => void) | null = null;
 
     createAirstrikeZone(data: UpdateMsg["airstrikeZones"][number]) {
         let zone = null;
@@ -256,6 +267,7 @@ export class PlaneBarn {
             this.airstrikeZones.push(zone);
         }
         zone.m_init(data.pos, data.rad, data.duration);
+        this.onAirstrike?.(data);
         return zone;
     }
 
@@ -369,7 +381,7 @@ export class PlaneBarn {
                 p.sprite.scale.set(screenScale, screenScale);
                 p.sprite.tint = 16776960;
                 p.sprite.alpha = p.renderAlpha;
-                p.sprite.visible = true;
+                p.sprite.visible = !p.hidden;
             }
         }
 

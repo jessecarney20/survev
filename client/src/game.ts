@@ -263,12 +263,26 @@ export class Game {
         this.m_projectileBarn = new ProjectileBarn();
         this.m_explosionBarn = new ExplosionBarn();
         this.m_planeBarn = new PlaneBarn(this.m_audioManager);
-        // a plane on its way: a supply drop or an airstrike
-        this.m_planeBarn.onPlane = (data) => {
-            const drop = data.action === GameConfig.Plane.Airdrop;
+        // a supply plane on its way
+        this.m_planeBarn.onPlane = () => {
+            this.m_announcer.show({ text: "SUPPLY DROP", from: "#fff2b8", to: "#ff8a3a", sub: "A PLANE IS DROPPING LOOT", priority: 1 });
+            this.m_audioManager.playSound("callout_01", { channel: "ui", volumeScale: 0.7 });
+        };
+        // an airstrike zone marked: a meteor shower on the snow maps
+        this.m_planeBarn.onAirstrike = (zone) => {
+            const starfall = !!this.m_map.getMapDef().biome.particles.camera?.includes("snow");
+            const near = !!this.m_activePlayer
+                && v2.distance(this.m_activePlayer.m_pos, zone.pos) < zone.rad + 30;
             this.m_announcer.show(
-                drop
-                    ? { text: "SUPPLY DROP", from: "#fff2b8", to: "#ff8a3a", sub: "A PLANE IS DROPPING LOOT", priority: 1 }
+                starfall
+                    ? {
+                        text: "METEOR SHOWER",
+                        from: "#fff4d6",
+                        to: "#ff6a1a",
+                        sub: near ? "GET OUT OF THE MARKED ZONE" : "THE SKY IS FALLING",
+                        priority: 3,
+                        duration: 3,
+                    }
                     : { text: "AIRSTRIKE", from: "#ffd1d1", to: "#ff3b4a", sub: "TAKE COVER", priority: 1 },
             );
             this.m_audioManager.playSound("callout_01", { channel: "ui", volumeScale: 0.7 });

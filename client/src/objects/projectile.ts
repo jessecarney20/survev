@@ -15,7 +15,7 @@ import type { Renderer } from "../renderer.ts";
 import { playHitFx } from "./bullet.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
 import type { Obstacle } from "./obstacle.ts";
-import type { ParticleBarn } from "./particles.ts";
+import type { Emitter, ParticleBarn } from "./particles.ts";
 import type { Player } from "./player.ts";
 
 export const halloweenSpriteMap: Record<string, string> = {
@@ -36,6 +36,9 @@ class Projectile implements AbstractObject {
     trail = PIXI.Sprite.from("player-bullet-trail-02.img");
     sprite = new PIXI.Sprite();
     strobeSprite: PIXI.Sprite | null = null;
+    /** on the snow maps the airstrike's bombs fall as meteors, trailing fire */
+    meteor = false;
+    meteorEmitter: Emitter | null = null;
 
     layer!: number;
     type!: string;
@@ -85,6 +88,9 @@ class Projectile implements AbstractObject {
         if (this.strobeSprite) {
             this.strobeSprite.visible = false;
         }
+        this.meteorEmitter?.stop();
+        this.meteorEmitter = null;
+        this.meteor = false;
     }
 
     m_updateData(
@@ -149,6 +155,18 @@ class Projectile implements AbstractObject {
             this.sprite.texture = PIXI.Texture.from(sprite);
             this.sprite.tint = imgDef.tint;
             this.sprite.alpha = 1;
+
+            // Starfall: on the snow maps the bombs are meteors
+            this.meteor = this.type == "bomb_iron" && !!ctx.map.getMapDef().biome.particles.camera?.includes("snow");
+            if (this.meteor) {
+                this.sprite.texture = PIXI.Texture.from("part-meteor-01.img");
+                this.sprite.tint = 0xffffff;
+                this.rotVel = 0;
+                this.meteorEmitter?.stop();
+                this.meteorEmitter = isVisible
+                    ? ctx.particleBarn.addEmitter("meteor_trail", { pos: this.pos, layer: this.layer })
+                    : null;
+            }
 
             this.container.visible = isVisible;
 
@@ -354,6 +372,14 @@ export class ProjectileBarn {
                     p.trail.tint = itemDef.trail.tint;
                     p.trail.alpha = itemDef.trail.alpha * trailT;
                     p.trail.visible = true;
+                } else if (p.meteor) {
+                    // a meteor's tail of fire, longest while it is high in the sky
+                    const t = math.remap(p.posZ, 0.2, GameConfig.projectile.maxHeight, 0.25, 1);
+                    p.trail.scale.set(9 * t, 1.3);
+                    p.trail.rotation = -Math.atan2(p.dir.y, p.dir.x);
+                    p.trail.tint = 0xff9a3a;
+                    p.trail.alpha = 0.6;
+                    p.trail.visible = true;
                 } else {
                     p.trail.visible = false;
                 }
@@ -392,7 +418,15 @@ export class ProjectileBarn {
                 }
 
                 const screenPos = camera.m_pointToScreen(pos);
-                const screenScale = camera.m_pixels(scale);
+                let screenScale = camera.m_pixels(scale);
+                if (p.meteor) {
+                    // a meteor flickers as it burns, and drags its fire behind it
+                    screenScale *= 1.6 + 0.12 * Math.sin(performance.now() / 30 + p.__id);
+                    if (p.meteorEmitter) {
+                        p.meteorEmitter.pos = v2.copy(pos);
+                        p.meteorEmitter.layer = layer;
+                    }
+                }
                 p.container.position.set(screenPos.x, screenPos.y);
                 p.container.scale.set(screenScale, screenScale);
             }

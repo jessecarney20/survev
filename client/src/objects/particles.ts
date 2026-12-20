@@ -258,6 +258,19 @@ function ensureSoftSmoke() {
     g.fillStyle = grad;
     g.fillRect(0, 0, size, size);
     PIXI.Texture.addToCache(PIXI.Texture.from(canvas), "part-shockwave-01.img");
+    // a meteor: a white-hot core in an orange fireball
+    const fire = document.createElement("canvas");
+    fire.width = fire.height = 128;
+    const fg = fire.getContext("2d")!;
+    const fgrad = fg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fgrad.addColorStop(0, "rgba(255,255,255,1)");
+    fgrad.addColorStop(0.22, "rgba(255,244,190,1)");
+    fgrad.addColorStop(0.45, "rgba(255,170,60,0.95)");
+    fgrad.addColorStop(0.72, "rgba(255,80,20,0.5)");
+    fgrad.addColorStop(1, "rgba(255,60,10,0)");
+    fg.fillStyle = fgrad;
+    fg.fillRect(0, 0, 128, 128);
+    PIXI.Texture.addToCache(PIXI.Texture.from(fire), "part-meteor-01.img");
 }
 
 export class ParticleBarn {
@@ -2919,6 +2932,23 @@ const ParticleDefs: Record<string, ParticleDef> = {
         alpha: { start: 0.9, end: 0, lerp: new Range(0, 1) },
         color: 0xf2f6fa,
     },
+    // a meteor's burning trail (projectile.ts)
+    meteorFlame: {
+        image: SOFT_SMOKE,
+        life: new Range(0.35, 0.55),
+        drag: new Range(0.5, 1),
+        rotVel: new Range(Math.PI, Math.PI * 2),
+        scale: {
+            start: new Range(0.16, 0.22),
+            end: new Range(0.32, 0.45),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0, 1) },
+        color: function() {
+            return util.rgbToInt(util.hsvToRgb(util.random(0.03, 0.12), util.random(0.6, 0.9), 1));
+        },
+        ignoreValueAdjust: true,
+    },
     // a supply crate's flare (airdrop.ts): bright red smoke, soft-edged so it reads on snow
     flareSmoke: {
         image: SOFT_SMOKE,
@@ -3852,6 +3882,17 @@ const EmitterDefs: Record<string, EmitterDef> = {
         rot: new Range(0, Math.PI * 2),
         maxCount: Number.MAX_VALUE,
         zOrd: 999,
+    },
+    // a meteor's trail (projectile.ts)
+    meteor_trail: {
+        particle: "meteorFlame",
+        rate: new Range(0.012, 0.018),
+        radius: 0.25,
+        speed: new Range(0.5, 1.5),
+        angle: Math.PI,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+        zOrd: 998,
     },
     // the flare by a landed supply crate (airdrop.ts)
     airdrop_flare: {

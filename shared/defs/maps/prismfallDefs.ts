@@ -1,3 +1,4 @@
+import { GameConfig } from "../../gameConfig.ts";
 import { util } from "../../utils/util.ts";
 import { v2 } from "../../utils/v2.ts";
 import type { MapDef } from "../mapDefs.ts";
@@ -314,3 +315,40 @@ const mapDef: PartialMapDef = {
 };
 
 export const Prismfall = util.mergeDeep({}, Holiday, mapDef) as MapDef;
+
+/* STRIP_FROM_PROD_CLIENT:START */
+// Starfall: twice a match a meteor shower rains down on a marked zone where the
+// players are. It is the airstrike (zone warning, bombs falling along lines),
+// drawn on the snow maps as meteors trailing fire (client/src/objects/projectile.ts).
+Prismfall.gameConfig.planes.timings = [
+    ...Prismfall.gameConfig.planes.timings,
+    {
+        circleIdx: 2,
+        wait: 32,
+        options: {
+            type: GameConfig.Plane.Airstrike,
+            numPlanes: [
+                { count: 2, weight: 3 },
+                { count: 3, weight: 1 },
+            ],
+            airstrikeZoneRad: 48,
+            wait: 2,
+            delay: 1.2,
+        },
+    },
+    {
+        circleIdx: 4,
+        wait: 12,
+        options: {
+            type: GameConfig.Plane.Airstrike,
+            numPlanes: [
+                { count: 3, weight: 2 },
+                { count: 4, weight: 1 },
+            ],
+            airstrikeZoneRad: 40,
+            wait: 2,
+            delay: 1,
+        },
+    },
+];
+/* STRIP_FROM_PROD_CLIENT:END */
