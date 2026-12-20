@@ -38,7 +38,9 @@ export type SurfaceType =
     | "warehouse"
     | "water"
     | "house"
-    | "sand";
+    | "sand"
+    // the frozen ponds on Prismfall: players slide on it
+    | "ice";
 
 export interface SurfaceData {
     isBright?: boolean;

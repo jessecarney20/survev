@@ -5,6 +5,7 @@ New sounds, synthesized from scratch with numpy (no recordings):
                                       domain) for bells, pad, plucked bass and sleigh bells
   audio/guns/<gun>_01.mp3             a shot for each new gun (client/art/prismfall3d/guns.py)
   audio/ambient/aurora_01.mp3         the aurora finale's pad (python3 sounds.py aurora)
+  audio/sfx/footstep_ice_0{1,2}.mp3   steps on the frozen ponds (python3 sounds.py ice)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -263,6 +264,16 @@ def aurora_loop():
     return y + shimmer + loop_noise(s, 2500, 8000, 0.018)
 
 
+def skate(variant):
+    """A step on the frozen ponds: a skate's crisp scrape with a little ring of ice."""
+    dur = 0.32
+    tt = t(dur)
+    env = np.clip(tt / 0.012, 0, 1) * np.exp(-tt * (11 if variant == 0 else 14))
+    scrape = fft_filter(rng.standard_normal(len(tt)), 2200, 7500) * env * (1 + 0.4 * np.sin(2 * np.pi * (60 + 25 * variant) * tt))
+    ring = (np.sin(2 * np.pi * (1760 + 210 * variant) * tt) + 0.5 * np.sin(2 * np.pi * (2637 + 160 * variant) * tt)) * np.exp(-tt * 22) * 0.12
+    return reverb(scrape + ring, 0.4, 0.1)[: len(tt)]
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -277,6 +288,10 @@ def bunker_loop():
 if __name__ == "__main__":
     import sys
 
+    if sys.argv[1:] == ["ice"]:
+        for v in (0, 1):
+            write_mp3(skate(v), os.path.join(AUDIO, "sfx", f"footstep_ice_0{v + 1}.mp3"), "96k")
+        sys.exit()
     if sys.argv[1:] == ["aurora"]:
         write_mp3(aurora_loop(), os.path.join(AUDIO, "ambient", "aurora_01.mp3"), "96k")
         sys.exit()

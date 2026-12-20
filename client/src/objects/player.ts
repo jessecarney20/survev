@@ -338,6 +338,7 @@ export class Player implements AbstractObject {
     m_pos = v2.create(0, 0);
     m_posOld = v2.create(0, 0);
     footprintDist = 0;
+    iceSprayDist = 0;
     footprintSide = 1;
     m_dir = v2.create(1, 0);
     m_dirOld = v2.create(1, 0);
@@ -1002,6 +1003,23 @@ export class Player implements AbstractObject {
                 });
             }
             this.wasInWater = inWater;
+
+            // On a frozen pond, sliding kicks up a little spray of ice
+            if (this.surface.type == "ice" && !perfMode.enabled && this.layer == 0) {
+                const step = v2.sub(this.m_pos, this.m_posOld);
+                const stepLen = v2.length(step);
+                this.iceSprayDist += stepLen;
+                if (this.iceSprayDist > 0.9 && stepLen > 0.0001) {
+                    this.iceSprayDist = 0;
+                    const back = v2.mul(v2.normalize(step), -util.random(1.5, 3));
+                    particleBarn.addParticle(
+                        "snowPuff",
+                        this.layer,
+                        v2.add(this.m_pos, v2.mul(v2.randomUnit(), 0.4)),
+                        v2.add(back, v2.mul(v2.randomUnit(), 0.8)),
+                    );
+                }
+            }
 
             // Leave footprints in the snow on maps that ask for it
             if (

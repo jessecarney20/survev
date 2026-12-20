@@ -72,6 +72,12 @@ interface Emote {
 
 type FabricateThrowable = keyof typeof PerkProperties["fabricate"]["weights"];
 
+// On ice (the frozen ponds) players slide. The grips are how fast the slide
+// catches up with where the player is pushing (per second): low is slippery.
+const ICE_GRIP = 1.7;
+const ICE_STOP_GRIP = 1;
+const ICE_TOP_SPEED = 1.12;
+
 const boostHeals: Array<{ maxBoost: number; heal: number }> = [];
 {
     const boostBreakPoints = GameConfig.player.boostBreakpoints;
@@ -677,6 +683,9 @@ export class Player extends BaseGameObject {
 
     speed: number = 0;
     moveVel = v2.create(0, 0);
+    /** the player's slide on ice (the same as moveVel off it) */
+    iceVel = v2.create(0, 0);
+    offIceTicker = 0;
 
     // used to filter out AFK players on 50v50 role promotions
     movingTicker = 0;
@@ -1967,19 +1976,41 @@ export class Player extends BaseGameObject {
             this.speed = 0;
             steps = 1;
         }
-        v2.set(this.moveVel, v2.mul(movement, this.speed));
+        // on a frozen pond the player slides: speed builds up and dies away slowly,
+        // and turning takes a moment (the frozen ponds on Prismfall)
+        const onIce = this.game.map.iceSurfaces.length > 0 && this.game.map.isOnIce(this.pos, this.layer);
+        let stepVel = v2.mul(movement, this.speed);
+        if (onIce) {
+            const target = v2.mul(movement, this.speed * ICE_TOP_SPEED);
+            const stopping = v2.eq(movement, v2.create(0, 0));
+            const grip = 1 - Math.exp(-dt * (stopping ? ICE_STOP_GRIP : ICE_GRIP));
+            this.iceVel = v2.add(this.iceVel, v2.mul(v2.sub(target, this.iceVel), grip));
+            if (v2.length(this.iceVel) < 0.05) this.iceVel = v2.create(0, 0);
+            stepVel = v2.copy(this.iceVel);
+            steps = Math.round(math.max(v2.length(stepVel) * dt + 5, 5));
+            this.offIceTicker = 0.5;
+        } else if (this.offIceTicker > 0) {
+            // just off the ice: the slide bleeds away in the snow instead of stopping dead
+            this.offIceTicker -= dt;
+            this.iceVel = v2.add(this.iceVel, v2.mul(v2.sub(stepVel, this.iceVel), 1 - Math.exp(-dt * 9)));
+            stepVel = v2.copy(this.iceVel);
+            steps = Math.round(math.max(v2.length(stepVel) * dt + 5, 5));
+        } else {
+            this.iceVel = v2.copy(stepVel);
+        }
+        v2.set(this.moveVel, stepVel);
 
-        const speedToAdd = (this.speed / steps) * dt;
+        const stepMove = v2.mul(stepVel, dt / steps);
 
         const circle = collider.createCircle(
             this.pos,
-            GameConfig.player.maxVisualRadius * this.scale + this.speed * dt,
+            GameConfig.player.maxVisualRadius * this.scale + v2.length(stepVel) * dt,
         );
 
         const objs = this.game.grid.intersectCollider(circle);
 
         for (let i = 0; i < steps; i++) {
-            v2.set(this.pos, v2.add(this.pos, v2.mul(movement, speedToAdd)));
+            v2.set(this.pos, v2.add(this.pos, stepMove));
 
             for (let j = 0; j < objs.length && !this.debug.noClip; j++) {
                 const obj = objs[j];
@@ -1999,6 +2030,11 @@ export class Player extends BaseGameObject {
                         this.pos,
                         v2.add(this.pos, v2.mul(collision.dir, collision.pen + 0.001)),
                     );
+                    // sliding into something stops the slide into it, not along it
+                    if (onIce || this.offIceTicker > 0) {
+                        const into = v2.dot(this.iceVel, collision.dir);
+                        if (into < 0) this.iceVel = v2.sub(this.iceVel, v2.mul(collision.dir, into));
+                    }
                 }
             }
         }

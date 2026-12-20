@@ -43,7 +43,7 @@ function computeBoundingCollider(type: string): Collider {
         for (let i = 0; i < def.floor.surfaces.length; i++) {
             const collisions = def.floor.surfaces[i].collision;
             for (let j = 0; j < collisions.length; j++) {
-                aabbs.push(collisions[j]);
+                aabbs.push(collider.toAabb(collisions[j]));
             }
         }
         for (let i = 0; i < def.ceiling.zoomRegions.length; i++) {

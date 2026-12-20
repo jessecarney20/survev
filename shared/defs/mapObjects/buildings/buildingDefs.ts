@@ -34,7 +34,8 @@ export interface BuildingDef {
     floor: {
         surfaces: Array<{
             type: SurfaceType;
-            collision: AABB[];
+            /** boxes, or circles (the frozen ponds' ice) */
+            collision: Collider[];
             data?: SurfaceData;
         }>;
         imgs: FloorImage[];

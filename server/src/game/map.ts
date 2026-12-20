@@ -2015,6 +2015,9 @@ export class GameMap {
 
         this.game.objectRegister.register(building);
         this.buildings.push(building);
+        for (const surface of building.surfaces) {
+            if (surface.type === "ice") this.iceSurfaces.push({ layer, colliders: surface.colliders });
+        }
         if (building.hasOccupiedEmitters || building.hasPuzzle) {
             this.dynamicBuildings.push(building);
         }
@@ -2412,6 +2415,20 @@ export class GameMap {
             return groundSurface("sand");
         }
         return groundSurface("water");
+    }
+
+    /** the frozen ponds' ice, where players slide (collected when the buildings are made) */
+    iceSurfaces: Array<{ layer: number; colliders: Collider[] }> = [];
+
+    isOnIce(pos: Vec2, layer: number) {
+        for (let i = 0; i < this.iceSurfaces.length; i++) {
+            const ice = this.iceSurfaces[i];
+            if (!util.sameLayer(ice.layer, layer)) continue;
+            for (let j = 0; j < ice.colliders.length; j++) {
+                if (collider.intersectCircle(ice.colliders[j], pos, 0.0001)) return true;
+            }
+        }
+        return false;
     }
 
     // like getGroundSurface but optimized for water

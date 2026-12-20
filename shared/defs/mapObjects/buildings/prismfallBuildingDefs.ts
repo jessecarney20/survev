@@ -456,7 +456,32 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
     // ---------- candy-cane arches over the paths ----------
     prism_candy_arch: candyArch(false),
     prism_candy_arch_v: candyArch(true),
+    prism_icepond: frozenPond("ice-pond", 9),
+    prism_icelake: frozenPond("ice-lake", 14),
 };
+
+/**
+ * A frozen pond: ice you slide on (the "ice" surface: server/src/game/objects/player.ts),
+ * painted in client/art/prismfall3d/ice_pond.py at 24 px per unit.
+ */
+function frozenPond(name: string, rad: number): BuildingDef {
+    return {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [{ collider: collider.createCircle(v2.create(0, 0), rad), color: 0x8cc3dc }],
+        },
+        mapObstacleBounds: [collider.createCircle(v2.create(0, 0), rad + 3)],
+        floor: {
+            surfaces: [{ type: "ice", collision: [collider.createCircle(v2.create(0, 0), rad)] }],
+            imgs: [{ sprite: `prismfall3d-${name}-0.img`, scale: 16 / 24, alpha: 1, tint: 0xffffff }],
+        },
+        ceiling: { zoomRegions: [], imgs: [] },
+        mapObjects: [],
+    };
+}
 
 /** two striped posts with an arch overhead (roof art, so it draws above players but never hides them for long) */
 function candyArch(vertical: boolean): BuildingDef {

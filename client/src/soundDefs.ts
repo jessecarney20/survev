@@ -1291,6 +1291,15 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/footstep_water_02.mp3",
             volume: 1,
         },
+        // steps on the frozen ponds (client/art/prismfall3d/sounds.py)
+        footstep_ice_01: {
+            path: "audio/sfx/footstep_ice_01.mp3",
+            volume: 1,
+        },
+        footstep_ice_02: {
+            path: "audio/sfx/footstep_ice_02.mp3",
+            volume: 1,
+        },
         footstep_tile_01: {
             path: "audio/sfx/footstep_tile_01.mp3",
             volume: 1,
@@ -2090,6 +2099,10 @@ const Groups: Record<string, { channel: string; sounds: string[] }> = {
     footstep_tile: {
         channel: "sfx",
         sounds: ["footstep_tile_01", "footstep_tile_02"],
+    },
+    footstep_ice: {
+        channel: "sfx",
+        sounds: ["footstep_ice_01", "footstep_ice_02"],
     },
     footstep_asphalt: {
         channel: "sfx",

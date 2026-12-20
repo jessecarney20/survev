@@ -260,6 +260,9 @@ const mapDef: PartialMapDef = {
                         delete spawns[stock];
                     }
                 }
+                // frozen ponds to slide across
+                spawns.prism_icepond = 5;
+                spawns.prism_icelake = 2;
                 // the few stock trees placed by name, from the pine kit
                 if (spawns.tree_02) {
                     spawns.prism_pine_03 = spawns.tree_02;
