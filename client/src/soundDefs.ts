@@ -1674,6 +1674,15 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             volume: 1,
             loadPriority: 1,
         },
+        // thundersnow in the blizzards (blizzard.ts)
+        thunder_01: {
+            path: "audio/ambient/thunder_01.mp3",
+            volume: 1,
+        },
+        thunder_02: {
+            path: "audio/ambient/thunder_02.mp3",
+            volume: 1,
+        },
         // the aurora finale's pad, looped (aurora.ts)
         aurora_01: {
             path: "audio/ambient/aurora_01.mp3",

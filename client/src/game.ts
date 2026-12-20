@@ -134,6 +134,8 @@ export class Game {
     cinematic!: CinematicOverlay;
     m_validateAlpha!: boolean;
     m_targetZoom!: number;
+    /** seconds since we won (the victory camera), or -1 */
+    victoryCamTime = -1;
     m_debugZoom!: number;
     m_useDebugZoom!: boolean;
 
@@ -411,6 +413,7 @@ export class Game {
         this.m_activePlayer = null as unknown as Player;
         this.m_validateAlpha = false;
         this.m_targetZoom = 1;
+        this.victoryCamTime = -1;
         this.m_debugZoom = 1;
         this.m_useDebugZoom = false;
 
@@ -539,6 +542,15 @@ export class Game {
         );
         const maxScreenDim = math.max(minDim * (16 / 9), maxDim);
         this.m_camera.m_targetZoom = (maxScreenDim * 0.5) / (zoom * this.m_camera.m_ppu);
+        // the victory camera: a slow push in on the winner while the fireworks go up
+        if (this.victoryCamTime >= 0) {
+            this.victoryCamTime += dt;
+            const push = math.easeOutSine(math.clamp(this.victoryCamTime / 5, 0, 1));
+            this.m_camera.m_targetZoom *= 1 + 0.9 * push;
+            // and a drift up, so the winner settles under the stats panel instead of behind it
+            const halfHeight = this.m_camera.m_screenHeight / 2 / (this.m_camera.m_zoom * this.m_camera.m_ppu);
+            this.m_camera.m_pos = v2.add(this.m_camera.m_pos, v2.create(0, push * halfHeight * 0.45));
+        }
         const zoomLerpIn = this.m_activePlayer.zoomFast ? 3 : 2;
         const zoomLerpOut = this.m_activePlayer.zoomFast ? 3 : 1.4;
         const zoomLerp = this.m_camera.m_targetZoom > this.m_camera.m_zoom ? zoomLerpIn : zoomLerpOut;
@@ -1746,6 +1758,7 @@ export class Game {
                 );
                 if (localTeamId == msg.winningTeamId) {
                     this.m_matchEvents.victory(this.teamMode > 1);
+                    this.victoryCamTime = 0;
                     this.victoryMusic = this.m_audioManager.playSound(this.m_map.getMapDef().biome.ambience.music, {
                         channel: "music",
                         delay: 1300,
