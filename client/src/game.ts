@@ -1188,6 +1188,28 @@ export class Game {
         }
     }
 
+    /** a burst of ice shards and snow where a player fell (on the snow maps) */
+    shatter(playerId: number) {
+        const player = this.m_playerBarn.getPlayerById(playerId);
+        if (!player || v2.distance(player.m_pos, this.m_camera.m_pos) > 60) return;
+        const pos = v2.copy(player.m_pos);
+        for (let i = 0; i < 22; i++) {
+            const dir = v2.randomUnit();
+            this.m_particleBarn.addParticle(
+                "iceShard",
+                player.layer,
+                v2.add(pos, v2.mul(dir, 0.4)),
+                v2.mul(dir, util.random(8, 18)),
+                1,
+                Math.random() * Math.PI * 2,
+            );
+        }
+        for (let i = 0; i < 5; i++) {
+            this.m_particleBarn.addParticle("snowPuff", player.layer, pos, v2.mul(v2.randomUnit(), util.random(2, 5)));
+        }
+        this.m_audioManager.playSound("ice_shatter_01", { channel: "sfx", soundPos: pos, layer: player.layer, fallOff: 1 });
+    }
+
     updateAmbience() {
         const playerPos = this.m_activePlayer.m_pos;
         let wavesWeight = 0;
@@ -1534,6 +1556,10 @@ export class Game {
                 targetName = helpers.htmlEscape(targetName);
                 killerName = helpers.htmlEscape(killerName);
                 killfeedKillerName = helpers.htmlEscape(killfeedKillerName);
+                // on the snow maps a player shatters into ice where they fall
+                if (msg.killed && !perfMode.enabled && this.m_map.getMapDef().biome.particles.camera?.includes("snow")) {
+                    this.shatter(msg.targetId);
+                }
                 // the match's first kill by a player: FIRST BLOOD for everyone
                 if (
                     msg.killed && msg.killCreditId != msg.targetId && msg.damageType == GameConfig.DamageType.Player

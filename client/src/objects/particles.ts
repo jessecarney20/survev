@@ -271,6 +271,28 @@ function ensureSoftSmoke() {
     fg.fillStyle = fgrad;
     fg.fillRect(0, 0, 128, 128);
     PIXI.Texture.addToCache(PIXI.Texture.from(fire), "part-meteor-01.img");
+    // an ice shard: a long thin splinter, white at the edge, pale blue inside
+    const shard = document.createElement("canvas");
+    shard.width = 32;
+    shard.height = 96;
+    const sg = shard.getContext("2d")!;
+    sg.beginPath();
+    sg.moveTo(16, 0);
+    sg.lineTo(29, 34);
+    sg.lineTo(19, 96);
+    sg.lineTo(5, 40);
+    sg.closePath();
+    const sgrad = sg.createLinearGradient(0, 0, 32, 96);
+    sgrad.addColorStop(0, "rgba(255,255,255,1)");
+    sgrad.addColorStop(0.45, "rgba(170,228,255,1)");
+    sgrad.addColorStop(1, "rgba(90,180,235,1)");
+    sg.fillStyle = sgrad;
+    sg.fill();
+    // a dark blue edge, so the splinters show against the snow
+    sg.strokeStyle = "rgba(30,90,150,0.95)";
+    sg.lineWidth = 3;
+    sg.stroke();
+    PIXI.Texture.addToCache(PIXI.Texture.from(shard), "part-iceshard-01.img");
 }
 
 export class ParticleBarn {
@@ -2950,6 +2972,20 @@ const ParticleDefs: Record<string, ParticleDef> = {
         ignoreValueAdjust: true,
     },
     // a supply crate's flare (airdrop.ts): bright red smoke, soft-edged so it reads on snow
+    // a player shattering into ice on the snow maps (game.ts, on a kill)
+    iceShard: {
+        image: ["part-iceshard-01.img"],
+        zOrd: 20,
+        life: new Range(0.6, 1.1),
+        drag: new Range(2.5, 4),
+        rotVel: new Range(-Math.PI * 3, Math.PI * 3),
+        scale: { start: new Range(0.26, 0.44), end: 0.12, lerp: new Range(0.45, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.6, 1) },
+        color: function() {
+            return [0xffffff, 0xd6f2ff, 0xa8e2ff, 0x86d4fb][Math.floor(Math.random() * 4)];
+        },
+        ignoreValueAdjust: true,
+    },
     // the Legendary Drop's flare: gold smoke, and sparks of gold rising off the crate
     legendarySmoke: {
         image: SOFT_SMOKE,

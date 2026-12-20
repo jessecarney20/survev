@@ -1291,6 +1291,11 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/footstep_water_02.mp3",
             volume: 1,
         },
+        // a player shattering into ice on the snow maps (game.ts)
+        ice_shatter_01: {
+            path: "audio/sfx/ice_shatter_01.mp3",
+            volume: 1,
+        },
         // steps on the frozen ponds (client/art/prismfall3d/sounds.py)
         footstep_ice_01: {
             path: "audio/sfx/footstep_ice_01.mp3",

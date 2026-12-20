@@ -7,6 +7,7 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/ambient/aurora_01.mp3         the aurora finale's pad (python3 sounds.py aurora)
   audio/sfx/footstep_ice_0{1,2}.mp3   steps on the frozen ponds (python3 sounds.py ice)
   audio/ambient/thunder_0{1,2}.mp3    thundersnow in the blizzards (python3 sounds.py thunder)
+  audio/sfx/ice_shatter_01.mp3        a player shattering on the snow maps (python3 sounds.py shatter)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -289,6 +290,21 @@ def thunder(variant):
     return reverb(y, 1.6, 0.25)[: len(tt)]
 
 
+def ice_shatter():
+    """A player shattering on the snow maps: a sharp crack and a spill of ice tinkling down."""
+    dur = 0.9
+    tt = t(dur)
+    y = fft_filter(rng.standard_normal(len(tt)), 2500, 9000) * np.exp(-tt * 45) * 0.8
+    y += fft_filter(rng.standard_normal(len(tt)), 300, 1800) * np.exp(-tt * 30) * 0.35
+    for k in range(14):
+        start = 0.02 + rng.random() * 0.45
+        f = rng.uniform(2300, 6200)
+        n = int((dur - start) * SR)
+        tk = np.arange(n) / SR
+        place(y, np.sin(2 * np.pi * f * tk) * np.exp(-tk * rng.uniform(25, 45)) * rng.uniform(0.08, 0.2), start)
+    return reverb(y, 0.5, 0.15)[: len(tt)]
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -303,6 +319,9 @@ def bunker_loop():
 if __name__ == "__main__":
     import sys
 
+    if sys.argv[1:] == ["shatter"]:
+        write_mp3(ice_shatter(), os.path.join(AUDIO, "sfx", "ice_shatter_01.mp3"), "96k")
+        sys.exit()
     if sys.argv[1:] == ["thunder"]:
         for v in (0, 1):
             write_mp3(thunder(v), os.path.join(AUDIO, "ambient", f"thunder_0{v + 1}.mp3"), "96k")
