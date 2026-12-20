@@ -48,6 +48,8 @@ export class Obstacle implements AbstractObject {
 
     isNew!: boolean;
     smokeEmitter!: Emitter | null;
+    /** the red flare by an unopened supply crate, a beacon you can see from afar */
+    flareEmitter!: Emitter | null;
     img!: string;
 
     type!: string;
@@ -127,6 +129,7 @@ export class Obstacle implements AbstractObject {
     m_init() {
         this.isNew = false;
         this.smokeEmitter = null;
+        this.flareEmitter = null;
         this.sprite.visible = false;
         this.img = "";
         this.visualPosOld = v2.create(0, 0);
@@ -148,6 +151,10 @@ export class Obstacle implements AbstractObject {
         if (this.smokeEmitter) {
             this.smokeEmitter.stop();
             this.smokeEmitter = null;
+        }
+        if (this.flareEmitter) {
+            this.flareEmitter.stop();
+            this.flareEmitter = null;
         }
     }
 
@@ -275,6 +282,18 @@ export class Obstacle implements AbstractObject {
             this.button.onOff = data.button.onOff;
             this.button.canUse = data.button.canUse;
             this.button.seq = data.button.seq;
+        }
+        // supply crates burn a red flare until someone opens them
+        const flare = this.type.startsWith("airdrop_crate") && !this.dead && !perfMode.enabled;
+        if (flare && !this.flareEmitter) {
+            this.flareEmitter = ctx.particleBarn.addEmitter("airdrop_flare", {
+                pos: v2.add(this.pos, v2.create(2.6, -1.8)),
+                dir: v2.normalize(v2.create(0.6, 1)),
+                layer: this.layer,
+            });
+        } else if (!flare && this.flareEmitter) {
+            this.flareEmitter.stop();
+            this.flareEmitter = null;
         }
         if (
             def.explosion !== undefined

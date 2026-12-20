@@ -245,6 +245,19 @@ function ensureSoftSmoke() {
         }
         PIXI.Texture.addToCache(PIXI.Texture.from(canvas), name);
     });
+    // the shockwave ring of an explosion: a bright band that fades in and out
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext("2d")!;
+    const grad = g.createRadialGradient(size / 2, size / 2, size * 0.3, size / 2, size / 2, size * 0.5);
+    grad.addColorStop(0, "rgba(255,255,255,0)");
+    grad.addColorStop(0.55, "rgba(255,255,255,0.9)");
+    grad.addColorStop(0.75, "rgba(255,255,255,0.35)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    PIXI.Texture.addToCache(PIXI.Texture.from(canvas), "part-shockwave-01.img");
 }
 
 export class ParticleBarn {
@@ -2906,6 +2919,40 @@ const ParticleDefs: Record<string, ParticleDef> = {
         alpha: { start: 0.9, end: 0, lerp: new Range(0, 1) },
         color: 0xf2f6fa,
     },
+    // a supply crate's flare (airdrop.ts): bright red smoke, soft-edged so it reads on snow
+    flareSmoke: {
+        image: SOFT_SMOKE,
+        life: new Range(2.4, 2.9),
+        drag: new Range(0.15, 0.2),
+        rotVel: new Range(Math.PI * 0.2, Math.PI * 0.4),
+        scale: {
+            start: new Range(0.12, 0.16),
+            end: new Range(0.5, 0.65),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.62, end: 0, lerp: new Range(0.45, 1) },
+        alphaIn: { start: 0, end: 0.62, lerp: new Range(0, 0.08) },
+        color: function() {
+            return util.rgbToInt(util.hsvToRgb(util.random(0.98, 1.02) % 1, 0.78, util.random(0.86, 0.95)));
+        },
+        ignoreValueAdjust: true,
+    },
+    // an explosion's shockwave: a ring of snow and dust racing outward (explosion.ts)
+    explosionShockwave: {
+        image: ["part-shockwave-01.img"],
+        life: new Range(0.32, 0.36),
+        drag: new Range(0, 0),
+        rotVel: new Range(0, 0),
+        scale: {
+            start: new Range(0.25, 0.3),
+            end: new Range(2.6, 2.9),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.6, end: 0, lerp: new Range(0, 1) },
+        // slate: a ring of kicked-up snow and dust that reads on bright ground
+        color: 0x5b6474,
+        ignoreValueAdjust: true,
+    },
     // a blizzard's driving snow (blizzard.ts): fast, wind-blown, short-lived
     blizzardFlake: {
         image: ["part-snow-01.img"],
@@ -3805,6 +3852,16 @@ const EmitterDefs: Record<string, EmitterDef> = {
         rot: new Range(0, Math.PI * 2),
         maxCount: Number.MAX_VALUE,
         zOrd: 999,
+    },
+    // the flare by a landed supply crate (airdrop.ts)
+    airdrop_flare: {
+        particle: "flareSmoke",
+        rate: new Range(0.15, 0.2),
+        radius: 0.2,
+        speed: new Range(2.8, 3.6),
+        angle: Math.PI * 0.12,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
     },
     // the blizzard (blizzard.ts sets the spawn rate from the storm's strength)
     blizzard_snow: {

@@ -120,6 +120,10 @@ class AiBot {
     attacker: Player | null = null;
     hurtTime = -99;
     damageSeen = 0;
+    /** kills seen so far, and when to celebrate the last one (bots emote now and then) */
+    killsSeen = 0;
+    emoteAt = Infinity;
+    lastEmote = -99;
     /** enemies we decided to let go for now (player id -> until when) */
     passOn = new Map<number, number>();
 
@@ -386,6 +390,20 @@ class AiBot {
         const p = this.player;
         if (p.dead) return;
         this.clock += dt;
+
+        // a kill: sometimes a quick emote a moment later, like a player would
+        if (p.kills > this.killsSeen) {
+            this.killsSeen = p.kills;
+            if (Math.random() < 0.4 && this.clock - this.lastEmote > 8) {
+                this.emoteAt = this.clock + util.random(0.5, 1.4);
+            }
+        }
+        if (this.clock >= this.emoteAt) {
+            this.emoteAt = Infinity;
+            this.lastEmote = this.clock;
+            const emotes = ["emote_happyface", "emote_thumbsup", "emote_surviv"];
+            this.game.playerBarn.addEmote(emotes[Math.floor(Math.random() * emotes.length)], p.__id);
+        }
 
         const gas = this.game.gas;
         const gasDist = v2.distance(p.pos, gas.currentPos);

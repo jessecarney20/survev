@@ -263,6 +263,16 @@ export class Game {
         this.m_projectileBarn = new ProjectileBarn();
         this.m_explosionBarn = new ExplosionBarn();
         this.m_planeBarn = new PlaneBarn(this.m_audioManager);
+        // a plane on its way: a supply drop or an airstrike
+        this.m_planeBarn.onPlane = (data) => {
+            const drop = data.action === GameConfig.Plane.Airdrop;
+            this.m_announcer.show(
+                drop
+                    ? { text: "SUPPLY DROP", from: "#fff2b8", to: "#ff8a3a", sub: "A PLANE IS DROPPING LOOT", priority: 1 }
+                    : { text: "AIRSTRIKE", from: "#ffd1d1", to: "#ff3b4a", sub: "TAKE COVER", priority: 1 },
+            );
+            this.m_audioManager.playSound("callout_01", { channel: "ui", volumeScale: 0.7 });
+        };
         this.m_airdropBarn = new AirdropBarn();
         this.m_smokeBarn = new SmokeBarn();
         this.m_deadBodyBarn = new DeadBodyBarn();
@@ -1351,6 +1361,7 @@ export class Game {
                 msg.killLeaderKills,
                 this.m_map.getMapDef().gameMode,
             );
+            this.m_matchEvents.killLeader(msg.killLeaderId, msg.killLeaderKills, this.m_activeId);
         }
     }
 
@@ -1475,6 +1486,15 @@ export class Game {
                 targetName = helpers.htmlEscape(targetName);
                 killerName = helpers.htmlEscape(killerName);
                 killfeedKillerName = helpers.htmlEscape(killfeedKillerName);
+                // the match's first kill by a player: FIRST BLOOD for everyone
+                if (
+                    msg.killed && msg.killCreditId != msg.targetId && msg.damageType == GameConfig.DamageType.Player
+                ) {
+                    this.m_matchEvents.kill(
+                        this.m_playerBarn.getPlayerName(killerInfo.playerId, this.m_activeId, false),
+                        msg.killCreditId == this.m_activeId,
+                    );
+                }
                 // Display the kill / downed notification for the active player
                 if (msg.killCreditId == this.m_activeId) {
                     const completeKill = msg.killerId == this.m_activeId;

@@ -39,6 +39,40 @@ export class MatchEvents {
         }
     }
 
+    private firstBlood = false;
+
+    /** someone killed someone: the first kill of the match is FIRST BLOOD */
+    kill(killerName: string, local: boolean) {
+        if (this.firstBlood) return;
+        this.firstBlood = true;
+        this.announcer.show({
+            text: "FIRST BLOOD",
+            from: "#ffd6d6",
+            to: "#e0142f",
+            sub: local ? "YOU DREW FIRST BLOOD" : `${killerName.toUpperCase()} DREW FIRST BLOOD`,
+            priority: 2,
+        });
+        this.audioManager.playSound("callout_01", { channel: "ui", volumeScale: local ? 0.9 : 0.6 });
+    }
+
+    private leader = -1;
+
+    /** the kill leader changed; `me` is the watched player's id */
+    killLeader(id: number, kills: number, me: number) {
+        const was = this.leader;
+        this.leader = id;
+        if (id !== me || was === me || kills < 2) return;
+        this.announcer.show({
+            text: "KILL LEADER",
+            from: "#fff4c2",
+            to: "#ffb02e",
+            sub: `${kills} KILLS: THE MOST IN THE MATCH`,
+            priority: 2,
+            duration: 2.6,
+        });
+        this.audioManager.playSound("streak_03", { channel: "ui", volumeScale: 0.8 });
+    }
+
     /** the watched player's team won */
     victory(team: boolean) {
         this.announcer.show({
@@ -57,6 +91,8 @@ export class MatchEvents {
 
     reset() {
         this.lastAlive = -1;
+        this.firstBlood = false;
+        this.leader = -1;
         this.fireworks?.stop();
         this.fireworks = null;
     }

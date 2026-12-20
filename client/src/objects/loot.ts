@@ -16,10 +16,50 @@ import type { DebugRendererOpts } from "../config.ts";
 import { debugLines } from "../debug/debugLines.ts";
 import { device } from "../device.ts";
 import type { Map } from "../map.ts";
+import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
 import type { Emitter, ParticleBarn } from "./particles.ts";
 import type { Player } from "./player.ts";
+
+// ---------------------------------------------------------------------------
+// Rare loot glows, so a good find stands out across the snow: gold for the
+// best there is (the mythic and crimson airdrop guns, level 3 gear, the 15x
+// scope, the Sleighbell and the Frostbite), violet for the rare guns and the
+// 8x scope. A soft halo under the item that breathes slowly.
+// ---------------------------------------------------------------------------
+const GLOW_GOLD = new Set([
+    "usas", "scarssr", "sv98", "p30l_dual", "pkp", "m249", "barrett", "awc", "awc_winter",
+    "deagle_dual", "ash12", "sw500", "chest03", "backpack03", "15xscope",
+    "sleighbell", "frostbite_rifle",
+]);
+const GLOW_VIOLET = new Set([
+    "garand", "m4a1", "scorpion", "ots38_dual", "mosin", "saiga", "spas16", "l86", "grozas",
+    "an94", "qbb97", "svd", "scar", "m1014", "sv98_winter", "8xscope",
+    "candycane_smg", "nutcracker", "prism_blaster", "icicle_dmr",
+]);
+function glowColour(type: string): number | null {
+    if (GLOW_GOLD.has(type) || type.startsWith("helmet03")) return 0xffc83d;
+    if (GLOW_VIOLET.has(type)) return 0xb47bff;
+    return null;
+}
+let glowTexture: PIXI.Texture | null = null;
+function getGlowTexture() {
+    if (!glowTexture) {
+        const size = 128;
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        const g = canvas.getContext("2d")!;
+        const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, "rgba(255,255,255,0.95)");
+        grad.addColorStop(0.45, "rgba(255,255,255,0.55)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, size, size);
+        glowTexture = PIXI.Texture.from(canvas);
+    }
+    return glowTexture;
+}
 
 export class Loot implements AbstractObject {
     __id!: number;
@@ -30,6 +70,8 @@ export class Loot implements AbstractObject {
     playDropSfx = false;
     container = new PIXI.Sprite();
     sprite = new PIXI.Sprite();
+    /** the halo under rare loot */
+    glow = new PIXI.Sprite(getGlowTexture());
     emitter: Emitter | null = null;
 
     updatedData!: boolean;
@@ -51,6 +93,9 @@ export class Loot implements AbstractObject {
         this.container.scale.set(1, 1);
         this.sprite.anchor.set(0.5, 0.5);
         this.sprite.scale.set(0.8, 0.8);
+        this.glow.anchor.set(0.5, 0.5);
+        this.glow.visible = false;
+        this.container.addChild(this.glow);
         this.container.addChild(this.sprite);
     }
 
@@ -148,6 +193,15 @@ export class Loot implements AbstractObject {
                 ? -innerScale
                 : innerScale;
 
+            const glow = perfMode.enabled ? null : glowColour(this.type);
+            this.glow.visible = glow !== null;
+            if (glow !== null) {
+                this.glow.tint = glow;
+                // the halo reaches past the loot circle (its local units are the circle's pixels)
+                const size = Math.max(this.container.texture.width, 96) * 2.3;
+                this.glow.width = this.glow.height = size;
+            }
+
             this.container.visible = true;
         }
 
@@ -233,6 +287,9 @@ export class LootBarn {
 
                 loot.container.position.set(screenPos.x, screenPos.y);
                 loot.container.scale.set(screenScale, screenScale);
+                if (loot.glow.visible) {
+                    loot.glow.alpha = 0.5 + 0.22 * Math.sin(loot.ticker * 2.6 + loot.__id);
+                }
 
                 if (IS_DEV && debug.loot && activePlayer.layer === loot.layer) {
                     debugLines.addCircle(loot.pos, loot.rad, 0xff0000, 0);

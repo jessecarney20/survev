@@ -9,6 +9,7 @@ import type { DebugRendererOpts } from "../config.ts";
 import { debugLines } from "../debug/debugLines.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
+import { perfMode } from "../perfMode.ts";
 import type { Particle, ParticleBarn } from "./particles.ts";
 import type { PlayerBarn } from "./player.ts";
 
@@ -189,6 +190,10 @@ class Explosion {
 
                     physPart.init(this.pos, vel, this.layer, particle);
                 }
+            }
+            // a shockwave ring racing out from real blasts (not smoke or flashes)
+            if (renderVisuals && def.shakeStr > 0 && !perfMode.enabled) {
+                particleBarn.addParticle("explosionShockwave", this.layer, this.pos, v2.create(0, 0), def.burst.scale, 0, null);
             }
             const surface = map.getGroundSurface(this.pos, this.layer);
             const sound = surface.type == "water" ? def.burst.sound.water : def.burst.sound.grass;

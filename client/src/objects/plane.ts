@@ -236,8 +236,12 @@ export class PlaneBarn {
         }
 
         p.m_init(data, map);
+        this.onPlane?.(data);
         return p;
     }
+
+    /** called when a plane appears (supply drop and airstrike callouts) */
+    onPlane: ((data: PlaneData) => void) | null = null;
 
     createAirstrikeZone(data: UpdateMsg["airstrikeZones"][number]) {
         let zone = null;
