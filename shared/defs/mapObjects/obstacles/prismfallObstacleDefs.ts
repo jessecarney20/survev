@@ -353,7 +353,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_crate_strong: render3d(CrateDefs.crate_02x, "crate-strong", 32, 1),
     prism_crate_ammo: render3d(CrateDefs.crate_03, "crate-ammo", 32, 1),
     prism_crate_snowball: render3d(CrateDefs.crate_03x, "crate-snowball", 32, 1),
-    // the Legendary Drop (circle 3 on Prismfall), rendered in Blender (stock3d.py): it
+    // the Legendary Drop (circle 2 on Prismfall), rendered in Blender (stock3d.py): it
     // lands locked, opens like any supply crate, and breaks open for the best loot in the match
     prism_airdrop_legendary: render3d(CrateDefs.airdrop_crate_holiday_01, "crate-legendary", 32, 1, {
         destroyType: "prism_crate_legendary",

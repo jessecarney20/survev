@@ -360,6 +360,14 @@ class AiBot {
         return best;
     }
 
+    /** the locked Legendary Drop is near enough to be worth the run */
+    goForLegendary(): boolean {
+        const crate = this.game.map.legendaryCrate;
+        if (!crate || crate.dead || !crate.button?.canUse) return false;
+        if (!util.sameLayer(crate.layer, this.player.layer)) return false;
+        return v2.distance(crate.pos, this.player.pos) < 90 + this.aggression * 60;
+    }
+
     /** a spot the threat can't see, away from the threat, not too far to run to */
     findCover(threat: Vec2): Vec2 | null {
         const p = this.player;
@@ -543,6 +551,15 @@ class AiBot {
             if (this.crateTicker > 12) {
                 this.skipCrates.add(crate.__id);
                 this.crate = null;
+            }
+        } else if (this.goForLegendary()) {
+            // the Legendary Drop: everyone near enough runs for it and unlocks it
+            const crate = this.game.map.legendaryCrate!;
+            desired = v2.sub(crate.pos, p.pos);
+            // within reach of its lock (the button's reach plus the player's radius is 2)
+            if (coldet.test(collider.createCircle(p.pos, 1.8), crate.collider)) {
+                desired = v2.create(0, 0);
+                msg.addInput(GameConfig.Input.Use);
             }
         } else {
             desired = v2.sub(this.wanderPos, p.pos);

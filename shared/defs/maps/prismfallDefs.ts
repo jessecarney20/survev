@@ -339,10 +339,12 @@ Prismfall.gameConfig.planes.timings = [
             delay: 1.2,
         },
     },
-    // the Legendary Drop: one golden crate with the best loot, inside the next safe zone
+    // the Legendary Drop: one golden crate with the best loot, inside the next safe zone,
+    // early enough that most of the lobby is still alive to fight over it (and the meteor
+    // shower later in the circle tends to find the crowd round it)
     {
-        circleIdx: 3,
-        wait: 14,
+        circleIdx: 2,
+        wait: 6,
         options: { type: GameConfig.Plane.Airdrop, airdropType: "prism_airdrop_legendary" },
     },
     {

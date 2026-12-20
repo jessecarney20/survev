@@ -2417,6 +2417,9 @@ export class GameMap {
         return groundSurface("water");
     }
 
+    /** the Legendary Drop once it has landed, still locked (the bots go for it) */
+    legendaryCrate: Obstacle | null = null;
+
     /** the frozen ponds' ice, where players slide (collected when the buildings are made) */
     iceSurfaces: Array<{ layer: number; colliders: Collider[] }> = [];
 

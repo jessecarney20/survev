@@ -132,9 +132,14 @@ function runMatch(run: number) {
     let next = 0;
     const started = performance.now();
     let ticks = 0;
+    let legendLanded = -1;
+    let legendOpened = -1;
     while (!game.over && !game.stopped && game.startedTime < Number(args.time)) {
         game.update(DT);
         if (++ticks % 2 === 0) game.netSync();
+        const legend = game.map.legendaryCrate;
+        if (legend && legendLanded < 0) legendLanded = game.startedTime;
+        if (legend?.dead && legendOpened < 0) legendOpened = game.startedTime;
         while (next < CHECKPOINTS.length && game.startedTime >= CHECKPOINTS[next]) {
             alive[CHECKPOINTS[next]] = game.playerBarn.livingPlayers.length;
             next++;
@@ -155,6 +160,14 @@ function runMatch(run: number) {
         }s, ${left} left (${(realMs / 1000).toFixed(0)} s to simulate)`,
     );
     console.log(`   alive  ${timeline}`);
+    if (legendLanded >= 0) {
+        const at = `${Math.floor(legendLanded / 60)}m${Math.round(legendLanded % 60)}s`;
+        console.log(
+            `   legendary drop: landed ${at}, ${
+                legendOpened >= 0 ? `unlocked ${Math.round(legendOpened - legendLanded)} s later` : "never unlocked"
+            }`,
+        );
+    }
 
     const byCause = new Map<string, number>();
     for (const d of deaths) {

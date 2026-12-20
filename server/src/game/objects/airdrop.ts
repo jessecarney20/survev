@@ -107,7 +107,9 @@ export class Airdrop extends BaseGameObject {
                 }
             }
 
-            this.game.map.genObstacle(this.obstacleType, this.pos, 0);
+            const crate = this.game.map.genObstacle(this.obstacleType, this.pos, 0);
+            // the bots head for the Legendary Drop (botBarn.ts)
+            if (this.obstacleType === "prism_airdrop_legendary") this.game.map.legendaryCrate = crate;
             this.game.lootBarn.forceLootUpdates(this.crateCollision, this.layer);
         } else {
             // airdrops parachute fallT only needs to be sent once to clients
