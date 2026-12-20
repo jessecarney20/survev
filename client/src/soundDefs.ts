@@ -1665,6 +1665,12 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             volume: 1,
             loadPriority: 1,
         },
+        // the aurora finale's pad, looped (aurora.ts)
+        aurora_01: {
+            path: "audio/ambient/aurora_01.mp3",
+            volume: 1,
+            loadPriority: 1,
+        },
         ambient_wind_01: {
             path: "audio/ambient/ambient_wind_01.mp3",
             volume: 1,

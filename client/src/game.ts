@@ -28,6 +28,7 @@ import { errorLogManager } from "./errorLogs.ts";
 import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
 import { Announcer } from "./announcer.ts";
+import { Aurora } from "./aurora.ts";
 import { Blizzard } from "./blizzard.ts";
 import { DamageFeedback } from "./damageFeedback.ts";
 import { DeathFx } from "./deathFx.ts";
@@ -96,6 +97,7 @@ export class Game {
     m_matchEvents!: MatchEvents;
     m_deathFx!: DeathFx;
     m_blizzard!: Blizzard;
+    m_aurora!: Aurora;
     m_flareBarn!: FlareBarn;
     m_projectileBarn!: ProjectileBarn;
     m_explosionBarn!: ExplosionBarn;
@@ -253,6 +255,7 @@ export class Game {
             this.m_pixi.renderer.type === PIXI.RENDERER_TYPE.WEBGL && !perfMode.enabled,
         );
         this.m_blizzard = new Blizzard(this.m_particleBarn, this.m_audioManager, this.m_announcer, perfMode.enabled);
+        this.m_aurora = new Aurora(this.m_audioManager, this.m_announcer, perfMode.enabled);
         // recoil: your own shots push the view back a touch, heavier guns more
         this.m_bulletBarn.onShot = (playerId, dir, damage) => {
             if (playerId === this.m_localId && this.m_activeId === this.m_localId) {
@@ -353,6 +356,8 @@ export class Game {
             this.m_renderer.layers[2],
             this.m_renderer.layers[3],
             this.m_debugDisplay,
+            // the aurora finale's dusk and curtains of light: over the world, under the gas
+            this.m_aurora.container,
             this.m_gas.gasRenderer.display,
             // the blizzard's white-out: over the world, under the HUD and the minimap
             this.m_blizzard.container,
@@ -439,6 +444,7 @@ export class Game {
             this.m_announcer.clear();
             this.m_matchEvents.reset();
             this.m_blizzard.reset();
+            this.m_aurora.reset();
             this.m_deathFx.stop();
 
             while (this.m_pixi.stage.children.length > 0) {
@@ -933,6 +939,7 @@ export class Game {
         this.m_damageFeedback.update(dt, this.m_camera, this.m_activePlayer);
         this.m_deathFx.update(dt, this.m_activePlayer, !this.m_spectating && this.m_activeId === this.m_localId);
         this.m_blizzard.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
+        this.m_aurora.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
         this.m_projectileBarn.m_update(
             dt,
             this.m_particleBarn,
@@ -1432,6 +1439,7 @@ export class Game {
                 this.m_bulletBarn.onMapLoad(this.m_map);
                 this.m_particleBarn.onMapLoad(this.m_map);
                 this.m_uiManager.onMapLoad(this.m_map, this.m_camera);
+                this.m_ui2Manager.starfall = !!this.m_map.getMapDef().biome.particles.camera?.includes("snow");
                 this.cinematic.setEnabled(!!this.m_map.getMapDef().biome.playerShading);
                 const frostVignette = document.getElementById("frost-vignette");
                 if (frostVignette) {

@@ -4,6 +4,7 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/ambient/menu_music_xmas.mp3   Jingle Bells (James Lord Pierpont, 1857, public
                                       domain) for bells, pad, plucked bass and sleigh bells
   audio/guns/<gun>_01.mp3             a shot for each new gun (client/art/prismfall3d/guns.py)
+  audio/ambient/aurora_01.mp3         the aurora finale's pad (python3 sounds.py aurora)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -244,6 +245,24 @@ def factory_loop():
     return y
 
 
+def aurora_loop():
+    """The finale on the snow maps: a slow, glassy chord with a shimmer on top."""
+    s = 16.0
+    tt = t(s)
+    y = np.zeros(len(tt))
+    # each voice swells on its own slow cycle (whole cycles per loop, so no seam)
+    for (f, a), cycles, phase in zip(
+        [(110, 0.9), (164.8, 0.6), (220, 0.55), (246.9, 0.3), (261.6, 0.35), (329.6, 0.3)],
+        (1, 2, 1, 3, 2, 1),
+        (0.0, 1.3, 2.1, 0.7, 3.4, 4.6),
+    ):
+        y += loop_tone([(f, a), (f * 2.003, a * 0.12)], s, 0.42) * (0.65 + 0.35 * np.sin(2 * np.pi * cycles * tt / s + phase))
+    shimmer = np.zeros(len(tt))
+    for (f, cycles, phase) in ((1318.5, 2, 0.0), (1760, 3, 1.9), (1975.5, 4, 3.1), (2637, 5, 0.6)):
+        shimmer += loop_tone([(f, 1)], s, 0.035) * np.clip(np.sin(2 * np.pi * cycles * tt / s + phase), 0, 1) ** 3
+    return y + shimmer + loop_noise(s, 2500, 8000, 0.018)
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -256,6 +275,11 @@ def bunker_loop():
 
 
 if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:] == ["aurora"]:
+        write_mp3(aurora_loop(), os.path.join(AUDIO, "ambient", "aurora_01.mp3"), "96k")
+        sys.exit()
     write_mp3(punch_swing(), os.path.join(AUDIO, "sfx", "punch_swing_xmas_01.mp3"), "96k")
     write_mp3(punch_hit(), os.path.join(AUDIO, "hits", "punch_hit_xmas_01.mp3"), "96k")
     write_mp3(gift_open(), os.path.join(AUDIO, "sfx", "gift_open_01.mp3"), "96k")

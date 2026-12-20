@@ -171,6 +171,9 @@ class AiBot {
     aimDriftTarget = 0;
     burstTicker = 0;
     bursting = false;
+    /** the airstrike zone the bot is standing in, and how long until it notices */
+    strike: { pos: Vec2; rad: number } | null = null;
+    strikeTicker = 0;
     sprayTime = 0;
     clickTicker = 0;
 
@@ -545,6 +548,26 @@ class AiBot {
             desired = v2.sub(this.wanderPos, p.pos);
             this.wanderTicker -= dt;
             if (v2.length(desired) < 3 || this.wanderTicker <= 0) this.pickWanderPos();
+        }
+
+        // a marked airstrike (a meteor shower on the snow maps): once the bot
+        // notices it, it runs out of the zone, away from the middle
+        const strike = this.game.planeBarn.airstrikeZones.find(
+            (z) => v2.distance(p.pos, z.pos) < z.rad + 4,
+        );
+        if (strike !== this.strike) {
+            this.strike = strike ?? null;
+            this.strikeTicker = util.random(this.react[0], this.react[1]) * 3;
+        }
+        if (this.strike) {
+            this.strikeTicker -= dt;
+            if (this.strikeTicker <= 0) {
+                let away = v2.sub(p.pos, this.strike.pos);
+                if (v2.length(away) < 0.5) away = v2.randomUnit();
+                // lean toward the safe zone so running out of the strike is not running into the gas
+                const safe = v2.normalizeSafe(v2.sub(gas.posNew, p.pos));
+                desired = v2.add(v2.normalizeSafe(away), v2.mul(safe, 0.4));
+            }
         }
 
         // the gas always wins: run back to the safe zone

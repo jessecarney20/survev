@@ -1471,12 +1471,10 @@ export class UiManager2 {
                         this.localization.translate(
                             "game-with",
                         )
-                    } ${this.localization.translate("game-an-air-strike")}`;
+                    } ${this.airstrikeText("game-an-air-strike")}`;
                 }
                 return `${
-                    this.localization.translate(
-                        "game-the-air-strike",
-                    )
+                    this.airstrikeText("game-the-air-strike")
                 } ${killTxt} ${targetName}`;
             }
             default:
@@ -1573,17 +1571,23 @@ export class UiManager2 {
                 ? this.localization.translate("game-themselves")
                 : this.localization.translate("game-yourself").toUpperCase()
             : targetName;
-        const damageTxt = this.localization.translate(
-            damageType == GameConfig.DamageType.Airstrike
-                ? "game-an-air-strike"
-                : `game-${sourceType}`,
-        );
+        const damageTxt = damageType == GameConfig.DamageType.Airstrike
+            ? this.airstrikeText("game-an-air-strike")
+            : this.localization.translate(`game-${sourceType}`);
         const withTxt = this.localization.translate("game-with");
 
         if (damageTxt && (completeKill || knockedOut)) {
             return `${youTxt} ${killTxt} ${targetTxt} ${withTxt} ${damageTxt}`;
         }
         return `${youTxt} ${killTxt} ${targetTxt}`;
+    }
+
+    /** on the snow maps the airstrike is a meteor shower (client/src/objects/projectile.ts) */
+    starfall = false;
+
+    airstrikeText(key: "game-an-air-strike" | "game-the-air-strike") {
+        if (this.starfall) return key == "game-an-air-strike" ? "a meteor" : "A meteor";
+        return this.localization.translate(key);
     }
 
     getKillCountText(killCount: number) {
@@ -1611,12 +1615,12 @@ export class UiManager2 {
             } else if (damageType == GameConfig.DamageType.Airdrop) {
                 killerTxt = this.localization.translate("game-the-air-drop");
             } else if (damageType == GameConfig.DamageType.Airstrike) {
-                killerTxt = this.localization.translate("game-the-air-strike");
+                killerTxt = this.airstrikeText("game-the-air-strike");
             }
         }
         let damageTxt = this.localization.translate(`game-${sourceType}`);
         if (killerName && damageType == GameConfig.DamageType.Airstrike) {
-            damageTxt = this.localization.translate("game-an-air-strike");
+            damageTxt = this.airstrikeText("game-an-air-strike");
         }
         const withTxt = this.localization.translate("game-with");
         if (damageTxt) {
