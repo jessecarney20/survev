@@ -2950,6 +2950,36 @@ const ParticleDefs: Record<string, ParticleDef> = {
         ignoreValueAdjust: true,
     },
     // a supply crate's flare (airdrop.ts): bright red smoke, soft-edged so it reads on snow
+    // the Legendary Drop's flare: gold smoke, and sparks of gold rising off the crate
+    legendarySmoke: {
+        image: SOFT_SMOKE,
+        life: new Range(2.4, 2.9),
+        drag: new Range(0.15, 0.2),
+        rotVel: new Range(Math.PI * 0.2, Math.PI * 0.4),
+        scale: {
+            start: new Range(0.12, 0.16),
+            end: new Range(0.5, 0.65),
+            lerp: new Range(0, 1),
+        },
+        alpha: { start: 0.62, end: 0, lerp: new Range(0.45, 1) },
+        alphaIn: { start: 0, end: 0.62, lerp: new Range(0, 0.08) },
+        color: function() {
+            return util.rgbToInt(util.hsvToRgb(util.random(0.11, 0.13), 0.75, util.random(0.92, 1)));
+        },
+        ignoreValueAdjust: true,
+    },
+    legendarySpark: {
+        image: ["part-spark-02.img"],
+        life: new Range(0.9, 1.6),
+        drag: new Range(0.4, 0.8),
+        rotVel: new Range(-Math.PI, Math.PI),
+        scale: { start: new Range(0.1, 0.18), end: 0.02, lerp: new Range(0, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.5, 1) },
+        color: function() {
+            return util.rgbToInt(util.hsvToRgb(util.random(0.1, 0.15), util.random(0.35, 0.7), 1));
+        },
+        ignoreValueAdjust: true,
+    },
     flareSmoke: {
         image: SOFT_SMOKE,
         life: new Range(2.4, 2.9),
@@ -3895,6 +3925,24 @@ const EmitterDefs: Record<string, EmitterDef> = {
         zOrd: 998,
     },
     // the flare by a landed supply crate (airdrop.ts)
+    legendary_flare: {
+        particle: "legendarySmoke",
+        rate: new Range(0.15, 0.2),
+        radius: 0.2,
+        speed: new Range(2.8, 3.6),
+        angle: Math.PI * 0.12,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+    },
+    legendary_sparks: {
+        particle: "legendarySpark",
+        rate: new Range(0.04, 0.07),
+        radius: 2.4,
+        speed: new Range(1.5, 3.2),
+        angle: Math.PI,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+    },
     airdrop_flare: {
         particle: "flareSmoke",
         rate: new Range(0.15, 0.2),

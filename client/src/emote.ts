@@ -589,6 +589,9 @@ export class EmoteBarn {
         }
     }
 
+    /** a map event every player gets (a supply drop, the Legendary Drop): game.ts calls it out */
+    onMapEvent: ((type: string) => void) | null = null;
+
     sendPing(ping: (typeof this.newPings)[number]) {
         this.newPings.push({
             type: ping.type,
@@ -611,7 +614,8 @@ export class EmoteBarn {
                 );
                 let indicator: Indicator | null = null;
                 let pingSound = pingData.sound;
-                if (ping.type == "ping_airdrop") {
+                if (pingData.mapEvent) this.onMapEvent?.(ping.type);
+                if (ping.type == "ping_airdrop" || ping.type == "ping_legendary") {
                     indicator = this.pingIndicators[airdropIdx].ping;
                 } else if (ping.type == "ping_airstrike") {
                     indicator = this.pingIndicators[airstrikeIdx].ping;

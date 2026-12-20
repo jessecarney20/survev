@@ -16,6 +16,8 @@ so cover and loot work exactly as before:
 - sleigh-empty       its residue: the empty sleigh with scraps of wrapping paper
 - campfire           campfire_01 (circle r 1.375): stone ring, leaning logs, glowing embers and flames
 - chest              chest_01 (4.5 x 3.2): a pirate chest, domed lid, iron straps, the skull and crossbones
+- crate-legendary    the Legendary Drop (5 x 5): violet lacquer, a gold frame and straps, a glowing prism on the lid
+- crate-legendary-open  what it leaves once unlocked: the open crate, lit gold from inside
 
 Render: bash client/art/prismfall3d/regenerate.sh map peppermint-barrel steel-drum ...
 """
@@ -996,6 +998,82 @@ def chest():
     _snow_pile("Chest_Snow_R", (1.6, -0.35, H + 0.6), 0.3, 0.3, 0.09, 9)
 
 
+# ------------------------------------------------------------------ the Legendary Drop
+
+
+def crate_legendary(opened=False):
+    """The Legendary Drop: a crate fit for the best loot in the match. Violet lacquer
+    in a gold frame, gold straps crossing the lid, a cut gem on each corner and a big
+    glowing prism in the middle. Opened, the lid is gone and gold light pours out."""
+    bpy, S = _bpy()
+    lacquer = S.mat_paint("M_Legend_Lacquer", "#2b1458", rough=0.28, coat=0.8)
+    lacquer_dark = S.mat_paint("M_Legend_LacquerDark", "#1d0d3d", rough=0.32, coat=0.6)
+    # gold as polished paint with a faint glow: true metal turns olive under the grey sky
+    gold = S.mat_paint("M_Legend_Gold", "#ffc93c", rough=0.25, metal=0.35, coat=0.6, emit=0.35, emit_color="#ffb52e")
+    gold_dark = S.mat_paint("M_Legend_GoldDark", "#e0a12a", rough=0.3, metal=0.35, coat=0.4, emit=0.15, emit_color="#ffb52e")
+    gem = S.mat_gem("M_Legend_Gem", "#7ff6ff", glow=1.2)
+    prism = S.mat_gem("M_Legend_Prism", "#b066ff", glow=1.3)
+    s, h, t = 4.7, 1.7, 0.36
+    if not opened:
+        _box("Legend_Body", (s - 0.1, s - 0.1, h), (0, 0, h / 2), lacquer, bevel=0.05)
+        # an inset lid panel, a shade darker, so the frame reads from above
+        _box("Legend_Lid", (s - 0.9, s - 0.9, 0.06), (0, 0, h + 0.03), lacquer_dark, bevel=0.02)
+        # gold straps crossing the lid, corner to corner
+        for k, ang in enumerate((45, -45)):
+            _box(f"Legend_Strap_{k}", (s * 1.22, 0.36, 0.1), (0, 0, h + 0.07), gold, bevel=0.03, rot_z=math.radians(ang))
+    else:
+        # the open crate: walls, a velvet floor and the glow of the loot
+        _box("Legend_Floor", (s - 0.1, s - 0.1, 0.4), (0, 0, 0.2), lacquer, bevel=0.04)
+        for i, (x, y, sx, sy) in enumerate(((0, s / 2 - t / 2, s, t), (0, -s / 2 + t / 2, s, t), (s / 2 - t / 2, 0, t, s - 2 * t), (-s / 2 + t / 2, 0, t, s - 2 * t))):
+            _box(f"Legend_Wall_{i}", (sx, sy, h), (x, y, h / 2), lacquer, bevel=0.04)
+        velvet = S.mat_paint("M_Legend_Velvet", "#4a1038", rough=0.95)
+        _box("Legend_Velvet", (s - 2 * t, s - 2 * t, 0.05), (0, 0, 0.43), velvet)
+        glow = S.mat_paint("M_Legend_Glow", "#ffd36a", rough=0.5, emit=1.6, emit_color="#ffc94a")
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.75, location=(0, 0, 0.5))
+        o = _active()
+        o.name = "Legend_GlowCore"
+        o.scale = (1.05, 1.05, 0.3)
+        o.data.materials.append(glow)
+        S.shade_smooth(o)
+        # straps left lying in the crate
+        for k, ang in enumerate((20, -35)):
+            _box(f"Legend_LooseStrap_{k}", (2.6, 0.3, 0.06), (0.2 * (k * 2 - 1), 0.1, 0.5), gold_dark, bevel=0.02, rot_z=math.radians(ang))
+    # the gold frame: rims round the top and bottom, posts on the corners
+    for z in ((h + 0.02) if not opened else h + 0.02, 0.17):
+        for i, (x, y, sx, sy) in enumerate(((0, s / 2, s + 0.1, t), (0, -s / 2, s + 0.1, t), (s / 2, 0, t, s + 0.1), (-s / 2, 0, t, s + 0.1))):
+            _box(f"Legend_Rim_{z:.2f}_{i}", (sx, sy, 0.3), (x, y, z), gold, bevel=0.06)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cx, cy = sx * s / 2, sy * s / 2
+            _box(f"Legend_Post_{sx}{sy}", (0.5, 0.5, h + 0.25), (cx, cy, (h + 0.25) / 2), gold_dark, bevel=0.08)
+            # a cut gem on each corner
+            bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.26, radius2=0.0, depth=0.36, location=(cx, cy, h + 0.42))
+            o = _active()
+            o.name = f"Legend_CornerGem_{sx}{sy}"
+            o.data.materials.append(gem)
+    if not opened:
+        # the prism: a gold plate, a six-sided gem and its pointed crown
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1.05, depth=0.16, location=(0, 0, h + 0.16))
+        o = _active()
+        o.name = "Legend_Plate"
+        o.data.materials.append(gold)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.72, depth=0.5, location=(0, 0, h + 0.48))
+        o = _active()
+        o.name = "Legend_PrismBody"
+        o.data.materials.append(prism)
+        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.72, radius2=0.0, depth=0.6, location=(0, 0, h + 1.03))
+        o = _active()
+        o.name = "Legend_PrismCrown"
+        o.data.materials.append(prism)
+        # small gems set into the plate between the straps
+        for k in range(4):
+            a = math.radians(90 * k)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.14, location=(math.cos(a) * 0.88, math.sin(a) * 0.88, h + 0.26))
+            o = _active()
+            o.name = f"Legend_PlateGem_{k}"
+            o.data.materials.append(gem)
+
+
 STOCK_ASSETS = {
     "peppermint-barrel": (peppermint_barrel, 9, [0, 1.3, 99], 32),
     "steel-drum": (steel_drum, 9, [0, 1.4, 99], 32),
@@ -1013,4 +1091,6 @@ STOCK_ASSETS = {
     "sleigh-empty": (lambda: sleigh(empty=True), 10, [0, 99], 32),
     "campfire": (campfire, 4.5, [0, 99], 32),
     "chest": (chest, 6, [0, 1.3, 99], 32),
+    "crate-legendary": (crate_legendary, 12, [0, 1.3, 99], 32),
+    "crate-legendary-open": (lambda: crate_legendary(opened=True), 12, [0, 99], 32),
 }

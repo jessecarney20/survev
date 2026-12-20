@@ -50,6 +50,7 @@ export class Obstacle implements AbstractObject {
     smokeEmitter!: Emitter | null;
     /** the red flare by an unopened supply crate, a beacon you can see from afar */
     flareEmitter!: Emitter | null;
+    sparkEmitter: Emitter | null = null;
     img!: string;
 
     type!: string;
@@ -155,6 +156,10 @@ export class Obstacle implements AbstractObject {
         if (this.flareEmitter) {
             this.flareEmitter.stop();
             this.flareEmitter = null;
+        }
+        if (this.sparkEmitter) {
+            this.sparkEmitter.stop();
+            this.sparkEmitter = null;
         }
     }
 
@@ -283,10 +288,11 @@ export class Obstacle implements AbstractObject {
             this.button.canUse = data.button.canUse;
             this.button.seq = data.button.seq;
         }
-        // supply crates burn a red flare until someone opens them
-        const flare = this.type.startsWith("airdrop_crate") && !this.dead && !perfMode.enabled;
+        // supply crates burn a red flare until someone opens them (the Legendary Drop a gold one)
+        const legendary = this.type === "prism_airdrop_legendary";
+        const flare = (this.type.startsWith("airdrop_crate") || legendary) && !this.dead && !perfMode.enabled;
         if (flare && !this.flareEmitter) {
-            this.flareEmitter = ctx.particleBarn.addEmitter("airdrop_flare", {
+            this.flareEmitter = ctx.particleBarn.addEmitter(legendary ? "legendary_flare" : "airdrop_flare", {
                 pos: v2.add(this.pos, v2.create(2.6, -1.8)),
                 dir: v2.normalize(v2.create(0.6, 1)),
                 layer: this.layer,
@@ -294,6 +300,18 @@ export class Obstacle implements AbstractObject {
         } else if (!flare && this.flareEmitter) {
             this.flareEmitter.stop();
             this.flareEmitter = null;
+        }
+        // and gold sparks rise off the Legendary Drop until it is broken open
+        const sparks = (legendary || this.type === "prism_crate_legendary") && !this.dead && !perfMode.enabled;
+        if (sparks && !this.sparkEmitter) {
+            this.sparkEmitter = ctx.particleBarn.addEmitter("legendary_sparks", {
+                pos: v2.copy(this.pos),
+                dir: v2.create(0, 1),
+                layer: this.layer,
+            });
+        } else if (!sparks && this.sparkEmitter) {
+            this.sparkEmitter.stop();
+            this.sparkEmitter = null;
         }
         if (
             def.explosion !== undefined

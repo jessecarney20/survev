@@ -2,6 +2,7 @@ import { collider } from "../../../utils/collider.ts";
 import { type DeepPartial, util } from "../../../utils/util.ts";
 import { v2 } from "../../../utils/v2.ts";
 import { PRISM_BOX_SIZES } from "../buildings/prismfallPlans.ts";
+import { autoLoot, tierLoot } from "../mapObjectHelpers.ts";
 import { CrateDefs } from "./crateDefs.ts";
 import { FurnitureDefs } from "./furnitureDefs.ts";
 import { InteractableDefs } from "./interactableDefs.ts";
@@ -352,6 +353,26 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_crate_strong: render3d(CrateDefs.crate_02x, "crate-strong", 32, 1),
     prism_crate_ammo: render3d(CrateDefs.crate_03, "crate-ammo", 32, 1),
     prism_crate_snowball: render3d(CrateDefs.crate_03x, "crate-snowball", 32, 1),
+    // the Legendary Drop (circle 3 on Prismfall), rendered in Blender (stock3d.py): it
+    // lands locked, opens like any supply crate, and breaks open for the best loot in the match
+    prism_airdrop_legendary: render3d(CrateDefs.airdrop_crate_holiday_01, "crate-legendary", 32, 1, {
+        destroyType: "prism_crate_legendary",
+        button: { useImg: "prismfall3d-crate-legendary-open-0.img" },
+        explodeParticle: "airdropCrate02x",
+    }),
+    prism_crate_legendary: render3d(CrateDefs.crate_11, "crate-legendary-open", 32, 1, {
+        loot: [
+            tierLoot("tier_prismfall_legendary", 1, 1),
+            autoLoot("helmet03", 1),
+            autoLoot("chest03", 1),
+            autoLoot("backpack03", 1),
+            autoLoot("8xscope", 1),
+            tierLoot("tier_prismfall_perks", 1, 1),
+            tierLoot("tier_medical", 3, 3),
+            tierLoot("tier_airdrop_ammo", 4, 4),
+            tierLoot("tier_airdrop_throwables", 2, 2),
+        ],
+    }),
     prism_gift_blue: render3d(CrateDefs.crate_gift_03, "gift-blue", 32, 1),
     prism_silo: render3d(MapObstacleDefs.silo_01, "silo", 32, 1),
     // furniture in the stock buildings (client/art/prismfall3d/furniture.py), lit from

@@ -17,7 +17,8 @@ export class AirdropBarn {
     addAirdrop(pos: Vec2, type: string) {
         const airdrop = new Airdrop(this.game, pos, type);
         this.airdrops.push(airdrop);
-        this.game.playerBarn.addMapPing("ping_airdrop", pos);
+        // the Legendary Drop has its own gold marker (and callout) on every player's map
+        this.game.playerBarn.addMapPing(type === "prism_airdrop_legendary" ? "ping_legendary" : "ping_airdrop", pos);
         this.game.objectRegister.register(airdrop);
     }
 

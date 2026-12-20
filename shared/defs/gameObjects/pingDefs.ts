@@ -67,6 +67,19 @@ export const PingDefs: Record<string, PingDef> = {
         worldDisplay: false,
         tint: 0xff6600,
     },
+    // the Legendary Drop on Prismfall: a gold supply-drop marker every player sees
+    ping_legendary: {
+        type: "ping",
+        texture: "ping-team-airdrop.img",
+        mapTexture: "ping-map-airdrop.img",
+        sound: "ping_airdrop_01",
+        pingMap: true,
+        pingLife: 4,
+        mapLife: 40,
+        mapEvent: true,
+        worldDisplay: false,
+        tint: 0xffc83a,
+    },
     ping_airstrike: {
         type: "ping",
         texture: "ping-team-airstrike.img",

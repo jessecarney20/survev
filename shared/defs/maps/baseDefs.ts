@@ -711,6 +711,13 @@ export const Main: MapDef = {
             { name: "flak_jacket", count: 1, weight: 0.6 },
             { name: "splinter", count: 1, weight: 0.5 },
         ],
+        // Prismfall: the Legendary Drop's gun
+        tier_prismfall_legendary: [
+            { name: "m249", count: 1, weight: 1 },
+            { name: "pkp", count: 1, weight: 1 },
+            { name: "awc", count: 1, weight: 1 },
+            { name: "prism_blaster", count: 1, weight: 1 },
+        ],
         // Holiday map: bonus roll from gift boxes
         tier_holiday_gift: [
             { name: "", count: 1, weight: 2 },

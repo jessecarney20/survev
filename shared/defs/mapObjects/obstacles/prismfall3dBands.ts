@@ -5,6 +5,7 @@ export const PRISM_BANDS: Record<string, number[]> = {
     "chunk-01": [1.5, 2.28],
     "chunk-02": [1.5, 2.24],
     "crate-ammo": [1.59],
+    "crate-legendary": [2.17],
     "crate-snowball": [1.89],
     "crate-strong": [2.68],
     "crate-wood": [2.36],

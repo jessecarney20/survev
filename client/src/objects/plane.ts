@@ -245,12 +245,9 @@ export class PlaneBarn {
         }
 
         p.m_init(data, map);
-        if (data.action === GameConfig.Plane.Airdrop) this.onPlane?.(data);
         return p;
     }
 
-    /** called when a supply plane comes into view (the supply drop callout) */
-    onPlane: ((data: PlaneData) => void) | null = null;
     /** called when an airstrike zone is marked; zones reach every player */
     onAirstrike: ((data: UpdateMsg["airstrikeZones"][number]) => void) | null = null;
 

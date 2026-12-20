@@ -266,11 +266,6 @@ export class Game {
         this.m_projectileBarn = new ProjectileBarn();
         this.m_explosionBarn = new ExplosionBarn();
         this.m_planeBarn = new PlaneBarn(this.m_audioManager);
-        // a supply plane on its way
-        this.m_planeBarn.onPlane = () => {
-            this.m_announcer.show({ text: "SUPPLY DROP", from: "#fff2b8", to: "#ff8a3a", sub: "A PLANE IS DROPPING LOOT", priority: 1 });
-            this.m_audioManager.playSound("callout_01", { channel: "ui", volumeScale: 0.7 });
-        };
         // an airstrike zone marked: a meteor shower on the snow maps
         this.m_planeBarn.onAirstrike = (zone) => {
             const starfall = !!this.m_map.getMapDef().biome.particles.camera?.includes("snow");
@@ -314,6 +309,25 @@ export class Game {
             this.m_camera,
             this.m_map,
         );
+        // map events every player gets: the supply drops and the Legendary Drop
+        this.m_emoteBarn.onMapEvent = (type) => {
+            if (type === "ping_airdrop") {
+                this.m_announcer.show({ text: "SUPPLY DROP", from: "#fff2b8", to: "#ff8a3a", sub: "A CRATE IS COMING DOWN", priority: 1 });
+            } else if (type === "ping_legendary") {
+                this.m_announcer.show({
+                    text: "LEGENDARY DROP",
+                    from: "#fff6c8",
+                    to: "#ffb21e",
+                    sub: "THE BEST LOOT IN THE MATCH IS FALLING",
+                    big: true,
+                    duration: 3.2,
+                    priority: 3,
+                });
+            } else {
+                return;
+            }
+            this.m_audioManager.playSound("callout_01", { channel: "ui", volumeScale: 0.7 });
+        };
         this.m_shotBarn = new ShotBarn();
         this.debugHUD = new DebugHUD(this.m_config);
 
