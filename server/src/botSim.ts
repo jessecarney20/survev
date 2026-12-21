@@ -42,6 +42,8 @@ interface Death {
     cause: string;
     weapon: string;
     victimArmed: boolean;
+    /** killed by their own grenade or the like */
+    self: boolean;
 }
 
 let deaths: Death[] = [];
@@ -108,6 +110,7 @@ Player.prototype.kill = function(this: Player, params: DamageParams) {
                 ? params.gameSourceType || (params.source?.__type === ObjectType.Player ? "?" : "-")
                 : "-",
             victimArmed: armed,
+            self: params.source === this,
         });
     }
     return origKill.call(this, params);
@@ -189,6 +192,10 @@ function runMatch(run: number) {
     }
     const causes = [...byCause.entries()].sort((a, b) => b[1] - a[1]);
     console.log(`   killed by  ${causes.map(([k, n]) => `${k} ${n}`).join(", ")}`);
+    const selfKills = deaths.filter((d) => d.self);
+    if (selfKills.length) {
+        console.log(`   killed themselves: ${selfKills.length} (${selfKills.map((d) => d.weapon).join(", ")})`);
+    }
     const first = deaths.filter((d) => d.t < 60);
     console.log(
         `   first minute: ${first.length} deaths, ${first.filter((d) => !d.victimArmed).length} of them had no gun`,
@@ -201,7 +208,9 @@ function runMatch(run: number) {
     if (args.verbose) {
         for (const d of deaths) {
             console.log(
-                `     ${d.t.toFixed(1).padStart(6)}s  ${d.cause} ${d.weapon} ${d.victimArmed ? "" : "(unarmed)"}`,
+                `     ${d.t.toFixed(1).padStart(6)}s  ${d.cause} ${d.weapon} ${d.victimArmed ? "" : "(unarmed)"}${
+                    d.self ? " (self)" : ""
+                }`,
             );
         }
     }

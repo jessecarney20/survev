@@ -66,6 +66,8 @@ const BOT_NAMES = [
 ];
 
 // how far bots notice enemies and loot (in world units, the screen is about 50 wide)
+/** the throwables bots use in a fight (not snowballs: they would only pelt each other) */
+const BOT_GRENADES = new Set(["frag", "cryo_grenade", "mirv"]);
 const SIGHT_RANGE = 42;
 const LOOT_RANGE = 45;
 const PROBE_RAD = 1.1;
@@ -171,6 +173,9 @@ export class AiBot {
     aimDriftTarget = 0;
     burstTicker = 0;
     bursting = false;
+    /** a grenade being thrown (equip, cook, release), and the wait before the next */
+    nade: { phase: number; t: number; cook: number } | null = null;
+    nadeTicker = util.random(15, 30);
     /** the airstrike zone the bot is standing in, and how long until it notices */
     strike: { pos: Vec2; rad: number } | null = null;
     strikeTicker = 0;
@@ -308,6 +313,8 @@ export class AiBot {
                 ? GameConfig.Input.EquipPrimary
                 : slot === GameConfig.WeaponSlot.Secondary
                 ? GameConfig.Input.EquipSecondary
+                : slot === GameConfig.WeaponSlot.Throwable
+                ? GameConfig.Input.EquipThrowable
                 : GameConfig.Input.EquipMelee,
         );
         msg.toMouseDir = v2.copy(p.dir);
@@ -461,7 +468,8 @@ export class AiBot {
             const dist = v2.length(toTarget);
             const dir = v2.normalizeSafe(toTarget, v2.create(1, 0));
             const gun = this.chooseGun(dist);
-            if (gun && !reloading) this.equip(gun.slot);
+            // (not while a grenade is out: switching would drop it at our feet)
+            if (gun && !reloading && !this.nade) this.equip(gun.slot);
             const weap = p.weapons[p.curWeapIdx];
             const holdingGun = !!gun && p.curWeapIdx === gun.slot;
 
@@ -565,6 +573,66 @@ export class AiBot {
             desired = v2.sub(this.wanderPos, p.pos);
             this.wanderTicker -= dt;
             if (v2.length(desired) < 3 || this.wanderTicker <= 0) this.pickWanderPos();
+        }
+
+        // a grenade now and then (a frag, a Cryo Grenade, a MIRV): at someone in
+        // throwing range, in sight or just gone behind cover. Equip it, cook it a
+        // moment while aiming (how far the aim point is sets how far it flies), let
+        // go, and the gun comes back out on the next think
+        this.nadeTicker -= dt;
+        const nadeAt = target && this.visible
+            ? target.pos
+            : target && this.lastSeenPos && this.clock - this.lastSeenTime < 3
+            ? this.lastSeenPos
+            : null;
+        if (
+            !this.nade && this.nadeTicker <= 0 && nadeAt && !p.downed
+            && BOT_GRENADES.has(p.weapons[GameConfig.WeaponSlot.Throwable]?.type)
+            && p.actionType === GameConfig.Action.None
+        ) {
+            const d = v2.distance(nadeAt, p.pos);
+            // well outside its own blast, with a clear line (no wall to bounce it back)
+            const nadeType = p.weapons[GameConfig.WeaponSlot.Throwable].type;
+            const nadeDef = GameObjectDefs.typeToDef(nadeType, "throwable");
+            const blast = GameObjectDefs.typeToDefSafe(nadeDef.explosionType);
+            // (a MIRV's bomblets scatter well past its own blast)
+            const safe = nadeType === "mirv" ? 18 : (blast?.type === "explosion" ? blast.rad.max : 8) + 3;
+            if (
+                d > safe && d < 21 && this.lineOfSight(p.pos, nadeAt)
+                && Math.random() < 0.35 + this.aggression * 0.3
+            ) {
+                this.nade = { phase: 0, t: 0, cook: util.random(0.4, 1.3) };
+            } else {
+                this.nadeTicker = util.random(1.5, 3);
+            }
+        }
+        if (this.nade) {
+            const nade = this.nade;
+            nade.t += dt;
+            if (nadeAt) aimPoint = nadeAt;
+            wantFire = false;
+            if (nade.phase === 0) {
+                this.equip(GameConfig.WeaponSlot.Throwable);
+                if (p.curWeapIdx === GameConfig.WeaponSlot.Throwable) {
+                    nade.phase = 1;
+                    nade.t = 0;
+                } else if (nade.t > 1) {
+                    this.nade = null; // couldn't get it out
+                }
+            } else if (nade.phase === 1) {
+                // cooking: hold the button
+                msg.shootStart = nade.t <= dt * 1.5;
+                msg.shootHold = true;
+                if (nade.t > nade.cook) nade.phase = 2;
+            } else if (nade.phase === 2) {
+                // let go: it flies
+                nade.phase = 3;
+                nade.t = 0;
+            } else if (nade.t > 0.25) {
+                // thrown: back to the gun on the next think
+                this.nade = null;
+                this.nadeTicker = util.random(12, 22);
+            }
         }
 
         // a marked airstrike (a meteor shower on the snow maps): once the bot
@@ -793,7 +861,9 @@ export class AiBot {
 
         // with nobody in sight: hold a gun, top up health and boost, reload
         if (!fight) {
-            if (guns.length && !this.crate) this.equip(guns[0].slot);
+            if (this.nade) {
+                // a grenade is out: leave it in hand until it is thrown
+            } else if (guns.length && !this.crate) this.equip(guns[0].slot);
             else this.equip(GameConfig.WeaponSlot.Melee);
             if (this.clock - this.lastSeenTime > 1.5) this.tryHeal();
             const weap = p.weapons[p.curWeapIdx];
@@ -832,6 +902,7 @@ export class AiBot {
             else if (def.type === "heal" || def.type === "boost") value = 1.5;
             else if (def.type === "ammo") value = 1;
             else if (def.type === "scope") value = 0.6;
+            else if (def.type === "throwable") value = 0.8;
             if (value > 0) ranked.push([dist / value, loot]);
         }
         ranked.sort((a, b) => a[0] - b[0]);
