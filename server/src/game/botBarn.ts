@@ -101,7 +101,7 @@ type GunInfo = { slot: number; shotgun: boolean; longRange: boolean; speed: numb
  * none, fights back when shot, ducks behind cover to reload and heal,
  * remembers where enemies went and picks the right gun for the range.
  */
-class AiBot {
+export class AiBot {
     target: Player | null = null;
     /** the target is in sight right now */
     visible = false;

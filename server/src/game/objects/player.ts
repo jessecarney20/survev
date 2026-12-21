@@ -890,6 +890,8 @@ export class Player extends BaseGameObject {
     // spud gun variables
 
     fatModifier = 0;
+    /** how much bigger the Frost Golem is than a player (frostGolem.ts) */
+    bossScale = 0;
     fatTicker = 0;
 
     viewDistModifier = 0;
@@ -2517,6 +2519,10 @@ export class Player extends BaseGameObject {
         }
 
         let finalDamage = params.amount!;
+        // the Frost Golem shrugs off most of every hit (not the gas)
+        if (this.role === "frost_golem" && params.damageType !== GameConfig.DamageType.Gas) {
+            finalDamage *= 0.22;
+        }
 
         const reduceDamage = (multi: number) => {
             if (params.armorPenetration !== undefined) {
@@ -4873,6 +4879,8 @@ export class Player extends BaseGameObject {
         }
 
         scale += this.fatModifier;
+        // the Frost Golem towers over everyone (frostGolem.ts)
+        scale += this.bossScale;
 
         scale = math.clamp(
             scale,
@@ -4968,6 +4976,9 @@ export class Player extends BaseGameObject {
         if (this.frozen) {
             this.speed -= GameConfig.player.frozenSpeedPenalty;
         }
+
+        // the Frost Golem lumbers
+        if (this.role === "frost_golem") this.speed *= 0.82;
 
         const hasFieldMedic = this.hasPerk("field_medic");
         // decrease speed if shooting or popping adren or heals

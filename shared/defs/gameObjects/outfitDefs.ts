@@ -509,6 +509,23 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
         lootImg: { sprite: "loot-shirt-aurora-knight.img", tint: 0xffffff },
     }),
+    // Prismfall's boss, the Frost Golem (roleDefs.ts frost_golem): not a skin players unlock
+    outfitFrostGolem: defineOutfitSkin("outfitBase", {
+        name: "Frost Golem",
+        rarity: Rarity.Mythic,
+        lore: "Glacier ice that walked out of the Heart of Prismfall.",
+        skinImg: {
+            baseTint: 0xffffff,
+            baseSprite: "player-base-3d-frost-golem.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-3d-frost-golem.img",
+            footTint: 0x3f7fa8,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x2d6f98,
+            backpackSprite: "player-circle-base-01.img",
+        },
+        lootImg: { sprite: "loot-shirt-01.img", tint: 0x9fdaf2 },
+    }),
     outfitHolidaySweater: defineOutfitSkin("outfitBase", {
         name: "Frostknit Sweater",
         rarity: Rarity.Rare,

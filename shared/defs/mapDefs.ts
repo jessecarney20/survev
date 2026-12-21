@@ -192,6 +192,8 @@ export interface MapDef {
                 weight: number;
             }>;
         };
+        /** Prismfall's boss: when it wakes (server/src/game/frostGolem.ts) */
+        frostGolem?: { circleIdx: number; wait: number };
         roles?: {
             timings: Array<{
                 role: string | (() => string);

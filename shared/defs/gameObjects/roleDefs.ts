@@ -450,6 +450,29 @@ export const RoleDefs: Record<string, RoleDef> = {
         },
         perks: ["hunted"],
     },
+    // Prismfall's boss: wakes in circle 1 (server/src/game/frostGolem.ts). Its place shows
+    // on everyone's map; it takes about a fifth of the damage, moves slower and hits hard.
+    frost_golem: {
+        type: "role",
+        announce: false,
+        killFeed: { dead: true, color: "#7fdcff" },
+        sound: { dead: "leader_dead_01" },
+        mapIndicator: {
+            sprite: "player-the-hunted.img",
+            tint: 0x7fdcff,
+            pulse: true,
+            pulseTint: 0x7fdcff,
+        },
+        defaultItems: createDefaultItems({
+            weapons: [
+                { type: "", ammo: 0 },
+                { type: "", ammo: 0 },
+                { type: "stonehammer", ammo: 0 },
+                { type: "", ammo: 0 },
+            ],
+            outfit: "outfitFrostGolem",
+        }),
+    },
     healer: {
         type: "role",
         defaultItems: createDefaultItems({

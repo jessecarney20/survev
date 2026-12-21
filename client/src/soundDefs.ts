@@ -1291,6 +1291,15 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/footstep_water_02.mp3",
             volume: 1,
         },
+        // the Frost Golem waking and walking (game.ts, player.ts)
+        golem_roar_01: {
+            path: "audio/sfx/golem_roar_01.mp3",
+            volume: 1,
+        },
+        golem_step_01: {
+            path: "audio/sfx/golem_step_01.mp3",
+            volume: 1,
+        },
         // a Frost Geyser throwing someone (client/src/objects/player.ts)
         geyser_whoosh_01: {
             path: "audio/sfx/geyser_whoosh_01.mp3",

@@ -343,6 +343,10 @@ export class Player implements AbstractObject {
     /** a Frost Geyser's jump: seconds left in the air (just a look; the server moves them) */
     geyserJump = 0;
     onGeyser = false;
+    /** the Frost Golem's frost and footsteps */
+    golemTicker = 0;
+    golemStepDist = 0;
+    golemThud = 0;
     footprintSide = 1;
     m_dir = v2.create(1, 0);
     m_dirOld = v2.create(1, 0);
@@ -1010,6 +1014,34 @@ export class Player implements AbstractObject {
 
             // a Frost Geyser fires as the player steps on: a jet of steam and ice, a
             // rush of air, and a jump (the server throws them, player.ts there)
+            // the Frost Golem: frost breathing off it, and the ground shaking at each step
+            if (this.m_netData.m_role === "frost_golem") {
+                this.golemTicker -= dt;
+                if (this.golemTicker <= 0 && !perfMode.enabled) {
+                    this.golemTicker = 0.4;
+                    particleBarn.addParticle(
+                        "golemFrost",
+                        this.layer,
+                        v2.add(this.m_pos, v2.mul(v2.randomUnit(), util.random(0.5, 2))),
+                        v2.mul(v2.randomUnit(), util.random(0.5, 1.5)),
+                    );
+                }
+                this.golemStepDist += v2.length(v2.sub(this.m_posOld, this.m_pos));
+                if (this.golemStepDist > 3.2) {
+                    this.golemStepDist = 0;
+                    this.golemThud = 0.18;
+                    audioManager.playSound("golem_step_01", {
+                        channel: "sfx",
+                        soundPos: this.m_pos,
+                        layer: this.layer,
+                        fallOff: 1.5,
+                    });
+                }
+                if (this.golemThud > 0) {
+                    this.golemThud -= dt;
+                    camera.m_addShake(this.m_pos, 0.35);
+                }
+            }
             this.geyserJump = Math.max(0, this.geyserJump - dt);
             const onGeyser = this.surface.type == "geyser" && this.layer == 0;
             if (onGeyser && !this.onGeyser && this.geyserJump <= 0) {

@@ -10,6 +10,7 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/sfx/ice_shatter_01.mp3        a player shattering on the snow maps (python3 sounds.py shatter)
   audio/sfx/cryo_blast_01.mp3         the Cryo Grenade going off (python3 sounds.py cryo)
   audio/sfx/geyser_whoosh_01.mp3      a Frost Geyser throwing someone (python3 sounds.py geyser)
+  audio/sfx/golem_{roar,step}_01.mp3  the Frost Golem waking and walking (python3 sounds.py golem)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -342,6 +343,34 @@ def geyser_whoosh():
     return reverb(y * env * 0.8 + pop, 0.6, 0.15)[: len(tt)]
 
 
+def golem_roar():
+    """The Frost Golem waking: a deep grinding roar with ice cracking through it."""
+    dur = 2.4
+    tt = t(dur)
+    f0 = 58 + 14 * np.sin(2 * np.pi * 1.3 * tt) + 10 * np.exp(-tt * 2)
+    phase = 2 * np.pi * np.cumsum(f0) / SR
+    growl = sum(np.sin(phase * h) / h ** 0.8 for h in range(1, 9))
+    growl *= 0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 9 * tt)) ** 0.5
+    rasp = fft_filter(rng.standard_normal(len(tt)), 150, 1400) * 0.6
+    env = np.clip(tt / 0.25, 0, 1) * np.clip((dur - tt) / 0.9, 0, 1)
+    y = (growl * 0.5 + rasp) * env
+    for k in range(18):
+        start = rng.uniform(0.1, 1.9)
+        n = int(0.012 * SR)
+        click = fft_filter(rng.standard_normal(n * 4), 2000, 8000)[:n] * np.exp(-np.arange(n) / (0.003 * SR))
+        place(y, click * rng.uniform(0.2, 0.5), start)
+    return reverb(y, 1.4, 0.3)[: len(tt)]
+
+
+def golem_step():
+    """One of the Frost Golem's footsteps: a heavy thud with a crunch of ice."""
+    dur = 0.5
+    tt = t(dur)
+    thud = np.sin(2 * np.pi * np.cumsum(55 * np.exp(-tt * 8) + 32) / SR) * np.exp(-tt * 9)
+    crunch = fft_filter(rng.standard_normal(len(tt)), 800, 5000) * np.exp(-tt * 30) * 0.35
+    return reverb(thud + crunch, 0.4, 0.12)[: len(tt)]
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -356,6 +385,10 @@ def bunker_loop():
 if __name__ == "__main__":
     import sys
 
+    if sys.argv[1:] == ["golem"]:
+        write_mp3(golem_roar(), os.path.join(AUDIO, "sfx", "golem_roar_01.mp3"), "96k")
+        write_mp3(golem_step(), os.path.join(AUDIO, "sfx", "golem_step_01.mp3"), "96k")
+        sys.exit()
     if sys.argv[1:] == ["geyser"]:
         write_mp3(geyser_whoosh(), os.path.join(AUDIO, "sfx", "geyser_whoosh_01.mp3"), "96k")
         sys.exit()

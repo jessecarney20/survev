@@ -361,6 +361,39 @@ for side, (c_dark, c_sat, c_cut) in ((1, ("#2f9e86", "#5fe0c4", "#d9fff5")), (-1
     shards(coll, o, f"Knight_Wing_{'L' if side > 0 else 'R'}", mats, [(180 - side * 40, 0.22, 0.62, 0.1)], Vector((-0.2, side * 0.5, 0.85)).normalized(), sides=4, flat=0.5)
 
 
+# --- Frost Golem (the boss): a shell of pale glacier ice, a ridge of ice spikes down
+# its back and over both shoulders, ice fists
+coll, o = slot("Body_FrostGolem", "player-base-3d-frost-golem", BODY_PX, BODY_PPU, "body")
+shell_body(
+    coll,
+    o,
+    "Golem",
+    S.mat_paint("M_Golem_Under", "#4f86a8", rough=0.5),
+    S.mat_paint("M_Golem_Plate", "#b9e6f7", rough=0.25, coat=0.8),
+    S.mat_paint("M_Golem_Edge", "#f2fcff", rough=0.15, coat=0.9),
+)
+ice_mats = (S.mat_flat("M_GolemIce_Dark", "#2d77a8"), S.mat_flat("M_GolemIce_Sat", "#79d4ff"), S.mat_flat("M_GolemIce_Cut", "#ecfcff"))
+shards(
+    coll,
+    o,
+    "Golem_Spike",
+    ice_mats,
+    [
+        (180, 0.5, 0.5, 0.1),
+        (156, 0.46, 0.42, 0.09),
+        (204, 0.46, 0.42, 0.09),
+        (128, 0.52, 0.38, 0.085),
+        (232, 0.52, 0.38, 0.085),
+        (98, 0.6, 0.34, 0.08),
+        (262, 0.6, 0.34, 0.08),
+    ],
+    Vector((-0.3, 0.4, 0.85)).normalized(),
+)
+
+coll, o = slot("Fist_FrostGolem", "player-hands-3d-frost-golem", HAND_PX, HAND_PPU, "hand")
+fist(coll, o, "Golem", S.mat_paint("M_Golem_Fist", "#9fdaf2", rough=0.25, coat=0.8), cuff=S.mat_paint("M_Golem_Cuff", "#3f7fa8", rough=0.4))
+
+
 # ---------------------------------------------------------------- render and save
 
 S.note(

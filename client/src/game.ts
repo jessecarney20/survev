@@ -1673,6 +1673,30 @@ export class Game {
                 msg.deserialize(stream);
                 const roleDef = GameObjectDefs.typeToDef(msg.role, "role");
                 const playerInfo = this.m_playerBarn.getPlayerInfo(msg.playerId);
+                // Prismfall's boss waking, and falling (server/src/game/frostGolem.ts)
+                if (msg.role === "frost_golem") {
+                    if (msg.assigned) {
+                        this.m_announcer.show({
+                            text: "FROST GOLEM",
+                            from: "#effcff",
+                            to: "#58c6ff",
+                            sub: "IT HAS WOKEN. BRING IT DOWN FOR LEGENDARY LOOT",
+                            big: true,
+                            duration: 3.6,
+                            priority: 3,
+                        });
+                        this.m_audioManager.playSound("golem_roar_01", { channel: "ui", volumeScale: 0.9 });
+                    } else if (msg.killed) {
+                        this.m_announcer.show({
+                            text: "THE GOLEM HAS FALLEN",
+                            from: "#effcff",
+                            to: "#58c6ff",
+                            sub: "ITS LOOT LIES WHERE IT FELL",
+                            duration: 3.2,
+                            priority: 3,
+                        });
+                    }
+                }
                 const nameText = helpers.htmlEscape(
                     this.m_playerBarn.getPlayerName(msg.playerId, this.m_activeId, true),
                 );

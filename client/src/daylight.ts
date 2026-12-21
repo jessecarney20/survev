@@ -247,6 +247,11 @@ export class DayCycle {
             const p = players[i];
             if (!p.active || p.m_netData.m_dead) continue;
             const mine = !!activePlayer && p.__id === activePlayer.__id;
+            if (p.m_netData.m_role === "frost_golem") {
+                // the Frost Golem glows with its own cold light
+                add(p.m_visualPos, p.layer, 11, 0x8fe6ff, 0.75);
+                continue;
+            }
             add(p.m_visualPos, p.layer, mine ? 9 : 5.5, 0xfff0d8, mine ? 0.62 : 0.38);
         }
         // campfires, crystals, lit trees, crate flares

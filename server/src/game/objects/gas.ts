@@ -314,6 +314,12 @@ export class Gas {
                     this.game.planeBarn.schedulePlane(plane.wait, plane.options);
                 }
             }
+
+            // Prismfall's boss wakes in its circle (frostGolem.ts)
+            const golem = this.game.map.mapDef.gameConfig.frostGolem;
+            if (golem && golem.circleIdx === this.circleIdx) {
+                this.game.frostGolem.schedule(golem.wait);
+            }
         }
 
         this._gasTicker = 0;

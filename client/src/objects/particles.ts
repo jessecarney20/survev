@@ -3042,6 +3042,21 @@ const ParticleDefs: Record<string, ParticleDef> = {
             return util.rgbToInt(util.hsvToRgb(util.random(0.52, 0.55), util.random(0.35, 0.55), 1));
         },
     },
+    // the cold that trails the Frost Golem (player.ts): low and thin, under the players
+    golemFrost: {
+        image: SOFT_SMOKE,
+        zOrd: 9,
+        life: new Range(1.2, 1.8),
+        drag: new Range(0.6, 1),
+        rotVel: new Range(-Math.PI * 0.3, Math.PI * 0.3),
+        scale: { start: new Range(0.25, 0.35), end: new Range(0.7, 0.9), lerp: new Range(0, 1) },
+        alpha: { start: 0.28, end: 0, lerp: new Range(0.3, 1) },
+        alphaIn: { start: 0, end: 0.28, lerp: new Range(0, 0.15) },
+        color: function() {
+            return [0xdff6ff, 0xc8eeff][Math.floor(Math.random() * 2)];
+        },
+        ignoreValueAdjust: true,
+    },
     cryoMist: {
         image: SOFT_SMOKE,
         zOrd: 25,

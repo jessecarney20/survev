@@ -36,6 +36,8 @@ OUTLINE = {
     "player-base-3d-amethyst-drifter": (26, 10, 44),
     "player-base-3d-obsidian-ghost": (8, 8, 10),
     "player-base-3d-aurora-knight": (92, 86, 74),
+    "player-base-3d-frost-golem": (18, 52, 82),
+    "player-hands-3d-frost-golem": (18, 52, 82),
 }
 
 
