@@ -9,7 +9,7 @@ import type { Player } from "./objects/player.ts";
 
 //
 // The aurora finale on the snow maps. When the safe zone gets down to its last
-// few circles, dusk falls over the map and curtains of green and violet light
+// few circles, night falls (daylight.ts) and curtains of green and violet light
 // ripple across it, with a slow glassy chord under the fight. It stays up to the
 // end of the match, fireworks included. Every player sees it at the same time:
 // it follows the zone, which the server sends to everyone.
@@ -75,27 +75,8 @@ function getCurtainTexture() {
     return curtainTexture;
 }
 
-let duskTexture: PIXI.Texture | null = null;
-function getDuskTexture() {
-    if (!duskTexture) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 4;
-        canvas.height = 256;
-        const g = canvas.getContext("2d")!;
-        const grad = g.createLinearGradient(0, 0, 0, 256);
-        grad.addColorStop(0, "rgba(8,14,46,0.5)");
-        grad.addColorStop(0.55, "rgba(14,20,56,0.32)");
-        grad.addColorStop(1, "rgba(20,26,64,0.26)");
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 4, 256);
-        duskTexture = PIXI.Texture.from(canvas);
-    }
-    return duskTexture;
-}
-
 export class Aurora {
     container = new PIXI.Container();
-    private dusk = new PIXI.Sprite(getDuskTexture());
     private ribbons: { rope: PIXI.SimpleRope; points: PIXI.Point[] }[] = [];
     private intensity = 0;
     private on = false;
@@ -110,7 +91,6 @@ export class Aurora {
     ) {
         this.container.interactiveChildren = false;
         this.container.visible = false;
-        this.container.addChild(this.dusk);
         if (!lite) {
             for (let r = 0; r < RIBBONS.length; r++) {
                 const points: PIXI.Point[] = [];
@@ -161,9 +141,6 @@ export class Aurora {
         const w = camera.m_screenWidth;
         const h = camera.m_screenHeight;
         if (this.container.visible) {
-            this.dusk.width = w;
-            this.dusk.height = h;
-            this.dusk.alpha = k;
             for (let r = 0; r < this.ribbons.length; r++) {
                 const def = RIBBONS[r];
                 const { rope, points } = this.ribbons[r];

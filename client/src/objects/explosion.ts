@@ -6,6 +6,7 @@ import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import type { AudioManager } from "../audioManager.ts";
 import type { Camera } from "../camera.ts";
 import type { DebugRendererOpts } from "../config.ts";
+import { lights } from "../daylight.ts";
 import { debugLines } from "../debug/debugLines.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
@@ -192,8 +193,20 @@ class Explosion {
                 }
             }
             // a shockwave ring racing out from real blasts (not smoke or flashes)
+            // a blast lights up the night around it (daylight.ts)
+            if (def.shakeStr > 0) {
+                lights.flash(this.pos, this.layer, 10 + def.burst.scale * 7, 0xffa24a, 1, 0.5);
+            }
             if (renderVisuals && def.shakeStr > 0 && !perfMode.enabled) {
-                particleBarn.addParticle("explosionShockwave", this.layer, this.pos, v2.create(0, 0), def.burst.scale, 0, null);
+                particleBarn.addParticle(
+                    "explosionShockwave",
+                    this.layer,
+                    this.pos,
+                    v2.create(0, 0),
+                    def.burst.scale,
+                    0,
+                    null,
+                );
             }
             const surface = map.getGroundSurface(this.pos, this.layer);
             const sound = surface.type == "water" ? def.burst.sound.water : def.burst.sound.grass;

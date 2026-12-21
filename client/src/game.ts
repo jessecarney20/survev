@@ -21,24 +21,25 @@ import { GameObjectDefs } from "../../shared/defs/register.ts";
 import { type Connection, ConnectionState, WebsocketConnection } from "../../shared/net/connection.ts";
 import { SpectateAction } from "../../shared/net/spectateMsg.ts";
 import type { GameWsDisconnectReason } from "../../shared/types/api.ts";
+import { Announcer } from "./announcer.ts";
+import { Aurora } from "./aurora.ts";
+import { Blizzard } from "./blizzard.ts";
 import { CinematicOverlay } from "./cinematic.ts";
+import { DamageFeedback } from "./damageFeedback.ts";
+import { DayCycle, muzzleFlash } from "./daylight.ts";
+import { DeathFx } from "./deathFx.ts";
 import { device } from "./device.ts";
 import { EmoteBarn } from "./emote.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
-import { Announcer } from "./announcer.ts";
-import { Aurora } from "./aurora.ts";
-import { Blizzard } from "./blizzard.ts";
-import { DamageFeedback } from "./damageFeedback.ts";
-import { DeathFx } from "./deathFx.ts";
 import { HitMarkers } from "./hitMarkers.ts";
-import { KillStreak } from "./killStreak.ts";
-import { MatchEvents } from "./matchEvents.ts";
 import { type InputHandler, Key } from "./input.ts";
 import type { InputBinds, InputBindUi } from "./inputBinds.ts";
+import { KillStreak } from "./killStreak.ts";
 import type { SoundHandle } from "./lib/createJS.ts";
 import { Map } from "./map.ts";
+import { MatchEvents } from "./matchEvents.ts";
 import { AirdropBarn } from "./objects/airdrop.ts";
 import { BulletBarn, createBullet } from "./objects/bullet.ts";
 import { DeadBodyBarn } from "./objects/deadBody.ts";
@@ -98,6 +99,7 @@ export class Game {
     m_deathFx!: DeathFx;
     m_blizzard!: Blizzard;
     m_aurora!: Aurora;
+    m_dayCycle!: DayCycle;
     m_flareBarn!: FlareBarn;
     m_projectileBarn!: ProjectileBarn;
     m_explosionBarn!: ExplosionBarn;
@@ -258,11 +260,15 @@ export class Game {
         );
         this.m_blizzard = new Blizzard(this.m_particleBarn, this.m_audioManager, this.m_announcer, perfMode.enabled);
         this.m_aurora = new Aurora(this.m_audioManager, this.m_announcer, perfMode.enabled);
+        this.m_dayCycle = new DayCycle(this.m_pixi.renderer, perfMode.enabled || this.m_canvasMode);
         // recoil: your own shots push the view back a touch, heavier guns more
         this.m_bulletBarn.onShot = (playerId, dir, damage) => {
             if (playerId === this.m_localId && this.m_activeId === this.m_localId) {
                 this.m_camera.m_addKick(dir, math.clamp(damage / 110, 0.04, 0.3));
             }
+            // and every shot lights the dark for a moment (at night, daylight.ts)
+            const shooter = this.m_playerBarn.getPlayerById(playerId);
+            if (shooter) muzzleFlash(shooter.m_visualPos, dir, shooter.layer);
         };
         this.m_flareBarn = new FlareBarn();
         this.m_projectileBarn = new ProjectileBarn();
@@ -314,7 +320,13 @@ export class Game {
         // map events every player gets: the supply drops and the Legendary Drop
         this.m_emoteBarn.onMapEvent = (type) => {
             if (type === "ping_airdrop") {
-                this.m_announcer.show({ text: "SUPPLY DROP", from: "#fff2b8", to: "#ff8a3a", sub: "A CRATE IS COMING DOWN", priority: 1 });
+                this.m_announcer.show({
+                    text: "SUPPLY DROP",
+                    from: "#fff2b8",
+                    to: "#ff8a3a",
+                    sub: "A CRATE IS COMING DOWN",
+                    priority: 1,
+                });
             } else if (type === "ping_legendary") {
                 this.m_announcer.show({
                     text: "LEGENDARY DROP",
@@ -372,7 +384,9 @@ export class Game {
             this.m_renderer.layers[2],
             this.m_renderer.layers[3],
             this.m_debugDisplay,
-            // the aurora finale's dusk and curtains of light: over the world, under the gas
+            // the time of day: the colour grade, and at night the light map (over the world)
+            this.m_dayCycle.container,
+            // the aurora finale's curtains of light: over the night, under the gas
             this.m_aurora.container,
             this.m_gas.gasRenderer.display,
             // the blizzard's white-out: over the world, under the HUD and the minimap
@@ -462,6 +476,7 @@ export class Game {
             this.m_matchEvents.reset();
             this.m_blizzard.reset();
             this.m_aurora.reset();
+            this.m_dayCycle.reset();
             this.m_deathFx.stop();
 
             while (this.m_pixi.stage.children.length > 0) {
@@ -965,6 +980,7 @@ export class Game {
         this.m_damageFeedback.update(dt, this.m_camera, this.m_activePlayer);
         this.m_deathFx.update(dt, this.m_activePlayer, !this.m_spectating && this.m_activeId === this.m_localId);
         this.m_blizzard.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
+        this.m_dayCycle.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, this.m_playerBarn);
         this.m_aurora.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
         this.m_projectileBarn.m_update(
             dt,
@@ -1207,7 +1223,12 @@ export class Game {
         for (let i = 0; i < 5; i++) {
             this.m_particleBarn.addParticle("snowPuff", player.layer, pos, v2.mul(v2.randomUnit(), util.random(2, 5)));
         }
-        this.m_audioManager.playSound("ice_shatter_01", { channel: "sfx", soundPos: pos, layer: player.layer, fallOff: 1 });
+        this.m_audioManager.playSound("ice_shatter_01", {
+            channel: "sfx",
+            soundPos: pos,
+            layer: player.layer,
+            fallOff: 1,
+        });
     }
 
     updateAmbience() {
@@ -1557,7 +1578,9 @@ export class Game {
                 killerName = helpers.htmlEscape(killerName);
                 killfeedKillerName = helpers.htmlEscape(killfeedKillerName);
                 // on the snow maps a player shatters into ice where they fall
-                if (msg.killed && !perfMode.enabled && this.m_map.getMapDef().biome.particles.camera?.includes("snow")) {
+                if (
+                    msg.killed && !perfMode.enabled && this.m_map.getMapDef().biome.particles.camera?.includes("snow")
+                ) {
                     this.shatter(msg.targetId);
                 }
                 // the match's first kill by a player: FIRST BLOOD for everyone

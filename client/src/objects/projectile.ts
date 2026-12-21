@@ -9,6 +9,7 @@ import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import type { AudioManager } from "../audioManager.ts";
 import type { Camera } from "../camera.ts";
+import { lights } from "../daylight.ts";
 import type { Ctx } from "../game.ts";
 import type { Map } from "../map.ts";
 import type { Renderer } from "../renderer.ts";
@@ -424,6 +425,8 @@ export class ProjectileBarn {
                     screenScale *= 1.6 + 0.12 * Math.sin(performance.now() / 30 + p.__id);
                     if (p.meteorEmitter) {
                         p.meteorEmitter.pos = v2.copy(pos);
+                        // the fireball lights the ground as it falls (at night, daylight.ts)
+                        lights.flash(pos, layer, 9, 0xff8a3a, 0.9, 0.05);
                         p.meteorEmitter.layer = layer;
                     }
                 }
