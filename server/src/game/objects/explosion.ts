@@ -192,6 +192,9 @@ export class ExplosionBarn {
             return;
         }
 
+        // the Frost Golem's slam never hurts the golem (frostGolem.ts)
+        if (def.sparesSource && obj === explosion.damageParams.source) return;
+
         let damage = def.damage;
         const coll = collider.createCircle(explosion.pos, def.rad.min);
 

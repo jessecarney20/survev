@@ -194,7 +194,7 @@ class Explosion {
             }
             // a shockwave ring racing out from real blasts (not smoke or flashes)
             // a blast lights up the night around it (daylight.ts); the Cryo Grenade's is ice-blue
-            const cryo = this.type === "explosion_cryo";
+            const cryo = this.type === "explosion_cryo" || this.type === "explosion_golem_slam";
             if (def.shakeStr > 0) {
                 lights.flash(
                     this.pos,
@@ -532,6 +532,29 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
         shakeStr: 0.1,
         shakeDur: 0.2,
         lifetime: 1.25,
+    },
+    // the Frost Golem's ground slam: a wider burst of frost and a hard shake
+    golem_slam: {
+        burst: {
+            particle: "cryoBurst",
+            scale: 1.5,
+            sound: {
+                grass: "cryo_blast_01",
+                water: "frag_water_01",
+            },
+        },
+        scatter: {
+            particle: "iceShard",
+            count: 26,
+            speed: {
+                min: 10,
+                max: 28,
+            },
+        },
+        rippleCount: 8,
+        shakeStr: 0.4,
+        shakeDur: 0.45,
+        lifetime: 2,
     },
     // the Cryo Grenade: a burst of frost, ice splinters flying, a slow mist
     cryo: {

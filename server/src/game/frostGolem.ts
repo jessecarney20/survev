@@ -40,6 +40,9 @@ export class FrostGolem {
     private escape = 0;
     private escapeDir = v2.create(1, 0);
     private dropped = false;
+    /** the ground slam: time until it can slam again, and the wind-up before it lands */
+    private slamCooldown = 4;
+    private windUp = 0;
 
     constructor(readonly game: Game) {}
 
@@ -124,6 +127,40 @@ export class FrostGolem {
                 best = by;
             }
             this.target = best;
+        }
+
+        // the ground slam: when players crowd it, it stops, winds up and slams the
+        // ground, freezing everyone close round it
+        this.slamCooldown -= dt;
+        if (this.windUp > 0) {
+            this.windUp -= dt;
+            if (this.windUp <= 0) {
+                this.game.explosionBarn.addExplosion("explosion_golem_slam", v2.copy(golem.pos), golem.layer, {
+                    gameSourceType: "stonehammer",
+                    damageType: GameConfig.DamageType.Player,
+                    source: golem,
+                });
+                this.slamCooldown = util.random(7, 10);
+            }
+            // rooted while it winds up
+            const still = new net.InputMsg();
+            still.toMouseDir = v2.copy(golem.dir);
+            still.toMouseLen = 4;
+            golem.handleInput(still);
+            return;
+        }
+        if (this.slamCooldown <= 0) {
+            let close = 0;
+            for (const p of this.game.playerBarn.livingPlayers) {
+                if (
+                    p !== golem && !p.dead && util.sameLayer(p.layer, golem.layer)
+                    && v2.distance(p.pos, golem.pos) < 7.5
+                ) close++;
+            }
+            if (close >= 1) {
+                this.windUp = 0.45;
+                return;
+            }
         }
 
         const outside = v2.distance(golem.pos, gas.currentPos) > gas.currentRad * 0.9;

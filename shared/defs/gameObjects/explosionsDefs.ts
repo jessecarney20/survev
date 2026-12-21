@@ -15,6 +15,8 @@ export type ExplosionDef =
         dropRandomLoot?: number;
         healTeam?: boolean;
         healAmount?: number;
+        /** never hurts whoever set it off (the Frost Golem's slam) */
+        sparesSource?: boolean;
     }
     & (
         | {
@@ -137,6 +139,21 @@ export const ExplosionDefs: Record<string, ExplosionDef> = {
         shrapnelType: "shrapnel_mirv_mini",
         explosionEffectType: "martyr_nade",
         decalType: "decal_frag_small_explosion",
+    },
+    // the Frost Golem's ground slam (frostGolem.ts): a ring of ice that freezes and
+    // knocks about everyone close round it
+    explosion_golem_slam: {
+        type: "explosion",
+        damage: 22,
+        obstacleDamage: 1.2,
+        rad: { min: 3, max: 8.5 },
+        shrapnelCount: 0,
+        shrapnelType: "",
+        explosionEffectType: "golem_slam",
+        decalType: "decal_cryo_explosion",
+        freezeDuration: 1.6,
+        frozenSprites: ["player-ice-01.img", "player-ice-02.img"],
+        sparesSource: true,
     },
     // the Cryo Grenade (Prismfall): little damage, but it freezes everyone in the blast
     explosion_cryo: {
