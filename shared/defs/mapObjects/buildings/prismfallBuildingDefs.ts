@@ -922,7 +922,6 @@ function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chim
     return def;
 }
 
-
 function withYard(def: BuildingDef): BuildingDef {
     def.mapObjects = def.mapObjects.map((o) => {
         if (typeof o.type === "string") {

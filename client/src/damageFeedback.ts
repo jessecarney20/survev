@@ -56,7 +56,9 @@ export class DamageFeedback {
     hurt(dir: Vec2) {
         // the shot came from the opposite way; screen y points down
         const angle = Math.atan2(dir.y, -dir.x);
-        const near = this.hits.find((h) => Math.abs(Math.atan2(Math.sin(h.angle - angle), Math.cos(h.angle - angle))) < 0.3);
+        const near = this.hits.find((h) =>
+            Math.abs(Math.atan2(Math.sin(h.angle - angle), Math.cos(h.angle - angle))) < 0.3
+        );
         if (near) {
             near.angle = angle;
             near.age = 0;
@@ -95,7 +97,8 @@ export class DamageFeedback {
                 this.audioManager.playSound("heartbeat_01", { channel: "ui", volumeScale: 0.35 + 0.35 * low });
             }
             this.beat = next % 1;
-            const pulse = Math.exp(-((this.beat - 0.05) ** 2) / 0.003) + 0.6 * Math.exp(-((this.beat - 0.25) ** 2) / 0.003);
+            const pulse = Math.exp(-((this.beat - 0.05) ** 2) / 0.003)
+                + 0.6 * Math.exp(-((this.beat - 0.25) ** 2) / 0.003);
             alpha = Math.max(alpha, low * (0.5 + 0.35 * pulse));
         } else {
             this.beat = 0;

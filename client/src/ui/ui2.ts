@@ -1473,9 +1473,7 @@ export class UiManager2 {
                         )
                     } ${this.airstrikeText("game-an-air-strike")}`;
                 }
-                return `${
-                    this.airstrikeText("game-the-air-strike")
-                } ${killTxt} ${targetName}`;
+                return `${this.airstrikeText("game-the-air-strike")} ${killTxt} ${targetName}`;
             }
             default:
                 return "";

@@ -241,7 +241,12 @@ function ensureSoftSmoke() {
         for (let i = 0; i < 9; i++) {
             const a = rand() * Math.PI * 2;
             const d = size * (0.08 + rand() * 0.16);
-            lump(size / 2 + Math.cos(a) * d, size / 2 + Math.sin(a) * d, size * (0.16 + rand() * 0.14), 0.32 + rand() * 0.2);
+            lump(
+                size / 2 + Math.cos(a) * d,
+                size / 2 + Math.sin(a) * d,
+                size * (0.16 + rand() * 0.14),
+                0.32 + rand() * 0.2,
+            );
         }
         PIXI.Texture.addToCache(PIXI.Texture.from(canvas), name);
     });

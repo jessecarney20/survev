@@ -176,7 +176,11 @@ export class Blizzard {
         // the wind, louder the stronger the storm
         if (k > 0.01) {
             if (!this.wind) {
-                this.wind = this.audioManager.playSound("blizzard_wind_01", { channel: "ambient", loop: true, volumeScale: 0.01 });
+                this.wind = this.audioManager.playSound("blizzard_wind_01", {
+                    channel: "ambient",
+                    loop: true,
+                    volumeScale: 0.01,
+                });
             }
             if (this.wind) this.audioManager.setVolume(this.wind, k * (outside ? 1 : 0.35), "sound");
         } else if (this.wind) {
