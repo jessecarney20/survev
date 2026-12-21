@@ -458,6 +458,27 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
     prism_candy_arch_v: candyArch(true),
     prism_icepond: frozenPond("ice-pond", 9),
     prism_icelake: frozenPond("ice-lake", 14),
+    // a Frost Geyser: step on the pad and it throws you about 26 units the way its
+    // chevrons point, over rocks, trees and crates (server/src/game/objects/player.ts).
+    // Painted in Blender (props.py), pointing along +x; the random orientation turns it.
+    prism_geyser: {
+        type: "building",
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [{ collider: collider.createCircle(v2.create(0, 0), 2.6), color: 0x5fd8f0 }],
+        },
+        mapObstacleBounds: [collider.createCircle(v2.create(0, 0), 4)],
+        floor: {
+            surfaces: [{ type: "geyser", collision: [collider.createCircle(v2.create(0, 0), 2)] }],
+            imgs: [{ sprite: "prismfall3d-geyser-pad-0.img", scale: 0.5, alpha: 1, tint: 0xffffff }],
+        },
+        ceiling: { zoomRegions: [], imgs: [] },
+        occupiedEmitters: [
+            { type: "geyser_steam", pos: v2.create(0, 0), rot: 0, scale: 1, layer: 0, alwaysOn: true },
+        ],
+        mapObjects: [],
+    },
 };
 
 /**

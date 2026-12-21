@@ -1291,6 +1291,11 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/footstep_water_02.mp3",
             volume: 1,
         },
+        // a Frost Geyser throwing someone (client/src/objects/player.ts)
+        geyser_whoosh_01: {
+            path: "audio/sfx/geyser_whoosh_01.mp3",
+            volume: 1,
+        },
         // the Cryo Grenade going off (client/src/objects/explosion.ts)
         cryo_blast_01: {
             path: "audio/sfx/cryo_blast_01.mp3",
@@ -2122,6 +2127,10 @@ const Groups: Record<string, { channel: string; sounds: string[] }> = {
     footstep_ice: {
         channel: "sfx",
         sounds: ["footstep_ice_01", "footstep_ice_02"],
+    },
+    footstep_geyser: {
+        channel: "sfx",
+        sounds: ["footstep_metal_01", "footstep_metal_02"],
     },
     footstep_asphalt: {
         channel: "sfx",

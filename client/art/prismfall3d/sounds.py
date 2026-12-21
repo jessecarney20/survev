@@ -9,6 +9,7 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/ambient/thunder_0{1,2}.mp3    thundersnow in the blizzards (python3 sounds.py thunder)
   audio/sfx/ice_shatter_01.mp3        a player shattering on the snow maps (python3 sounds.py shatter)
   audio/sfx/cryo_blast_01.mp3         the Cryo Grenade going off (python3 sounds.py cryo)
+  audio/sfx/geyser_whoosh_01.mp3      a Frost Geyser throwing someone (python3 sounds.py geyser)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -323,6 +324,24 @@ def cryo_blast():
     return reverb(thump + burst + crackle + ring * np.clip(tt / 0.05, 0, 1), 0.9, 0.22)[: len(tt)]
 
 
+def geyser_whoosh():
+    """A Frost Geyser throwing someone: a hiss of steam that swells into a rising rush of air."""
+    dur = 1.1
+    tt = t(dur)
+    noise = rng.standard_normal(len(tt))
+    # a band of noise that sweeps up as the jet fires, done in short overlapping chunks
+    y = np.zeros(len(tt))
+    chunk = int(0.05 * SR)
+    for i in range(0, len(tt) - chunk, chunk // 2):
+        c = (i + chunk / 2) / SR
+        lo = 300 + 2400 * min(1, c / 0.35)
+        seg = fft_filter(noise[i:i + chunk] * np.hanning(chunk), lo, lo * 3)
+        y[i:i + chunk] += seg
+    env = np.clip(tt / 0.04, 0, 1) * np.exp(-np.clip(tt - 0.25, 0, None) * 4)
+    pop = np.sin(2 * np.pi * np.cumsum(180 * np.exp(-tt * 20) + 60) / SR) * np.exp(-tt * 25) * 0.6
+    return reverb(y * env * 0.8 + pop, 0.6, 0.15)[: len(tt)]
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -337,6 +356,9 @@ def bunker_loop():
 if __name__ == "__main__":
     import sys
 
+    if sys.argv[1:] == ["geyser"]:
+        write_mp3(geyser_whoosh(), os.path.join(AUDIO, "sfx", "geyser_whoosh_01.mp3"), "96k")
+        sys.exit()
     if sys.argv[1:] == ["cryo"]:
         write_mp3(cryo_blast(), os.path.join(AUDIO, "sfx", "cryo_blast_01.mp3"), "96k")
         sys.exit()

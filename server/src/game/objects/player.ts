@@ -72,6 +72,13 @@ interface Emote {
 
 type FabricateThrowable = keyof typeof PerkProperties["fabricate"]["weights"];
 
+// A Frost Geyser throws a player the way it points: this fast at first, slowing
+// at GEYSER_DRAG per second (about 26 units in all), clearing rocks, trees and
+// crates (not walls) for the first GEYSER_AIRTIME seconds.
+const GEYSER_SPEED = 68;
+const GEYSER_DRAG = 2.6;
+const GEYSER_AIRTIME = 0.55;
+
 // On ice (the frozen ponds) players slide. The grips are how fast the slide
 // catches up with where the player is pushing (per second): low is slippery.
 const ICE_GRIP = 1.7;
@@ -686,6 +693,10 @@ export class Player extends BaseGameObject {
     /** the player's slide on ice (the same as moveVel off it) */
     iceVel = v2.create(0, 0);
     offIceTicker = 0;
+    /** a Frost Geyser's throw (see GEYSER_SPEED), and how long the player is still in the air */
+    launchVel = v2.create(0, 0);
+    launchCooldown = 0;
+    airborne = 0;
 
     // used to filter out AFK players on 50v50 role promotions
     movingTicker = 0;
@@ -1976,6 +1987,18 @@ export class Player extends BaseGameObject {
             this.speed = 0;
             steps = 1;
         }
+        // a Frost Geyser underfoot throws the player the way it points
+        if (this.launchCooldown > 0) this.launchCooldown -= dt;
+        if (this.launchCooldown <= 0 && this.game.map.geysers.length > 0) {
+            const geyser = this.game.map.geyserAt(this.pos, this.layer);
+            if (geyser) {
+                this.launchVel = v2.mul(geyser.dir, GEYSER_SPEED);
+                this.launchCooldown = 1.2;
+                this.airborne = GEYSER_AIRTIME;
+            }
+        }
+        if (this.airborne > 0) this.airborne -= dt;
+
         // on a frozen pond the player slides: speed builds up and dies away slowly,
         // and turning takes a moment (the frozen ponds on Prismfall)
         const onIce = this.game.map.iceSurfaces.length > 0 && this.game.map.isOnIce(this.pos, this.layer);
@@ -2000,6 +2023,14 @@ export class Player extends BaseGameObject {
         }
         v2.set(this.moveVel, stepVel);
 
+        // the geyser's throw, on top of the player's own movement
+        if (v2.lengthSqr(this.launchVel) > 0.01) {
+            stepVel = v2.add(stepVel, this.launchVel);
+            this.launchVel = v2.mul(this.launchVel, Math.exp(-dt * GEYSER_DRAG));
+            if (v2.lengthSqr(this.launchVel) < 1) this.launchVel = v2.create(0, 0);
+            steps = Math.max(steps, Math.round(v2.length(stepVel) * dt + 5));
+        }
+
         const stepMove = v2.mul(stepVel, dt / steps);
 
         const circle = collider.createCircle(
@@ -2019,6 +2050,8 @@ export class Player extends BaseGameObject {
                 if (obj.dead) continue;
                 if (!util.sameLayer(obj.layer, this.layer)) continue;
                 if (obj.isTree && hasTreeClimbing) continue;
+                // thrown by a geyser, the player flies over rocks, trees and crates, not walls
+                if (this.airborne > 0 && !obj.isWall && !obj.isDoor && !obj.isWindow) continue;
 
                 const collision = collider.intersectCircle(
                     obj.collider,

@@ -267,6 +267,12 @@ export class DayCycle {
                 light.intensity * flicker,
             );
         }
+        // the Frost Geysers' vents glow ice-blue
+        const buildings = map.m_buildingPool.m_getPool();
+        for (let i = 0; i < buildings.length; i++) {
+            const b = buildings[i];
+            if (b.active && b.type === "prism_geyser") add(b.pos, b.layer, 6, 0x7ff6ff, 0.6);
+        }
         // muzzle flashes, explosions, meteors
         for (const f of lights.flashes) {
             const k = 1 - f.t / f.life;

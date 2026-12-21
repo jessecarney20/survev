@@ -26,6 +26,7 @@ import { Animations, Bones, IdlePoses, Pose } from "../animData.ts";
 import type { AudioManager } from "../audioManager.ts";
 import type { Camera } from "../camera.ts";
 import type { DebugRendererOpts } from "../config.ts";
+import { lights } from "../daylight.ts";
 import { debugLines } from "../debug/debugLines.ts";
 import { device } from "../device.ts";
 import { errorLogManager } from "../errorLogs.ts";
@@ -339,6 +340,9 @@ export class Player implements AbstractObject {
     m_posOld = v2.create(0, 0);
     footprintDist = 0;
     iceSprayDist = 0;
+    /** a Frost Geyser's jump: seconds left in the air (just a look; the server moves them) */
+    geyserJump = 0;
+    onGeyser = false;
     footprintSide = 1;
     m_dir = v2.create(1, 0);
     m_dirOld = v2.create(1, 0);
@@ -1004,6 +1008,51 @@ export class Player implements AbstractObject {
             }
             this.wasInWater = inWater;
 
+            // a Frost Geyser fires as the player steps on: a jet of steam and ice, a
+            // rush of air, and a jump (the server throws them, player.ts there)
+            this.geyserJump = Math.max(0, this.geyserJump - dt);
+            const onGeyser = this.surface.type == "geyser" && this.layer == 0;
+            if (onGeyser && !this.onGeyser && this.geyserJump <= 0) {
+                this.geyserJump = 0.6;
+                audioManager.playSound("geyser_whoosh_01", {
+                    channel: "sfx",
+                    soundPos: this.m_pos,
+                    layer: this.layer,
+                    fallOff: 1,
+                });
+                lights.flash(this.m_pos, this.layer, 9, 0x9ff2ff, 0.9, 0.5);
+                if (!perfMode.enabled) {
+                    for (let i = 0; i < 12; i++) {
+                        particleBarn.addParticle(
+                            "snowPuff",
+                            this.layer,
+                            this.m_pos,
+                            v2.mul(v2.randomUnit(), util.random(3, 9)),
+                        );
+                    }
+                    for (let i = 0; i < 10; i++) {
+                        particleBarn.addParticle(
+                            "geyserSteam",
+                            this.layer,
+                            this.m_pos,
+                            v2.mul(v2.randomUnit(), util.random(4, 10)),
+                        );
+                    }
+                    for (let i = 0; i < 8; i++) {
+                        const dir = v2.randomUnit();
+                        particleBarn.addParticle(
+                            "iceShard",
+                            this.layer,
+                            this.m_pos,
+                            v2.mul(dir, util.random(6, 14)),
+                            0.7,
+                            Math.random() * Math.PI * 2,
+                        );
+                    }
+                }
+            }
+            this.onGeyser = onGeyser;
+
             // On a frozen pond, sliding kicks up a little spray of ice
             if (this.surface.type == "ice" && !perfMode.enabled && this.layer == 0) {
                 const step = v2.sub(this.m_pos, this.m_posOld);
@@ -1392,7 +1441,11 @@ export class Player implements AbstractObject {
 
     render(camera: Camera, debug: DebugRendererOpts) {
         const screenPos = camera.m_pointToScreen(this.m_visualPos);
-        const screenScale = camera.m_pixels(1);
+        let screenScale = camera.m_pixels(1);
+        // thrown by a Frost Geyser: up and over, then down
+        if (this.geyserJump > 0) {
+            screenScale *= 1 + 0.45 * Math.sin(Math.PI * (1 - this.geyserJump / 0.6));
+        }
         this.container.position.set(screenPos.x, screenPos.y);
         this.container.scale.set(screenScale, screenScale);
         this.container.visible = !this.m_netData.m_dead;

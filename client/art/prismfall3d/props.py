@@ -343,3 +343,69 @@ def station_roof():
 
 
 PROP_PICTURES["station-roof"] = (station_roof, (20, 16), (0, 0), 32)
+
+
+def geyser_pad():
+    """A Frost Geyser seen from above: a stone ring with a steel rim round a dark vent,
+    a glowing grate in it and three bright chevrons showing which way it throws you
+    (along +x; the building's orientation turns it). Frost and little crystals round
+    the back."""
+    bpy, S = _bpy()
+    stone = S.mat_paint("M_Geyser_Stone", "#6c7c8e", rough=0.8)
+    steel = S.mat_metal("M_Geyser_Steel", "#c3ced9", rough=0.3)
+    vent = S.mat_paint("M_Geyser_Vent", "#142130", rough=0.6)
+    grate = S.mat_paint("M_Geyser_Grate", "#5fd8f0", rough=0.4, emit=1.6, emit_color="#7ff6ff")
+    chevron = S.mat_paint("M_Geyser_Chevron", "#e9fbff", rough=0.3, emit=2.2, emit_color="#a8f4ff")
+    snow = S.mat_snow("M_Snow_Soft", rough=0.75)
+    gem = S.mat_gem("M_Geyser_Gem", "#9ff2ff", glow=0.8)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=2.6, depth=0.3, location=(0, 0, 0.15))
+    o = bpy.context.active_object
+    o.name = "Geyser_Base"
+    o.data.materials.append(stone)
+    bpy.ops.mesh.primitive_torus_add(major_radius=2.3, minor_radius=0.13, major_segments=64, minor_segments=12, location=(0, 0, 0.32))
+    o = bpy.context.active_object
+    o.name = "Geyser_Rim"
+    o.data.materials.append(steel)
+    S.shade_smooth(o)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=1.75, depth=0.1, location=(0, 0, 0.33))
+    o = bpy.context.active_object
+    o.name = "Geyser_Vent"
+    o.data.materials.append(vent)
+    # the grate: thin glowing bars across the vent
+    for k in range(-3, 4):
+        half = math.sqrt(max(0.0, 1.62 ** 2 - (k * 0.42) ** 2))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, k * 0.42, 0.4))
+        o = bpy.context.active_object
+        o.name = f"Geyser_Bar_{k}"
+        o.scale = (half * 2, 0.07, 0.05)
+        o.data.materials.append(grate)
+    # three chevrons pointing along +x
+    for k, x in enumerate((-0.75, 0.05, 0.85)):
+        for side in (-1, 1):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x - 0.18, side * 0.26, 0.48))
+            o = bpy.context.active_object
+            o.name = f"Geyser_Chevron_{k}_{side}"
+            o.scale = (0.72, 0.16, 0.06)
+            o.rotation_euler = (0, 0, math.radians(-38 * side))
+            o.data.materials.append(chevron)
+    # frost and a few crystals round the back of the ring
+    rng = random.Random("geyser")
+    for k in range(9):
+        a = math.radians(110 + k * 16 + rng.uniform(-5, 5))
+        r = 2.55 + rng.uniform(-0.05, 0.2)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=rng.uniform(0.25, 0.42), location=(math.cos(a) * r, math.sin(a) * r, 0.2))
+        o = bpy.context.active_object
+        o.name = f"Geyser_Frost_{k}"
+        o.scale = (1.3, 1.0, 0.45)
+        o.data.materials.append(snow)
+        S.shade_smooth(o)
+    for k, a in enumerate((150, 205)):
+        ang = math.radians(a)
+        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.22, radius2=0.0, depth=0.7, location=(math.cos(ang) * 2.75, math.sin(ang) * 2.75, 0.4))
+        o = bpy.context.active_object
+        o.name = f"Geyser_Crystal_{k}"
+        o.rotation_euler = (math.radians(18), 0, ang)
+        o.data.materials.append(gem)
+
+
+PROP_PICTURES["geyser-pad"] = (geyser_pad, (7, 7), (0, 0), 32)

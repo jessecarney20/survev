@@ -40,7 +40,9 @@ export type SurfaceType =
     | "house"
     | "sand"
     // the frozen ponds on Prismfall: players slide on it
-    | "ice";
+    | "ice"
+    // a Frost Geyser's pad: it throws whoever steps on it
+    | "geyser";
 
 export interface SurfaceData {
     isBright?: boolean;

@@ -3015,6 +3015,21 @@ const ParticleDefs: Record<string, ParticleDef> = {
         ignoreValueAdjust: true,
     },
     // a supply crate's flare (airdrop.ts): bright red smoke, soft-edged so it reads on snow
+    // a Frost Geyser's steam, and the jet when it throws someone (player.ts)
+    geyserSteam: {
+        image: SOFT_SMOKE,
+        zOrd: 20,
+        life: new Range(1.4, 2),
+        drag: new Range(0.4, 0.7),
+        rotVel: new Range(-Math.PI * 0.3, Math.PI * 0.3),
+        scale: { start: new Range(0.12, 0.18), end: new Range(0.5, 0.7), lerp: new Range(0, 1) },
+        alpha: { start: 0.5, end: 0, lerp: new Range(0.3, 1) },
+        alphaIn: { start: 0, end: 0.5, lerp: new Range(0, 0.12) },
+        color: function() {
+            return [0xf2fbff, 0xdff6ff, 0xc8f0ff][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
     // the Cryo Grenade's burst and the frost mist it leaves (explosion.ts)
     cryoBurst: {
         image: ["part-frag-burst-01.img"],
@@ -4030,6 +4045,15 @@ const EmitterDefs: Record<string, EmitterDef> = {
         zOrd: 998,
     },
     // the flare by a landed supply crate (airdrop.ts)
+    geyser_steam: {
+        particle: "geyserSteam",
+        rate: new Range(0.25, 0.4),
+        radius: 0.8,
+        speed: new Range(0.6, 1.4),
+        angle: Math.PI,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+    },
     legendary_flare: {
         particle: "legendarySmoke",
         rate: new Range(0.15, 0.2),

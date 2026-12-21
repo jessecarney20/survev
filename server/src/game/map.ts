@@ -2017,6 +2017,14 @@ export class GameMap {
         this.buildings.push(building);
         for (const surface of building.surfaces) {
             if (surface.type === "ice") this.iceSurfaces.push({ layer, colliders: surface.colliders });
+            // a Frost Geyser throws players the way it points: +x turned by the building
+            if (surface.type === "geyser") {
+                this.geysers.push({
+                    layer,
+                    colliders: surface.colliders,
+                    dir: v2.rotate(v2.create(1, 0), building.rot),
+                });
+            }
         }
         if (building.hasOccupiedEmitters || building.hasPuzzle) {
             this.dynamicBuildings.push(building);
@@ -2422,6 +2430,20 @@ export class GameMap {
 
     /** the frozen ponds' ice, where players slide (collected when the buildings are made) */
     iceSurfaces: Array<{ layer: number; colliders: Collider[] }> = [];
+
+    /** the Frost Geysers' pads (player.ts launches whoever steps on one) */
+    geysers: Array<{ layer: number; colliders: Collider[]; dir: Vec2 }> = [];
+
+    geyserAt(pos: Vec2, layer: number) {
+        for (let i = 0; i < this.geysers.length; i++) {
+            const g = this.geysers[i];
+            if (!util.sameLayer(g.layer, layer)) continue;
+            for (let j = 0; j < g.colliders.length; j++) {
+                if (collider.intersectCircle(g.colliders[j], pos, 0.0001)) return g;
+            }
+        }
+        return undefined;
+    }
 
     isOnIce(pos: Vec2, layer: number) {
         for (let i = 0; i < this.iceSurfaces.length; i++) {
