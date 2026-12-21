@@ -298,6 +298,44 @@ function ensureSoftSmoke() {
     sg.lineWidth = 3;
     sg.stroke();
     PIXI.Texture.addToCache(PIXI.Texture.from(shard), "part-iceshard-01.img");
+    // a player caught by a Cryo Grenade: a block of ice over the body (two cuts)
+    for (let v = 0; v < 2; v++) {
+        const ice = document.createElement("canvas");
+        ice.width = ice.height = 160;
+        const ig = ice.getContext("2d")!;
+        ig.translate(80, 80);
+        ig.rotate(v * 0.6);
+        const sides = 7 + v;
+        ig.beginPath();
+        for (let k = 0; k < sides; k++) {
+            const a = (k / sides) * Math.PI * 2;
+            const r = 64 + ((k * 37 + v * 11) % 9);
+            if (k === 0) ig.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else ig.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ig.closePath();
+        const ifill = ig.createLinearGradient(-60, -60, 60, 60);
+        ifill.addColorStop(0, "rgba(225,247,255,0.88)");
+        ifill.addColorStop(0.5, "rgba(140,215,248,0.74)");
+        ifill.addColorStop(1, "rgba(80,175,235,0.86)");
+        ig.fillStyle = ifill;
+        ig.fill();
+        ig.strokeStyle = "rgba(30,95,160,0.95)";
+        ig.lineWidth = 6;
+        ig.stroke();
+        // facets and a highlight
+        ig.strokeStyle = "rgba(255,255,255,0.75)";
+        ig.lineWidth = 2.5;
+        ig.beginPath();
+        ig.moveTo(-40, -18);
+        ig.lineTo(-6, -44);
+        ig.moveTo(-28, 10);
+        ig.lineTo(30, -30);
+        ig.moveTo(-10, 40);
+        ig.lineTo(36, 12);
+        ig.stroke();
+        PIXI.Texture.addToCache(PIXI.Texture.from(ice), `player-ice-0${v + 1}.img`);
+    }
 }
 
 export class ParticleBarn {
@@ -2977,6 +3015,32 @@ const ParticleDefs: Record<string, ParticleDef> = {
         ignoreValueAdjust: true,
     },
     // a supply crate's flare (airdrop.ts): bright red smoke, soft-edged so it reads on snow
+    // the Cryo Grenade's burst and the frost mist it leaves (explosion.ts)
+    cryoBurst: {
+        image: ["part-frag-burst-01.img"],
+        life: 0.5,
+        drag: 0,
+        rotVel: 0,
+        scale: { start: 1, end: 4, lerp: new Range(0, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.6, 1) },
+        color: function() {
+            return util.rgbToInt(util.hsvToRgb(util.random(0.52, 0.55), util.random(0.35, 0.55), 1));
+        },
+    },
+    cryoMist: {
+        image: SOFT_SMOKE,
+        zOrd: 25,
+        life: new Range(2.2, 3.2),
+        drag: new Range(0.6, 1),
+        rotVel: new Range(-Math.PI * 0.3, Math.PI * 0.3),
+        scale: { start: new Range(0.4, 0.6), end: new Range(1.3, 1.8), lerp: new Range(0, 1) },
+        alpha: { start: 0.55, end: 0, lerp: new Range(0.35, 1) },
+        alphaIn: { start: 0, end: 0.55, lerp: new Range(0, 0.1) },
+        color: function() {
+            return [0xe6f8ff, 0xd2f2ff, 0xbfeaff][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
     // a player shattering into ice on the snow maps (game.ts, on a kill)
     iceShard: {
         image: ["part-iceshard-01.img"],

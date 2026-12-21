@@ -8,6 +8,7 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/sfx/footstep_ice_0{1,2}.mp3   steps on the frozen ponds (python3 sounds.py ice)
   audio/ambient/thunder_0{1,2}.mp3    thundersnow in the blizzards (python3 sounds.py thunder)
   audio/sfx/ice_shatter_01.mp3        a player shattering on the snow maps (python3 sounds.py shatter)
+  audio/sfx/cryo_blast_01.mp3         the Cryo Grenade going off (python3 sounds.py cryo)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -305,6 +306,23 @@ def ice_shatter():
     return reverb(y, 0.5, 0.15)[: len(tt)]
 
 
+def cryo_blast():
+    """The Cryo Grenade: a soft burst, then the crackle of ice forming fast and a glassy ring."""
+    dur = 1.6
+    tt = t(dur)
+    thump = np.sin(2 * np.pi * np.cumsum(70 * np.exp(-tt * 9) + 38) / SR) * np.exp(-tt * 10) * 0.9
+    burst = fft_filter(rng.standard_normal(len(tt)), 900, 7000) * np.exp(-tt * 14) * 0.5
+    # the freeze: a dense crackle that swells and settles
+    crackle = np.zeros(len(tt))
+    for k in range(70):
+        start = 0.03 + (rng.random() ** 1.6) * 0.8
+        n = int(0.01 * SR)
+        click = fft_filter(rng.standard_normal(n * 4), 2500, 9000)[:n] * np.exp(-np.arange(n) / (0.002 * SR))
+        place(crackle, click * rng.uniform(0.15, 0.4), start)
+    ring = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) * a for f, d, a in ((1975.5, 3.2, 0.12), (2637, 4.5, 0.09), (3520, 6, 0.06)))
+    return reverb(thump + burst + crackle + ring * np.clip(tt / 0.05, 0, 1), 0.9, 0.22)[: len(tt)]
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -319,6 +337,9 @@ def bunker_loop():
 if __name__ == "__main__":
     import sys
 
+    if sys.argv[1:] == ["cryo"]:
+        write_mp3(cryo_blast(), os.path.join(AUDIO, "sfx", "cryo_blast_01.mp3"), "96k")
+        sys.exit()
     if sys.argv[1:] == ["shatter"]:
         write_mp3(ice_shatter(), os.path.join(AUDIO, "sfx", "ice_shatter_01.mp3"), "96k")
         sys.exit()

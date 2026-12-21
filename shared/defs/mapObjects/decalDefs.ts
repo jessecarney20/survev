@@ -131,6 +131,21 @@ export const DecalDefs: Record<string, DecalDef> = {
             zIdx: 11,
         },
     },
+    // the frost a Cryo Grenade leaves on the ground
+    decal_cryo_explosion: {
+        type: "decal",
+        collision: collider.createCircle(v2.create(0, 0), 4),
+        height: 0,
+        lifetime: 10,
+        fadeChance: 1,
+        img: {
+            sprite: "map-snowball-res.img",
+            scale: 0.95,
+            alpha: 0.55,
+            tint: 0xbfeeff,
+            zIdx: 11,
+        },
+    },
     decal_snowball_explosion: {
         type: "decal",
         collision: collider.createCircle(v2.create(0, 0), 1),

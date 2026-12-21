@@ -138,6 +138,19 @@ export const ExplosionDefs: Record<string, ExplosionDef> = {
         explosionEffectType: "martyr_nade",
         decalType: "decal_frag_small_explosion",
     },
+    // the Cryo Grenade (Prismfall): little damage, but it freezes everyone in the blast
+    explosion_cryo: {
+        type: "explosion",
+        damage: 28,
+        obstacleDamage: 0.5,
+        rad: { min: 4, max: 10 },
+        shrapnelCount: 0,
+        shrapnelType: "",
+        explosionEffectType: "cryo",
+        decalType: "decal_cryo_explosion",
+        freezeDuration: 2.5,
+        frozenSprites: ["player-ice-01.img", "player-ice-02.img"],
+    },
     explosion_snowball: {
         type: "explosion",
         damage: 6,

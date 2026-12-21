@@ -193,9 +193,27 @@ class Explosion {
                 }
             }
             // a shockwave ring racing out from real blasts (not smoke or flashes)
-            // a blast lights up the night around it (daylight.ts)
+            // a blast lights up the night around it (daylight.ts); the Cryo Grenade's is ice-blue
+            const cryo = this.type === "explosion_cryo";
             if (def.shakeStr > 0) {
-                lights.flash(this.pos, this.layer, 10 + def.burst.scale * 7, 0xffa24a, 1, 0.5);
+                lights.flash(
+                    this.pos,
+                    this.layer,
+                    10 + def.burst.scale * 7,
+                    cryo ? 0x8fe6ff : 0xffa24a,
+                    1,
+                    cryo ? 0.8 : 0.5,
+                );
+            }
+            if (cryo && renderVisuals && !perfMode.enabled) {
+                for (let i = 0; i < 9; i++) {
+                    particleBarn.addParticle(
+                        "cryoMist",
+                        this.layer,
+                        this.pos,
+                        v2.mul(v2.randomUnit(), util.random(2, 6)),
+                    );
+                }
             }
             if (renderVisuals && def.shakeStr > 0 && !perfMode.enabled) {
                 particleBarn.addParticle(
@@ -514,6 +532,29 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
         shakeStr: 0.1,
         shakeDur: 0.2,
         lifetime: 1.25,
+    },
+    // the Cryo Grenade: a burst of frost, ice splinters flying, a slow mist
+    cryo: {
+        burst: {
+            particle: "cryoBurst",
+            scale: 1.1,
+            sound: {
+                grass: "cryo_blast_01",
+                water: "frag_water_01",
+            },
+        },
+        scatter: {
+            particle: "iceShard",
+            count: 18,
+            speed: {
+                min: 8,
+                max: 24,
+            },
+        },
+        rippleCount: 6,
+        shakeStr: 0.12,
+        shakeDur: 0.3,
+        lifetime: 2,
     },
     snowball: {
         burst: {

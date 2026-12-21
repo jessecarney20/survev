@@ -458,6 +458,7 @@ export const GameConfig = {
         smoke: [3, 6, 9, 12, 15],
         strobe: [2, 3, 4, 5, 6],
         mirv: [2, 4, 6, 8, 10],
+        cryo_grenade: [2, 4, 6, 8, 10],
         snowball: [10, 20, 30, 40, 50],
         potato: [10, 20, 30, 40, 50],
         tomato: [10, 20, 30, 40, 50],

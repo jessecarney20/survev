@@ -1291,6 +1291,11 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/footstep_water_02.mp3",
             volume: 1,
         },
+        // the Cryo Grenade going off (client/src/objects/explosion.ts)
+        cryo_blast_01: {
+            path: "audio/sfx/cryo_blast_01.mp3",
+            volume: 1,
+        },
         // a player shattering into ice on the snow maps (game.ts)
         ice_shatter_01: {
             path: "audio/sfx/ice_shatter_01.mp3",

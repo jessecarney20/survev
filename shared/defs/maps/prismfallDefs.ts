@@ -92,6 +92,15 @@ const mapDef: PartialMapDef = {
         playerShading: true,
     },
     /* STRIP_FROM_PROD_CLIENT:START */
+    lootTable: {
+        // the stock throwables, and the Cryo Grenade
+        tier_throwables: [
+            { name: "frag", count: 2, weight: 1 },
+            { name: "smoke", count: 1, weight: 1 },
+            { name: "mirv", count: 2, weight: 0.05 },
+            { name: "cryo_grenade", count: 2, weight: 0.6 },
+        ],
+    },
     mapGen: {
         map: {
             rivers: {

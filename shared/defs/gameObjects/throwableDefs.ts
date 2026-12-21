@@ -969,4 +969,72 @@ export const ThrowableDefs: Record<string, ThrowableDef> = {
         },
         emoteId: 210,
     },
+    // Prismfall: a grenade that freezes everyone it catches in a burst of ice
+    // (explosion_cryo): little damage, but they are slowed and stuck in the open
+    cryo_grenade: {
+        name: "Cryo Grenade",
+        type: "throwable",
+        quality: 1,
+        explosionType: "explosion_cryo",
+        inventoryOrder: 1.5,
+        cookable: true,
+        explodeOnImpact: false,
+        playerCollision: false,
+        fuseTime: 3,
+        aimDistance: 0,
+        rad: 1,
+        throwPhysics: {
+            playerVelMult: 0.6,
+            velZ: 5,
+            speed: 20,
+            spinVel: 10 * Math.PI,
+            spinDrag: 1,
+        },
+        speed: { equip: 0, attack: 0 },
+        lootImg: {
+            sprite: "loot-throwable-frag.img",
+            tint: 0x38d6ff,
+            border: "loot-circle-outer-01.img",
+            borderTint: 0,
+            scale: 0.2,
+        },
+        worldImg: {
+            sprite: "proj-cryo-nopin-nolever-01.img",
+            scale: 0.12,
+            tint: 0xffffff,
+        },
+        handImg: {
+            equip: {
+                right: {
+                    sprite: "proj-cryo-pin-01.img",
+                    pos: { x: 4.2, y: 4.2 },
+                    scale: 0.14,
+                },
+                left: { sprite: "none" },
+            },
+            cook: {
+                right: {
+                    sprite: "proj-cryo-nopin-01.img",
+                    pos: { x: 4.2, y: 4.2 },
+                    scale: 0.14,
+                },
+                left: {
+                    sprite: "proj-frag-pin-part.img",
+                    pos: { x: 4.2, y: 4.2 },
+                    scale: 0.14,
+                },
+            },
+            throwing: {
+                right: { sprite: "none" },
+                left: { sprite: "none" },
+            },
+        },
+        useThrowParticles: true,
+        sound: {
+            pullPin: "frag_pin_01",
+            throwing: "frag_throw_01",
+            pickup: "frag_pickup_01",
+            deploy: "frag_deploy_01",
+        },
+    },
 };
