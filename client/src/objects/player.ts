@@ -1818,9 +1818,9 @@ export class Player implements AbstractObject {
 
         // Steelskin
         if (this.m_hasPerk("steelskin") && !outfitDef.ghillie) {
-            this.steelskinSprite.texture = PIXI.Texture.from("loot-melee-pan-black.img");
+            this.steelskinSprite.texture = PIXI.Texture.from("melee-3d-pan-black.img");
             this.steelskinSprite.scale.set(0.4, 0.4);
-            this.steelskinSprite.anchor.set(0.575, 0.5);
+            this.steelskinSprite.anchor.set(0.569, 0.5);
             this.steelskinSprite.tint = 0xffffff;
             this.steelskinSprite.visible = true;
         } else {

@@ -72,6 +72,16 @@ arsenal() {
     python3 "$HERE/finish_guns.py" "$OUT/arsenal" --wider=1.25
 }
 
+melee() {
+    blend "$HERE/melee.py" -- "$OUT/melee" "$@"
+    python3 "$HERE/finish_gear.py" "$OUT/melee"
+}
+
+gear() {
+    blend "$HERE/gear.py" -- "$OUT/gear" "$@"
+    python3 "$HERE/finish_gear.py" "$OUT/gear"
+}
+
 vehicles() {
     blend "$HERE/vehicles.py" -- "$OUT/vehicles" "$@"
     python3 "$HERE/finish_vehicles.py" "$OUT/vehicles"
@@ -134,6 +144,8 @@ case "$WHAT" in
     ground) ground ;;
     guns) guns ;;
     arsenal) arsenal "$@" ;;
+    melee) melee "$@" ;;
+    gear) gear "$@" ;;
     vehicles) vehicles "$@" ;;
     snowcat) snowcat "$@" ;;
     drop) drop "$@" ;;
@@ -148,6 +160,8 @@ case "$WHAT" in
         players
         map
         guns
+        melee
+        gear
         arsenal
         vehicles
         snowcat
@@ -160,7 +174,7 @@ case "$WHAT" in
         frostmaw
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|arsenal [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|arsenal [names...]|melee [names...]|gear [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
         exit 1
         ;;
 esac

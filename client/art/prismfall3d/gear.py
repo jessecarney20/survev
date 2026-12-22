@@ -1113,19 +1113,21 @@ def _lump(mat, r, seed, squash=1.0, waves=7, rough=0.05, flat=False):
 
 def snowball(heavy=False):
     if heavy:
-        _lump(S.mat_ice("M_IceBall", "#bfe9ff", "#4db4f5", "#0b56b8"), 4.9, 5, 0.9, 6, 0.045)
-        rng = random.Random(8)
-        for _ in range(16):
-            n = Vector([rng.gauss(0, 1) for _ in range(3)]).normalized()
-            n.z = abs(n.z)
-            ball(S.mat_snow("M_SnowCap"), tuple(n * 4.4), (rng.uniform(0.5, 1.3), rng.uniform(0.5, 1.3), 0.6), name="Snow")
+        _lump(glass("iceball", "#3a8fdc", "#8fd0fa", "#eafaff", 0.16), 4.9, 5, 0.94, 6, 0.045)
+        _crumbs(20, 8, 4.72, 0.35, 1.25)
         return
-    _lump(S.mat_snow("M_Snowball"), 4.7, 3, 0.92, 9, 0.05)
-    rng = random.Random(6)
-    for _ in range(14):
+    _lump(S.mat_snow("M_Snowball"), 4.7, 3, 0.96, 9, 0.05)
+    _crumbs(26, 6, 4.45, 0.4, 1.0)
+
+
+def _crumbs(count, seed, r, small, large):
+    """Snow that sticks to a ball, pressed flat, all the way round."""
+    rng = random.Random(seed)
+    for _ in range(count):
         n = Vector([rng.gauss(0, 1) for _ in range(3)]).normalized()
-        n.z = abs(n.z)
-        ball(S.mat_snow("M_Snowball"), tuple(n * 4.3), (rng.uniform(0.5, 1.1), rng.uniform(0.5, 1.1), 0.7), name="Snow")
+        with Group() as g:
+            ball(S.mat_snow("M_Snowball"), (0, 0, 0), (rng.uniform(small, large), rng.uniform(small, large), 0.26), name="Snow")
+        g.move(Matrix.Translation(n * r) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4())
 
 
 def potato(kind=1):
@@ -1314,7 +1316,8 @@ for _i in WORN:
 for _i in (1, 2, 3, 4):
     JOBS[f"worn:backpack0{_i}"] = lambda i=_i: above(f"backpack0{i}-worn", lambda: worn_pack(i), 44, 30)
 for _n, (_f, _size) in THROWN.items():
-    JOBS[f"thrown:{_n}"] = lambda n=_n, f=_f, s=_size: above(f"{n}-thrown", f, s[0] / 10, s[1] / 10)
+    # (6 px of room on every side for the dark edge: finish_gear.py)
+    JOBS[f"thrown:{_n}"] = lambda n=_n, f=_f, s=_size: above(f"{n}-thrown", f, (s[0] + 12) / 10, (s[1] + 12) / 10)
 for _n, _of in THROWN_ICONS.items():
     JOBS[f"icon:{_n}"] = lambda n=_n, f=THROWN[_of][0]: icon(n, tilted_icon(f))
 

@@ -22,8 +22,28 @@ export const heldPicture = (id: string) => `gun-3d-${id.replace(/_dual$/, "")}-t
 /** from the side, on the ground and in the weapon slots */
 export const gunPicture = (id: string) => `loot-weapon-3d-${id}`;
 
+/** every melee weapon (client/art/prismfall3d/melee.py), by the name of its old picture */
+// dprint-ignore
+export const MeleeWeapons = [
+    "fists", "knuckles-rusted", "knuckles-heroic", "karambit-rugged", "karambit-prismatic", "karambit-drowned",
+    "karambit-borealis", "bayonet-rugged", "bayonet-woodland", "huntsman-rugged", "huntsman-burnished",
+    "bowie-vintage", "bowie-frontier", "machete-taiga", "kukri-trad", "kukri-sniper", "bonesaw-rusted",
+    "bonesaw-healer", "woodaxe", "woodaxe-bloody", "fireaxe", "stonehammer", "sledgehammer", "warhammer-tank",
+    "ice_pick", "katana", "katana-rusted", "katana-orchid", "katana-demo", "naginata", "naginata-daemon",
+    "cutlass", "cutlass-gold", "hook-silver", "pan-black", "spade-assault", "crowbar", "crowbar-scout",
+    "crowbar-recon",
+];
+
+/** a melee weapon lying on the ground, in the weapon slot and in the menus */
+export const meleePicture = (name: string) => `loot-melee-3d-${name}`;
+/** in the hand (a pan is held by its side) */
+export const heldMeleePicture = (name: string) => `melee-3d-${name}`;
+
 /** the files, for the atlas */
 export const ItemPictures = [
     ...new Set(ArsenalGuns.map((id) => `guns/${heldPicture(id)}.png`)),
     ...ArsenalGuns.map((id) => `loot/${gunPicture(id)}.png`),
+    ...MeleeWeapons.map((name) => `loot/${meleePicture(name)}.png`),
+    ...MeleeWeapons.filter((name) => name !== "fists").map((name) => `guns/${heldMeleePicture(name)}.png`),
+    `guns/${heldMeleePicture("pan-black-side")}.png`,
 ];
