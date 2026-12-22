@@ -420,6 +420,7 @@ export class GameMap {
             }
         }
 
+        this.game.vehicleBarn.clear();
         this.init(seed);
 
         for (const client of this.game.clientBarn.clients) {
@@ -2068,6 +2069,16 @@ export class GameMap {
             );
 
             if (obj) building.childObjects.push(obj);
+        }
+
+        for (const spawn of def.vehicleSpawns ?? []) {
+            const vehicle = typeof spawn.type === "string" ? spawn.type : util.weightedRandomObject(spawn.type);
+            if (!vehicle) continue;
+            this.game.vehicleBarn.addVehicle(
+                vehicle,
+                math.addAdjust(pos, spawn.pos, ori),
+                spawn.rot + math.oriToRad(ori),
+            );
         }
 
         if (building.groundPatches !== undefined) {

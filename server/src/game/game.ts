@@ -24,6 +24,7 @@ import { PlaneBarn } from "./objects/plane.ts";
 import { PlayerBarn } from "./objects/player.ts";
 import { ProjectileBarn } from "./objects/projectile.ts";
 import { SmokeBarn } from "./objects/smoke.ts";
+import { VehicleBarn } from "./objects/vehicle.ts";
 import { Profiler } from "./profiler.ts";
 
 export interface JoinTokenData {
@@ -106,6 +107,7 @@ export class Game {
     bulletBarn: BulletBarn;
     smokeBarn: SmokeBarn;
     airdropBarn: AirdropBarn;
+    vehicleBarn: VehicleBarn;
     explosionBarn: ExplosionBarn;
     planeBarn: PlaneBarn;
     mapIndicatorBarn: MapIndicatorBarn;
@@ -143,6 +145,7 @@ export class Game {
         this.bulletBarn = new BulletBarn(this);
         this.smokeBarn = new SmokeBarn(this);
         this.airdropBarn = new AirdropBarn(this);
+        this.vehicleBarn = new VehicleBarn(this);
         this.explosionBarn = new ExplosionBarn(this);
         this.planeBarn = new PlaneBarn(this);
         this.mapIndicatorBarn = new MapIndicatorBarn();
@@ -223,6 +226,11 @@ export class Game {
         this.profiler.addSample("bots");
         this.botBarn.update(dt);
         this.frostGolem.update(dt);
+        this.profiler.endSample();
+
+        // before the players: the riders go where their sleds went
+        this.profiler.addSample("vehicles");
+        this.vehicleBarn.update(dt);
         this.profiler.endSample();
 
         this.profiler.addSample("players");

@@ -50,6 +50,7 @@ import { BaseGameObject, type DamageParams, type GameObject } from "./gameObject
 import type { Loot } from "./loot.ts";
 import type { MapIndicator } from "./mapIndicator.ts";
 import type { Obstacle } from "./obstacle.ts";
+import type { Vehicle } from "./vehicle.ts";
 
 type MoveObjsMode = {
     enabled: boolean;
@@ -399,6 +400,7 @@ export class PlayerBarn {
         }
 
         this.deletedPlayers.push(player.__id);
+        player.vehicle?.dismount();
         player.destroy();
         if (player.team) {
             player.team.removePlayer(player);
@@ -690,6 +692,8 @@ export class Player extends BaseGameObject {
 
     speed: number = 0;
     moveVel = v2.create(0, 0);
+    /** the snowmobile the player is riding (vehicle.ts) */
+    vehicle: Vehicle | null = null;
     /** the player's slide on ice (the same as moveVel off it) */
     iceVel = v2.create(0, 0);
     offIceTicker = 0;
@@ -1947,25 +1951,18 @@ export class Player extends BaseGameObject {
         //
         // Calculate new speed, position and check for collision with obstacles
         //
-        const movement = v2.create(0, 0);
-
-        if (this.touchMoveActive && this.touchMoveLen) {
-            movement.x = this.touchMoveDir.x;
-            movement.y = this.touchMoveDir.y;
-        } else {
-            if (this.moveUp) movement.y++;
-            if (this.moveDown) movement.y--;
-            if (this.moveLeft) movement.x--;
-            if (this.moveRight) movement.x++;
-
-            if (movement.x * movement.y !== 0) {
-                // If the product is non-zero, then both of the components must be non-zero
-                movement.x *= Math.SQRT1_2;
-                movement.y *= Math.SQRT1_2;
-            }
-        }
-
         v2.set(this.posOld, this.pos);
+
+        // riding: the vehicle does the moving (vehicle.ts, updated before the players)
+        const vehicle = this.vehicle;
+        const movement = vehicle ? v2.create(0, 0) : this.moveInput();
+        if (vehicle) {
+            v2.set(this.pos, vehicle.seat);
+            this.vel = v2.create(0, 0);
+            this.launchVel = v2.create(0, 0);
+            this.offIceTicker = 0;
+            this.airborne = 0;
+        }
 
         if (!v2.eq(this.vel, v2.create(0, 0), 0.01)) {
             v2.set(this.vel, v2.mul(this.vel, 1 / (1 + dt * 4)));
@@ -1991,7 +1988,7 @@ export class Player extends BaseGameObject {
         }
         // a Frost Geyser underfoot throws the player the way it points
         if (this.launchCooldown > 0) this.launchCooldown -= dt;
-        if (this.launchCooldown <= 0 && this.game.map.geysers.length > 0) {
+        if (!vehicle && this.launchCooldown <= 0 && this.game.map.geysers.length > 0) {
             const geyser = this.game.map.geyserAt(this.pos, this.layer);
             if (geyser) {
                 this.launchVel = v2.mul(geyser.dir, GEYSER_SPEED);
@@ -2003,7 +2000,8 @@ export class Player extends BaseGameObject {
 
         // on a frozen pond the player slides: speed builds up and dies away slowly,
         // and turning takes a moment (the frozen ponds on Prismfall)
-        const onIce = this.game.map.iceSurfaces.length > 0 && this.game.map.isOnIce(this.pos, this.layer);
+        const onIce = !vehicle && this.game.map.iceSurfaces.length > 0
+            && this.game.map.isOnIce(this.pos, this.layer);
         let stepVel = v2.mul(movement, this.speed);
         if (onIce) {
             const target = v2.mul(movement, this.speed * ICE_TOP_SPEED);
@@ -2023,7 +2021,8 @@ export class Player extends BaseGameObject {
         } else {
             this.iceVel = v2.copy(stepVel);
         }
-        v2.set(this.moveVel, stepVel);
+        // what bots aim ahead of and thrown grenades carry
+        v2.set(this.moveVel, vehicle ? vehicle.vel : stepVel);
 
         // the geyser's throw, on top of the player's own movement
         if (v2.lengthSqr(this.launchVel) > 0.01) {
@@ -2042,11 +2041,14 @@ export class Player extends BaseGameObject {
 
         const objs = this.game.grid.intersectCollider(circle);
 
-        for (let i = 0; i < steps; i++) {
+        for (let i = 0; i < steps && !vehicle; i++) {
             v2.set(this.pos, v2.add(this.pos, stepMove));
 
             for (let j = 0; j < objs.length && !this.debug.noClip; j++) {
                 const obj = objs[j];
+                if (obj.__type === ObjectType.Vehicle && this.airborne <= 0 && util.sameLayer(this.layer, 0)) {
+                    obj.pushOut(this.pos, this.rad);
+                }
                 if (obj.__type !== ObjectType.Obstacle) continue;
                 if (!obj.collidable) continue;
                 if (obj.dead) continue;
@@ -2181,6 +2183,8 @@ export class Player extends BaseGameObject {
 
         let finalZoom = this.scopeZoomRadius[this.scope];
         const lowestZoom = this.scopeZoomRadius["1xscope"];
+        // riding you see further ahead, further still at speed
+        if (vehicle) finalZoom += Math.round(4 + 6 * math.clamp(vehicle.speed / 26, 0, 1));
         finalZoom -= this.viewDistModifier;
         finalZoom = math.max(lowestZoom, finalZoom);
 
@@ -2659,6 +2663,7 @@ export class Player extends BaseGameObject {
     downedBy: Player | undefined;
     /** downs a player */
     down(params: DamageParams): void {
+        this.vehicle?.dismount();
         this.downed = true;
         this.downedCount++;
         this.downedDamageTicker = GameConfig.player.downedDamageBuffer;
@@ -2718,6 +2723,7 @@ export class Player extends BaseGameObject {
     kill(params: DamageParams): void {
         if (this.dead) return;
         if (this.downed) this.downed = false;
+        this.vehicle?.dismount();
         this.dead = true;
         this.killedIndex = this.game.playerBarn.nextKilledNumber++;
         this.boost = 0;
@@ -3523,6 +3529,10 @@ export class Player extends BaseGameObject {
                     }
                     break;
                 case GameConfig.Input.Interact: {
+                    if (this.vehicle) {
+                        this.vehicle.dismount();
+                        break;
+                    }
                     const loot = this.getClosestLoot();
                     const obstacles = this.getInteractableObstacles();
                     const playerToRevive = this.getPlayerToRevive();
@@ -3550,6 +3560,10 @@ export class Player extends BaseGameObject {
                             this.interactWith(interactable);
                         }
                     }
+                    // nothing else in reach: hop on
+                    if (!interactables.some((i) => i)) {
+                        this.game.vehicleBarn.rideableBy(this)?.mount(this);
+                    }
                     break;
                 }
                 case GameConfig.Input.Revive: {
@@ -3565,10 +3579,15 @@ export class Player extends BaseGameObject {
                     break;
                 }
                 case GameConfig.Input.Use: {
+                    if (this.vehicle) {
+                        this.vehicle.dismount();
+                        break;
+                    }
                     const obstacles = this.getInteractableObstacles();
                     for (let i = 0; i < obstacles.length; i++) {
                         obstacles[i].interact(this);
                     }
+                    if (!obstacles.length) this.game.vehicleBarn.rideableBy(this)?.mount(this);
                     break;
                 }
                 case GameConfig.Input.Reload:
@@ -3636,6 +3655,28 @@ export class Player extends BaseGameObject {
                 }
                 break;
         }
+    }
+
+    /** the way the player is steering, at most 1 long */
+    moveInput() {
+        const movement = v2.create(0, 0);
+
+        if (this.touchMoveActive && this.touchMoveLen) {
+            movement.x = this.touchMoveDir.x;
+            movement.y = this.touchMoveDir.y;
+        } else {
+            if (this.moveUp) movement.y++;
+            if (this.moveDown) movement.y--;
+            if (this.moveLeft) movement.x--;
+            if (this.moveRight) movement.x++;
+
+            if (movement.x * movement.y !== 0) {
+                // If the product is non-zero, then both of the components must be non-zero
+                movement.x *= Math.SQRT1_2;
+                movement.y *= Math.SQRT1_2;
+            }
+        }
+        return movement;
     }
 
     getClosestLoot(): Loot | undefined {
@@ -4561,6 +4602,7 @@ export class Player extends BaseGameObject {
                 const target = this.game.map.buildings.find((b) => b.type === buildingType)
                     ?? this.game.map.obstacles.find((o) => o.type === buildingType && !o.dead);
                 if (target) {
+                    this.vehicle?.dismount();
                     // land just south of the landmark centre, on the ground layer
                     // (or in front of the door or the bunker stairs)
                     const offsets: Record<string, Vec2> = {
@@ -4606,6 +4648,7 @@ export class Player extends BaseGameObject {
                 const others = this.game.playerBarn.livingPlayers.filter((p) => p !== this && !p.dead);
                 const other = others[Math.floor(Math.random() * others.length)];
                 if (other) {
+                    this.vehicle?.dismount();
                     v2.set(this.pos, v2.add(other.pos, v2.randomUnit(4)));
                     this.layer = other.layer;
                     this.setDirty();
@@ -4647,7 +4690,14 @@ export class Player extends BaseGameObject {
 
         if (msg.spawnLootType) {
             const def = GameObjectDefs.typeToDefSafe(msg.spawnLootType);
-            if (def && "lootImg" in def) {
+            if (def?.type === "vehicle" && this.layer === 0 && !this.dead) {
+                // side on, just ahead
+                this.game.vehicleBarn.addVehicle(
+                    msg.spawnLootType,
+                    v2.add(this.pos, v2.mul(this.dir, 4)),
+                    Math.atan2(this.dir.y, this.dir.x) + Math.PI / 2,
+                );
+            } else if (def && "lootImg" in def) {
                 let count = 1;
                 if (this.invManager.isValid(msg.spawnLootType)) {
                     count = this.invManager.getMaxCapacity(msg.spawnLootType);

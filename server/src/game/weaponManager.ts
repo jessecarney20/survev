@@ -2,6 +2,7 @@ import type { GunDef } from "../../../shared/defs/gameObjects/gunDefs.ts";
 import type { MeleeDef } from "../../../shared/defs/gameObjects/meleeDefs.ts";
 import { PerkProperties } from "../../../shared/defs/gameObjects/perkDefs.ts";
 import { type ThrowableDef, ThrowableDefs } from "../../../shared/defs/gameObjects/throwableDefs.ts";
+import { VEHICLE_RAD } from "../../../shared/defs/gameObjects/vehicleDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { GameConfig, type InventoryItem, WeaponSlot } from "../../../shared/gameConfig.ts";
 import * as net from "../../../shared/net/net.ts";
@@ -1115,6 +1116,20 @@ export class WeaponManager {
             });
         }
 
+        // Vehicles
+        for (let i = 0; i < objs.length; i++) {
+            const vehicle = objs[i];
+            if (vehicle.__type !== ObjectType.Vehicle) continue;
+            if (vehicle.dead || vehicle === this.player.vehicle) continue;
+            if (!util.sameLayer(vehicle.layer, this.player.layer)) continue;
+            for (const pos of vehicle.circles(vehicle.driver !== null)) {
+                const res = coldet.intersectCircleCircle(pos, VEHICLE_RAD, meleeCol.pos, meleeCol.rad);
+                if (!res) continue;
+                hits.push({ obj: vehicle, pen: res.pen, prio: 1, pos, dir: res.dir });
+                break;
+            }
+        }
+
         // Players
         for (let i = 0; i < objs.length; i++) {
             const playerCol = objs[i];
@@ -1191,6 +1206,15 @@ export class WeaponManager {
                     weaponSourceType: this.activeWeapon,
                 });
                 if (obj.interactable) obj.interact(this.player);
+            } else if (obj.__type === ObjectType.Vehicle) {
+                obj.damage({
+                    amount: meleeDef.damage * meleeDef.obstacleDamage,
+                    gameSourceType: this.activeWeapon,
+                    damageType: GameConfig.DamageType.Player,
+                    source: this.player,
+                    dir: v2.copy(this.player.dir),
+                    weaponSourceType: this.activeWeapon,
+                });
             } else if (obj.__type === ObjectType.Player) {
                 obj.damage({
                     amount: meleeDef.damage,

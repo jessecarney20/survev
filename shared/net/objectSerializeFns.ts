@@ -15,6 +15,7 @@ export enum ObjectType {
     Projectile,
     Smoke,
     Airdrop,
+    Vehicle,
 }
 
 export type ObjectData<T extends ObjectType> = ObjectsFullData[T] & ObjectsPartialData[T];
@@ -64,6 +65,11 @@ export interface ObjectsPartialData {
     [ObjectType.Airdrop]: {
         fallT: number;
         landed: boolean;
+    };
+    [ObjectType.Vehicle]: {
+        pos: Vec2;
+        /** the way the nose points, in radians */
+        heading: number;
     };
 }
 
@@ -176,6 +182,17 @@ export interface ObjectsFullData {
     };
     [ObjectType.Airdrop]: {
         pos: Vec2;
+    };
+    [ObjectType.Vehicle]: {
+        type: string;
+        layer: number;
+        healthT: number;
+        /** a burnt-out wreck */
+        dead: boolean;
+        /** counts up at every knock, for the sound and the sparks */
+        hitSeq: number;
+        /** the player riding it, or 0 */
+        driverId: number;
     };
 }
 
@@ -657,6 +674,37 @@ export const ObjectSerializeFns: {
         },
         deserializeFull: (s, data) => {
             data.pos = s.readMapPos();
+        },
+    },
+    [ObjectType.Vehicle]: {
+        serializedPartialSize: 6,
+        serializedFullSize: 6,
+        /* STRIP_FROM_PROD_CLIENT:START */
+        serializePart: (s, data) => {
+            s.writeMapPos(data.pos);
+            s.writeFloat(data.heading, -Math.PI, Math.PI, 12);
+        },
+        serializeFull: (s, data) => {
+            s.writeGameType(data.type);
+            s.writeBits(data.layer, 2);
+            s.writeFloat(data.healthT, 0, 1, 7);
+            s.writeBoolean(data.dead);
+            s.writeBits(data.hitSeq, 3);
+            s.writeUint16(data.driverId);
+        },
+        /* STRIP_FROM_PROD_CLIENT:END */
+
+        deserializePart: (s, data) => {
+            data.pos = s.readMapPos();
+            data.heading = s.readFloat(-Math.PI, Math.PI, 12);
+        },
+        deserializeFull: (s, data) => {
+            data.type = s.readGameType();
+            data.layer = s.readBits(2);
+            data.healthT = s.readFloat(0, 1, 7);
+            data.dead = s.readBoolean();
+            data.hitSeq = s.readBits(3);
+            data.driverId = s.readUint16();
         },
     },
     // * to please ts

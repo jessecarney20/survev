@@ -1,4 +1,5 @@
 import { PerkProperties } from "../../../../shared/defs/gameObjects/perkDefs.ts";
+import { VEHICLE_RAD } from "../../../../shared/defs/gameObjects/vehicleDefs.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../../../shared/defs/register.ts";
 import { type DamageType, GameConfig } from "../../../../shared/gameConfig.ts";
 import { Constants } from "../../../../shared/net/net.ts";
@@ -12,13 +13,14 @@ import type { Game } from "../game.ts";
 import type { DamageParams, GameObject } from "./gameObject.ts";
 import type { Obstacle } from "./obstacle.ts";
 import type { Player } from "./player.ts";
+import type { Vehicle } from "./vehicle.ts";
 
 // NOTE: most of this code was copied from surviv client and bit heroes arena client
 // to get bullet collision the most accurate possible
 
 interface BulletCollision {
-    type: "obstacle" | "player" | "pan";
-    obj?: Player | Obstacle;
+    type: "obstacle" | "player" | "pan" | "vehicle";
+    obj?: Player | Obstacle | Vehicle;
     obstacleType?: string;
     collidable: boolean;
     point: Vec2;
@@ -443,6 +445,21 @@ export class Bullet {
                         dist: v2.lengthSqr(v2.sub(res.point, this.startPos)),
                     });
                 }
+            } else if (obj.__type === ObjectType.Vehicle) {
+                // your own ride does not stop your bullets
+                if (obj.dead || obj.driverId === this.playerId || !util.sameLayer(obj.layer, this.layer)) continue;
+                for (const pos of obj.circles(obj.driverId !== 0)) {
+                    const res = coldet.intersectSegmentCircle(posOld, this.pos, pos, VEHICLE_RAD);
+                    if (!res) continue;
+                    collisions.push({
+                        type: "vehicle",
+                        obj,
+                        collidable: true,
+                        point: res.point,
+                        normal: res.normal,
+                        dist: v2.lengthSqr(v2.sub(res.point, this.startPos)),
+                    });
+                }
             } else if (obj.__type === ObjectType.Player) {
                 if (
                     !(
@@ -613,6 +630,18 @@ export class Bullet {
 
                 // Continue travelling if non-collidable
                 hit = col.collidable;
+            } else if (col.type == "vehicle") {
+                this.bulletManager.damages.push({
+                    obj: col.obj!,
+                    gameSourceType: this.shotSourceType,
+                    weaponSourceType: this.shotSourceType,
+                    mapSourceType: this.mapSourceType,
+                    damageType: this.damageType,
+                    source: this.player,
+                    amount: finalDamage,
+                    dir: this.dir,
+                });
+                hit = true;
             } else if (col.type == "player") {
                 if (!shooterDead) {
                     const isHighValueTarget = this.player?.hasPerk("targeting") && col.player!.perks.length;

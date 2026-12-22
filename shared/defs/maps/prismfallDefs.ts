@@ -274,6 +274,8 @@ const mapDef: PartialMapDef = {
                 spawns.prism_icelake = 2;
                 // Frost Geysers that throw you across the map
                 spawns.prism_geyser = 14;
+                // snowmobiles, two at each stop
+                spawns.prism_sled_stop = 6;
                 // the few stock trees placed by name, from the pine kit
                 if (spawns.tree_02) {
                     spawns.prism_pine_03 = spawns.tree_02;

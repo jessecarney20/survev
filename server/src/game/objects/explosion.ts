@@ -138,6 +138,8 @@ export class ExplosionBarn {
             }
         }
 
+        this.damageVehicles(explosion, objects);
+
         const sourcePlayer = explosion.damageParams.source
                 && explosion.damageParams.source.__type === ObjectType.Player
             ? explosion.damageParams.source
@@ -176,6 +178,28 @@ export class ExplosionBarn {
                     dir: v2.randomUnit(),
                 });
             }
+        }
+    }
+
+    /** snowmobiles: hurt by how close the blast is, unless something solid stands between */
+    private damageVehicles(explosion: Explosion, near: Array<Player | Obstacle | Loot>) {
+        const def = GameObjectDefs.typeToDef(explosion.type, "explosion");
+        if (!def.damage) return;
+        for (const vehicle of this.game.vehicleBarn.vehicles) {
+            if (vehicle.dead || !util.sameLayer(vehicle.layer, explosion.layer)) continue;
+            const dist = vehicle.distanceTo(explosion.pos);
+            if (dist > def.rad.max) continue;
+            const covered = near.some((obj) =>
+                obj.__type === ObjectType.Obstacle && !obj.dead && obj.collidable && obj.height > 0.5
+                && collider.intersectSegment(obj.collider, explosion.pos, vehicle.pos)
+            );
+            if (covered) continue;
+            vehicle.damage({
+                ...explosion.damageParams,
+                amount: dist > def.rad.min ? math.remap(dist, 0, def.rad.max, def.damage, 0) : def.damage,
+                dir: v2.normalizeSafe(v2.sub(vehicle.pos, explosion.pos)),
+                isExplosion: true,
+            });
         }
     }
 

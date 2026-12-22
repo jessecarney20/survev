@@ -451,6 +451,8 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_1", 0, -5),
             obj("loot_tier_prism_perk", 2, -8),
         ],
+        // somebody left their snowmobile by the plaza
+        vehicleSpawns: [{ type: "snowmobile", pos: v2.create(15, 1.5), rot: 0.25 }],
     },
 
     // ---------- candy-cane arches over the paths ----------
@@ -478,6 +480,38 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             { type: "geyser_steam", pos: v2.create(0, 0), rot: 0, scale: 1, layer: 0, alwaysOn: true },
         ],
         mapObjects: [],
+    },
+    // Two snowmobiles parked on a deck, noses toward the way out. Painted in Blender
+    // with its shadow (vehicles.py), so it does not turn.
+    prism_sled_stop: {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [
+                { collider: collider.createAabbExtents(v2.create(0, 0), v2.create(6.5, 4.5)), color: 0xff8a1f },
+                { collider: collider.createAabbExtents(v2.create(0, 0), v2.create(5.4, 3.4)), color: 0x7d5335 },
+            ],
+        },
+        mapObstacleBounds: [
+            collider.createAabbExtents(v2.create(0, 0), v2.create(9, 7)),
+            // the way out
+            collider.createAabbExtents(v2.create(0, -10), v2.create(6, 5)),
+        ],
+        floor: {
+            surfaces: [{
+                type: "house",
+                collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(6.5, 4.5))],
+            }],
+            imgs: [{ sprite: "prismfall3d-sled-stop-0.img", scale: 0.5, alpha: 1, tint: 0xffffff }],
+        },
+        ceiling: { zoomRegions: [], imgs: [] },
+        mapObjects: [],
+        vehicleSpawns: [
+            { type: "snowmobile", pos: v2.create(-3, 0.3), rot: -Math.PI / 2 },
+            { type: { snowmobile: 5, snowmobile_turbo: 1 }, pos: v2.create(3, 0.3), rot: -Math.PI / 2 },
+        ],
     },
 };
 
@@ -656,6 +690,8 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
             obj("prism_pine_deco", -27.5, -14),
             obj("prism_pine_deco", -27.5, 13),
         ],
+        // the workshop's own project, by the loading yard
+        vehicleSpawns: [{ type: "snowmobile_turbo", pos: v2.create(27.5, -9.5), rot: -Math.PI / 2 }],
     },
 
     // ---------- Starfall Crater: a meteor fell here ----------

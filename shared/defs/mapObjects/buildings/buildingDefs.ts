@@ -76,6 +76,14 @@ export interface BuildingDef {
         puzzlePiece?: string;
         layer?: number;
     }>;
+    /** vehicles parked here at the start of the match (the server makes them, objects/vehicle.ts) */
+    vehicleSpawns?: Array<{
+        /** a type, or types with weights ("" for none) */
+        type: string | Record<string, number>;
+        pos: Vec2;
+        /** the way the nose points, in radians */
+        rot: number;
+    }>;
     occupiedEmitters?: Array<{
         type: string;
         pos: Vec2;

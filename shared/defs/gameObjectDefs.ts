@@ -24,6 +24,7 @@ import { type QuestDef, QuestDefs } from "./gameObjects/questDefs.ts";
 import { type RoleDef, RoleDefs } from "./gameObjects/roleDefs.ts";
 import { type ThrowableDef, ThrowableDefs } from "./gameObjects/throwableDefs.ts";
 import { type UnlockDef, UnlockDefs } from "./gameObjects/unlockDefs.ts";
+import { type VehicleDef, VehicleDefs } from "./gameObjects/vehicleDefs.ts";
 import { type XPDef, XPDefs } from "./gameObjects/xpDefs.ts";
 
 export type GameObjectDef =
@@ -49,7 +50,8 @@ export type GameObjectDef =
     | RoleDef
     | ThrowableDef
     | UnlockDef
-    | XPDef;
+    | XPDef
+    | VehicleDef;
 
 export type LootDef =
     | AmmoDef
@@ -89,6 +91,7 @@ const ObjectDefsList: Array<Record<string, GameObjectDef>> = [
     ThrowableDefs,
     UnlockDefs,
     XPDefs,
+    VehicleDefs,
 ];
 
 export const WeaponTypeToDefs = {

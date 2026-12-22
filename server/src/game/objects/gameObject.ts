@@ -16,6 +16,7 @@ import type { Player } from "./player.ts";
 import type { Projectile } from "./projectile.ts";
 import type { Smoke } from "./smoke.ts";
 import type { Structure } from "./structure.ts";
+import type { Vehicle } from "./vehicle.ts";
 
 export type GameObject =
     | Player
@@ -27,7 +28,8 @@ export type GameObject =
     | Decal
     | Projectile
     | Smoke
-    | Airdrop;
+    | Airdrop
+    | Vehicle;
 
 export interface DamageParams {
     amount?: number;
@@ -85,6 +87,7 @@ export class ObjectRegister {
         preAllocIds(ObjectType.Projectile, 128);
         preAllocIds(ObjectType.Smoke, 64);
         preAllocIds(ObjectType.Airdrop, 64);
+        preAllocIds(ObjectType.Vehicle, 64);
     }
 
     getById(id: number) {
