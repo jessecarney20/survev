@@ -84,6 +84,8 @@ export interface BuildingDef {
         /** the way the nose points, in radians */
         rot: number;
     }>;
+    /** where a husky may be asleep at the start of the match (the server's objects/husky.ts) */
+    huskySpawns?: Array<{ pos: Vec2; chance: number }>;
     occupiedEmitters?: Array<{
         type: string;
         pos: Vec2;

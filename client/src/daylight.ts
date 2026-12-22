@@ -9,6 +9,7 @@ import type { Vec2 } from "../../shared/utils/v2.ts";
 import type { Camera } from "./camera.ts";
 import type { Map as GameMap } from "./map.ts";
 import type { Building } from "./objects/building.ts";
+import type { HuskyBarn } from "./objects/husky.ts";
 import type { Player, PlayerBarn } from "./objects/player.ts";
 import type { VehicleBarn } from "./objects/vehicle.ts";
 import type { Renderer } from "./renderer.ts";
@@ -307,6 +308,7 @@ export class DayCycle {
         activePlayer: Player | null,
         playerBarn: PlayerBarn,
         vehicleBarn: VehicleBarn,
+        huskyBarn: HuskyBarn,
         renderer: Renderer,
     ) {
         this.time += dt;
@@ -344,7 +346,7 @@ export class DayCycle {
             this.grade.width = w;
             this.grade.height = h;
         } else {
-            this.drawLightMap(a, w, h, map, camera, activePlayer, playerBarn, vehicleBarn);
+            this.drawLightMap(a, w, h, map, camera, activePlayer, playerBarn, vehicleBarn, huskyBarn);
         }
 
         const outdoors = !activePlayer || (activePlayer.layer & 1) === 0;
@@ -357,6 +359,7 @@ export class DayCycle {
                 renderer,
                 playerBarn,
                 vehicleBarn,
+                huskyBarn,
             );
         } else {
             this.sunShadows.hide();
@@ -371,7 +374,13 @@ export class DayCycle {
     }
 
     /** gather everything solid near the view, and the roofs that hide what is under them */
-    private collectBlockers(map: GameMap, camera: Camera, playerBarn: PlayerBarn, vehicleBarn: VehicleBarn) {
+    private collectBlockers(
+        map: GameMap,
+        camera: Camera,
+        playerBarn: PlayerBarn,
+        vehicleBarn: VehicleBarn,
+        huskyBarn: HuskyBarn,
+    ) {
         this.blockerCount = 0;
         const halfW = camera.m_screenWidth / 2 / camera.m_z() + SHADOW_MARGIN;
         const halfH = camera.m_screenHeight / 2 / camera.m_z() + SHADOW_MARGIN;
@@ -429,6 +438,14 @@ export class DayCycle {
                 b.rad = b.cover = c.rad * 0.72;
             }
         }
+        for (const dog of huskyBarn.huskyPool.m_getPool()) {
+            if (!dog.active) continue;
+            // (its owner's lamp shines past it)
+            const b = add(dog.ownerId || dog.__id, dog.layer);
+            b.x = dog.visualPos.x;
+            b.y = dog.visualPos.y;
+            b.rad = b.cover = 0.5;
+        }
 
         this.closedRoofs.length = 0;
         const buildings = map.m_buildingPool.m_getPool();
@@ -466,6 +483,7 @@ export class DayCycle {
         activePlayer: Player | null,
         playerBarn: PlayerBarn,
         vehicleBarn: VehicleBarn,
+        huskyBarn: HuskyBarn,
     ) {
         // the night: build the light map at half the screen's size (the lights are soft)
         this.grade.visible = false;
@@ -488,7 +506,7 @@ export class DayCycle {
         this.lightFill.height = lh;
 
         this.frame++;
-        this.collectBlockers(map, camera, playerBarn, vehicleBarn);
+        this.collectBlockers(map, camera, playerBarn, vehicleBarn, huskyBarn);
         const blockers = this.blockers.slice(0, this.blockerCount);
 
         let sprites = 0;

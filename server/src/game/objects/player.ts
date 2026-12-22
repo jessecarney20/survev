@@ -3632,10 +3632,8 @@ export class Player extends BaseGameObject {
                             this.interactWith(interactable);
                         }
                     }
-                    // nothing else in reach: hop on
-                    if (!interactables.some((i) => i)) {
-                        this.game.vehicleBarn.rideableBy(this)?.mount(this);
-                    }
+                    // nothing else in reach: hop on, or pet the dog
+                    if (!interactables.some((i) => i)) this.rideOrPet();
                     break;
                 }
                 case GameConfig.Input.Revive: {
@@ -3659,7 +3657,7 @@ export class Player extends BaseGameObject {
                     for (let i = 0; i < obstacles.length; i++) {
                         obstacles[i].interact(this);
                     }
-                    if (!obstacles.length) this.game.vehicleBarn.rideableBy(this)?.mount(this);
+                    if (!obstacles.length) this.rideOrPet();
                     break;
                 }
                 case GameConfig.Input.Reload:
@@ -3781,6 +3779,12 @@ export class Player extends BaseGameObject {
         }
 
         return closestLoot;
+    }
+
+    /** hop on whatever is parked here, or pet the dog */
+    private rideOrPet() {
+        if (this.game.vehicleBarn.rideableBy(this)?.mount(this)) return;
+        this.game.huskyBarn.pettableBy(this)?.pet(this);
     }
 
     getInteractableObstacles(): Obstacle[] {
@@ -4661,6 +4665,7 @@ export class Player extends BaseGameObject {
             }
             if (msg.summon === "ice_dragon") this.game.iceDragon.arrive();
             if (msg.summon === "frost_golem") this.game.frostGolem.wake();
+            if (msg.summon === "husky") this.game.huskyBarn.call(this);
             this.debug.autoFire = msg.autoFire;
             if (msg.botCount !== 255) {
                 saveBotCount(msg.botCount);

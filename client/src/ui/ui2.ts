@@ -26,6 +26,7 @@ import { device } from "../device.ts";
 import { helpers } from "../helpers.ts";
 import type { InputBinds } from "../inputBinds.ts";
 import type { Map } from "../map.ts";
+import type { Husky, HuskyBarn } from "../objects/husky.ts";
 import type { Loot, LootBarn } from "../objects/loot.ts";
 import type { Obstacle } from "../objects/obstacle.ts";
 import type { Player, PlayerBarn } from "../objects/player.ts";
@@ -44,6 +45,7 @@ enum InteractionType {
     Revive,
     Object,
     Vehicle,
+    Husky,
     /** off the sleigh, on the way in (sleighFlight.ts) */
     Jump,
     GetReady,
@@ -605,6 +607,7 @@ export class UiManager2 {
         playerBarn: PlayerBarn,
         lootBarn: LootBarn,
         vehicleBarn: VehicleBarn,
+        huskyBarn: HuskyBarn,
         sleigh: SleighFlight,
         map: Map,
         inputBinds: InputBinds,
@@ -696,7 +699,7 @@ export class UiManager2 {
 
         // Interaction
         let interactionType = InteractionType.None;
-        let interactionObject: Obstacle | Loot | Player | Vehicle | null = null;
+        let interactionObject: Obstacle | Loot | Player | Vehicle | Husky | null = null;
         let interactionUsable = true;
 
         if (activePlayer.canInteract(map)) {
@@ -847,6 +850,13 @@ export class UiManager2 {
                 if (vehicle) {
                     interactionType = InteractionType.Vehicle;
                     interactionObject = vehicle;
+                    interactionUsable = true;
+                }
+                // and a dog, if there is not even that
+                const husky = vehicle ? null : huskyBarn.pettableBy(activePlayer, playerBarn);
+                if (husky) {
+                    interactionType = InteractionType.Husky;
+                    interactionObject = husky;
                     interactionUsable = true;
                 }
             }
@@ -1686,7 +1696,7 @@ export class UiManager2 {
 
     getInteractionText(
         type: InteractionType,
-        object: Obstacle | Loot | Player | Vehicle,
+        object: Obstacle | Loot | Player | Vehicle | Husky,
         player: Player,
     ) {
         switch (type) {
@@ -1720,6 +1730,8 @@ export class UiManager2 {
                 const name = this.localization.translate(`game-${type}`);
                 return `${this.localization.translate(def.turret ? "game-drive" : "game-hop-on")} ${name}`;
             }
+            case InteractionType.Husky:
+                return `${this.localization.translate("game-pet")} ${(object as Husky).dogName}`;
             case InteractionType.Jump:
                 return this.localization.translate("game-sleigh-jump");
             case InteractionType.GetReady:
@@ -1751,6 +1763,7 @@ export class UiManager2 {
                 break;
             case InteractionType.Object:
             case InteractionType.Vehicle:
+            case InteractionType.Husky:
             case InteractionType.Jump:
                 bind = this.inputBinds.getBind(Input.Use)
                     || this.inputBinds.getBind(Input.Interact);

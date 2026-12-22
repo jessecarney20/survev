@@ -10,6 +10,7 @@ import type { Airdrop } from "./airdrop.ts";
 import type { Building } from "./building.ts";
 import type { DeadBody } from "./deadBody.ts";
 import type { Decal } from "./decal.ts";
+import type { Husky } from "./husky.ts";
 import type { Loot } from "./loot.ts";
 import type { Obstacle } from "./obstacle.ts";
 import type { Player } from "./player.ts";
@@ -29,7 +30,8 @@ export type GameObject =
     | Projectile
     | Smoke
     | Airdrop
-    | Vehicle;
+    | Vehicle
+    | Husky;
 
 export interface DamageParams {
     amount?: number;
@@ -88,6 +90,7 @@ export class ObjectRegister {
         preAllocIds(ObjectType.Smoke, 64);
         preAllocIds(ObjectType.Airdrop, 64);
         preAllocIds(ObjectType.Vehicle, 64);
+        preAllocIds(ObjectType.Husky, 16);
     }
 
     getById(id: number) {

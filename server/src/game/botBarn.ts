@@ -18,6 +18,7 @@ import { type BotSettings, readBotSettings } from "./botSettings.ts";
 import { BotWall } from "./botWall.ts";
 import { Client } from "./client.ts";
 import type { Game } from "./game.ts";
+import type { Husky } from "./objects/husky.ts";
 import type { Loot } from "./objects/loot.ts";
 import type { Obstacle } from "./objects/obstacle.ts";
 import { Player } from "./objects/player.ts";
@@ -231,6 +232,10 @@ export class AiBot {
     private leaving = false;
     /** the Frost Golem is coming at us: when we start to run */
     private golemAt = Infinity;
+    /** our dog barks: where it thinks somebody is */
+    private hunch: { pos: Vec2; until: number } | null = null;
+    /** most people can't walk past a dog */
+    likesDogs = Math.random() < 0.7;
     /** grenades close by: when we notice each of them (some never) */
     private nadesSeen = new Map<number, number>();
 
@@ -499,6 +504,31 @@ export class AiBot {
         return seen;
     }
 
+    /** our dog barks at somebody we can't see (husky.ts) */
+    hearDog(at: Vec2) {
+        if (this.target) return;
+        // (roughly over there)
+        const pos = v2.add(at, v2.randomUnit(util.random(0, 5)));
+        this.hunch = { pos, until: this.clock + util.random(2.5, 4.5) };
+        const keen = this.guns().length > 0 && this.player.health > 60 && this.game.botBarn.pace > 0.75;
+        if (keen && Math.random() < 0.2 + this.aggression * 0.6 && !this.player.vehicle) {
+            this.wanderPos = pos;
+            this.wanderTicker = 10;
+        }
+    }
+
+    /** a dog nobody has yet: over to it, when there is nothing else to do */
+    private strayDog() {
+        const { huskyBarn, gas } = this.game;
+        const p = this.player;
+        if (!this.likesDogs || this.clock < 25 || p.layer !== 0 || p.vehicle || huskyBarn.of(p)) return null;
+        for (const husky of huskyBarn.huskies) {
+            if (husky.owner || husky.layer !== 0 || v2.distance(husky.pos, p.pos) > 34) continue;
+            if (v2.distance(husky.pos, gas.posNew) < gas.radNew) return husky;
+        }
+        return null;
+    }
+
     hasGun(other: Player): boolean {
         if (other.shielded) return true;
         for (const slot of [GameConfig.WeaponSlot.Primary, GameConfig.WeaponSlot.Secondary]) {
@@ -762,6 +792,7 @@ export class AiBot {
         let aimPoint: Vec2 | null = null;
         let wantFire = false;
 
+        let dog: Husky | null = null;
         const target = this.target && !this.target.dead ? this.target : null;
         const reloading = p.actionType === GameConfig.Action.Reload;
         const toCover = () => v2.distance(this.cover!, p.pos) < 0.8 ? v2.create(0, 0) : this.goTo(this.cover!, 0.7);
@@ -924,6 +955,10 @@ export class AiBot {
                 desired = v2.create(0, 0);
                 msg.addInput(GameConfig.Input.Use);
             }
+        } else if ((dog = this.strayDog())) {
+            desired = this.goTo(dog.pos, 1.5, 0);
+            if (v2.length(desired) < 2.4) dog.pet(p);
+            if (this.path.noWay(dog.pos)) this.likesDogs = false;
         } else {
             desired = this.goTo(this.wanderPos, 2.5, 0);
             this.wanderTicker -= dt;
@@ -1113,6 +1148,10 @@ export class AiBot {
             msg.touchMoveDir = v2.normalizeSafe(move, v2.create(1, 0));
             msg.touchMoveLen = 255;
         }
+
+        // our dog barked: a look over there
+        if (this.hunch && this.clock > this.hunch.until) this.hunch = null;
+        if (this.hunch && !aimPoint && !p.vehicle) aimPoint = this.hunch.pos;
 
         // aim: turn toward the aim point like a hand on a mouse, with a little drift
         const lookAt = aimPoint ?? v2.add(p.pos, v2.length(move) > 0.05 ? move : p.dir);
@@ -1525,6 +1564,11 @@ export class BotBarn {
         for (const bot of this.bots) {
             bot.setDifficulty(difficulty);
         }
+    }
+
+    /** a bot's dog barks at somebody the bot can't see (husky.ts) */
+    hearDog(owner: Player, at: Vec2) {
+        this.bots.find((b) => b.player === owner)?.hearDog(at);
     }
 
     isBot(player: Player) {

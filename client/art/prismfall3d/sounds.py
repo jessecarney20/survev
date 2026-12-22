@@ -17,6 +17,8 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/sfx/cat_*                     the Snowcat: diesel, belts, turret, cannon, loading, the
                                       snowball bursting, the machine blowing up
                                       (python3 sounds.py cat)
+  audio/sfx/husky_*                   the huskies: barks, yips, a howl, whining, panting, digging
+                                      (python3 sounds.py husky)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -65,7 +67,9 @@ def fft_filter(x, lo, hi):
 def reverb(x, seconds=1.2, wet=0.18):
     n = int(seconds * SR)
     ir = rng.standard_normal(n) * np.exp(-np.arange(n) / (SR * seconds / 5))
-    ir = fft_filter(ir, 200, 6000)
+    # (room on both sides: what the filter rings ahead of the start must not come round to the end)
+    room = SR // 10
+    ir = fft_filter(np.pad(ir, room), 200, 6000)[room:-room]
     ir /= np.abs(ir).sum() ** 0.5 * 30
     size = len(x) + n
     y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(ir, size), size)
@@ -874,6 +878,136 @@ def cat_boom():
     return reverb(y, 2.2, 0.26)[: len(tt)] * np.clip((dur - tt) / 0.6, 0, 1)
 
 
+def curve(points, dur):
+    """a smooth line through (second, value) points"""
+    tt = t(dur)
+    at, values = zip(*points)
+    y = np.interp(tt, at, values)
+    # rounded corners
+    w = max(3, int(0.012 * SR))
+    return np.convolve(np.pad(y, w, mode="edge"), np.ones(w) / w, "same")[w:-w]
+
+
+def dog_voice(pitch, formants, hoarse=0.25, tilt=0.8, jitter=0.012):
+    """
+    A dog's voice that follows a curve of pitches: the folds buzz, the mouth (formants: centre,
+    width and strength, each a number or a curve) colours it, air hisses past.
+    """
+    n = len(pitch)
+    wander = fft_filter(rng.standard_normal(n), 2, 45)
+    f = pitch * (1 + jitter * wander / (np.abs(wander).max() or 1))
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    out = np.zeros(n)
+    for h in range(1, 30):
+        fh = f * h
+        amp = sum(a * np.exp(-(((fh - c) / w) ** 2)) for c, w, a in formants) + 0.03
+        out += amp / h**tilt * np.clip((11000 - fh) / 3000, 0, 1) * np.sin(phase * h + 0.7 * h * h)
+    air = throat(rng.standard_normal(n), [(float(np.mean(c)), float(np.mean(w)) * 1.6, float(np.mean(a))) for c, w, a in formants])
+    air *= 0.35 + 0.65 * np.clip(np.sin(phase), 0, 1)
+    return out / (np.abs(out).max() or 1) + hoarse * air / (np.abs(air).max() or 1)
+
+
+def outdoors(y, tail=0.7, wet=0.16):
+    """in the open, over snow: hardly any echo, and that a dull one"""
+    return reverb(np.concatenate([y, np.zeros(int(0.12 * SR))]), tail, wet)
+
+
+def husky_bark(variant):
+    """One bark: the pitch jumps up and falls again while the mouth opens and shuts."""
+    k = (1.0, 1.13, 0.9)[variant]
+    dur = (0.2, 0.17, 0.23)[variant]
+    x = t(dur) / dur
+    pitch = curve([(0, 250 * k), (0.16 * dur, 545 * k), (0.4 * dur, 500 * k), (dur, 265 * k)], dur)
+    open_ = np.sin(np.pi * np.clip(x * 1.05, 0, 1)) ** 0.6
+    mouth = [(430 + 560 * open_, 260, 1.0), (1250 + 520 * open_, 380, 0.75), (2750, 520, 0.38), (4100, 800, 0.16)]
+    y = dog_voice(pitch, mouth, hoarse=0.55, tilt=0.45, jitter=0.05)
+    y *= np.clip(x / 0.045, 0, 1) * np.clip((1 - x) / 0.55, 0, 1) ** 1.3
+    # the chest behind it
+    y += 0.55 * np.sin(2 * np.pi * np.cumsum(pitch * 0.5) / SR) * np.exp(-x * 5)
+    return outdoors(np.tanh(y * 1.9), 0.9, 0.2)
+
+
+def husky_yip():
+    """Two bright little yips: look what I have, or hello."""
+    out = np.zeros(int(0.5 * SR))
+    for start, k in ((0.0, 1.0), (0.17, 1.16)):
+        dur = 0.11
+        x = t(dur) / dur
+        pitch = curve([(0, 620 * k), (0.03, 1080 * k), (0.06, 1010 * k), (dur, 700 * k)], dur)
+        y = dog_voice(pitch, [(1100, 420, 1.0), (2400, 600, 0.5), (3900, 800, 0.2)], hoarse=0.2, tilt=0.9, jitter=0.02)
+        place(out, y * np.clip(x / 0.08, 0, 1) * np.clip((1 - x) / 0.5, 0, 1), start)
+    return outdoors(out, 0.6, 0.14)
+
+
+def husky_talk():
+    """What a husky says when you pet it: a happy a-woo-woo."""
+    dur = 0.95
+    x = t(dur)
+    pitch = curve([(0, 340), (0.14, 520), (0.3, 420), (0.46, 640), (0.62, 470), (0.74, 560), (dur, 380)], dur)
+    mouth = curve([(0, 480), (0.12, 930), (0.3, 520), (0.45, 980), (0.62, 540), (0.74, 860), (dur, 450)], dur)
+    y = dog_voice(pitch, [(mouth, 230, 1.0), (mouth * 0.7 + 720, 330, 0.55), (2600, 500, 0.16)], hoarse=0.14, tilt=0.9, jitter=0.02)
+    loud = curve([(0, 0), (0.06, 1), (0.28, 0.55), (0.42, 1), (0.62, 0.6), (0.72, 0.85), (dur, 0)], dur)
+    return outdoors(y * loud, 0.6, 0.14)
+
+
+def husky_howl():
+    """Long and high over the snow, falling away at the end."""
+    dur = 3.1
+    x = t(dur)
+    pitch = curve([(0, 300), (0.28, 505), (0.6, 640), (1.0, 668), (1.9, 652), (2.45, 560), (dur, 400)], dur)
+    pitch *= 1 + 0.009 * np.sin(2 * np.pi * 5.1 * x) * np.clip((x - 0.7) / 0.6, 0, 1)
+    # from an open "a" to a round "oo"
+    first = curve([(0, 760), (0.4, 720), (0.9, 610), (dur, 480)], dur)
+    y = dog_voice(pitch, [(first, 240, 1.0), (first + 520, 260, 0.35), (2500, 420, 0.07)], hoarse=0.07, tilt=1.15, jitter=0.008)
+    y *= curve([(0, 0), (0.12, 0.6), (0.5, 0.95), (1.4, 1), (2.3, 0.72), (dur, 0)], dur)
+    return reverb(np.concatenate([y, np.zeros(int(0.4 * SR))]), 2.6, 0.36)
+
+
+def husky_whine():
+    """Its friend does not get up."""
+    dur = 1.15
+    x = t(dur)
+    pitch = curve([(0, 820), (0.18, 1130), (0.5, 1050), (0.62, 930), (0.78, 1190), (dur, 860)], dur)
+    pitch *= 1 + 0.014 * np.sin(2 * np.pi * 8.5 * x)
+    y = dog_voice(pitch, [(1050, 380, 1.0), (3100, 700, 0.18)], hoarse=0.1, tilt=1.4, jitter=0.012)
+    y *= curve([(0, 0), (0.1, 0.8), (0.45, 0.6), (0.6, 0.15), (0.72, 0.9), (dur, 0)], dur)
+    return outdoors(y, 0.9, 0.2)
+
+
+def husky_pant():
+    """Tongue out, pleased with itself."""
+    dur = 1.9
+    out = np.zeros(int(dur * SR))
+    for i in range(9):
+        out_ = i % 2 == 0
+        n = int(0.15 * SR)
+        x = np.arange(n) / n
+        puff = fft_filter(rng.standard_normal(n), 600 if out_ else 1300, 2700 if out_ else 4300)
+        puff /= np.abs(puff).max()
+        place(out, puff * np.sin(np.pi * x) ** 1.4 * (0.95 if out_ else 0.55) * rng.uniform(0.85, 1), 0.03 + i * 0.196)
+    return out * curve([(0, 0.7), (0.3, 1), (1.2, 0.85), (dur, 0)], dur)
+
+
+def husky_dig():
+    """Both front paws going through frozen snow, eleven times a second."""
+    dur = 2.4
+    out = np.zeros(int(dur * SR))
+    at, i = 0.02, 0
+    while at < dur - 0.16:
+        n = int(rng.uniform(0.055, 0.08) * SR)
+        x = np.arange(n) / n
+        paw = 1.0 if i % 2 else 0.88
+        scratch = fft_filter(rng.standard_normal(n), 1500 * paw, 6200) * np.sin(np.pi * x**0.6) ** 1.5
+        crunch = fft_filter(rng.standard_normal(n), 260, 900 * paw) * np.exp(-x * 5)
+        place(out, (scratch / np.abs(scratch).max() * 0.6 + crunch / np.abs(crunch).max() * 0.8) * rng.uniform(0.7, 1), at)
+        # what it throws lands behind it
+        fall = fft_filter(rng.standard_normal(n * 2), 700, 3400) * np.exp(-np.arange(n * 2) / n * 2.5)
+        place(out, fall / np.abs(fall).max() * 0.16, at + 0.05)
+        at += 1 / 11 * rng.uniform(0.9, 1.1)
+        i += 1
+    return out * curve([(0, 0.6), (0.3, 1), (2.0, 1), (dur, 0)], dur)
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -916,6 +1050,19 @@ if __name__ == "__main__":
             ("boom", cat_boom()),
         ):
             write_mp3(sound, os.path.join(AUDIO, "sfx", f"cat_{name}_01.mp3"), "96k")
+        sys.exit()
+    if sys.argv[1:] == ["husky"]:
+        for v in (0, 1, 2):
+            write_mp3(husky_bark(v), os.path.join(AUDIO, "sfx", f"husky_bark_0{v + 1}.mp3"), "96k")
+        for name, sound in (
+            ("yip_01", husky_yip()),
+            ("yip_02", husky_talk()),
+            ("howl_01", husky_howl()),
+            ("whine_01", husky_whine()),
+            ("pant_01", husky_pant()),
+            ("dig_01", husky_dig()),
+        ):
+            write_mp3(sound, os.path.join(AUDIO, "sfx", f"husky_{name}.mp3"), "96k")
         sys.exit()
     if sys.argv[1:] == ["golem"]:
         write_mp3(golem_roar(), os.path.join(AUDIO, "sfx", "golem_roar_01.mp3"), "96k")

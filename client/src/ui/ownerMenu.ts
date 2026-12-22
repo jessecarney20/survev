@@ -369,6 +369,7 @@ class OwnerMenu {
                 <button data-ride="snowmobile">Snowmobile</button>
                 <button data-ride="snowmobile_turbo">Turbo snowmobile</button>
                 <button data-ride="snowcat" class="gold">Snowcat</button>
+                <button data-summon="husky" class="gold">Husky</button>
             </div>
             <div class="row"><select id="om-role"><option value="">Remove role</option>${
             roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")

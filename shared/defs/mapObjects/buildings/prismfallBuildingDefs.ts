@@ -453,6 +453,8 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
         ],
         // somebody left their snowmobile by the plaza
         vehicleSpawns: [{ type: "snowmobile", pos: v2.create(15, 1.5), rot: 0.25 }],
+        // the village dog, by the plaza
+        huskySpawns: [{ pos: v2.create(-9.5, -13), chance: 1 }],
     },
 
     // ---------- candy-cane arches over the paths ----------
@@ -721,6 +723,8 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
         ],
         // the workshop's own project, by the loading yard
         vehicleSpawns: [{ type: "snowmobile_turbo", pos: v2.create(27.5, -9.5), rot: -Math.PI / 2 }],
+        // and its watchdog
+        huskySpawns: [{ pos: v2.create(24.6, 4.5), chance: 0.75 }],
     },
 
     // ---------- Starfall Crater: a meteor fell here ----------
@@ -838,6 +842,7 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", -8, 3),
             obj("np_crate", -8, 8.5, 0.85),
         ],
+        huskySpawns: [{ pos: v2.create(-11.5, 10.5), chance: 1 }],
     },
     // the Frostbite Bunker: a corridor to an armory, a barracks and the radio room
     prism_frost: {
@@ -936,6 +941,8 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     prism_camp_01: (() => {
         const def = withYard(util.mergeDeep({}, ModeBuildingDefs.camp_01) as BuildingDef);
         def.mapGroundPatches = [];
+        // it likes the fire
+        def.huskySpawns = [{ pos: v2.create(-3.6, 2.6), chance: 1 }];
         // soft smoke that reads as smoke on snow, drifting off in the open (not
         // tied to the camp's roof layer, which hides while you stand in the camp)
         def.occupiedEmitters = (def.occupiedEmitters ?? []).map((e) =>
@@ -1052,7 +1059,7 @@ function npHouse(
     color: number,
     surface: BuildingDef["floor"]["surfaces"][number]["type"],
     objects: MapObj[],
-    chimney?: Vec2,
+    { chimney, husky }: { chimney?: Vec2; husky?: Vec2 } = {},
 ): BuildingDef {
     const [ex, ey] = inside;
     return {
@@ -1082,6 +1089,8 @@ function npHouse(
             ? [{ type: "snow_campfire_smoke", pos: chimney, rot: 0, scale: 1, layer: 0, alwaysOn: true }]
             : [],
         mapObjects: objects,
+        // (there are two of each house with a dog)
+        huskySpawns: husky && [{ pos: husky, chance: 0.5 }],
     };
 }
 
@@ -1100,7 +1109,7 @@ export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", 5, -3.5),
             obj("np_present_01", -5.5, -3.5),
         ],
-        v2.create(-5.4, 3.6),
+        { chimney: v2.create(-5.4, 3.6) },
     ),
     // the elf post office: a sorting counter, pigeonholes and sacks of letters
     np_post: npHouse("np-post", { pos: [0, 0], scale: 0.8 }, { pos: [2, -2], scale: 0.8 }, [12, 9], 0x2f7d78, "house", [
@@ -1110,7 +1119,7 @@ export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
         obj("loot_tier_1", 0, 3),
         obj("loot_tier_prism_perk", 6, 2),
         obj("np_present_02", -9.5, 3),
-    ]),
+    ], { husky: v2.create(-15, 2) }),
     // the reindeer stables: stalls with hay along the back wall
     np_stable: npHouse(
         "np-stable",
@@ -1126,6 +1135,7 @@ export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_1", 0, -3),
             obj("np_present_03", -10.5, -4),
         ],
+        { husky: v2.create(17, -2) },
     ),
     // Santa's Plaza: cobblestones and lights around the giant tree
     np_plaza: {
@@ -1155,6 +1165,7 @@ export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", -11, -11),
             obj("loot_tier_prism_perk", 11, -11),
         ],
+        huskySpawns: [{ pos: v2.create(-3.5, -13.5), chance: 1 }],
     },
     // the frozen pond: ice for skating, snowbanks and benches around it
     np_pond: {
@@ -1177,5 +1188,6 @@ export const NorthPoleBuildingDefs: Record<string, BuildingDef> = {
             obj("loot_tier_2", 0, 0),
             obj("loot_tier_1", -9, -8),
         ],
+        huskySpawns: [{ pos: v2.create(4.5, -20.5), chance: 1 }],
     },
 };

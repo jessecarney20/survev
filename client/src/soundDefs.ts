@@ -1389,6 +1389,43 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/sled_crash_02.mp3",
             volume: 0.9,
         },
+        // the huskies (client/src/objects/husky.ts)
+        husky_bark_01: {
+            path: "audio/sfx/husky_bark_01.mp3",
+            volume: 0.95,
+        },
+        husky_bark_02: {
+            path: "audio/sfx/husky_bark_02.mp3",
+            volume: 0.95,
+        },
+        husky_bark_03: {
+            path: "audio/sfx/husky_bark_03.mp3",
+            volume: 0.95,
+        },
+        husky_yip_01: {
+            path: "audio/sfx/husky_yip_01.mp3",
+            volume: 0.7,
+        },
+        husky_yip_02: {
+            path: "audio/sfx/husky_yip_02.mp3",
+            volume: 0.75,
+        },
+        husky_howl_01: {
+            path: "audio/sfx/husky_howl_01.mp3",
+            volume: 0.9,
+        },
+        husky_whine_01: {
+            path: "audio/sfx/husky_whine_01.mp3",
+            volume: 0.7,
+        },
+        husky_pant_01: {
+            path: "audio/sfx/husky_pant_01.mp3",
+            volume: 0.5,
+        },
+        husky_dig_01: {
+            path: "audio/sfx/husky_dig_01.mp3",
+            volume: 0.6,
+        },
         // the Snowcat (client/src/objects/snowcat.ts)
         cat_engine_01: {
             path: "audio/sfx/cat_engine_01.wav",

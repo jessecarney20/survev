@@ -711,6 +711,23 @@ export const Main: MapDef = {
             { name: "flak_jacket", count: 1, weight: 0.6 },
             { name: "splinter", count: 1, weight: 0.5 },
         ],
+        // what a husky digs out of the snow (server/src/game/objects/husky.ts)
+        tier_husky: [
+            { name: "bandage", count: 5, weight: 8 },
+            { name: "soda", count: 1, weight: 9 },
+            { name: "painkiller", count: 1, weight: 4 },
+            { name: "healthkit", count: 1, weight: 5 },
+            { name: "frag", count: 2, weight: 4 },
+            { name: "cryo_grenade", count: 2, weight: 5 },
+            { name: "ice_wall", count: 1, weight: 5 },
+            { name: "mirv", count: 1, weight: 1 },
+            { name: "4xscope", count: 1, weight: 2 },
+            { name: "8xscope", count: 1, weight: 0.5 },
+            { name: "helmet03", count: 1, weight: 1 },
+            { name: "chest03", count: 1, weight: 1 },
+            { name: "backpack03", count: 1, weight: 1 },
+            { name: "tier_prismfall_perks", count: 1, weight: 4 },
+        ],
         // Prismfall: the Legendary Drop's gun
         tier_prismfall_legendary: [
             { name: "m249", count: 1, weight: 1 },

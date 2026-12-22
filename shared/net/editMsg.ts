@@ -48,7 +48,7 @@ export class EditMsg implements AbstractMsg {
     maxGearNew = false;
     /** put this gun in the owner's hands (owner menu new guns list) */
     giveGun = "";
-    /** wake this boss now: the Frost Golem or the Ice Dragon */
+    /** come here now: "ice_dragon", "frost_golem" or "husky" */
     summon = "";
 
     serialize(s: BitStream) {
@@ -98,7 +98,7 @@ export class EditMsg implements AbstractMsg {
         s.writeString(this.tpBuilding, 32);
         s.writeBoolean(this.maxGearNew);
         s.writeGameType(this.giveGun);
-        s.writeGameType(this.summon);
+        s.writeString(this.summon, 16);
     }
 
     deserialize(s: BitStream) {
@@ -148,6 +148,6 @@ export class EditMsg implements AbstractMsg {
         this.tpBuilding = s.readString(32);
         this.maxGearNew = s.readBoolean();
         this.giveGun = s.readGameType();
-        this.summon = s.readGameType();
+        this.summon = s.readString(16);
     }
 }

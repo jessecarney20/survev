@@ -19,6 +19,7 @@ import { BulletBarn } from "./objects/bullet.ts";
 import { DeadBodyBarn } from "./objects/deadBody.ts";
 import { DecalBarn } from "./objects/decal.ts";
 import { ExplosionBarn } from "./objects/explosion.ts";
+import { HuskyBarn } from "./objects/husky.ts";
 import { type GameObject, ObjectRegister } from "./objects/gameObject.ts";
 import { Gas } from "./objects/gas.ts";
 import { LootBarn } from "./objects/loot.ts";
@@ -118,6 +119,8 @@ export class Game {
     smokeBarn: SmokeBarn;
     airdropBarn: AirdropBarn;
     vehicleBarn: VehicleBarn;
+    /** the dogs (objects/husky.ts) */
+    huskyBarn: HuskyBarn;
     explosionBarn: ExplosionBarn;
     planeBarn: PlaneBarn;
     mapIndicatorBarn: MapIndicatorBarn;
@@ -165,6 +168,7 @@ export class Game {
         this.smokeBarn = new SmokeBarn(this);
         this.airdropBarn = new AirdropBarn(this);
         this.vehicleBarn = new VehicleBarn(this);
+        this.huskyBarn = new HuskyBarn(this);
         this.explosionBarn = new ExplosionBarn(this);
         this.planeBarn = new PlaneBarn(this);
         this.mapIndicatorBarn = new MapIndicatorBarn();
@@ -270,6 +274,8 @@ export class Game {
 
         this.profiler.addSample("players");
         this.playerBarn.update(dt);
+        // after them: they run where the players ran
+        this.huskyBarn.update(dt);
         this.profiler.endSample();
 
         this.profiler.addSample("clients");

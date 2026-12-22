@@ -94,6 +94,63 @@ function createSprite() {
     return sprite;
 }
 
+/** the layer whoever stands at pos is drawn on: on stairs they come out from under the ground (husky.ts too) */
+export function depthOnStairs(pos: Vec2, layer: number, activePlayer: Player, map: Map) {
+    // Give the player a larger stairs collision radius.
+    // This is a hack to reduce popping when emerging from below,
+    // and to fix sorting issues with decals and loot when near
+    // the bottom and top of stairs
+    const visualCol = collider.createCircle(pos, GameConfig.player.maxVisualRadius);
+    let onMask = false;
+    let onStairs = false;
+    let occluded = false;
+    let noCeilingReveal = false;
+    const structures = map.m_structurePool.m_getPool();
+    for (let i = 0; i < structures.length; i++) {
+        const structure = structures[i];
+        if (!structure.active) continue;
+        for (let j = 0; j < structure.stairs.length; j++) {
+            const stairs = structure.stairs[j]!;
+            if (!collider.intersect(stairs.collision, visualCol)) continue;
+            onStairs = true;
+            if (stairs.noCeilingReveal) noCeilingReveal = true;
+
+            const stairTop = v2.add(stairs.center, v2.mul(stairs.downDir, -2.5));
+            let dir = v2.sub(stairTop, pos);
+            const dist = v2.length(dir);
+            dir = dist > 0.0001 ? v2.div(dir, dist) : v2.create(1, 0);
+            occluded = collisionHelpers.intersectSegmentDist(
+                map.m_obstaclePool.m_getPool(),
+                pos,
+                dir,
+                dist,
+                0.5,
+                layer,
+                false,
+            ) < dist;
+        }
+        for (let j = 0; j < structure.mask.length; j++) {
+            if (collider.intersect(structure.mask[j], visualCol)) {
+                onMask = true;
+                break;
+            }
+        }
+    }
+    let zOrd = 0;
+    if (
+        onStairs
+        && ((layer & 1 && (activePlayer.layer & 1 || !occluded))
+            || (activePlayer.layer & 2 && !onMask))
+    ) {
+        layer |= 2;
+    }
+    if (onStairs && (layer & 1) == (activePlayer.layer & 1) && (!onMask || activePlayer.layer == 0)) {
+        layer |= 2;
+        zOrd = 100;
+    }
+    return { layer, zOrd, noCeilingReveal };
+}
+
 const desktopZoomRads = Object.values(GameConfig.scopeZoomRadius.desktop);
 const mobileZoomRads = Object.values(GameConfig.scopeZoomRadius.mobile);
 
@@ -1600,82 +1657,15 @@ export class Player implements AbstractObject {
     }
 
     updateRenderLayer(isActivePlayer: boolean, activePlayer: Player, map: Map) {
-        // Give the player a larger stairs collision radius.
-        // This is a hack to reduce popping when emerging from below,
-        // and to fix sorting issues with decals and loot when near
-        // the bottom and top of stairs
-        const visualCol = collider.createCircle(
-            this.m_pos,
-            GameConfig.player.maxVisualRadius,
-        );
-        let onMask = false;
-        let onStairs = false;
-        let occluded = false;
-        const structures = map.m_structurePool.m_getPool();
-        for (let i = 0; i < structures.length; i++) {
-            const structure = structures[i];
-            if (structure.active) {
-                for (let j = 0; j < structure.stairs.length; j++) {
-                    const stairs = structure.stairs[j]!;
-                    const col = collider.intersect(stairs.collision, visualCol);
-                    if (col) {
-                        onStairs = true;
-
-                        const stairTop = v2.add(
-                            stairs.center,
-                            v2.mul(stairs.downDir, -2.5),
-                        );
-                        let dir = v2.sub(stairTop, this.m_pos);
-                        const dist = v2.length(dir);
-                        dir = dist > 0.0001 ? v2.div(dir, dist) : v2.create(1, 0);
-                        occluded = collisionHelpers.intersectSegmentDist(
-                            map.m_obstaclePool.m_getPool(),
-                            this.m_pos,
-                            dir,
-                            dist,
-                            0.5,
-                            this.layer,
-                            false,
-                        ) < dist;
-                    }
-
-                    // Disable ceiling reveals if we're near certain types
-                    // of stairs. This lets the player enter cellars from an
-                    // exterior entrance without peeking inside the building
-                    // when passing through the exterior walls via the stairs.
-                    if (
-                        isActivePlayer
-                        && stairs.noCeilingReveal
-                        && col
-                        && this.layer != 0
-                    ) {
-                        this.noCeilingRevealTicker = 0.25;
-                    }
-                }
-                for (let j = 0; j < structure.mask.length; j++) {
-                    if (collider.intersect(structure.mask[j], visualCol)) {
-                        onMask = true;
-                        break;
-                    }
-                }
-            }
-        }
-        let renderLayer = this.layer;
-        let renderZOrd = 18;
-        if (
-            onStairs
-            && ((renderLayer & 1 && (activePlayer.layer & 1 || !occluded))
-                || (activePlayer.layer & 2 && !onMask))
-        ) {
-            renderLayer |= 2;
-        }
-        if (
-            !!onStairs
-            && (renderLayer & 1) == (activePlayer.layer & 1)
-            && (!onMask || activePlayer.layer == 0)
-        ) {
-            renderLayer |= 2;
-            renderZOrd += 100;
+        const stairs = depthOnStairs(this.m_pos, this.layer, activePlayer, map);
+        let renderLayer = stairs.layer;
+        let renderZOrd = 18 + stairs.zOrd;
+        // Disable ceiling reveals if we're near certain types
+        // of stairs. This lets the player enter cellars from an
+        // exterior entrance without peeking inside the building
+        // when passing through the exterior walls via the stairs.
+        if (isActivePlayer && stairs.noCeilingReveal && this.layer != 0) {
+            this.noCeilingRevealTicker = 0.25;
         }
         const renderZIdx = this.__id
             + (this.m_netData.m_downed ? 0 : 262144)

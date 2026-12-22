@@ -51,6 +51,7 @@ import { DeadBodyBarn } from "./objects/deadBody.ts";
 import { DecalBarn } from "./objects/decal.ts";
 import { ExplosionBarn } from "./objects/explosion.ts";
 import { FlareBarn } from "./objects/flare.ts";
+import { HuskyBarn } from "./objects/husky.ts";
 import { LootBarn } from "./objects/loot.ts";
 import { Creator } from "./objects/objectPool.ts";
 import { ParticleBarn } from "./objects/particles.ts";
@@ -119,6 +120,7 @@ export class Game {
     m_planeBarn!: PlaneBarn;
     m_airdropBarn!: AirdropBarn;
     m_vehicleBarn!: VehicleBarn;
+    m_huskyBarn!: HuskyBarn;
     m_speedometer = new Speedometer();
     /** the flight in, at the start of a match on the snow maps */
     m_dropSleigh!: SleighFlight;
@@ -351,6 +353,18 @@ export class Game {
         };
         this.m_airdropBarn = new AirdropBarn();
         this.m_vehicleBarn = new VehicleBarn(this.m_canvasMode);
+        this.m_huskyBarn = new HuskyBarn();
+        this.m_huskyBarn.onFriend = (name) => {
+            if (this.m_watch || this.m_spectating || this.m_activeId !== this.m_localId) return;
+            this.m_announcer.show({
+                text: `${name.toUpperCase()} JOINS YOU`,
+                from: "#ffffff",
+                to: "#8fc6ff",
+                sub: "THE BARK POINTS TO HIDDEN ENEMIES",
+                duration: 3,
+                priority: 1,
+            });
+        };
         this.m_iceWallAim = new IceWallAim();
         this.m_cannonAim = new CannonAim();
         this.m_smokeBarn = new SmokeBarn();
@@ -421,6 +435,7 @@ export class Game {
             [ObjectType.Smoke]: this.m_smokeBarn.m_smokePool,
             [ObjectType.Airdrop]: this.m_airdropBarn.airdropPool,
             [ObjectType.Vehicle]: this.m_vehicleBarn.vehiclePool,
+            [ObjectType.Husky]: this.m_huskyBarn.huskyPool,
         };
 
         this.m_objectCreator = new Creator();
@@ -599,6 +614,7 @@ export class Game {
             this.m_gas.m_free();
             this.m_airdropBarn.m_free();
             this.m_vehicleBarn.m_free();
+            this.m_huskyBarn.m_free();
             this.m_speedometer.free();
             this.m_dropSleigh.free();
             this.m_iceDragon.free();
@@ -675,6 +691,17 @@ export class Game {
             this.m_activeId,
             this.m_camera,
             this.m_map,
+            this.m_playerBarn,
+            this.m_particleBarn,
+            this.m_audioManager,
+        );
+        // and the dogs: they may sit on one too
+        this.m_huskyBarn.m_update(
+            dt,
+            this.m_activeId,
+            this.m_camera,
+            this.m_map,
+            this.m_vehicleBarn,
             this.m_playerBarn,
             this.m_particleBarn,
             this.m_audioManager,
@@ -1186,6 +1213,7 @@ export class Game {
             this.m_activePlayer,
             this.m_playerBarn,
             this.m_vehicleBarn,
+            this.m_huskyBarn,
             this.m_renderer,
         );
         this.m_aurora.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
@@ -1301,6 +1329,7 @@ export class Game {
             this.m_playerBarn,
             this.m_lootBarn,
             this.m_vehicleBarn,
+            this.m_huskyBarn,
             this.m_dropSleigh,
             this.m_map,
             this.m_inputBinds,
@@ -1405,6 +1434,7 @@ export class Game {
         this.m_pixi.renderer.background.color = grassColor;
         // Module rendering
         this.m_vehicleBarn.m_render(this.m_camera, this.m_renderer, this.m_map, this.m_activePlayer);
+        this.m_huskyBarn.m_render(this.m_camera, this.m_renderer, this.m_map, this.m_activePlayer);
         this.m_playerBarn.m_render(this.m_camera, debug);
         this.m_bulletBarn.m_render(this.m_camera);
         this.m_flareBarn.m_render(this.m_camera);

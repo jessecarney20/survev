@@ -116,7 +116,7 @@ export class Particle {
         this.sprite.texture = PIXI.Texture.from(tex);
         this.sprite.visible = false;
         this.valueAdjust = def.ignoreValueAdjust ? 1 : valueAdjust;
-        this.setColor(getColorValue(def.color!));
+        this.setColor(getColorValue(def.color ?? 0xffffff));
 
         if (SDK.disableBloodParticles() && type == "bloodSplat") {
             this.sprite.renderable = false;
@@ -368,6 +368,94 @@ function ensureSoftSmoke() {
         hg.fill();
     }
     PIXI.Texture.addToCache(PIXI.Texture.from(spark), "part-spark-hot-01.img");
+    // a husky's paw print, toes to the right: white, so it takes any colour
+    const paw = document.createElement("canvas");
+    paw.width = paw.height = 64;
+    const wg = paw.getContext("2d")!;
+    wg.fillStyle = "#fff";
+    for (
+        const [x, y, rx, ry, turn] of [
+            [38, 17, 8.4, 5.2, -0.32],
+            [38, 47, 8.4, 5.2, 0.32],
+            [52, 25.6, 8.2, 5, -0.1],
+            [52, 38.4, 8.2, 5, 0.1],
+        ]
+    ) {
+        wg.beginPath();
+        wg.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
+        wg.fill();
+    }
+    wg.beginPath();
+    wg.moveTo(34, 32);
+    wg.bezierCurveTo(33, 22, 23, 17, 15, 19);
+    wg.bezierCurveTo(8, 21, 7, 28, 11, 32);
+    wg.bezierCurveTo(7, 36, 8, 43, 15, 45);
+    wg.bezierCurveTo(23, 47, 33, 42, 34, 32);
+    wg.fill();
+    PIXI.Texture.addToCache(PIXI.Texture.from(paw), "part-paw-01.img");
+    // where one dug: a hollow in the snow, dark on the side of the light and lit on the other
+    const hollow = document.createElement("canvas");
+    hollow.width = hollow.height = 128;
+    const dg = hollow.getContext("2d")!;
+    for (
+        const [x, y, r, colour, strength] of [
+            [68, 68, 50, "255,255,255", 0.95],
+            [60, 60, 48, "96,126,176", 0.75],
+            [69, 69, 36, "206,222,243", 0.95],
+        ] as const
+    ) {
+        const grad = dg.createRadialGradient(x, y, r * 0.35, x, y, r);
+        grad.addColorStop(0, `rgba(${colour},${strength})`);
+        grad.addColorStop(0.7, `rgba(${colour},${strength * 0.75})`);
+        grad.addColorStop(1, `rgba(${colour},0)`);
+        dg.fillStyle = grad;
+        dg.fillRect(0, 0, 128, 128);
+    }
+    PIXI.Texture.addToCache(PIXI.Texture.from(hollow), "part-hollow-01.img");
+    // a heart, lit from the top-left
+    const heart = document.createElement("canvas");
+    heart.width = heart.height = 64;
+    const eg = heart.getContext("2d")!;
+    const heartShape = () => {
+        eg.beginPath();
+        eg.moveTo(32, 54);
+        eg.bezierCurveTo(8, 38, 6, 24, 10, 17);
+        eg.bezierCurveTo(16, 7, 28, 9, 32, 20);
+        eg.bezierCurveTo(36, 9, 48, 7, 54, 17);
+        eg.bezierCurveTo(58, 24, 56, 38, 32, 54);
+    };
+    heartShape();
+    eg.lineWidth = 7;
+    eg.lineJoin = "round";
+    eg.strokeStyle = "#fff";
+    eg.stroke();
+    const red = eg.createLinearGradient(12, 10, 46, 52);
+    red.addColorStop(0, "#ff7d92");
+    red.addColorStop(0.5, "#ff3d5e");
+    red.addColorStop(1, "#c81d44");
+    eg.fillStyle = red;
+    eg.fill();
+    eg.fillStyle = "rgba(255,255,255,0.75)";
+    eg.beginPath();
+    eg.ellipse(20, 20, 5.5, 3.6, -0.7, 0, Math.PI * 2);
+    eg.fill();
+    PIXI.Texture.addToCache(PIXI.Texture.from(heart), "part-heart-01.img");
+    // and a snore
+    const snore = document.createElement("canvas");
+    snore.width = snore.height = 64;
+    const ng = snore.getContext("2d")!;
+    ng.lineJoin = ng.lineCap = "round";
+    for (const [wide, colour] of [[15, "rgba(44,66,104,0.85)"], [7.5, "#fff"]] as const) {
+        ng.lineWidth = wide;
+        ng.strokeStyle = colour;
+        ng.beginPath();
+        ng.moveTo(17, 17);
+        ng.lineTo(46, 17);
+        ng.lineTo(18, 47);
+        ng.lineTo(47, 47);
+        ng.stroke();
+    }
+    PIXI.Texture.addToCache(PIXI.Texture.from(snore), "part-snore-01.img");
     // firelight on the ground
     const glow = document.createElement("canvas");
     glow.width = glow.height = 128;
@@ -3151,6 +3239,84 @@ const ParticleDefs: Record<string, ParticleDef> = {
         scale: { start: 0.32, end: 0.32 },
         alpha: { start: 0.7, end: 0, lerp: new Range(0.6, 0.7) },
         color: 0x7a8ea3,
+        ignoreValueAdjust: true,
+    },
+    // the huskies (husky.ts)
+    pawPrint: {
+        image: ["part-paw-01.img"],
+        zOrd: 9,
+        life: new Range(6, 8),
+        drag: 0,
+        rotVel: 0,
+        scale: { start: 0.155, end: 0.155 },
+        alpha: { start: 0.72, end: 0, lerp: new Range(0.6, 0.95) },
+        color: 0x7287a1,
+        ignoreValueAdjust: true,
+    },
+    dugHole: {
+        image: ["part-hollow-01.img"],
+        zOrd: 8,
+        life: 26,
+        drag: 0,
+        rotVel: 0,
+        upright: true,
+        scale: { start: 0.23, end: 0.23 },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.75, 1) },
+        ignoreValueAdjust: true,
+    },
+    dugSnow: {
+        image: ["part-snowpuff-01.img", "part-snowpuff-02.img"],
+        zOrd: 19,
+        life: new Range(0.35, 0.6),
+        drag: new Range(2.5, 4),
+        rotVel: 0,
+        upright: true,
+        scale: { start: new Range(0.035, 0.06), end: new Range(0.1, 0.15), lerp: new Range(0, 1) },
+        alpha: { start: 0.9, end: 0, lerp: new Range(0.2, 1) },
+        ignoreValueAdjust: true,
+    },
+    dugLump: {
+        image: ["part-snowlump.img"],
+        zOrd: 19,
+        life: new Range(0.35, 0.6),
+        drag: new Range(1.2, 2.4),
+        rotVel: 0,
+        upright: true,
+        scale: { start: new Range(0.05, 0.1), end: new Range(0.03, 0.05), lerp: new Range(0.4, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.75, 1) },
+        ignoreValueAdjust: true,
+    },
+    dogBreath: {
+        image: SOFT_SMOKE,
+        zOrd: 20,
+        life: new Range(0.5, 0.8),
+        drag: new Range(1.5, 2.5),
+        rotVel: new Range(-0.6, 0.6),
+        scale: { start: 0.025, end: new Range(0.07, 0.1), lerp: new Range(0, 1) },
+        alpha: { start: 0.42, end: 0, lerp: new Range(0, 1) },
+        color: 0xc9d8ee,
+        ignoreValueAdjust: true,
+    },
+    dogHeart: {
+        image: ["part-heart-01.img"],
+        zOrd: 21,
+        life: new Range(0.9, 1.3),
+        drag: new Range(1.1, 1.6),
+        rotVel: 0,
+        upright: true,
+        scale: { start: new Range(0.1, 0.14), end: new Range(0.17, 0.23), lerp: new Range(0, 0.4) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.65, 1) },
+        ignoreValueAdjust: true,
+    },
+    dogSnore: {
+        image: ["part-snore-01.img"],
+        zOrd: 21,
+        life: 2.1,
+        drag: 0.25,
+        rotVel: new Range(-0.12, 0.12),
+        upright: true,
+        scale: { start: 0.07, end: new Range(0.16, 0.2), lerp: new Range(0, 1) },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.5, 1) },
         ignoreValueAdjust: true,
     },
     snowPuff: {

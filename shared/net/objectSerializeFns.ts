@@ -1,4 +1,5 @@
 import { type Action, type Anim, GameConfig, HasteType } from "../gameConfig.ts";
+import type { HuskyMood, HuskyVoice } from "../utils/husky.ts";
 import { DropConfig, DropState } from "../utils/sleighDrop.ts";
 import type { Vec2 } from "../utils/v2.ts";
 import { BitSizes, type BitStream, Constants } from "./net.ts";
@@ -17,6 +18,7 @@ export enum ObjectType {
     Smoke,
     Airdrop,
     Vehicle,
+    Husky,
 }
 
 export type ObjectData<T extends ObjectType> = ObjectsFullData[T] & ObjectsPartialData[T];
@@ -73,6 +75,11 @@ export interface ObjectsPartialData {
         heading: number;
         /** the way its cannon points, if it has one */
         turret: number | null;
+    };
+    [ObjectType.Husky]: {
+        pos: Vec2;
+        /** the way its nose points, in radians */
+        heading: number;
     };
 }
 
@@ -207,6 +214,21 @@ export interface ObjectsFullData {
         deckIds: number[];
         /** counts up with every shot of its cannon */
         shotSeq: number;
+    };
+    [ObjectType.Husky]: {
+        /** which of them it is: its name and its coat (HuskyLooks) */
+        look: number;
+        layer: number;
+        mood: HuskyMood;
+        /** the player it goes with, or 0 */
+        ownerId: number;
+        /** the vehicle it sits on, or 0 */
+        rideId: number;
+        /** what it said last; the count goes up each time */
+        voice: HuskyVoice;
+        voiceSeq: number;
+        /** it smells somebody: which way, and which of HuskyConfig.scents that is close to */
+        scent: { angle: number; far: number } | null;
     };
 }
 
@@ -745,6 +767,47 @@ export const ObjectSerializeFns: {
             data.deckIds = [];
             for (let i = 0; i < places; i++) data.deckIds.push(s.readUint16());
             data.shotSeq = s.readBits(3);
+        },
+    },
+    [ObjectType.Husky]: {
+        serializedPartialSize: 6,
+        serializedFullSize: 8,
+        /* STRIP_FROM_PROD_CLIENT:START */
+        serializePart: (s, data) => {
+            s.writeMapPos(data.pos);
+            s.writeFloat(data.heading, -Math.PI, Math.PI, 10);
+        },
+        serializeFull: (s, data) => {
+            s.writeBits(data.look, 3);
+            s.writeBits(data.layer, 2);
+            s.writeBits(data.mood, 3);
+            s.writeUint16(data.ownerId);
+            s.writeUint16(data.rideId);
+            s.writeBits(data.voice, 3);
+            s.writeBits(data.voiceSeq, 3);
+            s.writeBoolean(data.scent !== null);
+            if (data.scent) {
+                s.writeFloat(data.scent.angle, -Math.PI, Math.PI, 6);
+                s.writeBits(data.scent.far, 2);
+            }
+        },
+        /* STRIP_FROM_PROD_CLIENT:END */
+
+        deserializePart: (s, data) => {
+            data.pos = s.readMapPos();
+            data.heading = s.readFloat(-Math.PI, Math.PI, 10);
+        },
+        deserializeFull: (s, data) => {
+            data.look = s.readBits(3);
+            data.layer = s.readBits(2);
+            data.mood = s.readBits(3);
+            data.ownerId = s.readUint16();
+            data.rideId = s.readUint16();
+            data.voice = s.readBits(3);
+            data.voiceSeq = s.readBits(3);
+            data.scent = s.readBoolean()
+                ? { angle: s.readFloat(-Math.PI, Math.PI, 6), far: s.readBits(2) }
+                : null;
         },
     },
     // * to please ts

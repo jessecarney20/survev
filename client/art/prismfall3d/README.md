@@ -15,7 +15,7 @@ bash client/art/prismfall3d/regenerate.sh                 # everything (about 2 
 bash client/art/prismfall3d/regenerate.sh players         # player bodies and fists (under a minute)
 bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
 bash client/art/prismfall3d/regenerate.sh ground          # snow ground, Heart crack glow, player shading
-bash client/art/prismfall3d/regenerate.sh vehicles|snowcat|drop|icewall|dragon|camp|blast   # everything made since
+bash client/art/prismfall3d/regenerate.sh vehicles|snowcat|drop|icewall|dragon|camp|blast|husky   # everything made since
 ```
 
 You need Blender 4 (on Ubuntu: `sudo apt install blender`) and Python 3 with
@@ -58,6 +58,7 @@ a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
 | `drop.py`, `finish_drop.py` | The sleigh everyone jumps from, its reindeer and the parachutes |
 | `icewall.py`, `finish_icewall.py` | The Ice Wall's core, cracks and shards (its blocks are map assets) |
 | `dragon.py`, `finish_dragon.py` | The Ice Dragon: body, head, tail and eight wing pictures |
+| `husky.py`, `finish_husky.py` | The husky that comes along with you: running, sitting, barking, digging and asleep, from sixteen sides, on one sheet |
 | `camp.py`, `camp_rug.py`, `render_camp.py`, `finish_camp.py` | The winter camp behind the Loadout screen: cabin, fire, snowmobile, husky, trees and lights at dusk, the knitted rug you stand on, and the list of lamps the game lets twinkle |
 | `blast.py`, `finish_blast.py` | The explosions' fireball and the burning meteors, picture by picture, on one sheet (needs `$PRISMFALL_BPY` too) |
 | `sounds.py` | Makes the newer sounds from scratch (`python3 sounds.py <name>`) |

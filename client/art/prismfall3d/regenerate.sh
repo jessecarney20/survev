@@ -16,6 +16,7 @@
 #   bash client/art/prismfall3d/regenerate.sh dragon           # the Ice Dragon: body, head, eight wing pictures
 #   bash client/art/prismfall3d/regenerate.sh camp             # the winter camp behind the Loadout screen
 #   bash client/art/prismfall3d/regenerate.sh blast            # the explosions' fireball and the burning meteors
+#   bash client/art/prismfall3d/regenerate.sh husky            # the husky: 16 pictures from 16 sides
 #
 # The camp is one big picture at dusk and needs the OpenImageDenoise denoiser, which Ubuntu's own
 # Blender lacks: point PRISMFALL_BPY at a Python that has the official "bpy" module (pip install bpy).
@@ -98,6 +99,11 @@ blast() {
     python3 "$HERE/finish_blast.py" "$OUT/blast"
 }
 
+husky() {
+    blend "$HERE/husky.py" -- "$OUT/husky" "$@"
+    python3 "$HERE/finish_husky.py" "$OUT/husky"
+}
+
 camp() {
     blend "$HERE/camp.py" -- "$OUT/camp"
     "${PRISMFALL_BPY:-python3}" "$HERE/render_camp.py" "$OUT/camp" 100
@@ -116,6 +122,7 @@ case "$WHAT" in
     dragon) dragon "$@" ;;
     camp) camp ;;
     blast) blast ;;
+    husky) husky "$@" ;;
     all)
         ground
         players
@@ -128,9 +135,10 @@ case "$WHAT" in
         dragon
         camp
         blast
+        husky
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast]" >&2
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]]" >&2
         exit 1
         ;;
 esac

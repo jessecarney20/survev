@@ -3,6 +3,8 @@ import { collider } from "../../shared/utils/collider.ts";
 import { math } from "../../shared/utils/math.ts";
 import type { Camera } from "./camera.ts";
 import type { Map as GameMap } from "./map.ts";
+import type { HuskyBarn } from "./objects/husky.ts";
+import { HUSKY_PPU } from "./objects/huskySheet.ts";
 import type { PlayerBarn } from "./objects/player.ts";
 import type { VehicleBarn } from "./objects/vehicle.ts";
 import type { Renderer } from "./renderer.ts";
@@ -119,6 +121,7 @@ export class SunShadows {
         renderer: Renderer,
         playerBarn: PlayerBarn,
         vehicleBarn: VehicleBarn,
+        huskyBarn: HuskyBarn,
     ) {
         const w = camera.m_screenWidth;
         const h = camera.m_screenHeight;
@@ -289,6 +292,30 @@ export class SunShadows {
                         1,
                     );
                 }
+            }
+        }
+
+        // the dogs: their outline as high as their back
+        for (const dog of huskyBarn.huskyPool.m_getPool()) {
+            const part = dog.active ? dog.outline() : null;
+            if (!part || inRoom(part.at.x, part.at.y)) continue;
+            const at = camera.m_pointToScreen(part.at);
+            if (!visible(at.x, at.y, 60)) continue;
+            const outline = this.silhouettes.get(part.texture);
+            const size = (camera.m_pixels(16 / HUSKY_PPU) * dog.build * scale) / this.silhouettes.scale;
+            const steps = Math.max(2, Math.ceil((part.to * length) / 0.6));
+            for (let n = 0; n <= steps; n++) {
+                const d = ((part.to * n) / steps) * length * z;
+                this.add(
+                    outline,
+                    at.x * scale + DIR.x * d,
+                    at.y * scale + DIR.y * d,
+                    size,
+                    size,
+                    part.rotation,
+                    tint,
+                    1,
+                );
             }
         }
 

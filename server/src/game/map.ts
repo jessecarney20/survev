@@ -421,6 +421,7 @@ export class GameMap {
         }
 
         this.game.vehicleBarn.clear();
+        this.game.huskyBarn.clear();
         this.game.iceDragon.reset();
         this.iceSurfaces.length = 0;
         this.geysers.length = 0;
@@ -2085,6 +2086,10 @@ export class GameMap {
                 math.addAdjust(pos, spawn.pos, ori),
                 spawn.rot + math.oriToRad(ori),
             );
+        }
+
+        for (const spawn of def.huskySpawns ?? []) {
+            if (Math.random() < spawn.chance) this.game.huskyBarn.addHusky(math.addAdjust(pos, spawn.pos, ori));
         }
 
         if (building.groundPatches !== undefined) {

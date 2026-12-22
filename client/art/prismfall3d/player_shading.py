@@ -34,12 +34,13 @@ rgba[..., :3] = np.where((hi > lo)[..., None], 255.0, 10.0)
 rgba[..., 3] = np.where(inside, np.maximum(hi, lo) * edge * 255, 0)
 Image.fromarray(rgba.astype(np.uint8), "RGBA").save(os.path.join(OUT, "player-shade.png"), optimize=True)
 
-# soft contact shadow
-shadow = Image.new("L", (S, S), 0)
-d = np.zeros((S, S), np.float32)
-d[(nx**2 / 0.85 + ny**2 / 0.85) < 1] = 1
+# soft contact shadow, on a larger picture: the blur needs room, or it ends in a square
+MARGIN = 28
+W = S + 2 * MARGIN
+d = np.zeros((W, W), np.float32)
+d[MARGIN : MARGIN + S, MARGIN : MARGIN + S][(nx**2 / 0.85 + ny**2 / 0.85) < 1] = 1
 shadow = Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))
-rgba = np.zeros((S, S, 4), np.uint8)
+rgba = np.zeros((W, W, 4), np.uint8)
 rgba[..., 0], rgba[..., 1], rgba[..., 2] = 12, 20, 40
 rgba[..., 3] = (np.asarray(shadow, np.float32) * 0.5).astype(np.uint8)
 Image.fromarray(rgba, "RGBA").save(os.path.join(OUT, "player-shadow.png"), optimize=True)

@@ -332,6 +332,12 @@ function runMatch(run: number) {
             }`,
         );
     }
+    const dogs = game.huskyBarn;
+    if (dogs.huskies.length) {
+        console.log(
+            `   huskies: ${dogs.huskies.length} on the island, ${dogs.stats.friends} made friends, ${dogs.stats.alarms} alarms, ${dogs.stats.digs} things dug up, ${dogs.stats.rides} rides`,
+        );
+    }
     const cats = sleds.filter((s) => s.def.turret);
     if (cats.length) {
         console.log(
