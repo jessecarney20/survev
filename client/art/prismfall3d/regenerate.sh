@@ -8,6 +8,8 @@
 #   bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
 #   bash client/art/prismfall3d/regenerate.sh ground           # snow tile, Heart crack glow, player shading (seconds)
 #   bash client/art/prismfall3d/regenerate.sh guns             # the six new guns
+#   bash client/art/prismfall3d/regenerate.sh vehicles         # the snowmobiles and their parking deck
+#   bash client/art/prismfall3d/regenerate.sh vehicles sled-stop   # chosen parts
 #
 # Renders go to $PRISMFALL_RENDER_DIR (default /tmp/prismfall3d-renders); the
 # finished sprites go straight into client/public/img and the band heights into
@@ -51,19 +53,26 @@ guns() {
     python3 "$HERE/finish_guns.py" "$OUT/guns"
 }
 
+vehicles() {
+    blend "$HERE/vehicles.py" -- "$OUT/vehicles" "$@"
+    python3 "$HERE/finish_vehicles.py" "$OUT/vehicles"
+}
+
 case "$WHAT" in
     players) players "$@" ;;
     map) map "$@" ;;
     ground) ground ;;
     guns) guns ;;
+    vehicles) vehicles "$@" ;;
     all)
         ground
         players
         map
         guns
+        vehicles
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns]" >&2
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]]" >&2
         exit 1
         ;;
 esac
