@@ -3,6 +3,7 @@ import { PrismfallGunDefs } from "../../../shared/defs/gameObjects/prismfallGunD
 import { RoleDefs } from "../../../shared/defs/gameObjects/roleDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { BOT_DIFFICULTIES, type BotDifficulty, EditMsg } from "../../../shared/net/editMsg.ts";
+import { type TimeOfDay, timeOfDay, TIMES_OF_DAY } from "../daylight.ts";
 import { perfMode } from "../perfMode.ts";
 
 //
@@ -123,6 +124,13 @@ const DIFFICULTY_INFO: Record<BotDifficulty, [string, string]> = {
     normal: ["Normal", "Play like an average player"],
     hard: ["Hard", "Quick and accurate"],
     pro: ["Pro", "Near-perfect aim and very fast reactions"],
+};
+
+const TIME_NAMES: Record<TimeOfDay, string> = {
+    auto: "Auto",
+    day: "Day",
+    golden: "Sunset",
+    night: "Night",
 };
 
 const DEFAULT_STATE = {
@@ -394,6 +402,12 @@ class OwnerMenu {
                 <input type="range" id="om-bots" min="0" max="79" step="1" value="${this.botCount}"><span class="val" id="om-bots-v">${this.botCount}</span></div>
             <div class="row"><button class="red" id="om-bots-save">Save for next match</button><span class="ok" id="om-bots-ok"></span></div>
             <h4>This computer</h4>
+            <div class="row"><label>Time of day (snow maps)</label></div>
+            <div class="seg" id="om-time">${
+            TIMES_OF_DAY.map((t) =>
+                `<button data-t="${t}" class="${t === timeOfDay.value ? "on" : ""}">${TIME_NAMES[t]}</button>`
+            ).join("")
+        }</div>
             ${this.perfRow()}
             <div class="grid"><button id="om-lock">Lock menu</button></div>
             <p class="note">F8 (or the Owner button on phones) opens and closes this menu. Your settings are saved in this browser. If nothing happens, the owner key is wrong: press Lock menu and enter it again.</p>`;
@@ -487,6 +501,12 @@ class OwnerMenu {
                 q<HTMLParagraphElement>("om-diff-note").textContent = `${
                     DIFFICULTY_INFO[this.botDifficulty][1]
                 }. Changes the bots in this match and the next ones.`;
+            };
+        }
+        for (const btn of el.querySelectorAll<HTMLButtonElement>("#om-time button")) {
+            btn.onclick = () => {
+                timeOfDay.value = btn.dataset.t as TimeOfDay;
+                for (const other of el.querySelectorAll("#om-time button")) other.classList.toggle("on", other === btn);
             };
         }
         action("om-heal", () => (this.pending.healSelf = true));
