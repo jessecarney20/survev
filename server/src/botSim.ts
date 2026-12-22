@@ -51,6 +51,8 @@ let currentGame: Game | null = null;
 /** bullets fired and bullets that hit someone */
 let shots = 0;
 let hits = 0;
+/** people run over by snowmobiles */
+let rammed = 0;
 /** every attacker -> victim pair that traded damage, and the ones that ended in a kill */
 let fights = new Set<string>();
 let fatalFights = 0;
@@ -70,6 +72,7 @@ Player.prototype.damage = function(this: Player, params: DamageParams) {
             fights.add(`${src.__id}-${this.__id}`);
             const def = params.gameSourceType ? GameObjectDefs.typeToDefSafe(params.gameSourceType) : undefined;
             if (def?.type === "gun") hits++;
+            else if (def?.type === "vehicle") rammed++;
         }
     }
     return origDamage.call(this, params);
@@ -123,6 +126,7 @@ function runMatch(run: number) {
     deaths = [];
     shots = 0;
     hits = 0;
+    rammed = 0;
     fights = new Set();
     fatalFights = 0;
     const game = new Game(`sim${run}`, { mapName: args.map as MapDefKey, teamMode: TeamMode.Solo });
@@ -152,6 +156,9 @@ function runMatch(run: number) {
             next++;
         }
     }
+    const riders = game.botBarn.bots.map((b) => b.rider.stats).filter((s) => s.rides > 0);
+    const sum = (key: keyof (typeof riders)[0]) => riders.reduce((a, s) => a + s[key], 0);
+    const sleds = game.vehicleBarn.vehicles;
     const length = game.startedTime;
     const realMs = performance.now() - started;
     const left = game.playerBarn.livingPlayers.length;
@@ -182,6 +189,17 @@ function runMatch(run: number) {
             `   legendary drop: landed ${at}, ${
                 legendOpened >= 0 ? `unlocked ${Math.round(legendOpened - legendLanded)} s later` : "never unlocked"
             }`,
+        );
+    }
+    if (sleds.length) {
+        console.log(
+            `   snowmobiles: ${sum("rides")} rides by ${riders.length} bots, ${
+                sum("time").toFixed(0)
+            } s, average speed ${(sum("dist") / Math.max(1, sum("time"))).toFixed(1)}, stuck ${
+                sum("stuck")
+            } times, ${rammed} people hit, bailed out ${sum("bailed")} times, ${
+                sleds.filter((s) => s.dead).length
+            } of ${sleds.length} blown up`,
         );
     }
 

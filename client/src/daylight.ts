@@ -556,8 +556,21 @@ export class DayCycle {
         }
         // snowmobiles: headlights far ahead and a red tail light; a parked one glows a little
         for (const v of vehicleBarn.vehiclePool.m_getPool()) {
-            if (!v.active || v.dead) continue;
+            if (!v.active) continue;
             const owner = v.driverId || v.__id;
+            if (v.heat > 0) {
+                const flicker = 0.84 + 0.1 * Math.sin(this.time * 17 + v.__id) + 0.06 * Math.sin(this.time * 29);
+                add(
+                    4e6 + v.__id,
+                    owner,
+                    v.visualPos,
+                    v.layer,
+                    9 + 7 * v.heat,
+                    0xff9a48,
+                    flicker * math.lerp(v.heat, 0.4, 1),
+                );
+            }
+            if (v.dead) continue;
             if (v.driverId) {
                 add(2e6 + v.__id, owner, v.at(2.4, 0), v.layer, 34, 0xfff3d8, 1, getBeamTexture(), v.visualHeading);
                 add(3e6 + v.__id, owner, v.at(-3.1, 0), v.layer, 5, 0xff5a4a, 0.7);

@@ -43,12 +43,16 @@ const SKI = { x: 1.92, y: 1.32 };
 const MAX_STEER = 0.6;
 /** under the people (18), over loot and crates */
 const Z_ORDER = 17;
+/** thrown by a Frost Geyser: over the treetops (a rider goes one higher, player.ts) */
+export const Z_IN_THE_AIR = 810;
 const Z_WRECK = 10;
 /** what a Frost Geyser does (the numbers are the server's) */
 const AIR_TIME = 0.75;
 const SMOKING = 0.35;
 const BURNING = 0.15;
 const WRECK_SMOKE_TIME = 25;
+/** how long a wreck burns, dying down */
+const WRECK_FIRE_TIME = 13;
 
 let lampTexture: PIXI.Texture | null = null;
 /** the glow round a lamp */
@@ -127,6 +131,9 @@ export class Vehicle implements AbstractObject {
     private fastest = 0;
     private started = false;
     private wreckTime = Infinity;
+    /** 0–1: how hard it burns (it lights the snow around it at night, daylight.ts) */
+    heat = 0;
+    private fireTicker = 0;
 
     // the engine
     private engine: SoundHandle | null = null;
@@ -409,12 +416,44 @@ export class Vehicle implements AbstractObject {
 
         // hurt: smoke, then fire; a wreck smoulders for a while
         this.wreckTime += dt;
+        this.heat = this.dead
+            ? math.clamp(1.15 - this.wreckTime / WRECK_FIRE_TIME, 0, 1)
+            : this.healthT < BURNING
+            ? 0.7
+            : 0;
+        if (this.heat > 0) {
+            this.fireTicker -= dt;
+            for (let i = 0; this.fireTicker <= 0 && i < 4; i++) {
+                this.fireTicker += (perfMode.enabled ? 0.1 : 0.028) / (0.3 + this.heat * 0.7);
+                const foot = this.at(
+                    this.dead ? util.random(-1.9, 2.1) : util.random(0.7, 2.2),
+                    util.random(-0.6, 0.6),
+                );
+                particleBarn.addParticle(
+                    "sledFire",
+                    0,
+                    foot,
+                    v2.add(v2.mul(this.vel, 0.7), v2.create(util.random(-0.2, 0.9), util.random(1.6, 4))),
+                    0.55 + this.heat * 0.6,
+                    util.random(-0.25, 0.4),
+                );
+                if (Math.random() < 0.2) {
+                    particleBarn.addParticle(
+                        "sledEmber",
+                        0,
+                        foot,
+                        v2.create(util.random(-1, 3), util.random(2.5, 6)),
+                    );
+                }
+            }
+            this.fireTicker = Math.max(this.fireTicker, 0);
+        }
         const smoking = this.dead ? this.wreckTime < WRECK_SMOKE_TIME : this.healthT < SMOKING;
         if (smoking) {
             this.smokeTicker -= dt;
             if (this.smokeTicker <= 0) {
-                const burning = this.dead ? this.wreckTime < 6 : this.healthT < BURNING;
-                this.smokeTicker = burning ? 0.05 : this.dead ? 0.22 : 0.12;
+                const burning = this.heat > 0;
+                this.smokeTicker = burning ? 0.07 : this.dead ? 0.22 : 0.12;
                 if (perfMode.enabled) this.smokeTicker *= 3;
                 const from = this.at(this.dead ? util.random(-1.4, 1.6) : util.random(1, 2), util.random(-0.45, 0.45));
                 particleBarn.addParticle(
@@ -423,10 +462,6 @@ export class Vehicle implements AbstractObject {
                     from,
                     v2.add(v2.mul(this.vel, 0.25), v2.create(util.random(0.6, 1.8), util.random(0.8, 2))),
                 );
-                if (burning) {
-                    particleBarn.addParticle("sledFire", 0, from, v2.add(this.vel, v2.mul(v2.randomUnit(), 1.2)));
-                    lights.flash(from, 0, 6, 0xff9a3c, 0.4, 0.09);
-                }
             }
         }
 
@@ -578,7 +613,12 @@ export class Vehicle implements AbstractObject {
             layer |= 0x2;
         }
         if (!(activePlayer.layer & 0x2)) layer = 0;
-        renderer.addPIXIObj(this.container, layer, this.dead ? Z_WRECK : Z_ORDER, this.__id);
+        renderer.addPIXIObj(
+            this.container,
+            layer,
+            this.dead ? Z_WRECK : this.air > 0 ? Z_IN_THE_AIR : Z_ORDER,
+            this.__id,
+        );
     }
 
     render(camera: Camera) {

@@ -276,6 +276,34 @@ function ensureSoftSmoke() {
     fg.fillStyle = fgrad;
     fg.fillRect(0, 0, 128, 128);
     PIXI.Texture.addToCache(PIXI.Texture.from(fire), "part-meteor-01.img");
+    // tongues of flame: white-hot at the foot, orange up the middle, red at the ragged tip
+    for (let v = 1; v <= 3; v++) {
+        const flame = document.createElement("canvas");
+        flame.width = 96;
+        flame.height = 144;
+        const lg = flame.getContext("2d")!;
+        lg.globalCompositeOperation = "lighter";
+        for (
+            const [size, color, reach] of [[1, "255,70,14", 1], [0.68, "255,140,30", 0.78], [
+                0.4,
+                "255,226,150",
+                0.5,
+            ]] as const
+        ) {
+            for (let i = 0; i <= 14; i++) {
+                const t = i / 14;
+                const y = 108 - t * 92 * reach;
+                const x = 48 + Math.sin(t * 5 + v * 2.1) * 9 * t * (v === 2 ? -1 : 1);
+                const r = Math.max(2, 34 * size * (1 - t) ** 0.75 * (0.8 + 0.2 * Math.sin(t * 9 + v)));
+                const blob = lg.createRadialGradient(x, y, 0, x, y, r);
+                blob.addColorStop(0, `rgba(${color},0.42)`);
+                blob.addColorStop(1, `rgba(${color},0)`);
+                lg.fillStyle = blob;
+                lg.fillRect(0, 0, 96, 144);
+            }
+        }
+        PIXI.Texture.addToCache(PIXI.Texture.from(flame), `part-flame-0${v}.img`);
+    }
     // an ice shard: a long thin splinter, white at the edge, pale blue inside
     const shard = document.createElement("canvas");
     shard.width = 32;
@@ -3168,15 +3196,28 @@ const ParticleDefs: Record<string, ParticleDef> = {
         ignoreValueAdjust: true,
     },
     sledFire: {
-        image: ["part-meteor-01.img"],
-        zOrd: 21,
-        life: new Range(0.25, 0.5),
+        image: ["part-flame-01.img", "part-flame-02.img", "part-flame-03.img"],
+        zOrd: 22,
+        life: new Range(0.28, 0.55),
         drag: new Range(0.5, 1),
-        rotVel: 0,
-        scale: { start: new Range(0.22, 0.38), end: 0.05, lerp: new Range(0.1, 1) },
-        alpha: { start: 0.95, end: 0, lerp: new Range(0.4, 1) },
+        rotVel: new Range(0, 0.6),
+        scale: { start: new Range(0.34, 0.6), end: new Range(0.1, 0.2), lerp: new Range(0.15, 1) },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.35, 1) },
         color: function() {
-            return [0xffffff, 0xffe2b0, 0xffc070][Math.floor(Math.random() * 3)];
+            return [0xffffff, 0xfff0d0, 0xffd9a0][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    sledEmber: {
+        image: ["part-spark-02.img"],
+        zOrd: 22,
+        life: new Range(0.7, 1.4),
+        drag: new Range(0.2, 0.5),
+        rotVel: new Range(-Math.PI, Math.PI),
+        scale: { start: new Range(0.03, 0.06), end: 0.01, lerp: new Range(0.4, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.5, 1) },
+        color: function() {
+            return [0xffd070, 0xff9a3a, 0xff6a2a][Math.floor(Math.random() * 3)];
         },
         ignoreValueAdjust: true,
     },

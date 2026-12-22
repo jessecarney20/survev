@@ -8,6 +8,7 @@ import { collider } from "../../../shared/utils/collider.ts";
 import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
+import { BotRider } from "./botRider.ts";
 import { type BotSettings, readBotSettings } from "./botSettings.ts";
 import { Client } from "./client.ts";
 import type { Game } from "./game.ts";
@@ -181,10 +182,15 @@ export class AiBot {
     strikeTicker = 0;
     sprayTime = 0;
     clickTicker = 0;
+    /** snowmobiles: taking them, driving them */
+    rider: BotRider;
+    /** a sled is coming at us: when we noticed */
+    dodgeAt = Infinity;
 
     constructor(readonly game: Game, readonly player: Player, difficulty: BotDifficulty) {
         this.wanderPos = v2.copy(player.pos);
         this.lastPos = v2.copy(player.pos);
+        this.rider = new BotRider(this);
         this.setDifficulty(difficulty);
     }
 
@@ -375,6 +381,25 @@ export class AiBot {
         return v2.distance(crate.pos, this.player.pos) < 90 + this.aggression * 60;
     }
 
+    /** a sled is about to run us over: which way to jump */
+    dodge(): Vec2 | null {
+        const p = this.player;
+        if (p.vehicle || p.layer !== 0) return null;
+        for (const sled of this.game.vehicleBarn.vehicles) {
+            if (sled.dead || sled.airborne > 0 || sled.speed < 9) continue;
+            if (sled.driver && sled.driver.teamId === p.teamId) continue;
+            const to = v2.sub(p.pos, sled.pos);
+            if (v2.length(to) > 7 + sled.speed * 0.6) continue;
+            const dir = v2.normalizeSafe(sled.vel);
+            const side = v2.perp(dir);
+            const off = v2.dot(to, side);
+            if (v2.dot(to, dir) < 0 || Math.abs(off) > 3.8) continue;
+            // out of its way on the side we are already on
+            return v2.mul(side, off >= 0 ? 1 : -1);
+        }
+        return null;
+    }
+
     /** a spot the threat can't see, away from the threat, not too far to run to */
     findCover(threat: Vec2): Vec2 | null {
         const p = this.player;
@@ -416,6 +441,7 @@ export class AiBot {
                 this.emoteAt = this.clock + util.random(0.5, 1.4);
             }
         }
+        const rider = this.rider;
         if (this.clock >= this.emoteAt) {
             this.emoteAt = Infinity;
             this.lastEmote = this.clock;
@@ -527,6 +553,8 @@ export class AiBot {
                 desired = v2.sub(this.lastSeenPos, p.pos);
                 if (v2.length(desired) < 2) this.lastSeenPos = null;
             }
+        } else if (p.vehicle) {
+            // riding: the driving is further down
         } else if (this.avoidPos && this.clock - this.avoidTime < 2.5) {
             // no gun and someone armed is around: get away, behind something if we can
             desired = this.cover ? toCover() : v2.sub(p.pos, this.avoidPos);
@@ -534,6 +562,8 @@ export class AiBot {
                 desired = v2.sub(this.lootTarget.pos, p.pos);
                 if (v2.length(desired) < 2) msg.addInput(GameConfig.Input.Loot);
             }
+        } else if (rider.sled) {
+            desired = rider.walk() ?? desired;
         } else if (this.lootTarget && !this.lootTarget.destroyed) {
             desired = v2.sub(this.lootTarget.pos, p.pos);
             this.lootTicker += dt;
@@ -586,7 +616,7 @@ export class AiBot {
             ? this.lastSeenPos
             : null;
         if (
-            !this.nade && this.nadeTicker <= 0 && nadeAt && !p.downed
+            !this.nade && this.nadeTicker <= 0 && nadeAt && !p.downed && !p.vehicle
             && BOT_GRENADES.has(p.weapons[GameConfig.WeaponSlot.Throwable]?.type)
             && p.actionType === GameConfig.Action.None
         ) {
@@ -644,6 +674,7 @@ export class AiBot {
             this.strike = strike ?? null;
             this.strikeTicker = util.random(this.react[0], this.react[1]) * 3;
         }
+        let flee: Vec2 | null = null;
         if (this.strike) {
             this.strikeTicker -= dt;
             if (this.strikeTicker <= 0) {
@@ -651,20 +682,39 @@ export class AiBot {
                 if (v2.length(away) < 0.5) away = v2.randomUnit();
                 // lean toward the safe zone so running out of the strike is not running into the gas
                 const safe = v2.normalizeSafe(v2.sub(gas.posNew, p.pos));
-                desired = v2.add(v2.normalizeSafe(away), v2.mul(safe, 0.4));
+                flee = v2.add(v2.normalizeSafe(away), v2.mul(safe, 0.4));
+                desired = flee;
             }
         }
 
-        // the gas always wins: run back to the safe zone
-        if (outsideGas) desired = v2.sub(gas.posNew, p.pos);
+        // the gas always wins: run back to the safe zone (to a sled first, if one is close)
+        if (outsideGas && !(rider.sled && v2.distance(rider.sled.pos, p.pos) < 20)) {
+            desired = v2.sub(gas.posNew, p.pos);
+        }
+
+        // a sled bearing down on us: jump aside, once we have noticed it
+        const jump = this.dodge();
+        if (!jump) {
+            this.dodgeAt = Infinity;
+        } else if (this.dodgeAt === Infinity) {
+            this.dodgeAt = this.clock + util.random(this.react[0], this.react[1]) * 0.7;
+        } else if (this.clock > this.dodgeAt) {
+            desired = jump;
+            this.steerTicker = 0;
+        }
 
         // walk around trees, rocks and walls instead of into them
         this.steerTicker -= dt;
-        if (this.steerTicker <= 0) {
+        if (this.steerTicker <= 0 && !p.vehicle) {
             this.steerTicker = 0.1;
             this.steerDir = this.steer(desired);
         }
         let move = v2.length(desired) > 0.05 ? this.steerDir : v2.create(0, 0);
+        if (p.vehicle) {
+            move = rider.drive(dt, msg, flee);
+            this.stuckTicker = 0;
+            this.escapeTicker = 0;
+        }
 
         // stuck anyway: open a door if there is one, else pick a clear way out
         this.stuckTicker += dt;
@@ -752,6 +802,7 @@ export class AiBot {
 
     think() {
         const p = this.player;
+        const rider = this.rider;
         const guns = this.guns();
         const armed = guns.length > 0;
         const attacker = this.attacker && !this.attacker.dead && this.clock - this.hurtTime < 5
@@ -882,12 +933,16 @@ export class AiBot {
         }
 
         // look for something worth picking up when nobody is around
-        if (this.target) {
+        if (this.target || p.vehicle) {
             this.lootTarget = null;
             this.crate = null;
+            rider.look();
             return;
         }
-        if (this.lootTarget && !this.lootTarget.destroyed) return;
+        if (this.lootTarget && !this.lootTarget.destroyed) {
+            rider.look();
+            return;
+        }
         const needGun = this.guns().length < 2;
         const ranked: Array<[number, Loot]> = [];
         for (const loot of this.game.lootBarn.loots) {
@@ -928,6 +983,7 @@ export class AiBot {
         } else {
             this.crate = null;
         }
+        rider.look();
     }
 
     tryHeal() {

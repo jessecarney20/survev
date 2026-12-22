@@ -40,6 +40,8 @@ const SKIM_SPEED = 10;
 const WALLOW_SPEED = 6;
 /** the rider is healing or reloading: half an eye on the road */
 const BUSY_TOP = 0.65;
+/** steering well away from the nose digs the skis in: it brakes and comes round tighter */
+const HARD_TURN = { from: 1.0, full: 2.0, turn: 1.5, brake: 1.5 };
 /** hits at more than this many units a second break things and hurt people */
 const SMASH_SPEED = 8;
 const RAM_SPEED = 9;
@@ -271,13 +273,17 @@ export class Vehicle extends BaseGameObject {
         // the nose comes round toward where the rider steers, slower at speed
         let turn = 0;
         let throttle = 0;
+        let brake = 0;
         if (steering) {
             const off = math.angleDiff(this.heading, Math.atan2(want.y, want.x));
             const speedT = math.clamp(this.speed / this.def.topSpeed, 0, 1);
-            const most = this.def.turnSpeed * math.lerp(speedT, 1, 0.68) * (ground === "water" ? 0.6 : 1);
+            const hard = math.clamp((Math.abs(off) - HARD_TURN.from) / (HARD_TURN.full - HARD_TURN.from), 0, 1);
+            const most = this.def.turnSpeed * math.lerp(speedT, 1, 0.68) * (ground === "water" ? 0.6 : 1)
+                * math.lerp(hard * speedT, 1, HARD_TURN.turn);
             turn = math.clamp(off * 9, -most, most);
             // facing the wrong way the engine only helps it round
             throttle = Math.max(0.22, Math.cos(off));
+            brake = hard * speedT * HARD_TURN.brake * Math.min(1, GRIP[ground] / GRIP.snow);
         }
         this.turnVel += (turn - this.turnVel) * (1 - Math.exp(-dt * 16));
         this.heading = wrap(this.heading + this.turnVel * dt);
@@ -292,6 +298,7 @@ export class Vehicle extends BaseGameObject {
         if (ground === "water" && fwd < SKIM_SPEED) top = WALLOW_SPEED;
         if (throttle > 0) {
             fwd += this.def.accel * throttle * (1 - (Math.max(fwd, 0) / top) ** 2) * dt;
+            fwd *= Math.exp(-dt * brake);
         } else {
             fwd *= Math.exp(-dt * COAST[ground]);
             fwd -= math.clamp(fwd, -2.5 * dt, 2.5 * dt);

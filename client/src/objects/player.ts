@@ -44,7 +44,7 @@ import type { Obstacle } from "./obstacle.ts";
 import type { Emitter, EmitterOptions, ParticleBarn } from "./particles.ts";
 import { halloweenSpriteMap } from "./projectile.ts";
 import { createCasingParticle } from "./shot.ts";
-import type { Vehicle } from "./vehicle.ts";
+import { type Vehicle, Z_IN_THE_AIR } from "./vehicle.ts";
 
 const submergeMaskScaleFactor = 0.1;
 
@@ -1615,6 +1615,9 @@ export class Player implements AbstractObject {
             + (this.m_netData.m_downed ? 0 : 262144)
             + (isActivePlayer ? 65536 : 0)
             + (this.m_rad > 1 ? 131072 : 0);
+
+        // thrown by a Frost Geyser, over the trees
+        if (this.geyserJump > 0 || (this.vehicle && this.vehicle.air > 0)) renderZOrd = Z_IN_THE_AIR + 1;
 
         this.renderLayer = renderLayer;
         this.renderZOrd = renderZOrd;
