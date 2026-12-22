@@ -3802,6 +3802,8 @@ a:active {
 }
 
 .news-paragraph > .highlight {
+    /* (.highlight alone is for headlines: here it stays as big as the words around it) */
+    font-size: inherit;
     font-weight: 700;
     color: gold;
 }
@@ -7659,6 +7661,11 @@ input [type="image"]:focus {
     align-self: flex-start;
     height: auto;
     max-height: none;
+}
+
+/* (with the help open it scrolls down to it) */
+#start-menu.display-help {
+    max-height: 383px;
 }
 
 /* Phones held sideways: more buttons than the screen is high, so they stand side by side */

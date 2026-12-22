@@ -421,6 +421,10 @@ export class GameMap {
         }
 
         this.game.vehicleBarn.clear();
+        this.game.iceDragon.reset();
+        this.iceSurfaces.length = 0;
+        this.geysers.length = 0;
+        this.legendaryCrate = null;
         this.init(seed);
 
         for (const client of this.game.clientBarn.clients) {

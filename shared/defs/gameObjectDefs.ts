@@ -1,3 +1,4 @@
+import { type BossDef, BossDefs } from "./gameObjects/bossDefs.ts";
 import { type BulletDef, BulletDefs } from "./gameObjects/bulletDefs.ts";
 import { type CrosshairDef, CrosshairDefs } from "./gameObjects/crosshairDefs.ts";
 import { type EmoteDef, EmotesDefs } from "./gameObjects/emoteDefs.ts";
@@ -51,7 +52,8 @@ export type GameObjectDef =
     | ThrowableDef
     | UnlockDef
     | XPDef
-    | VehicleDef;
+    | VehicleDef
+    | BossDef;
 
 export type LootDef =
     | AmmoDef
@@ -92,6 +94,7 @@ const ObjectDefsList: Array<Record<string, GameObjectDef>> = [
     UnlockDefs,
     XPDefs,
     VehicleDefs,
+    BossDefs,
 ];
 
 export const WeaponTypeToDefs = {

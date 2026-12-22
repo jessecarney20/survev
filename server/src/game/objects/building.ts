@@ -89,6 +89,9 @@ export class Building extends BaseGameObject {
 
     goreRegion?: AABB;
 
+    /** some are open to the sky (camps, pavilions): regions, but nothing overhead */
+    hasRoof: boolean;
+
     hasOccupiedEmitters: boolean;
     emitterBounds: AABB;
 
@@ -193,6 +196,7 @@ export class Building extends BaseGameObject {
             this.surfaces.push(surface);
         }
 
+        this.hasRoof = def.ceiling.imgs.length > 0;
         const zoomInBounds: AABB[] = [];
         for (let i = 0; i < def.ceiling.zoomRegions.length; i++) {
             const region = def.ceiling.zoomRegions[i];

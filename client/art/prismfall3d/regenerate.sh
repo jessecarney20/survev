@@ -12,6 +12,7 @@
 #   bash client/art/prismfall3d/regenerate.sh vehicles sled-stop   # chosen parts
 #   bash client/art/prismfall3d/regenerate.sh drop             # the sleigh, its reindeer and the parachutes
 #   bash client/art/prismfall3d/regenerate.sh icewall          # the Ice Wall: its blocks, cracks and core
+#   bash client/art/prismfall3d/regenerate.sh dragon           # the Ice Dragon: body, head, eight wing pictures
 #
 # Renders go to $PRISMFALL_RENDER_DIR (default /tmp/prismfall3d-renders); the
 # finished sprites go straight into client/public/img and the band heights into
@@ -76,6 +77,11 @@ icewall_core() {
     python3 "$HERE/finish_icewall.py" "$OUT/icewall-core"
 }
 
+dragon() {
+    blend "$HERE/dragon.py" -- "$OUT/dragon" "$@"
+    python3 "$HERE/finish_dragon.py" "$OUT/dragon"
+}
+
 case "$WHAT" in
     players) players "$@" ;;
     map) map "$@" ;;
@@ -84,6 +90,7 @@ case "$WHAT" in
     vehicles) vehicles "$@" ;;
     drop) drop "$@" ;;
     icewall) icewall ;;
+    dragon) dragon "$@" ;;
     all)
         ground
         players
@@ -92,9 +99,10 @@ case "$WHAT" in
         vehicles
         drop
         icewall_core
+        dragon
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|drop [names...]|icewall]" >&2
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|drop [names...]|icewall|dragon [names...]]" >&2
         exit 1
         ;;
 esac

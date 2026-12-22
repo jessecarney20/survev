@@ -8,6 +8,7 @@ import { collider } from "../../../shared/utils/collider.ts";
 import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
+import { BotDragon } from "./botDragon.ts";
 import { BotDrop } from "./botDrop.ts";
 import { botLoadout, shuffledNames } from "./botLooks.ts";
 import { BotLoot, gunValue } from "./botLoot.ts";
@@ -219,6 +220,8 @@ export class AiBot {
     breaking = false;
     /** snowmobiles: taking them, driving them */
     rider: BotRider;
+    /** the Ice Dragon: shooting at it, getting out of its way */
+    dragon: BotDragon;
     /** a sled is coming at us: when we noticed */
     dodgeAt = Infinity;
     /** some leave for the new circle with time to spare, some at the last moment */
@@ -233,6 +236,7 @@ export class AiBot {
         this.wanderPos = v2.copy(player.pos);
         this.lastPos = v2.copy(player.pos);
         this.rider = new BotRider(this);
+        this.dragon = new BotDragon(this);
         this.wall = new BotWall(this);
         this.path = new BotPath(this);
         this.loot = new BotLoot(this);
@@ -796,23 +800,7 @@ export class AiBot {
             if (holdingGun && weap.ammo === 0 && !reloading) msg.addInput(GameConfig.Input.Reload);
             const inRange = holdingGun ? dist < SIGHT_RANGE : !gun && dist < 3.3;
             wantFire = this.reactTicker <= 0 && inRange && !reloading && p.actionType === GameConfig.Action.None;
-            if (wantFire && holdingGun && gun!.auto) {
-                // bursts with short breaks, like someone controlling recoil
-                this.burstTicker -= dt;
-                if (this.burstTicker <= 0) {
-                    this.bursting = !this.bursting;
-                    this.burstTicker = this.bursting
-                        ? util.random(0.35, 1.0) * this.trigger
-                        : util.random(0.12, 0.4) / this.trigger;
-                }
-                wantFire = this.bursting;
-            } else if (wantFire) {
-                this.clickTicker -= dt;
-                wantFire = this.clickTicker <= 0;
-                if (wantFire) {
-                    this.clickTicker = util.random(0.12, 0.32) / (0.6 + this.skill * 0.4) / this.trigger;
-                }
-            }
+            if (wantFire) wantFire = this.pull(dt, holdingGun && gun!.auto);
         } else if (shelter) {
             // behind our own ice: stay there until we are patched up
             if (v2.distance(shelter.stay, p.pos) > 0.8) desired = this.goTo(shelter.stay, 0.7);
@@ -840,6 +828,23 @@ export class AiBot {
             }
         } else if (p.vehicle) {
             // riding: the driving is further down
+        } else if (this.dragon.aiming && !this.nade) {
+            // the Ice Dragon in reach: up with the gun, moving sideways all the while
+            const toDragon = v2.sub(this.game.iceDragon.pos, p.pos);
+            const gun = this.chooseGun(v2.length(toDragon));
+            if (gun && !reloading) this.equip(gun.slot);
+            const holdingGun = !!gun && p.curWeapIdx === gun.slot;
+            aimPoint = this.dragon.aimPoint(dt, gun?.speed ?? 80);
+            const dir = v2.normalizeSafe(toDragon, v2.create(1, 0));
+            desired = v2.add(
+                v2.mul(v2.perp(dir), this.strafeDir * 0.9),
+                v2.mul(dir, v2.length(toDragon) > 30 ? 0.7 : -0.15),
+            );
+            if (this.mustLeave()) desired = this.goTo(gas.posNew, gas.radNew * 0.8, 0);
+            if (holdingGun && p.weapons[p.curWeapIdx].ammo === 0 && !reloading) msg.addInput(GameConfig.Input.Reload);
+            if (p.actionType === GameConfig.Action.UseItem && p.health > 60) msg.addInput(GameConfig.Input.Cancel);
+            wantFire = holdingGun && !reloading && p.actionType === GameConfig.Action.None
+                && this.pull(dt, gun!.auto);
         } else if (this.avoidPos && this.clock - this.avoidTime < 2.5) {
             // no gun and someone armed is around: get away, behind something if we can
             desired = this.cover ? toCover() : v2.sub(p.pos, this.avoidPos);
@@ -993,6 +998,15 @@ export class AiBot {
             }
         }
 
+        // the Ice Dragon's strip: off it
+        const aside = this.dragon.flee();
+        if (aside) {
+            flee = aside;
+            desired = aside;
+            this.goal = null;
+            this.steerTicker = Math.min(this.steerTicker, 0.05);
+        }
+
         // the gas always wins: run back to the safe zone (to a sled first, if one is close)
         if (outsideGas && !(rider.sled && v2.distance(rider.sled.pos, p.pos) < 20)) {
             desired = this.goTo(gas.posNew, gas.radNew * 0.8, 0);
@@ -1110,6 +1124,25 @@ export class AiBot {
         msg.toMouseLen = Math.min(aimDist, net.Constants.MouseMaxDist);
 
         p.handleInput(msg);
+    }
+
+    /** the finger on the trigger: does it fire right now? */
+    private pull(dt: number, auto: boolean): boolean {
+        if (auto) {
+            // bursts with short breaks, like someone controlling recoil
+            this.burstTicker -= dt;
+            if (this.burstTicker <= 0) {
+                this.bursting = !this.bursting;
+                this.burstTicker = this.bursting
+                    ? util.random(0.35, 1.0) * this.trigger
+                    : util.random(0.12, 0.4) / this.trigger;
+            }
+            return this.bursting;
+        }
+        this.clickTicker -= dt;
+        if (this.clickTicker > 0) return false;
+        this.clickTicker = util.random(0.12, 0.32) / (0.6 + this.skill * 0.4) / this.trigger;
+        return true;
     }
 
     /** walk to `pos` by the best way there is, this near is near enough */
@@ -1274,10 +1307,12 @@ export class AiBot {
             this.cover = null;
         }
 
+        this.dragon.think(!!fight || losing || !!target, armed);
         // with nobody in sight: hold a gun, top up health and boost, reload
         if (!fight) {
-            if (this.nade) {
-                // a grenade is out: leave it in hand until it is thrown
+            if (this.nade || this.dragon.aiming) {
+                // a grenade is out: leave it in hand until it is thrown (or the dragon is in reach:
+                // the gun for that is chosen every tick)
             } else if (this.lootTarget && v2.distance(this.lootTarget.pos, p.pos) < 2.5) {
                 // about to pick something up: the gun it replaces is already in hand
             } else if (guns.length && !this.crate) this.equip(guns[0].slot);
@@ -1290,7 +1325,7 @@ export class AiBot {
                 && p.actionType === GameConfig.Action.None
             ) {
                 const def = GameObjectDefs.typeToDef(weap.type) as { maxClip: number };
-                if (weap.ammo < def.maxClip * 0.5) {
+                if (weap.ammo < def.maxClip * (this.dragon.aiming ? 0 : 0.5)) {
                     const msg = new net.InputMsg();
                     msg.addInput(GameConfig.Input.Reload);
                     msg.toMouseDir = v2.copy(p.dir);
@@ -1355,6 +1390,13 @@ export class AiBot {
      * landed in, and only move in toward the middle once the gas makes us.
      */
     pickWanderPos() {
+        // the Ice Dragon came down not far from here
+        const { wreck } = this.dragon;
+        if (wreck) {
+            this.wanderPos = v2.copy(wreck);
+            this.wanderTicker = 14;
+            return;
+        }
         const gas = this.game.gas;
         const map = this.game.map;
         const p = this.player;

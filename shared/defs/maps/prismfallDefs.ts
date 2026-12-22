@@ -379,5 +379,7 @@ Prismfall.gameConfig.planes.timings = [
 
 // The Frost Golem wakes 30 s into circle 1 (server/src/game/frostGolem.ts)
 Prismfall.gameConfig.frostGolem = { circleIdx: 1, wait: 30 };
+// and the Ice Dragon comes over the sea as circle 3 begins (server/src/game/iceDragon.ts)
+Prismfall.gameConfig.iceDragon = { circleIdx: 3, wait: 3 };
 Prismfall.gameConfig.sleighDrop = true;
 /* STRIP_FROM_PROD_CLIENT:END */

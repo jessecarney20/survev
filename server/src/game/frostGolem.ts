@@ -2,6 +2,7 @@ import { GameConfig } from "../../../shared/gameConfig.ts";
 import * as net from "../../../shared/net/net.ts";
 import { ObjectType } from "../../../shared/net/objectSerializeFns.ts";
 import { collider } from "../../../shared/utils/collider.ts";
+import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import { AiBot } from "./botBarn.ts";
@@ -43,6 +44,9 @@ export class FrostGolem {
     /** the ground slam: time until it can slam again, and the wind-up before it lands */
     private slamCooldown = 4;
     private windUp = 0;
+    /** when everybody last heard how it is doing */
+    private toldTicker = 0;
+    private toldHealth = -1;
 
     constructor(readonly game: Game) {}
 
@@ -57,6 +61,7 @@ export class FrostGolem {
         }
         const golem = this.player;
         if (!golem) return;
+        this.tell(dt, golem);
         if (golem.dead) {
             if (!this.dropped) {
                 this.dropped = true;
@@ -65,6 +70,29 @@ export class FrostGolem {
             return;
         }
         this.think(dt, golem);
+    }
+
+    /** its health, for the bar at the top of the screen of whoever is near */
+    private tell(dt: number, golem: Player) {
+        this.toldTicker -= dt;
+        const health = golem.dead ? 0 : golem.health / 100;
+        if (this.toldHealth === 0 || this.toldTicker > (health === this.toldHealth ? 0 : 0.8)) return;
+        this.toldTicker = 1;
+        this.toldHealth = health;
+        const msg = new net.BossMsg();
+        msg.type = "frost_golem";
+        msg.pos = v2.copy(golem.pos);
+        msg.healthT = math.clamp(health, 0, 1);
+        this.game.clientBarn.broadcastMsg(net.MsgType.Boss, msg);
+    }
+
+    /** the owner wants it now (F8): it does not wake a second time on its own */
+    wake() {
+        if (this.player && !this.player.dead) return;
+        this.timer = -1;
+        this.dropped = false;
+        this.toldHealth = -1;
+        this.spawn();
     }
 
     spawn() {

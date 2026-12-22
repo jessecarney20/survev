@@ -35,6 +35,7 @@ import { errorLogManager } from "./errorLogs.ts";
 import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
 import { HitMarkers } from "./hitMarkers.ts";
+import { IceDragon } from "./iceDragon.ts";
 import { IceWallAim } from "./iceWallAim.ts";
 import { type InputHandler, Key } from "./input.ts";
 import type { InputBinds, InputBindUi } from "./inputBinds.ts";
@@ -63,6 +64,7 @@ import { Renderer } from "./renderer.ts";
 import type { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
 import { SleighFlight } from "./sleighFlight.ts";
+import { BossBar } from "./ui/bossBar.ts";
 import type { Localization } from "./ui/localization.ts";
 import { ownerMenu } from "./ui/ownerMenu.ts";
 import { Speedometer } from "./ui/speedometer.ts";
@@ -118,6 +120,8 @@ export class Game {
     m_speedometer = new Speedometer();
     /** the flight in, at the start of a match on the snow maps */
     m_dropSleigh!: SleighFlight;
+    m_iceDragon!: IceDragon;
+    m_bossBar = new BossBar();
     /** where an Ice Wall would stand if it were thrown now, and which way one points */
     m_iceWallAim!: IceWallAim;
     m_aimDir = v2.create(1, 0);
@@ -298,6 +302,13 @@ export class Game {
                 sub: watching ? "Everybody is on the way down" : "Pick your spot and steer down to it",
                 priority: 2,
             });
+        });
+        this.m_iceDragon = new IceDragon(this.m_pixi.renderer, this.m_audioManager, this.m_announcer, (slayerId) => {
+            const name = this.m_playerBarn.getPlayerName(slayerId, this.m_activeId, true);
+            this.m_ui2Manager.addKillFeedMessage(
+                slayerId ? `${helpers.htmlEscape(name)} shot down the Ice Dragon` : "The Ice Dragon has fallen",
+                "#8fe0ff",
+            );
         });
         // recoil: your own shots push the view back a touch, heavier guns more
         this.m_bulletBarn.onShot = (playerId, dir, damage) => {
@@ -561,6 +572,8 @@ export class Game {
             this.m_vehicleBarn.m_free();
             this.m_speedometer.free();
             this.m_dropSleigh.free();
+            this.m_iceDragon.free();
+            this.m_bossBar.free();
             this.m_iceWallAim.free();
             this.m_watch?.free();
             this.m_watch = null;
@@ -1106,6 +1119,7 @@ export class Game {
             this.m_renderer,
             this.m_particleBarn,
             this.m_audioManager,
+            this.m_iceDragon,
         );
         this.m_flareBarn.m_update(dt, this.m_map, this.m_activePlayer, this.m_renderer);
         this.m_hitMarkers.update(dt, this.m_camera);
@@ -1180,6 +1194,22 @@ export class Game {
             this.m_audioManager,
             this.m_renderer,
         );
+        this.m_iceDragon.update(
+            dt,
+            this.m_camera,
+            this.m_map,
+            this.m_activePlayer,
+            this.m_particleBarn,
+            this.m_renderer,
+        );
+        const dragon = this.m_iceDragon;
+        // (once its fanfare is over: the same name twice would be one too many)
+        if (dragon.flying && dragon.spine.length && dragon.age > 3.7) {
+            this.m_bossBar.set("dragon", "ICE DRAGON", dragon.spine[0], dragon.healthT, 95);
+        } else {
+            this.m_bossBar.remove("dragon");
+        }
+        this.m_bossBar.update(dt, this.m_activePlayer);
         this.m_smokeBarn.m_update(
             dt,
             this.m_camera,
@@ -1724,6 +1754,23 @@ export class Game {
                 const msg = new net.SleighMsg();
                 msg.deserialize(stream);
                 this.m_dropSleigh.receive(msg);
+                break;
+            }
+            case net.MsgType.Dragon: {
+                const msg = new net.DragonMsg();
+                msg.deserialize(stream);
+                this.m_iceDragon.receive(
+                    msg,
+                    this.m_activePlayer ?? null,
+                    (id) => this.m_playerBarn.getPlayerName(id, this.m_activeId, false),
+                );
+                break;
+            }
+            case net.MsgType.Boss: {
+                const msg = new net.BossMsg();
+                msg.deserialize(stream);
+                this.m_bossBar.set(msg.type, msg.type.replace(/_/g, " ").toUpperCase(), msg.pos, msg.healthT, 48);
+                if (msg.healthT <= 0) this.m_bossBar.remove(msg.type);
                 break;
             }
             case net.MsgType.Replay: {

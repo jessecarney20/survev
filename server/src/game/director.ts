@@ -1,5 +1,7 @@
+import { DragonPhase } from "../../../shared/net/dragonMsg.ts";
 import { ObjectType } from "../../../shared/net/objectSerializeFns.ts";
 import { WatchMsg } from "../../../shared/net/watchMsg.ts";
+import { onDragonStrip } from "../../../shared/utils/dragonShape.ts";
 import { math } from "../../../shared/utils/math.ts";
 import { DropState } from "../../../shared/utils/sleighDrop.ts";
 import { v2 } from "../../../shared/utils/v2.ts";
@@ -206,6 +208,12 @@ export class Director {
         // the big set pieces
         const golem = game.frostGolem.player;
         if (golem && !golem.dead && golem !== player && v2.distance(golem.pos, player.pos) < 26) score += 6;
+        // the Ice Dragon coming down on them, over them, or lying there
+        const dragon = game.iceDragon;
+        if (dragon.strike && onDragonStrip(player.pos, dragon.strike.from, dragon.strike.to, 10)) score += 9;
+        else if (dragon.phase !== DragonPhase.Gone && v2.distance(dragon.pos, player.pos) < 32) {
+            score += dragon.flying ? 4 : 10;
+        }
         const crate = game.map.legendaryCrate;
         if (crate && !crate.dead && v2.distance(crate.pos, player.pos) < 24) score += 4;
         if (game.planeBarn.airstrikeZones.some((z) => v2.distance(z.pos, player.pos) < z.rad + 6)) score += 4;

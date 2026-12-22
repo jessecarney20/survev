@@ -151,6 +151,8 @@ function getLampTexture() {
 /** short-lived lights anything can add: muzzle flashes, explosions, meteors */
 export const lights = {
     flashes: [] as Flash[],
+    /** lights that stay for as long as whoever put them there keeps them up (the Ice Dragon, high over the roofs) */
+    glows: [] as Array<{ id: number; pos: Vec2; rad: number; color: number; intensity: number }>,
     nextId: 1,
     flash(pos: Vec2, layer: number, rad: number, color: number, intensity: number, life: number) {
         if (this.flashes.length >= 96) return;
@@ -491,6 +493,7 @@ export class DayCycle {
             intensity: number,
             texture = getLightTexture(),
             turn = 0,
+            above = false,
         ) => {
             if ((lightLayer & 1) !== (layer & 1) && !(lightLayer & 2)) return;
             const p = camera.m_pointToScreen(pos);
@@ -498,8 +501,8 @@ export class DayCycle {
             if (p.x < -r || p.y < -r || p.x > w + r || p.y > h + r) return;
             const alpha = math.clamp(intensity * a.night, 0, 1);
             if (alpha < 0.004) return;
-            const parent = this.underRoof(pos, lightLayer) ? this.inside : this.outside;
-            if (shadowed < MAX_SHADOW_LIGHTS) {
+            const parent = !above && this.underRoof(pos, lightLayer) ? this.inside : this.outside;
+            if (!above && shadowed < MAX_SHADOW_LIGHTS) {
                 shadowed++;
                 const z = camera.m_z() * scale;
                 // steady lights pull the night towards their own colour, so a lamp's glow is golden
@@ -611,6 +614,10 @@ export class DayCycle {
                 const lamp = rooms.lamps[k];
                 add(1e6 + b.__id * 16 + k, 0, lamp.pos, b.layer, lamp.rad, 0xffc673, 0.95, getLampTexture());
             }
+        }
+        // from high up: no roof in the way, and nothing to throw a shadow
+        for (const g of lights.glows) {
+            add(5e6 + g.id, 0, g.pos, 0, g.rad, g.color, g.intensity, getLightTexture(), 0, true);
         }
         // muzzle flashes, explosions, meteors
         for (const f of lights.flashes) {

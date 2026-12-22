@@ -146,6 +146,21 @@ export const DecalDefs: Record<string, DecalDef> = {
             zIdx: 11,
         },
     },
+    // where the Ice Dragon breathed: slippery for as long as it lies there (iceDragon.ts)
+    decal_dragon_frost: {
+        type: "decal",
+        collision: collider.createCircle(v2.create(0, 0), 5),
+        height: 0,
+        lifetime: 12,
+        fadeChance: 1,
+        img: {
+            sprite: "prismfall3d-dragon-frost.img",
+            scale: 1,
+            alpha: 0.95,
+            tint: 0xffffff,
+            zIdx: 10,
+        },
+    },
     decal_snowball_explosion: {
         type: "decal",
         collision: collider.createCircle(v2.create(0, 0), 1),

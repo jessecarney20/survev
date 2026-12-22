@@ -538,6 +538,138 @@ def golem_step():
     return reverb(thud + crunch, 0.4, 0.12)[: len(tt)]
 
 
+def throat(y, formants):
+    """a voice's colour: the sound through a few resonances of a very big throat"""
+    spec = np.fft.rfft(y)
+    f = np.fft.rfftfreq(len(y), 1 / SR)
+    shape = 0.05 + sum(a * np.exp(-(((f - c) / w) ** 2)) for c, w, a in formants)
+    return np.fft.irfft(spec * shape, len(y))
+
+
+def beast(pitch, dur, rough=22.0, breath=0.5):
+    """A huge animal's voice: a buzzing throat that flutters, and air rushing through it."""
+    n = int(dur * SR)
+    tt = np.arange(n) / SR
+    wander = np.cumsum(rng.standard_normal(n)) / SR**0.5
+    wander -= np.linspace(wander[0], wander[-1], n)
+    phase = 2 * np.pi * np.cumsum(pitch * (1 + 0.05 * wander)) / SR
+    buzz = sum(np.sin(phase * h + 0.6 * h * h) / h**0.65 for h in range(1, 26))
+    # the flutter of loose skin: what turns a tone into a growl
+    flutter = 0.45 + 0.55 * np.abs(np.sin(np.pi * np.cumsum(rough * (1 + 0.25 * np.sin(2 * np.pi * 2.3 * tt))) / SR)) ** 0.7
+    air = fft_filter(rng.standard_normal(n), 250, 5200) * flutter
+    return (buzz / 3.2) * flutter + air * breath
+
+
+def dragon_roar():
+    """The Ice Dragon: a roar that climbs and falls away over the island, ice ringing in it."""
+    dur = 3.6
+    tt = t(dur)
+    rise = np.interp(tt, [0, 0.35, 0.9, 1.9, 2.7, dur], [70, 128, 150, 118, 74, 58])
+    y = throat(beast(rise, dur, 19, 0.75), [(210, 90, 0.8), (520, 170, 1.0), (1150, 320, 0.85), (2500, 700, 0.45)])
+    scream = beast(rise * 4.05, dur, 31, 0.3)
+    y = y / np.abs(y).max() + 0.32 * throat(scream, [(900, 380, 1), (1900, 600, 0.8)]) * np.interp(tt, [0, 0.4, 1.0, 1.9, 2.4], [0, 0.6, 1, 0.5, 0])
+    y += 0.2 * np.sin(2 * np.pi * np.cumsum(rise * 0.5) / SR)
+    y *= np.interp(tt, [0, 0.12, 0.5, 1.7, 2.5, dur], [0, 0.7, 1, 0.85, 0.35, 0]) 
+    y = np.tanh(1.5 * y)
+    for k in range(10):
+        place(y, bell(rng.uniform(1900, 4600), 0.7, 0.05), rng.uniform(0.3, 2.2))
+    return reverb(y, 2.6, 0.42)[: len(tt)] * np.clip((dur - tt) / 0.4, 0, 1)
+
+
+def dragon_growl():
+    """It has picked someone: a short snarl that climbs, over before the dive begins."""
+    dur = 1.35
+    tt = t(dur)
+    pitch = np.interp(tt, [0, 0.25, 0.8, dur], [84, 150, 205, 120])
+    y = throat(beast(pitch, dur, 27, 0.7), [(260, 110, 1), (760, 230, 1.1), (1700, 480, 0.7)])
+    y = np.tanh(1.7 * y / np.abs(y).max())
+    y *= np.interp(tt, [0, 0.06, 0.7, 1.0, dur], [0, 0.9, 1, 0.5, 0])
+    return reverb(y, 1.4, 0.3)[: len(tt)] * np.clip((dur - tt) / 0.25, 0, 1)
+
+
+def dragon_wing():
+    """One beat of wings as wide as a house: a deep push of air and the skin snapping tight."""
+    dur = 0.95
+    tt = t(dur)
+    push = fft_filter(rng.standard_normal(len(tt)), 90, 620) * np.interp(tt, [0, 0.16, 0.34, dur], [0, 1, 0.45, 0]) ** 1.5
+    air = fft_filter(rng.standard_normal(len(tt)), 500, 2600) * np.interp(tt, [0, 0.2, 0.3, 0.6], [0, 0.35, 0.1, 0]) ** 1.3
+    snap = fft_filter(rng.standard_normal(len(tt)), 300, 1800) * np.exp(-((tt - 0.2) / 0.018) ** 2) * 0.35
+    thump = np.sin(2 * np.pi * np.cumsum(62 * np.exp(-tt * 3) + 24) / SR) * np.exp(-((tt - 0.17) / 0.09) ** 2) * 0.28
+    return reverb(push * 2.6 + air * 1.5 + snap + thump, 0.8, 0.18)[: len(tt)] * np.clip((dur - tt) / 0.2, 0, 1)
+
+
+def dragon_breath():
+    """The frost: a jet of freezing air, crystals forming in it by the thousand, and what it does to the ground."""
+    dur = 2.3
+    tt = t(dur)
+    jet = fft_filter(rng.standard_normal(len(tt)), 350, 9000)
+    low = fft_filter(rng.standard_normal(len(tt)), 50, 260) * 1.6
+    env = np.interp(tt, [0, 0.07, 0.3, 1.35, 1.75, dur], [0, 1, 0.85, 0.8, 0.25, 0])
+    y = (jet * (0.8 + 0.2 * np.sin(2 * np.pi * 13 * tt)) * 0.6 + low) * env
+    for k in range(170):
+        at = rng.beta(1.6, 2.2) * 2.0
+        n = int(rng.uniform(0.02, 0.09) * SR)
+        ring = np.sin(2 * np.pi * rng.uniform(2600, 7800) * np.arange(n) / SR) * np.exp(-np.arange(n) / (n / 5))
+        place(y, ring * rng.uniform(0.03, 0.17), at)
+    for k in range(26):
+        n = int(0.014 * SR)
+        crack = fft_filter(rng.standard_normal(n * 4), 1200, 7000)[:n] * np.exp(-np.arange(n) / (0.0035 * SR))
+        place(y, crack * rng.uniform(0.2, 0.55), rng.uniform(0.25, 2.0))
+    return reverb(np.tanh(1.3 * y), 1.1, 0.2)[: len(tt)] * np.clip((dur - tt) / 0.3, 0, 1)
+
+
+def dragon_fall():
+    """Shot out of the sky: a scream that breaks and drops, the wind tearing past."""
+    dur = 2.3
+    tt = t(dur)
+    pitch = np.interp(tt, [0, 0.22, 0.7, 1.3, dur], [150, 300, 250, 160, 62])
+    y = throat(beast(pitch, dur, 24, 0.6), [(420, 170, 1), (1050, 330, 1.1), (2300, 700, 0.7)])
+    y = np.tanh(1.8 * y / np.abs(y).max()) * np.interp(tt, [0, 0.05, 1.2, 1.9, dur], [0, 1, 0.8, 0.35, 0.1])
+    wind = fft_filter(rng.standard_normal(len(tt)), 200, 2400) * np.interp(tt, [0, 1.8, dur], [0, 0.55, 0.7])
+    return reverb(y + wind, 1.8, 0.3)[: len(tt)] * np.clip((dur - tt) / 0.12, 0, 1)
+
+
+def dragon_crash():
+    """Tons of ice into the snow: the blow, the slide, trees going, the ground settling."""
+    dur = 3.0
+    tt = t(dur)
+    boom = np.sin(2 * np.pi * np.cumsum(58 * np.exp(-tt * 4.5) + 27) / SR) * np.exp(-tt * 2.6) * 1.5
+    crack = fft_filter(rng.standard_normal(len(tt)), 300, 6000) * np.exp(-tt * 16) * 1.2
+    slide = fft_filter(rng.standard_normal(len(tt)), 160, 3400) * np.interp(tt, [0, 0.08, 0.5, 1.5, 2.2], [0, 0.9, 0.65, 0.18, 0])
+    y = boom + crack + slide
+    for k in range(34):
+        n = int(rng.uniform(0.012, 0.05) * SR)
+        chip = fft_filter(rng.standard_normal(n * 4), 700, 6500)[:n] * np.exp(-np.arange(n) / (n / 5))
+        place(y, chip * rng.uniform(0.25, 0.9) * np.exp(-k / 26), rng.beta(1.2, 2.6) * 1.9)
+    return reverb(np.tanh(1.4 * y), 1.9, 0.26)[: len(tt)] * np.clip((dur - tt) / 0.5, 0, 1)
+
+
+def dragon_shatter():
+    """The whole beast going to pieces: one deep crack, then a rain of ice."""
+    dur = 3.0
+    tt = t(dur)
+    y = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-tt * 7) + 34) / SR) * np.exp(-tt * 4.5) * 1.2
+    y += fft_filter(rng.standard_normal(len(tt)), 900, 9500) * np.exp(-tt * 13) * 1.1
+    for k in range(260):
+        at = 0.02 + rng.beta(1.1, 3.2) * 2.3
+        n = int(rng.uniform(0.03, 0.22) * SR)
+        f = rng.uniform(1500, 7600)
+        ring = sum(np.sin(2 * np.pi * f * m * np.arange(n) / SR + m) / m for m in (1, 2.32, 3.9)) * np.exp(-np.arange(n) / (n / 6))
+        place(y, ring * rng.uniform(0.03, 0.2) * np.exp(-at * 0.8), at)
+    return reverb(np.tanh(1.2 * y), 2.0, 0.3)[: len(tt)] * np.clip((dur - tt) / 0.6, 0, 1)
+
+
+def dragon_hit(variant):
+    """A bullet on its scales: a glassy crack."""
+    dur = 0.3
+    tt = t(dur)
+    f = 2300 + 520 * variant
+    y = fft_filter(rng.standard_normal(len(tt)), 1200, 8000) * np.exp(-tt * 75) * 0.9
+    y += sum(np.sin(2 * np.pi * f * m * tt + m) / m for m in (1, 1.71, 2.9)) * np.exp(-tt * 26) * 0.34
+    y += np.sin(2 * np.pi * 210 * tt) * np.exp(-tt * 40) * 0.5
+    return y * np.clip((dur - tt) / 0.05, 0, 1)
+
+
 def exhaust_note(f):
     """How loud each part of a two-stroke's note is: a chesty body, the pipe, and a buzz on top."""
     body = np.exp(-(((f - 150) / 90) ** 2))
@@ -644,6 +776,20 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["golem"]:
         write_mp3(golem_roar(), os.path.join(AUDIO, "sfx", "golem_roar_01.mp3"), "96k")
         write_mp3(golem_step(), os.path.join(AUDIO, "sfx", "golem_step_01.mp3"), "96k")
+        sys.exit()
+    if sys.argv[1:] == ["dragon"]:
+        for name, sound in (
+            ("roar", dragon_roar()),
+            ("growl", dragon_growl()),
+            ("wing", dragon_wing()),
+            ("breath", dragon_breath()),
+            ("fall", dragon_fall()),
+            ("crash", dragon_crash()),
+            ("shatter", dragon_shatter()),
+        ):
+            write_mp3(sound, os.path.join(AUDIO, "sfx", f"dragon_{name}_01.mp3"), "96k")
+        for v in (0, 1, 2):
+            write_mp3(dragon_hit(v), os.path.join(AUDIO, "hits", f"dragon_hit_0{v + 1}.mp3"), "96k")
         sys.exit()
     if sys.argv[1:] == ["geyser"]:
         write_mp3(geyser_whoosh(), os.path.join(AUDIO, "sfx", "geyser_whoosh_01.mp3"), "96k")

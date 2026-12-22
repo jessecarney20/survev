@@ -19,7 +19,7 @@ import type { Vehicle } from "./vehicle.ts";
 // to get bullet collision the most accurate possible
 
 interface BulletCollision {
-    type: "obstacle" | "player" | "pan" | "vehicle";
+    type: "obstacle" | "player" | "pan" | "vehicle" | "dragon";
     obj?: Player | Obstacle | Vehicle;
     obstacleType?: string;
     collidable: boolean;
@@ -573,6 +573,20 @@ export class Bullet {
             }
         }
 
+        // the Ice Dragon: nobody has to aim high, it is hit wherever it is on the screen
+        const dragon = util.sameLayer(this.layer, 0)
+            ? this.bulletManager.game.iceDragon.intersect(posOld, this.pos)
+            : null;
+        if (dragon) {
+            collisions.push({
+                type: "dragon",
+                collidable: true,
+                point: dragon.point,
+                normal: dragon.normal,
+                dist: v2.lengthSqr(v2.sub(dragon.point, this.startPos)),
+            });
+        }
+
         if (!collisions.length) return;
 
         collisions.sort((a, b) => {
@@ -630,6 +644,9 @@ export class Bullet {
 
                 // Continue travelling if non-collidable
                 hit = col.collidable;
+            } else if (col.type == "dragon") {
+                this.bulletManager.game.iceDragon.hit(finalDamage, this.player);
+                hit = true;
             } else if (col.type == "vehicle") {
                 this.bulletManager.damages.push({
                     obj: col.obj!,

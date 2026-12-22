@@ -11,6 +11,7 @@ import { Director } from "./director.ts";
 import { FrostGolem } from "./frostGolem.ts";
 import { GameModeManager } from "./gameModeManager.ts";
 import { Grid } from "./grid.ts";
+import { IceDragon } from "./iceDragon.ts";
 import { IceWallBarn } from "./iceWall.ts";
 import { GameMap } from "./map.ts";
 import { AirdropBarn } from "./objects/airdrop.ts";
@@ -107,6 +108,8 @@ export class Game {
     botBarn: BotBarn;
     /** Prismfall's boss (frostGolem.ts) */
     frostGolem: FrostGolem;
+    /** the one that flies (iceDragon.ts) */
+    iceDragon: IceDragon;
     lootBarn: LootBarn;
     deadBodyBarn: DeadBodyBarn;
     decalBarn: DecalBarn;
@@ -153,6 +156,7 @@ export class Game {
         this.playerBarn = new PlayerBarn(this);
         this.botBarn = new BotBarn(this);
         this.frostGolem = new FrostGolem(this);
+        this.iceDragon = new IceDragon(this);
         this.lootBarn = new LootBarn(this);
         this.deadBodyBarn = new DeadBodyBarn(this);
         this.decalBarn = new DecalBarn(this);
@@ -256,6 +260,7 @@ export class Game {
         this.profiler.addSample("bots");
         this.botBarn.update(dt);
         this.frostGolem.update(dt);
+        this.iceDragon.update(dt);
         this.profiler.endSample();
 
         // before the players: the riders go where their sleds went

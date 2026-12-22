@@ -743,6 +743,7 @@ export class Client {
         msgStream.serializeMsg(net.MsgType.Update, updateMsg);
         if (this.viewer) msgStream.serializeMsg(net.MsgType.Watch, this.viewer.message());
         if (game.sleigh.news) msgStream.serializeMsg(net.MsgType.Sleigh, game.sleigh.message());
+        if (game.iceDragon.news) msgStream.serializeMsg(net.MsgType.Dragon, game.iceDragon.message());
 
         for (let i = 0; i < this.msgsToSend.length; i++) {
             const msg = this.msgsToSend[i];

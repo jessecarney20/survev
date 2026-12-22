@@ -11,6 +11,7 @@ import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import type { AudioManager } from "../audioManager.ts";
 import type { Camera } from "../camera.ts";
+import type { IceDragon } from "../iceDragon.ts";
 import type { Map } from "../map.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
@@ -254,6 +255,7 @@ export class BulletBarn {
         renderer: Renderer,
         particleBarn: ParticleBarn,
         audioManager: AudioManager,
+        dragon: IceDragon | null = null,
     ) {
         for (const f of this.flashes) {
             if (f.life <= 0) continue;
@@ -369,6 +371,11 @@ export class BulletBarn {
                             layer: vehicle.layer,
                         });
                     }
+                }
+                // the Ice Dragon, for those who are not underground
+                const scales = b.layer & 1 ? null : dragon?.intersect(posOld, b.pos);
+                if (scales) {
+                    colObjs.push({ type: "dragon", collidable: true, point: scales.point, normal: scales.normal });
                 }
                 for (let j = 0; j < players.length; j++) {
                     const player = players[j];
@@ -534,6 +541,10 @@ export class BulletBarn {
                             }
                         }
                         hit = col.collidable;
+                    } else if (col.type == "dragon") {
+                        dragon?.chip(col.point, col.normal, particleBarn);
+                        if (b.playerId == activePlayer.__id) this.onLocalHit?.(col.point);
+                        hit = true;
                     } else if (col.type == "vehicle") {
                         playHitFx(
                             "barrelChip",

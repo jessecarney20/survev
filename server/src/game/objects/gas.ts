@@ -340,6 +340,11 @@ export class Gas {
             if (golem && golem.circleIdx === this.circleIdx) {
                 this.game.frostGolem.schedule(golem.wait);
             }
+            // and the Ice Dragon comes in its own (iceDragon.ts)
+            const dragon = this.game.map.mapDef.gameConfig.iceDragon;
+            if (dragon && dragon.circleIdx === this.circleIdx) {
+                this.game.iceDragon.schedule(dragon.wait);
+            }
         }
 
         this._gasTicker = 0;

@@ -172,6 +172,7 @@ function emptyPending() {
         tpBuilding: "",
         maxGearNew: false,
         giveGun: "",
+        summon: "",
     };
 }
 
@@ -391,6 +392,8 @@ class OwnerMenu {
                 <button id="om-gas">Skip gas timer</button>
                 <button id="om-layer">Switch floor / bunker</button>
                 <button id="om-map">New map</button>
+                <button data-summon="ice_dragon" class="gold">Call the Ice Dragon</button>
+                <button data-summon="frost_golem" class="gold">Wake the Frost Golem</button>
             </div>
             ${box("om-hold", s.preventGameStart, "Hold the match start")}
             ${range("om-gs-on", s.gameSpeedEnabled, "Game speed", "om-gs", 0.25, 3, 0.25, s.gameSpeed)}
@@ -494,6 +497,12 @@ class OwnerMenu {
                 this.dirty = true;
             };
         }
+        for (const btn of el.querySelectorAll<HTMLButtonElement>("button[data-summon]")) {
+            btn.onclick = () => {
+                this.pending.summon = btn.dataset.summon ?? "";
+                this.dirty = true;
+            };
+        }
         action("om-max", () => (this.pending.maxGear = true));
         action("om-max-new", () => (this.pending.maxGearNew = true));
         for (const btn of el.querySelectorAll<HTMLButtonElement>("button.gun")) {
@@ -583,6 +592,7 @@ class OwnerMenu {
         msg.tpBuilding = p.tpBuilding;
         msg.maxGearNew = p.maxGearNew;
         msg.giveGun = p.giveGun;
+        msg.summon = p.summon;
 
         this.pending = emptyPending();
         return msg;

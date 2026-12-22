@@ -1512,6 +1512,10 @@ export class UiManager2 {
                 }
                 return `${this.airstrikeText("game-the-air-strike")} ${killTxt} ${targetName}`;
             }
+            case DamageType.Dragon:
+                return `${this.localization.translate("game-the-ice-dragon")} ${
+                    this.localization.translate(downed ? "game-knocked-out" : "game-killed")
+                } ${targetName}`;
             default:
                 return "";
         }
@@ -1651,6 +1655,8 @@ export class UiManager2 {
                 killerTxt = this.localization.translate("game-the-air-drop");
             } else if (damageType == GameConfig.DamageType.Airstrike) {
                 killerTxt = this.airstrikeText("game-the-air-strike");
+            } else if (damageType == GameConfig.DamageType.Dragon) {
+                killerTxt = this.localization.translate("game-the-ice-dragon");
             }
         }
         let damageTxt = this.localization.translate(`game-${sourceType}`);

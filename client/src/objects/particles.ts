@@ -250,6 +250,39 @@ function ensureSoftSmoke() {
         }
         PIXI.Texture.addToCache(PIXI.Texture.from(canvas), name);
     });
+    // thrown-up snow, lit from the top-left like the map, so it shows on more snow (never turn these)
+    for (let v = 1; v <= 2; v++) {
+        const puff = document.createElement("canvas");
+        puff.width = puff.height = 256;
+        const pg = puff.getContext("2d")!;
+        let seed = 31 * v;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return seed / 2147483647;
+        };
+        const lumps = Array.from({ length: 13 }, () => {
+            const a = rand() * Math.PI * 2;
+            const d = 14 + rand() * 52;
+            return { x: 128 + Math.cos(a) * d, y: 128 + Math.sin(a) * d * 0.9, r: 34 + rand() * 24 };
+        });
+        // the cloud's own shade first, off to the far side of the light, then its lumps from there to the near one
+        const shade = pg.createRadialGradient(142, 144, 10, 142, 144, 108);
+        shade.addColorStop(0, "rgba(140,165,208,0.8)");
+        shade.addColorStop(0.55, "rgba(150,174,214,0.5)");
+        shade.addColorStop(1, "rgba(160,184,220,0)");
+        pg.fillStyle = shade;
+        pg.fillRect(0, 0, 256, 256);
+        lumps.sort((a, b) => b.x + b.y - a.x - a.y);
+        for (const { x, y, r } of lumps) {
+            const grad = pg.createRadialGradient(x - r * 0.3, y - r * 0.34, 0, x - r * 0.12, y - r * 0.14, r);
+            grad.addColorStop(0, "rgba(255,255,255,0.92)");
+            grad.addColorStop(0.4, "rgba(250,252,255,0.66)");
+            grad.addColorStop(1, "rgba(226,236,250,0)");
+            pg.fillStyle = grad;
+            pg.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+        }
+        PIXI.Texture.addToCache(PIXI.Texture.from(puff), `part-snowpuff-0${v}.img`);
+    }
     // the shockwave ring of an explosion: a bright band that fades in and out
     const size = 256;
     const canvas = document.createElement("canvas");
@@ -3124,6 +3157,57 @@ const ParticleDefs: Record<string, ParticleDef> = {
         alpha: { start: 1, end: 0, lerp: new Range(0.6, 1) },
         color: function() {
             return [0xffffff, 0xd6f2ff, 0xa8e2ff, 0x86d4fb][Math.floor(Math.random() * 4)];
+        },
+        ignoreValueAdjust: true,
+    },
+    // the Ice Dragon (iceDragon.ts): its breath, the ice in it, and what is left of it at the end
+    dragonFrost: {
+        image: SOFT_SMOKE,
+        life: new Range(0.5, 0.85),
+        drag: new Range(2.2, 3.4),
+        rotVel: new Range(-Math.PI * 0.6, Math.PI * 0.6),
+        scale: { start: new Range(0.07, 0.12), end: new Range(0.42, 0.68), lerp: new Range(0, 1) },
+        alpha: { start: 0.88, end: 0, lerp: new Range(0.3, 1) },
+        // (most of it blue enough to see on the snow)
+        color: function() {
+            return [0xffffff, 0xd9f6ff, 0xa6e4ff, 0x7ecbf7, 0x63b4ef][Math.floor(Math.random() * 5)];
+        },
+        ignoreValueAdjust: true,
+    },
+    dragonShard: {
+        image: ["part-iceshard-01.img"],
+        life: new Range(0.4, 0.75),
+        drag: new Range(1.8, 3),
+        rotVel: new Range(-Math.PI * 4, Math.PI * 4),
+        scale: { start: new Range(0.16, 0.34), end: 0.06, lerp: new Range(0.4, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.65, 1) },
+        color: function() {
+            return [0xffffff, 0xc9efff, 0x8ad6ff, 0x4fb4f5][Math.floor(Math.random() * 4)];
+        },
+        ignoreValueAdjust: true,
+    },
+    // snow thrown up by the ton where it comes down (its light must not turn: no rotation)
+    dragonDust: {
+        image: ["part-snowpuff-01.img", "part-snowpuff-02.img"],
+        zOrd: 21,
+        life: new Range(0.9, 1.7),
+        drag: new Range(2.2, 3.4),
+        rotVel: 0,
+        scale: { start: new Range(0.1, 0.17), end: new Range(0.36, 0.6), lerp: new Range(0, 1) },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.25, 1) },
+        color: 0xffffff,
+        ignoreValueAdjust: true,
+    },
+    dragonChunk: {
+        image: ["part-iceshard-01.img"],
+        zOrd: 20,
+        life: new Range(1.1, 2.2),
+        drag: new Range(2.4, 4),
+        rotVel: new Range(-Math.PI * 2, Math.PI * 2),
+        scale: { start: new Range(0.4, 0.95), end: new Range(0.16, 0.3), lerp: new Range(0.5, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.7, 1) },
+        color: function() {
+            return [0xe6f9ff, 0xa8e2ff, 0x6fc4f7, 0x3f8fd8, 0x2b63ab][Math.floor(Math.random() * 5)];
         },
         ignoreValueAdjust: true,
     },

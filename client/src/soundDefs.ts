@@ -981,6 +981,24 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/hits/punch_hit_01.mp3",
             volume: 1,
         },
+        dragon_hit_01: {
+            path: "audio/hits/dragon_hit_01.mp3",
+            volume: 0.9,
+            canCoalesce: true,
+            maxInstances: 3,
+        },
+        dragon_hit_02: {
+            path: "audio/hits/dragon_hit_02.mp3",
+            volume: 0.9,
+            canCoalesce: true,
+            maxInstances: 3,
+        },
+        dragon_hit_03: {
+            path: "audio/hits/dragon_hit_03.mp3",
+            volume: 0.9,
+            canCoalesce: true,
+            maxInstances: 3,
+        },
         punch_hit_xmas_01: {
             path: "audio/hits/punch_hit_xmas_01.mp3",
             volume: 1.6,
@@ -1299,6 +1317,35 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
         golem_step_01: {
             path: "audio/sfx/golem_step_01.mp3",
             volume: 1,
+        },
+        // the Ice Dragon (client/src/iceDragon.ts)
+        dragon_roar_01: {
+            path: "audio/sfx/dragon_roar_01.mp3",
+            volume: 1,
+        },
+        dragon_growl_01: {
+            path: "audio/sfx/dragon_growl_01.mp3",
+            volume: 0.95,
+        },
+        dragon_wing_01: {
+            path: "audio/sfx/dragon_wing_01.mp3",
+            volume: 0.8,
+        },
+        dragon_breath_01: {
+            path: "audio/sfx/dragon_breath_01.mp3",
+            volume: 0.95,
+        },
+        dragon_fall_01: {
+            path: "audio/sfx/dragon_fall_01.mp3",
+            volume: 1,
+        },
+        dragon_crash_01: {
+            path: "audio/sfx/dragon_crash_01.mp3",
+            volume: 1,
+        },
+        dragon_shatter_01: {
+            path: "audio/sfx/dragon_shatter_01.mp3",
+            volume: 0.95,
         },
         // the flight in and the jump off the sleigh (client/src/sleighFlight.ts)
         sleigh_bells_01: {

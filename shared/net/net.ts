@@ -301,6 +301,10 @@ export enum MsgType {
     Sleigh,
     /** the whole match, for the results screen */
     Replay,
+    /** the Ice Dragon, for as long as it is around */
+    Dragon,
+    /** how the Frost Golem is doing */
+    Boss,
 }
 
 export enum PickupMsgType {
@@ -319,6 +323,7 @@ export class UpdatePassMsg {
 }
 
 export { AliveCountsMsg } from "./aliveCountsMsg.ts";
+export { BossMsg, DragonMsg } from "./dragonMsg.ts";
 export { DropItemMsg } from "./dropItemMsg.ts";
 export { EditMsg } from "./editMsg.ts";
 export { EmoteMsg } from "./emoteMsg.ts";

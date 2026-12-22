@@ -744,6 +744,8 @@ export class Player extends BaseGameObject {
     freeSwitchTimer: number = 0;
 
     indoors = false;
+    /** indoors with a roof overhead (an open camp has none): safe from the Ice Dragon */
+    roofed = false;
     insideZoomRegion = false;
 
     _zoom: number = 0;
@@ -2213,10 +2215,13 @@ export class Player extends BaseGameObject {
         const lowestZoom = this.scopeZoomRadius["1xscope"];
         // riding you see further ahead, further still at speed
         if (vehicle) finalZoom += Math.round(4 + 6 * math.clamp(vehicle.speed / 26, 0, 1));
+        // and with the Ice Dragon about, everyone gets to see it coming (and going down)
+        finalZoom = math.max(finalZoom, lowestZoom + this.game.iceDragon.view(this.pos));
         finalZoom -= this.viewDistModifier;
         finalZoom = math.max(lowestZoom, finalZoom);
 
         this.indoors = false;
+        this.roofed = false;
 
         /*
          * checking when a player leaves a heal region is a pain,
@@ -2289,6 +2294,7 @@ export class Player extends BaseGameObject {
                         )
                     ) {
                         this.indoors = true;
+                        this.roofed ||= obj.hasRoof;
                         this.insideZoomRegion = !zoomRegion.noZoom;
                         occupiedBuilding = obj;
                         insideNoZoomRegion = false;
@@ -4646,6 +4652,8 @@ export class Player extends BaseGameObject {
             if (msg.giveGun) {
                 this.giveGun(msg.giveGun);
             }
+            if (msg.summon === "ice_dragon") this.game.iceDragon.arrive();
+            if (msg.summon === "frost_golem") this.game.frostGolem.wake();
             this.debug.autoFire = msg.autoFire;
             if (msg.botCount !== 255) {
                 saveBotCount(msg.botCount);

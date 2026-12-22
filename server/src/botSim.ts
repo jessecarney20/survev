@@ -294,6 +294,23 @@ function runMatch(run: number) {
             }`,
         );
     }
+    const dragon = game.iceDragon.stats;
+    if (dragon.came >= 0) {
+        const t = (x: number) => `${Math.floor(x / 60)}m${Math.round(x % 60)}s`;
+        console.log(
+            `   ice dragon: came ${t(dragon.came)}, ${dragon.attacks} dives, ${dragon.frozen} hits (${
+                dragon.health.toFixed(0)
+            } health), ${dragon.kills} kills, ${
+                dragon.fell >= 0
+                    ? `shot down ${Math.round(dragon.fell - dragon.came)} s later`
+                    : dragon.left >= 0
+                    ? `flew home with ${
+                        Math.round((100 * game.iceDragon.health) / game.iceDragon.maxHealth)
+                    }% of its health`
+                    : "still flying"
+            }`,
+        );
+    }
     if (legendLanded >= 0) {
         const at = `${Math.floor(legendLanded / 60)}m${Math.round(legendLanded % 60)}s`;
         console.log(

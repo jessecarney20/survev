@@ -145,6 +145,16 @@ export class ExplosionBarn {
         }
 
         this.damageVehicles(explosion, objects);
+        const blast = GameObjectDefs.typeToDef(explosion.type, "explosion");
+        if (blast.damage && util.sameLayer(explosion.layer, 0)) {
+            const by = explosion.damageParams.source;
+            this.game.iceDragon.blast(
+                explosion.pos,
+                blast.rad.max,
+                blast.damage,
+                by?.__type === ObjectType.Player ? by : undefined,
+            );
+        }
 
         const sourcePlayer = explosion.damageParams.source
                 && explosion.damageParams.source.__type === ObjectType.Player
