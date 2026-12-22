@@ -324,7 +324,7 @@ export class Viewer {
         msg.cutting = this.auto && !!game.director.next;
         msg.foeId = this.foe?.__id ?? 0;
         msg.winnerId = game.over
-            ? ((game.playerBarn.livingPlayers[0] ?? game.director.lastFallen())?.__id ?? 0)
+            ? ((game.playerBarn.contenders[0] ?? game.director.lastFallen())?.__id ?? 0)
             : 0;
         for (const obj of visibleObjects) {
             if (obj.__type !== ObjectType.Player || obj.dead) continue;

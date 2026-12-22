@@ -93,7 +93,7 @@ export class Game {
     joinTokens = new Map<string, JoinToken>();
 
     get aliveCount(): number {
-        return this.playerBarn.livingPlayers.length;
+        return this.playerBarn.contenders.length;
     }
 
     grid: Grid<GameObject>;

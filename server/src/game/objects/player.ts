@@ -484,9 +484,19 @@ export class PlayerBarn {
         }
     }
 
+    /**
+     * everyone alive who can still win the match: the Frost Golem (frostGolem.ts) plays with a
+     * player's body, but it is no opponent to outlive, so nobody's rank or win waits for it
+     */
+    get contenders(): Player[] {
+        const boss = this.game.frostGolem.player;
+        return boss && !boss.dead ? this.livingPlayers.filter((p) => p !== boss) : this.livingPlayers;
+    }
+
     getAliveGroups(): Group[] {
+        const boss = this.game.frostGolem.player;
         return [...this.groups.values()].filter(
-            (group) => group.livingPlayers.length > 0,
+            (group) => group.livingPlayers.length > 0 && !(boss && group === boss.group),
         );
     }
 

@@ -36,7 +36,7 @@ export class GameModeManager {
     aliveCount(): number {
         switch (this.mode) {
             case GameMode.Solo:
-                return this.game.playerBarn.livingPlayers.length;
+                return this.game.playerBarn.contenders.length;
             case GameMode.Team:
                 return this.game.playerBarn.getAliveGroups().length;
             case GameMode.Faction:
@@ -49,7 +49,7 @@ export class GameModeManager {
     cantDespawnAliveCount(): number {
         switch (this.mode) {
             case GameMode.Solo:
-                return this.game.playerBarn.livingPlayers.filter((p) => !p.canDespawn())
+                return this.game.playerBarn.contenders.filter((p) => !p.canDespawn())
                     .length;
             case GameMode.Team:
                 return this.game.playerBarn.getAliveGroups().filter((group) => {
@@ -64,7 +64,8 @@ export class GameModeManager {
 
     // used when saving the game match data
     getPlayersSortedByRank(): Array<{ player: Player; rank: number }> {
-        const players = [...this.game.playerBarn.players];
+        const boss = this.game.frostGolem.player;
+        const players = this.game.playerBarn.players.filter((p) => p !== boss);
 
         switch (this.mode) {
             case GameMode.Solo: {
@@ -118,7 +119,7 @@ export class GameModeManager {
     getWinningTeamId() {
         switch (this.mode) {
             case GameMode.Solo: {
-                const winner = this.game.playerBarn.livingPlayers[0];
+                const winner = this.game.playerBarn.contenders[0];
                 return winner.teamId;
             }
             case GameMode.Team: {

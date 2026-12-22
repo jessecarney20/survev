@@ -515,7 +515,7 @@ export class AiBot {
     /** the gas is small or few are left: everyone has to fight now */
     lateGame(): boolean {
         const { startedTime, playerBarn, botBarn } = this.game;
-        return startedTime > 300 || (playerBarn.livingPlayers.length <= 6 && botBarn.pace > 0.7);
+        return startedTime > 300 || (playerBarn.contenders.length <= 6 && botBarn.pace > 0.7);
     }
 
     /** how far away a ready bot starts fights, by the guns it carries */
@@ -1341,7 +1341,7 @@ export class BotBarn {
         const i = Math.max(1, SURVIVORS.findIndex(([at]) => at >= progress));
         const [[from, many], [to, few]] = [SURVIVORS[i - 1], SURVIVORS[i]];
         const wanted = math.lerp((progress - from) / (to - from), many, few) * playerBarn.players.length;
-        this.pace = math.clamp(playerBarn.livingPlayers.length / Math.max(1, wanted), 0.45, 1.4);
+        this.pace = math.clamp(playerBarn.contenders.length / Math.max(1, wanted), 0.45, 1.4);
     }
 
     get enabled() {
