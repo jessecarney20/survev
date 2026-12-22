@@ -76,6 +76,13 @@ export default class Camera {
         if (len > 0.6) this.m_kick = v2.mul(this.m_kick, 0.6 / len);
     }
 
+    /** riding, the view runs a little ahead of the player (game.ts); how far, in world units */
+    m_lead = v2.create(0, 0);
+
+    m_updateLead(dt: number, target: Vec2) {
+        this.m_lead = v2.lerp(math.clamp(dt * 2.2, 0, 1), this.m_lead, target);
+    }
+
     m_updateKick(dt: number) {
         this.m_kick = v2.mul(this.m_kick, Math.exp(-dt * 16));
     }

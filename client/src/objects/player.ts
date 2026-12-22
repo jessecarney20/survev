@@ -44,6 +44,7 @@ import type { Obstacle } from "./obstacle.ts";
 import type { Emitter, EmitterOptions, ParticleBarn } from "./particles.ts";
 import { halloweenSpriteMap } from "./projectile.ts";
 import { createCasingParticle } from "./shot.ts";
+import type { Vehicle } from "./vehicle.ts";
 
 const submergeMaskScaleFactor = 0.1;
 
@@ -343,6 +344,8 @@ export class Player implements AbstractObject {
     /** a Frost Geyser's jump: seconds left in the air (just a look; the server moves them) */
     geyserJump = 0;
     onGeyser = false;
+    /** the snowmobile under them, set each frame before the players (vehicle.ts) */
+    vehicle: Vehicle | null = null;
     /** the Frost Golem's frost and footsteps */
     golemTicker = 0;
     golemStepDist = 0;
@@ -843,6 +846,8 @@ export class Player implements AbstractObject {
             this.m_visualPos = v2.copy(this.m_pos);
             this.m_visualDir = v2.copy(this.m_dir);
         }
+        // sitting on a snowmobile: exactly on its seat, bumps and all
+        if (this.vehicle) this.m_visualPos = this.vehicle.seat;
 
         // Ease radius transitions
         if (!math.eqAbs(this.m_rad, this.m_bodyRad)) {
@@ -981,12 +986,19 @@ export class Player implements AbstractObject {
         this.surface = map.getGroundSurface(this.m_pos, this.layer);
         // SOUND
 
-        const inWater = this.surface.type == "water";
+        const inWater = this.surface.type == "water" && !this.vehicle;
         this.updateSubmersion(dt, map);
         this.updateFrozenState(dt);
 
+        // riding: the sled makes the noise and the marks, not their feet
+        if (this.vehicle) {
+            this.stepDistance = 0;
+            this.wasInWater = false;
+            this.geyserJump = 0;
+            this.onGeyser = false;
+        }
         // Play a footstep if we've moved enough
-        if (!this.m_netData.m_dead) {
+        if (!this.m_netData.m_dead && !this.vehicle) {
             this.stepDistance += v2.length(v2.sub(this.m_posOld, this.m_pos));
             if ((this.stepDistance > 5 && inWater) || (inWater && !this.wasInWater)) {
                 this.stepDistance = 0;
@@ -1444,7 +1456,7 @@ export class Player implements AbstractObject {
         // Prismfall: round bodies shaded like spheres, with a shadow on the ground
         const shaded = !!map.getMapDef().biome.playerShading && !perfMode.enabled;
         this.shadeSprite.visible = shaded;
-        this.dropShadowSprite.visible = shaded && !this.bodySubmergeSprite.visible;
+        this.dropShadowSprite.visible = shaded && !this.bodySubmergeSprite.visible && !this.vehicle;
 
         renderer.addPIXIObj(
             this.auraContainer,
@@ -1478,6 +1490,7 @@ export class Player implements AbstractObject {
         if (this.geyserJump > 0) {
             screenScale *= 1 + 0.45 * Math.sin(Math.PI * (1 - this.geyserJump / 0.6));
         }
+        if (this.vehicle) screenScale *= this.vehicle.lift;
         this.container.position.set(screenPos.x, screenPos.y);
         this.container.scale.set(screenScale, screenScale);
         this.container.visible = !this.m_netData.m_dead;
@@ -2044,15 +2057,26 @@ export class Player implements AbstractObject {
             && !isSpectating
             && !displayingStats
         ) {
+            const z = camera.m_z();
             this.bodyContainer.rotation = Math.atan2(
-                mouseY - window.innerHeight / 2,
-                mouseX - window.innerWidth / 2,
+                mouseY - window.innerHeight / 2 - camera.m_lead.y * z,
+                mouseX - window.innerWidth / 2 + camera.m_lead.x * z,
             );
         } else {
             this.bodyContainer.rotation = -Math.atan2(
                 this.m_visualDir.y,
                 this.m_visualDir.x,
             );
+        }
+        // nothing in their hands: both on the handlebars, facing the way the sled does
+        if (
+            this.vehicle && activeWeapDef.type === "melee" && !activeWeapDef.worldImg
+            && this.currentAnim() === Anim.None
+        ) {
+            this.bodyContainer.rotation = -this.vehicle.visualHeading;
+            const turn = this.vehicle.steer * 6;
+            this.handLContainer.position.x -= turn;
+            this.handRContainer.position.x += turn;
         }
         // the sphere shading stays lit from the top-left whichever way the player faces
         this.shadeSprite.rotation = -this.bodyContainer.rotation;
@@ -2681,7 +2705,7 @@ export class Player implements AbstractObject {
     }
 
     updateSubmersion(dt: number, map: Map) {
-        const inWater = this.surface?.type == "water";
+        const inWater = this.surface?.type == "water" && !this.vehicle;
 
         // Compute submersion
         let submersionAmount = 0;

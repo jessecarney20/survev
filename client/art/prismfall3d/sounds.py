@@ -11,6 +11,8 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/sfx/cryo_blast_01.mp3         the Cryo Grenade going off (python3 sounds.py cryo)
   audio/sfx/geyser_whoosh_01.mp3      a Frost Geyser throwing someone (python3 sounds.py geyser)
   audio/sfx/golem_{roar,step}_01.mp3  the Frost Golem waking and walking (python3 sounds.py golem)
+  audio/sfx/sled_*                    the snowmobiles: engine, snow, starting, crashing
+                                      (python3 sounds.py sled)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -183,6 +185,20 @@ def write_mp3(samples, path, bitrate="128k"):
             w.writeframes(pcm.tobytes())
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp.name, "-b:a", bitrate, path], check=True)
     os.remove(tmp.name)
+    print("wrote", os.path.relpath(path, AUDIO))
+
+
+def write_loop(samples, path):
+    """A loop as a 22 kHz wav: mp3 adds a little silence at both ends, which an engine cannot hide."""
+    n = len(samples) // 2
+    # halve the rate in the frequency domain: the loop stays seamless
+    y = np.fft.irfft(np.fft.rfft(samples)[: n // 2 + 1], n) / 2
+    pcm = (y / (np.abs(y).max() or 1) * 0.89 * 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR // 2)
+        w.writeframes(pcm.tobytes())
     print("wrote", os.path.relpath(path, AUDIO))
 
 
@@ -371,6 +387,78 @@ def golem_step():
     return reverb(thud + crunch, 0.4, 0.12)[: len(tt)]
 
 
+def exhaust_note(f):
+    """How loud each part of a two-stroke's note is: a chesty body, the pipe, and a buzz on top."""
+    body = np.exp(-(((f - 150) / 90) ** 2))
+    pipe = 0.75 * np.exp(-(((f - 430) / 160) ** 2))
+    buzz = 0.32 * np.exp(-(((f - 1250) / 520) ** 2))
+    return body + pipe + buzz + 0.1 * (80 / np.maximum(f, 40)) ** 0.5
+
+
+def sled_engine():
+    """A two-stroke twin in the middle of its range; the game speeds it up and slows it down."""
+    s = 2.4
+    tt = t(s)
+    f0 = round(88 * s) / s
+    y = np.zeros(len(tt))
+    # two cylinders that are not quite alike: the half orders give it its burble
+    for h in range(1, 64):
+        f = f0 * h / 2
+        amp = exhaust_note(f) * (0.45 if h % 2 else 1.0)
+        wobble = 1 + 0.22 * np.sin(2 * np.pi * int(rng.integers(2, 9)) * tt / s + rng.uniform(0, 6))
+        y += amp * wobble * np.sin(2 * np.pi * f * tt + rng.uniform(0, 6.28))
+    y /= np.abs(y).max()
+    y = np.tanh(2.2 * y)
+    fire = np.clip(np.cos(2 * np.pi * f0 * tt), 0, 1) ** 5
+    y += loop_noise(s, 700, 7000, 0.9) * fire * 0.55
+    y += loop_noise(s, 90, 420, 0.18)
+    return y
+
+
+def sled_slide():
+    """The track and the skis cutting snow: a hiss with body, for speed and for drifts."""
+    s = 3.0
+    tt = t(s)
+    hiss = loop_noise(s, 900, 8500, 1.0) * (0.75 + 0.25 * np.sin(2 * np.pi * 7 * tt / s) * np.sin(2 * np.pi * 4 * tt / s + 1))
+    grit = np.clip(loop_noise(s, 1500, 6000, 1.0), 0.35, 1) - 0.35
+    return hiss * 0.8 + grit * 0.9 + loop_noise(s, 120, 500, 0.5)
+
+
+def sled_start():
+    """One pull of the cord, the engine catches, one blip of the throttle."""
+    dur = 1.25
+    tt = t(dur)
+    pull = fft_filter(rng.standard_normal(len(tt)), 700, 4500) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 46 * tt)))
+    pull *= np.clip(tt / 0.03, 0, 1) * np.clip((0.26 - tt) / 0.06, 0, 1) * 0.7
+    rev = np.clip((tt - 0.24) / 0.16, 0, 1)
+    f = 34 + 88 * rev * np.exp(-np.clip(tt - 0.42, 0, None) * 2.6) + 20 * rev
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    note = sum(exhaust_note(80 * h / 2) * (0.45 if h % 2 else 1) * np.sin(phase * h / 2 + h * 1.7) for h in range(1, 40))
+    note = np.tanh(2.4 * note / np.abs(note).max())
+    note += fft_filter(rng.standard_normal(len(tt)), 700, 6000) * np.clip(np.cos(phase), 0, 1) ** 4 * 0.5
+    note *= np.clip((tt - 0.22) / 0.07, 0, 1) * np.clip((dur - tt) / 0.4, 0, 1)
+    return reverb(pull + note, 0.4, 0.1)[: len(tt)]
+
+
+def sled_crash(variant):
+    """Into something solid: a thud, plastic cracking, a rattle of metal."""
+    dur = 0.75
+    tt = t(dur)
+    thud = np.sin(2 * np.pi * np.cumsum((92 - 14 * variant) * np.exp(-tt * 13) + 40) / SR) * np.exp(-tt * 11)
+    crack = fft_filter(rng.standard_normal(len(tt)), 700, 6500) * np.exp(-tt * 34) * 0.9
+    y = thud * 1.1 + crack
+    for start, freq in ((0.02, 640), (0.09, 910), (0.17, 540), (0.26, 1180)):
+        freq *= 1 + 0.12 * variant + rng.uniform(-0.04, 0.04)
+        ring = t(0.24)
+        clank = sum(np.sin(2 * np.pi * freq * m * ring + m) / (k + 1) for k, m in enumerate((1, 2.41, 3.87, 5.2)))
+        place(y, clank * np.exp(-ring * 26) * rng.uniform(0.12, 0.26), start + rng.uniform(0, 0.03))
+    for k in range(7):
+        n = int(0.02 * SR)
+        chip = fft_filter(rng.standard_normal(n * 4), 1500, 7000)[:n] * np.exp(-np.arange(n) / (0.004 * SR))
+        place(y, chip * rng.uniform(0.2, 0.5), rng.uniform(0.05, 0.4))
+    return reverb(y, 0.5, 0.12)[: len(tt)]
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -385,6 +473,13 @@ def bunker_loop():
 if __name__ == "__main__":
     import sys
 
+    if sys.argv[1:] == ["sled"]:
+        write_loop(sled_engine(), os.path.join(AUDIO, "sfx", "sled_engine_01.wav"))
+        write_loop(sled_slide(), os.path.join(AUDIO, "sfx", "sled_slide_01.wav"))
+        write_mp3(sled_start(), os.path.join(AUDIO, "sfx", "sled_start_01.mp3"), "96k")
+        for v in (0, 1):
+            write_mp3(sled_crash(v), os.path.join(AUDIO, "sfx", f"sled_crash_0{v + 1}.mp3"), "96k")
+        sys.exit()
     if sys.argv[1:] == ["golem"]:
         write_mp3(golem_roar(), os.path.join(AUDIO, "sfx", "golem_roar_01.mp3"), "96k")
         write_mp3(golem_step(), os.path.join(AUDIO, "sfx", "golem_step_01.mp3"), "96k")

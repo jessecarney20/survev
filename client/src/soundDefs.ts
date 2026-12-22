@@ -1300,6 +1300,27 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/golem_step_01.mp3",
             volume: 1,
         },
+        // the snowmobiles (client/src/objects/vehicle.ts)
+        sled_engine_01: {
+            path: "audio/sfx/sled_engine_01.wav",
+            volume: 0.55,
+        },
+        sled_slide_01: {
+            path: "audio/sfx/sled_slide_01.wav",
+            volume: 0.5,
+        },
+        sled_start_01: {
+            path: "audio/sfx/sled_start_01.mp3",
+            volume: 0.7,
+        },
+        sled_crash_01: {
+            path: "audio/sfx/sled_crash_01.mp3",
+            volume: 0.9,
+        },
+        sled_crash_02: {
+            path: "audio/sfx/sled_crash_02.mp3",
+            volume: 0.9,
+        },
         // a Frost Geyser throwing someone (client/src/objects/player.ts)
         geyser_whoosh_01: {
             path: "audio/sfx/geyser_whoosh_01.mp3",

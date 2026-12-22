@@ -54,12 +54,14 @@ import { type Player, PlayerBarn } from "./objects/player.ts";
 import { ProjectileBarn } from "./objects/projectile.ts";
 import { ShotBarn } from "./objects/shot.ts";
 import { SmokeBarn } from "./objects/smoke.ts";
+import { VehicleBarn } from "./objects/vehicle.ts";
 import { perfMode } from "./perfMode.ts";
 import { Renderer } from "./renderer.ts";
 import type { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
 import type { Localization } from "./ui/localization.ts";
 import { ownerMenu } from "./ui/ownerMenu.ts";
+import { Speedometer } from "./ui/speedometer.ts";
 import { Touch } from "./ui/touch.ts";
 import { UiManager } from "./ui/ui.ts";
 import { UiManager2 } from "./ui/ui2.ts";
@@ -105,6 +107,8 @@ export class Game {
     m_explosionBarn!: ExplosionBarn;
     m_planeBarn!: PlaneBarn;
     m_airdropBarn!: AirdropBarn;
+    m_vehicleBarn!: VehicleBarn;
+    m_speedometer = new Speedometer();
     m_smokeBarn!: SmokeBarn;
     m_deadBodyBarn!: DeadBodyBarn;
     m_lootBarn!: LootBarn;
@@ -294,6 +298,7 @@ export class Game {
             this.m_audioManager.playSound("callout_01", { channel: "ui", volumeScale: 0.7 });
         };
         this.m_airdropBarn = new AirdropBarn();
+        this.m_vehicleBarn = new VehicleBarn(this.m_canvasMode);
         this.m_smokeBarn = new SmokeBarn();
         this.m_deadBodyBarn = new DeadBodyBarn();
         this.m_lootBarn = new LootBarn();
@@ -361,6 +366,7 @@ export class Game {
             [ObjectType.Projectile]: this.m_projectileBarn.projectilePool,
             [ObjectType.Smoke]: this.m_smokeBarn.m_smokePool,
             [ObjectType.Airdrop]: this.m_airdropBarn.airdropPool,
+            [ObjectType.Vehicle]: this.m_vehicleBarn.vehiclePool,
         };
 
         this.m_objectCreator = new Creator();
@@ -465,6 +471,8 @@ export class Game {
             this.m_uiManager.m_free();
             this.m_gas.m_free();
             this.m_airdropBarn.m_free();
+            this.m_vehicleBarn.m_free();
+            this.m_speedometer.free();
             this.m_planeBarn.m_free();
             this.m_map.m_free();
             this.m_particleBarn.m_free();
@@ -526,6 +534,16 @@ export class Game {
         if (this.m_playing) {
             this.m_playingTicker += dt;
         }
+        // the snowmobiles first: whoever rides one is drawn on its seat
+        this.m_vehicleBarn.m_update(
+            dt,
+            this.m_activeId,
+            this.m_camera,
+            this.m_map,
+            this.m_playerBarn,
+            this.m_particleBarn,
+            this.m_audioManager,
+        );
         this.m_playerBarn.m_update(
             dt,
             this.m_activeId,
@@ -542,7 +560,10 @@ export class Game {
         );
         this.updateAmbience();
 
-        this.m_camera.m_pos = v2.copy(this.m_activePlayer.m_visualPos);
+        // riding, you see more of what you are heading for
+        const ride = this.m_activePlayer.vehicle;
+        this.m_camera.m_updateLead(dt, ride ? v2.mul(ride.vel, 0.17) : v2.create(0, 0));
+        this.m_camera.m_pos = v2.add(this.m_activePlayer.m_visualPos, this.m_camera.m_lead);
         this.m_camera.m_updateKick(dt);
         this.m_camera.m_applyShake();
         const zoom = this.m_activePlayer.m_getZoom();
@@ -600,9 +621,11 @@ export class Game {
         const playerPos = this.m_activePlayer.m_pos;
         const mousePos = v2.create(
             this.m_activePlayer.m_pos.x
+                + this.m_camera.m_lead.x
                 + (this.m_input.mousePos.x - this.m_camera.m_screenWidth * 0.5)
                     / this.m_camera.m_z(),
             this.m_activePlayer.m_pos.y
+                + this.m_camera.m_lead.y
                 + (this.m_camera.m_screenHeight * 0.5 - this.m_input.mousePos.y)
                     / this.m_camera.m_z(),
         );
@@ -968,6 +991,7 @@ export class Game {
         this.m_bulletBarn.m_update(
             dt,
             this.m_playerBarn,
+            this.m_vehicleBarn,
             this.m_map,
             this.m_camera,
             this.m_activePlayer,
@@ -987,6 +1011,7 @@ export class Game {
             this.m_camera,
             this.m_activePlayer,
             this.m_playerBarn,
+            this.m_vehicleBarn,
             this.m_renderer,
         );
         this.m_aurora.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
@@ -1064,9 +1089,11 @@ export class Game {
             this.m_spectating,
             this.m_playerBarn,
             this.m_lootBarn,
+            this.m_vehicleBarn,
             this.m_map,
             this.m_inputBinds,
         );
+        this.m_speedometer.update(dt, this.m_activePlayer.vehicle);
         this.m_emoteBarn.m_update(
             dt,
             this.m_localId,
@@ -1165,6 +1192,7 @@ export class Game {
             : 0x80af49;
         this.m_pixi.renderer.background.color = grassColor;
         // Module rendering
+        this.m_vehicleBarn.m_render(this.m_camera, this.m_renderer, this.m_map, this.m_activePlayer);
         this.m_playerBarn.m_render(this.m_camera, debug);
         this.m_bulletBarn.m_render(this.m_camera);
         this.m_flareBarn.m_render(this.m_camera);

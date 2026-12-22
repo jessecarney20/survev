@@ -28,6 +28,7 @@ import type { Map } from "../map.ts";
 import type { Loot, LootBarn } from "../objects/loot.ts";
 import type { Obstacle } from "../objects/obstacle.ts";
 import type { Player, PlayerBarn } from "../objects/player.ts";
+import type { Vehicle, VehicleBarn } from "../objects/vehicle.ts";
 import type { Localization } from "./localization.ts";
 
 const maxKillFeedLines = 6;
@@ -40,6 +41,7 @@ enum InteractionType {
     Loot,
     Revive,
     Object,
+    Vehicle,
 }
 
 const WeaponSlotToBind = {
@@ -596,6 +598,7 @@ export class UiManager2 {
         spectating: boolean,
         playerBarn: PlayerBarn,
         lootBarn: LootBarn,
+        vehicleBarn: VehicleBarn,
         map: Map,
         inputBinds: InputBinds,
     ) {
@@ -686,7 +689,7 @@ export class UiManager2 {
 
         // Interaction
         let interactionType = InteractionType.None;
-        let interactionObject: Obstacle | Loot | Player | null = null;
+        let interactionObject: Obstacle | Loot | Player | Vehicle | null = null;
         let interactionUsable = true;
 
         if (activePlayer.canInteract(map)) {
@@ -822,6 +825,23 @@ export class UiManager2 {
                 interactionType = InteractionType.None;
                 interactionObject = null;
                 interactionUsable = false;
+            }
+
+            // Snowmobiles: hop on when there is nothing else to pick up or open. Riding, the
+            // same key always means hop off, so that is all it offers, and only when slow.
+            const riding = activePlayer.vehicle;
+            if (riding) {
+                const slow = state.touch || riding.speed < riding.def.topSpeed * 0.35;
+                interactionType = slow ? InteractionType.Vehicle : InteractionType.None;
+                interactionObject = slow ? riding : null;
+                interactionUsable = slow;
+            } else if (interactionType == InteractionType.None) {
+                const vehicle = vehicleBarn.rideableBy(activePlayer);
+                if (vehicle) {
+                    interactionType = InteractionType.Vehicle;
+                    interactionObject = vehicle;
+                    interactionUsable = true;
+                }
             }
 
             if (
@@ -1642,7 +1662,7 @@ export class UiManager2 {
 
     getInteractionText(
         type: InteractionType,
-        object: Obstacle | Loot | Player,
+        object: Obstacle | Loot | Player | Vehicle,
         player: Player,
     ) {
         switch (type) {
@@ -1668,6 +1688,11 @@ export class UiManager2 {
                     )
                 } ${this.localization.translate(x.object)}`;
             }
+            case InteractionType.Vehicle: {
+                if (object == player.vehicle) return this.localization.translate("game-hop-off");
+                const name = this.localization.translate(`game-${(object as Vehicle).type}`);
+                return `${this.localization.translate("game-hop-on")} ${name}`;
+            }
             case InteractionType.Loot: {
                 const loot = object as Loot;
                 let txt = this.localization.translate(`game-${loot.type}`) || loot.type;
@@ -1692,6 +1717,7 @@ export class UiManager2 {
                     || this.inputBinds.getBind(Input.Interact);
                 break;
             case InteractionType.Object:
+            case InteractionType.Vehicle:
                 bind = this.inputBinds.getBind(Input.Use)
                     || this.inputBinds.getBind(Input.Interact);
                 break;

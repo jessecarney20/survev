@@ -93,6 +93,7 @@ const LANDMARKS: Array<[string, string]> = [
     ["prism_bank_01x:in", "Inside the bank vault"],
     ["prism_greenhouse_02", "The greenhouse"],
     ["prism_camp_01", "A woodland camp (campfire)"],
+    ["prism_sled_stop", "A snowmobile stop"],
     ["prism_sleigh", "Santa's sleigh"],
     ["prism_pirate_chest", "The pirate chest"],
     ["prism_hedgehog_01", "An anti-tank hedgehog"],
@@ -358,6 +359,8 @@ class OwnerMenu {
             <div class="grid">
                 <button id="om-max" class="gold">Max gear</button>
                 <button id="om-heal">Heal me</button>
+                <button data-ride="snowmobile">Snowmobile</button>
+                <button data-ride="snowmobile_turbo">Turbo snowmobile</button>
             </div>
             <div class="row"><select id="om-role"><option value="">Remove role</option>${
             roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
@@ -480,6 +483,12 @@ class OwnerMenu {
             this.dirty = true;
         };
 
+        for (const btn of el.querySelectorAll<HTMLButtonElement>("button[data-ride]")) {
+            btn.onclick = () => {
+                this.pending.spawnLootType = btn.dataset.ride ?? "";
+                this.dirty = true;
+            };
+        }
         action("om-max", () => (this.pending.maxGear = true));
         action("om-max-new", () => (this.pending.maxGearNew = true));
         for (const btn of el.querySelectorAll<HTMLButtonElement>("button.gun")) {

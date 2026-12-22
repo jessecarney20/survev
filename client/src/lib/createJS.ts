@@ -84,6 +84,14 @@ export class SoundInstance {
         this.paramEvents += 3;
     }
 
+    /** how fast it plays, 1 as recorded: an engine's pitch (objects/vehicle.ts) */
+    setRate(rate: number) {
+        if (this.stopping || !this.sourceNode) {
+            return;
+        }
+        this.sourceNode.playbackRate.value = rate;
+    }
+
     start(
         destination: GainNode,
         buffer: AudioBuffer,
@@ -211,6 +219,11 @@ export class SoundHandle {
     set pan(value) {
         this.check(true);
         this.instance.pan = value;
+    }
+
+    set rate(value: number) {
+        this.check(true);
+        this.instance.setRate(value);
     }
 
     get playState() {

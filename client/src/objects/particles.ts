@@ -3115,6 +3115,84 @@ const ParticleDefs: Record<string, ParticleDef> = {
         },
         ignoreValueAdjust: true,
     },
+    // the snowmobiles (vehicle.ts): snow off the track, bits of snow, exhaust, smoke, fire, sparks
+    sledSpray: {
+        image: SOFT_SMOKE,
+        zOrd: 19,
+        life: new Range(0.45, 0.85),
+        drag: new Range(2.5, 4),
+        rotVel: new Range(-Math.PI * 0.5, Math.PI * 0.5),
+        scale: { start: new Range(0.08, 0.14), end: new Range(0.24, 0.42), lerp: new Range(0, 1) },
+        alpha: { start: 0.85, end: 0, lerp: new Range(0.15, 1) },
+        // some of it in its own shade, or it would not show against the snow
+        color: function() {
+            return [0xffffff, 0xffffff, 0xd3e0f3, 0xaec3e2][Math.floor(Math.random() * 4)];
+        },
+        ignoreValueAdjust: true,
+    },
+    sledClod: {
+        image: ["part-snow-01.img"],
+        zOrd: 19,
+        life: new Range(0.35, 0.65),
+        drag: new Range(1.5, 3),
+        rotVel: new Range(-Math.PI * 3, Math.PI * 3),
+        scale: { start: new Range(0.05, 0.12), end: new Range(0.02, 0.04), lerp: new Range(0.3, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.7, 1) },
+        color: function() {
+            return [0xffffff, 0xd9e6f7, 0xa9bfdf][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    sledExhaust: {
+        image: SOFT_SMOKE,
+        zOrd: 19,
+        life: new Range(0.7, 1.2),
+        drag: new Range(0.8, 1.4),
+        rotVel: new Range(-Math.PI * 0.4, Math.PI * 0.4),
+        scale: { start: new Range(0.04, 0.07), end: new Range(0.16, 0.24), lerp: new Range(0, 1) },
+        alpha: { start: 0.32, end: 0, lerp: new Range(0, 1) },
+        color: 0x8d96a6,
+        ignoreValueAdjust: true,
+    },
+    sledSmoke: {
+        image: SOFT_SMOKE,
+        zOrd: 21,
+        life: new Range(1.1, 1.9),
+        drag: new Range(0.3, 0.6),
+        rotVel: new Range(-Math.PI * 0.4, Math.PI * 0.4),
+        scale: { start: new Range(0.1, 0.16), end: new Range(0.42, 0.62), lerp: new Range(0, 1) },
+        alpha: { start: 0.62, end: 0, lerp: new Range(0.1, 1) },
+        color: function() {
+            return [0x3a3d46, 0x4b4f5a, 0x2b2d34][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    sledFire: {
+        image: ["part-meteor-01.img"],
+        zOrd: 21,
+        life: new Range(0.25, 0.5),
+        drag: new Range(0.5, 1),
+        rotVel: 0,
+        scale: { start: new Range(0.22, 0.38), end: 0.05, lerp: new Range(0.1, 1) },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.4, 1) },
+        color: function() {
+            return [0xffffff, 0xffe2b0, 0xffc070][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    sledSpark: {
+        image: ["part-spark-02.img"],
+        zOrd: 21,
+        life: new Range(0.25, 0.5),
+        drag: new Range(1.5, 4),
+        rotVel: new Range(-Math.PI * 4, Math.PI * 4),
+        scale: { start: new Range(0.05, 0.1), end: 0.01, lerp: new Range(0.2, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.7, 1) },
+        color: function() {
+            return [0xffe9a0, 0xffc04a, 0xff8a2a][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
     flareSmoke: {
         image: SOFT_SMOKE,
         life: new Range(2.4, 2.9),

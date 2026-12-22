@@ -1,0 +1,732 @@
+import * as PIXI from "pixi.js-legacy";
+import {
+    VEHICLE_RAD,
+    VEHICLE_REACH_TO_RIDE,
+    VEHICLE_SEAT,
+    vehicleCircles,
+    type VehicleDef,
+} from "../../../shared/defs/gameObjects/vehicleDefs.ts";
+import { GameObjectDefs } from "../../../shared/defs/register.ts";
+import type { ObjectData, ObjectType } from "../../../shared/net/objectSerializeFns.ts";
+import { collider } from "../../../shared/utils/collider.ts";
+import { math } from "../../../shared/utils/math.ts";
+import { util } from "../../../shared/utils/util.ts";
+import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
+import type { AudioManager } from "../audioManager.ts";
+import type { Camera } from "../camera.ts";
+import { lights } from "../daylight.ts";
+import type { Ctx } from "../game.ts";
+import type { SoundHandle } from "../lib/createJS.ts";
+import type { Map } from "../map.ts";
+import { perfMode } from "../perfMode.ts";
+import type { Renderer } from "../renderer.ts";
+import { SledTrackBarn } from "../sledTracks.ts";
+import { AbstractObject, Pool } from "./objectPool.ts";
+import type { ParticleBarn } from "./particles.ts";
+import type { Player, PlayerBarn } from "./player.ts";
+
+//
+// Snowmobiles as you see and hear them. The driving is on the server
+// (server/src/game/objects/vehicle.ts). The light on this island never moves, so
+// a sled is sixteen pictures, each lit from the top-left; the two nearest to its
+// heading are turned the rest of the way and blended. The skis are their own
+// picture, so they steer.
+//
+
+const FRAMES = 16;
+const STEP = (Math.PI * 2) / FRAMES;
+/** the pictures have 32 pixels to the unit, the world 16 */
+const ART_SCALE = 0.5;
+const PPU = 16;
+/** where the skis turn */
+const SKI = { x: 1.92, y: 1.32 };
+const MAX_STEER = 0.6;
+/** under the people (18), over loot and crates */
+const Z_ORDER = 17;
+const Z_WRECK = 10;
+/** what a Frost Geyser does (the numbers are the server's) */
+const AIR_TIME = 0.75;
+const SMOKING = 0.35;
+const BURNING = 0.15;
+const WRECK_SMOKE_TIME = 25;
+
+let lampTexture: PIXI.Texture | null = null;
+/** the glow round a lamp */
+function getLampGlow() {
+    if (!lampTexture) {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 64;
+        const g = canvas.getContext("2d")!;
+        const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, "rgba(255,255,255,1)");
+        grad.addColorStop(0.25, "rgba(255,255,255,0.5)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+        lampTexture = PIXI.Texture.from(canvas);
+    }
+    return lampTexture;
+}
+
+const frameCache: Record<string, PIXI.Texture[]> = {};
+function framesOf(def: VehicleDef) {
+    return (frameCache[def.frames] ??= Array.from(
+        { length: FRAMES },
+        (_, k) => PIXI.Texture.from(`${def.frames}-${String(k).padStart(2, "0")}.img`),
+    ));
+}
+
+function sprite(texture = PIXI.Texture.EMPTY) {
+    const s = new PIXI.Sprite(texture);
+    s.anchor.set(0.5, 0.5);
+    s.scale.set(ART_SCALE, ART_SCALE);
+    return s;
+}
+
+export class Vehicle implements AbstractObject {
+    __id!: number;
+    __type!: ObjectType.Vehicle;
+    active!: boolean;
+
+    type = "";
+    def!: VehicleDef;
+    layer = 0;
+    dead = false;
+    healthT = 1;
+    hitSeq = 0;
+    /** 0: nobody on it */
+    driverId = 0;
+
+    /** where the server last put it */
+    pos = v2.create(0, 0);
+    heading = 0;
+    /** where it is drawn: on its way there from the place before */
+    visualPos = v2.create(0, 0);
+    visualHeading = 0;
+    private posOld = v2.create(0, 0);
+    private headingOld = 0;
+    private interpTicker = 0;
+
+    vel = v2.create(0, 0);
+    turnVel = 0;
+    /** how far and how often the server moved it since the last frame, and how long ago that was */
+    private moved = { pos: v2.create(0, 0), turn: 0, updates: 0, ago: 0 };
+    /** how far the skis are turned, radians */
+    steer = 0;
+    /** units a second, sideways: a drift */
+    slide = 0;
+    /** seconds left in the air */
+    air = 0;
+    private onGeyser = false;
+    /** the engine's shaking and the bumps in the snow */
+    private bump = v2.create(0, 0);
+
+    isNew = true;
+    /** knocked since the last frame, and how fast it was going just before */
+    private knock = 0;
+    private fastest = 0;
+    private started = false;
+    private wreckTime = Infinity;
+
+    // the engine
+    private engine: SoundHandle | null = null;
+    private hiss: SoundHandle | null = null;
+    private soundRetry = 0;
+    /** 0 off to 1 running */
+    private power = 0;
+    private rate = 0.6;
+    private speedOld = 0;
+
+    private sprayDist = 0;
+    private rippleDist = 0;
+    private exhaustTicker = 0;
+    private smokeTicker = 0;
+
+    container = new PIXI.Container();
+    private shadow = sprite();
+    private skis = [sprite(), sprite()];
+    private bodyA = sprite();
+    private bodyB = sprite();
+    private lamps = [sprite(), sprite()];
+
+    constructor() {
+        this.container.addChild(this.shadow, ...this.skis, this.bodyA, this.bodyB, ...this.lamps);
+        this.container.visible = false;
+        for (const lamp of this.lamps) lamp.blendMode = PIXI.BLEND_MODES.ADD;
+    }
+
+    m_init() {
+        this.isNew = true;
+        this.dead = false;
+        this.driverId = 0;
+        this.vel = v2.create(0, 0);
+        this.turnVel = 0;
+        this.moved = { pos: v2.create(0, 0), turn: 0, updates: 0, ago: 0 };
+        this.steer = 0;
+        this.slide = 0;
+        this.air = 0;
+        this.onGeyser = false;
+        this.bump = v2.create(0, 0);
+        this.knock = 0;
+        this.fastest = 0;
+        this.started = false;
+        this.wreckTime = Infinity;
+        this.engine = null;
+        this.hiss = null;
+        this.soundRetry = 0;
+        this.power = 0;
+        this.rate = 0.6;
+        this.sprayDist = 0;
+        this.rippleDist = 0;
+        this.exhaustTicker = 0;
+        this.smokeTicker = 0;
+    }
+
+    m_free() {
+        this.container.visible = false;
+        this.silence();
+    }
+
+    private silence() {
+        this.engine?.stop();
+        this.hiss?.stop();
+        this.engine = null;
+        this.hiss = null;
+        this.power = 0;
+    }
+
+    m_updateData(
+        data: ObjectData<ObjectType.Vehicle>,
+        fullUpdate: boolean,
+        isNew: boolean,
+        _ctx: Ctx,
+    ) {
+        this.posOld = v2.copy(isNew ? data.pos : this.pos);
+        this.headingOld = isNew ? data.heading : this.heading;
+        this.interpTicker = 0;
+        this.pos = v2.copy(data.pos);
+        this.heading = data.heading;
+        if (isNew) {
+            this.visualPos = v2.copy(data.pos);
+            this.visualHeading = data.heading;
+        }
+        // moved by the owner's menu: jump there
+        if (v2.distance(this.posOld, this.pos) > 15) {
+            this.posOld = v2.copy(this.pos);
+            this.headingOld = this.heading;
+        }
+        this.moved.pos = v2.add(this.moved.pos, v2.sub(this.pos, this.posOld));
+        this.moved.turn += math.angleDiff(this.headingOld, this.heading);
+        this.moved.updates++;
+        if (!fullUpdate) return;
+
+        this.type = data.type;
+        this.def = GameObjectDefs.typeToDef(data.type, "vehicle");
+        this.layer = data.layer;
+        this.healthT = data.healthT;
+        if (isNew) {
+            // already running, already wrecked: no start, no bang
+            this.power = data.driverId ? 1 : 0;
+            this.started = data.driverId !== 0;
+        } else {
+            if (data.hitSeq !== this.hitSeq) this.knock = 0.16;
+            if (data.dead && !this.dead) this.wreckTime = 0;
+        }
+        this.hitSeq = data.hitSeq;
+        this.dead = data.dead;
+        this.driverId = data.driverId;
+    }
+
+    /** from the sled's own axes (forward, left) to the world */
+    at(forward: number, left: number): Vec2 {
+        const c = Math.cos(this.visualHeading);
+        const s = Math.sin(this.visualHeading);
+        return v2.create(
+            this.visualPos.x + this.bump.x + c * forward - s * left,
+            this.visualPos.y + this.bump.y + s * forward + c * left,
+        );
+    }
+
+    get seat() {
+        return this.at(VEHICLE_SEAT.x, VEHICLE_SEAT.y);
+    }
+
+    get speed() {
+        return v2.length(this.vel);
+    }
+
+    /** how much bigger it is drawn while in the air */
+    get lift() {
+        return this.air > 0 ? 1 + 0.42 * Math.sin(Math.PI * (1 - this.air / AIR_TIME)) : 1;
+    }
+
+    /** what stops a bullet, as on the server: over the middle there is only the rider */
+    circles() {
+        return vehicleCircles(this.pos, this.heading, this.driverId !== 0);
+    }
+
+    /** from a point to the sled's side */
+    distanceTo(pos: Vec2) {
+        let best = Infinity;
+        for (const c of vehicleCircles(this.pos, this.heading)) {
+            best = Math.min(best, v2.distance(c, pos) - VEHICLE_RAD);
+        }
+        return Math.max(0, best);
+    }
+
+    update(
+        dt: number,
+        camera: Camera,
+        map: Map,
+        particleBarn: ParticleBarn,
+        audioManager: AudioManager,
+        tracks: SledTrackBarn,
+        mine: boolean,
+        /** seconds between the server's updates */
+        netStep: number,
+    ) {
+        // where it is
+        let t = 1;
+        if (camera.m_interpEnabled) {
+            this.interpTicker += dt;
+            t = math.clamp(this.interpTicker / camera.m_interpInterval, 0, 1);
+        }
+        this.visualPos = v2.lerp(t, this.posOld, this.pos);
+        this.visualHeading = this.headingOld + math.angleDiff(this.headingOld, this.heading) * t;
+        // and how fast it goes: from the server's steps, which are even however uneven the frames are
+        const moved = this.moved;
+        moved.ago += dt;
+        if (moved.updates > 0 || moved.ago > 0.15) {
+            const time = moved.updates > 0 ? moved.updates * netStep : Infinity;
+            const k = 1 - Math.exp(-(moved.updates > 0 ? time : dt) * 14);
+            this.vel = v2.lerp(k, this.vel, v2.mul(moved.pos, 1 / time));
+            this.turnVel = math.lerp(k, this.turnVel, moved.turn / time);
+            if (moved.updates > 0) moved.ago = 0;
+            moved.pos = v2.create(0, 0);
+            moved.turn = 0;
+            moved.updates = 0;
+        }
+        const dir = v2.create(Math.cos(this.visualHeading), Math.sin(this.visualHeading));
+        const left = v2.perp(dir);
+        const speed = this.speed;
+        const speedT = this.def ? math.clamp(speed / this.def.topSpeed, 0, 1.25) : 0;
+        this.slide = v2.dot(this.vel, left);
+        const riding = this.driverId !== 0 && !this.dead;
+
+        // the skis turn into the corner, and against a slide
+        const against = speed > 6 ? Math.atan2(this.slide, Math.max(4, v2.dot(this.vel, dir))) * 0.55 : 0;
+        const steer = riding ? math.clamp(this.turnVel * 0.2 + against, -MAX_STEER, MAX_STEER) : this.steer;
+        this.steer = math.lerp(math.clamp(dt * 12, 0, 1), this.steer, steer);
+
+        const surface = map.getGroundSurface(this.visualPos, 0);
+        const snowMap = !!map.getMapDef().biome.snowFx;
+        const onSnow = snowMap && surface.type === "grass";
+        const onIce = surface.type === "ice";
+        const inWater = surface.type === "water";
+
+        // a Frost Geyser throws the sled, rider and all
+        const wasInAir = this.air > 0;
+        this.air = Math.max(0, this.air - dt);
+        const onGeyser = surface.type === "geyser";
+        if (onGeyser && !this.onGeyser && !this.dead && this.air <= 0 && !this.isNew) {
+            this.air = AIR_TIME;
+            audioManager.playSound("geyser_whoosh_01", {
+                channel: "sfx",
+                soundPos: this.visualPos,
+                layer: 0,
+                fallOff: 1,
+            });
+            lights.flash(this.visualPos, 0, 11, 0x9ff2ff, 0.9, 0.5);
+            this.burst(particleBarn, "geyserSteam", 12, 4, 11);
+            this.burst(particleBarn, "iceShard", 9, 6, 15);
+        }
+        this.onGeyser = onGeyser;
+        if (wasInAir && this.air <= 0) {
+            // down again, hard
+            this.burst(particleBarn, "sledSpray", 14, 5, 12);
+            this.burst(particleBarn, "sledClod", 12, 6, 14);
+            audioManager.playSound("sled_crash_02", {
+                channel: "sfx",
+                soundPos: this.visualPos,
+                layer: 0,
+                fallOff: 1,
+                volumeScale: 0.5,
+            });
+            camera.m_addShake(this.visualPos, 0.5);
+        }
+        const flying = this.air > 0;
+
+        // the engine shakes the sled, and rough snow more
+        if (riding && !flying) {
+            const shake = 0.012 + 0.03 * speedT;
+            this.bump = v2.lerp(math.clamp(dt * 30, 0, 1), this.bump, v2.mul(v2.randomUnit(), shake));
+        } else {
+            this.bump = v2.create(0, 0);
+        }
+
+        // knocked: sparks, and a bang if it cost it speed
+        this.fastest = Math.max(speed, this.fastest - dt * 45);
+        if (this.knock > 0) {
+            const first = this.knock === 0.16;
+            this.knock -= dt;
+            if (first) this.burst(particleBarn, "sledSpark", 5, 5, 12, 1.8);
+            if (this.fastest - speed > 5) {
+                this.knock = 0;
+                const hard = math.clamp((this.fastest - speed) / 18, 0.35, 1);
+                audioManager.playSound(Math.random() < 0.5 ? "sled_crash_01" : "sled_crash_02", {
+                    channel: "sfx",
+                    soundPos: this.visualPos,
+                    layer: 0,
+                    fallOff: 1,
+                    volumeScale: hard,
+                });
+                this.burst(particleBarn, "sledSpark", 10, 8, 18, 2.4);
+                this.burst(particleBarn, "sledClod", 8, 5, 12, 2.2);
+                camera.m_addShake(this.visualPos, mine ? 0.9 * hard : 0.4 * hard);
+                this.fastest = speed;
+            }
+        }
+
+        if (!this.dead) {
+            if (!flying) this.throwSnow(dt, particleBarn, dir, left, speed, onSnow, onIce, inWater, surface.data);
+            if (riding && !perfMode.enabled) {
+                // a puff from the exhaust now and then, more when it is standing
+                this.exhaustTicker -= dt;
+                if (this.exhaustTicker <= 0) {
+                    this.exhaustTicker = speed < 3 ? util.random(0.1, 0.2) : util.random(0.2, 0.4);
+                    particleBarn.addParticle(
+                        "sledExhaust",
+                        0,
+                        this.at(1.5, -1.15),
+                        v2.add(v2.mul(this.vel, 0.3), v2.mul(left, -util.random(1.5, 3))),
+                    );
+                }
+            }
+            // its marks: deep in snow, a scratch on ice
+            const strength = flying ? 0 : onSnow ? 1 : onIce ? 0.35 : 0;
+            if (riding || speed > 0.5) tracks.add(this.__id, this.visualPos, this.visualHeading, strength);
+        }
+
+        // hurt: smoke, then fire; a wreck smoulders for a while
+        this.wreckTime += dt;
+        const smoking = this.dead ? this.wreckTime < WRECK_SMOKE_TIME : this.healthT < SMOKING;
+        if (smoking) {
+            this.smokeTicker -= dt;
+            if (this.smokeTicker <= 0) {
+                const burning = this.dead ? this.wreckTime < 6 : this.healthT < BURNING;
+                this.smokeTicker = burning ? 0.05 : this.dead ? 0.22 : 0.12;
+                if (perfMode.enabled) this.smokeTicker *= 3;
+                const from = this.at(this.dead ? util.random(-1.4, 1.6) : util.random(1, 2), util.random(-0.45, 0.45));
+                particleBarn.addParticle(
+                    "sledSmoke",
+                    0,
+                    from,
+                    v2.add(v2.mul(this.vel, 0.25), v2.create(util.random(0.6, 1.8), util.random(0.8, 2))),
+                );
+                if (burning) {
+                    particleBarn.addParticle("sledFire", 0, from, v2.add(this.vel, v2.mul(v2.randomUnit(), 1.2)));
+                    lights.flash(from, 0, 6, 0xff9a3c, 0.4, 0.09);
+                }
+            }
+        }
+
+        this.sound(dt, audioManager, riding, mine, speed, speedT, flying, onSnow || onIce || inWater);
+        this.isNew = false;
+    }
+
+    private burst(particleBarn: ParticleBarn, type: string, count: number, slow: number, fast: number, ahead = 0) {
+        if (perfMode.enabled) count = Math.ceil(count / 4);
+        for (let i = 0; i < count; i++) {
+            particleBarn.addParticle(
+                type,
+                0,
+                this.at(ahead + util.random(-0.4, 0.4), util.random(-0.8, 0.8)),
+                v2.mul(v2.randomUnit(), util.random(slow, fast)),
+            );
+        }
+    }
+
+    /** snow off the track, a sheet of it in a drift, spray on water */
+    private throwSnow(
+        dt: number,
+        particleBarn: ParticleBarn,
+        dir: Vec2,
+        left: Vec2,
+        speed: number,
+        onSnow: boolean,
+        onIce: boolean,
+        inWater: boolean,
+        data: { waterColor?: number; rippleColor?: number },
+    ) {
+        if (inWater) {
+            this.rippleDist += speed * dt;
+            if (this.rippleDist > 1.6) {
+                this.rippleDist = 0;
+                particleBarn.addRippleParticle(this.at(-1.8, util.random(-0.5, 0.5)), 0, data.rippleColor ?? 0xffffff);
+            }
+        }
+        if (!(onSnow || onIce || inWater) || speed < 3 || perfMode.enabled) return;
+        const sliding = math.clamp((Math.abs(this.slide) - 3) / 9, 0, 1);
+        const side = Math.sign(this.slide);
+        this.sprayDist += speed * dt;
+        const gap = math.lerp(sliding, 1.25, 0.42);
+        while (this.sprayDist > gap) {
+            this.sprayDist -= gap;
+            // off the back of the track
+            particleBarn.addParticle(
+                "sledSpray",
+                0,
+                this.at(-2.7, util.random(-0.5, 0.5)),
+                v2.add(
+                    v2.mul(dir, -util.random(1, 5)),
+                    v2.add(v2.mul(this.vel, 0.12), v2.mul(v2.randomUnit(), util.random(0.5, 2))),
+                ),
+                0.55 + 0.45 * math.clamp(speed / 26, 0, 1),
+            );
+            if (Math.random() < 0.6) {
+                particleBarn.addParticle(
+                    "sledClod",
+                    0,
+                    this.at(-2.8, util.random(-0.5, 0.5)),
+                    v2.add(v2.mul(dir, -util.random(4, 11)), v2.mul(left, util.random(-3, 3))),
+                );
+            }
+            // sideways: the skis and the track plough up a sheet of snow
+            if (sliding > 0.05) {
+                for (let i = 0; i < 2; i++) {
+                    const from = this.at(util.random(-2.8, 2.4), side * util.random(0.9, 1.5));
+                    const out = v2.add(
+                        v2.mul(left, side * util.random(4, 13) * (0.4 + sliding)),
+                        v2.mul(this.vel, util.random(0.1, 0.35)),
+                    );
+                    particleBarn.addParticle(i ? "sledClod" : "sledSpray", 0, from, out, 0.7 + 0.6 * sliding);
+                }
+            }
+        }
+    }
+
+    private sound(
+        dt: number,
+        audioManager: AudioManager,
+        riding: boolean,
+        mine: boolean,
+        speed: number,
+        speedT: number,
+        flying: boolean,
+        soft: boolean,
+    ) {
+        if (riding && !this.started) {
+            audioManager.playSound("sled_start_01", { channel: "sfx", soundPos: this.visualPos, layer: 0, fallOff: 1 });
+        }
+        this.started = riding;
+        // it winds down when the rider hops off
+        this.power = math.clamp(this.power + (riding ? dt / 0.5 : -dt / 0.7), 0, 1);
+        if (this.power <= 0) {
+            if (this.engine) this.silence();
+            return;
+        }
+
+        this.soundRetry -= dt;
+        if ((!this.engine || !audioManager.isSoundPlaying(this.engine)) && this.soundRetry <= 0) {
+            // (sound may be off, or not loaded yet)
+            this.soundRetry = 1;
+            const loop = (name: string) =>
+                audioManager.playSound(name, {
+                    channel: "sfx",
+                    soundPos: this.visualPos,
+                    layer: 0,
+                    loop: true,
+                    startSilent: true,
+                    ignoreMinAllowable: true,
+                    rangeMult: 1.7,
+                });
+            this.engine = loop("sled_engine_01");
+            this.hiss = loop("sled_slide_01");
+        }
+        if (!this.engine || !this.hiss) return;
+
+        // up through the revs with speed, more under load, and racing in the air
+        const pull = math.clamp((speed - this.speedOld) / Math.max(dt, 0.001) / 40, -0.12, 0.25);
+        this.speedOld = speed;
+        let rate = 0.58 + 0.82 * Math.pow(math.clamp(speedT, 0, 1.2), 0.75) + pull;
+        if (flying) rate = 1.6;
+        if (this.def.topSpeed > 30) rate *= 1.12;
+        rate *= 0.55 + 0.45 * this.power;
+        this.rate = math.lerp(math.clamp(dt * 7, 0, 1), this.rate, rate);
+        this.engine.rate = this.rate;
+
+        const near = mine ? 0.62 : 0.8;
+        const options = { layer: 0, rangeMult: 1.7, fallOff: 1, ignoreMinAllowable: true };
+        audioManager.updateSound(this.engine, "sfx", this.visualPos, {
+            ...options,
+            volumeScale: Math.max(0.001, this.power * near * (0.42 + 0.5 * speedT)),
+        });
+        const cut = soft && !flying ? 0.22 * speedT + 0.75 * math.clamp((Math.abs(this.slide) - 3) / 12, 0, 1) : 0;
+        audioManager.updateSound(this.hiss, "sfx", this.visualPos, {
+            ...options,
+            volumeScale: Math.max(0.001, this.power * near * cut),
+        });
+    }
+
+    addTo(renderer: Renderer, map: Map, activePlayer: Player) {
+        // seen from the stairs it goes on the layer over the bunker's mask (like the supply crates)
+        let layer = 0;
+        if (
+            (util.sameLayer(layer, activePlayer.layer) || activePlayer.layer & 0x2)
+            && (!(activePlayer.layer & 0x2) || !map.insideStructureMask(collider.createCircle(this.visualPos, 1)))
+        ) {
+            layer |= 0x2;
+        }
+        if (!(activePlayer.layer & 0x2)) layer = 0;
+        renderer.addPIXIObj(this.container, layer, this.dead ? Z_WRECK : Z_ORDER, this.__id);
+    }
+
+    render(camera: Camera) {
+        this.container.visible = !!this.def;
+        if (!this.def) return;
+        const lift = this.lift;
+        const p = camera.m_pointToScreen(v2.add(this.visualPos, this.bump));
+        const scale = camera.m_pixels(1) * lift;
+        this.container.position.set(p.x, p.y);
+        this.container.scale.set(scale, scale);
+
+        const h = this.visualHeading;
+        const cos = Math.cos(h);
+        const sin = Math.sin(h);
+        this.shadow.visible = !this.dead;
+        this.bodyB.visible = !this.dead;
+        for (const s of this.skis) s.visible = !this.dead;
+        if (this.dead) {
+            this.bodyA.texture = PIXI.Texture.from("prismfall3d-sled-wreck.img");
+            this.bodyA.rotation = -h;
+            this.bodyA.tint = 0xffffff;
+            for (const lamp of this.lamps) lamp.visible = false;
+            return;
+        }
+
+        // the shadow falls down and to the right, further away while in the air
+        const high = 0.2 + (lift - 1) * 5;
+        this.shadow.texture = PIXI.Texture.from("prismfall3d-sled-shadow.img");
+        this.shadow.position.set(0.8 * high * PPU, 0.6 * high * PPU);
+        this.shadow.rotation = -h;
+        this.shadow.scale.set(ART_SCALE / lift, ART_SCALE / lift);
+
+        for (let i = 0; i < 2; i++) {
+            const ski = this.skis[i];
+            const y = i ? -SKI.y : SKI.y;
+            ski.texture = PIXI.Texture.from("prismfall3d-sled-ski.img");
+            ski.position.set((cos * SKI.x - sin * y) * PPU, -(sin * SKI.x + cos * y) * PPU);
+            ski.rotation = -(h + this.steer);
+        }
+
+        const frames = framesOf(this.def);
+        const f = (((h / STEP) % FRAMES) + FRAMES) % FRAMES;
+        const a = Math.floor(f) % FRAMES;
+        const part = f - Math.floor(f);
+        this.bodyA.texture = frames[a];
+        this.bodyA.rotation = -part * STEP;
+        this.bodyB.texture = frames[(a + 1) % FRAMES];
+        this.bodyB.rotation = (1 - part) * STEP;
+        this.bodyB.alpha = part;
+        // scorched when it is nearly done for
+        const soot = math.clamp((SMOKING - this.healthT) / SMOKING, 0, 1);
+        this.bodyA.tint = this.bodyB.tint = util.lerpColor(soot * 0.75, 0xffffff, 0x4a4440);
+
+        const lit = this.driverId !== 0;
+        for (let i = 0; i < 2; i++) {
+            const lamp = this.lamps[i];
+            const y = i ? -0.4 : 0.4;
+            lamp.visible = lit;
+            lamp.texture = getLampGlow();
+            lamp.tint = 0xffe9b0;
+            lamp.alpha = 0.8;
+            lamp.scale.set(0.42, 0.42);
+            lamp.position.set((cos * 2.9 - sin * y) * PPU, -(sin * 2.9 + cos * y) * PPU);
+        }
+    }
+
+    /** the picture on top, for its shadow at sunset (sunShadows.ts) */
+    get outline() {
+        return this.dead || !this.def ? null : { texture: this.bodyA.texture, rotation: this.bodyA.rotation };
+    }
+}
+
+export class VehicleBarn {
+    vehiclePool = new Pool(Vehicle);
+    private tracks: SledTrackBarn;
+    /** ids seen last frame: the ones that are gone let go of their tracks */
+    private seen = new Set<number>();
+    private netStep = 0.03;
+
+    constructor(canvasMode: boolean) {
+        this.tracks = new SledTrackBarn(canvasMode || perfMode.enabled);
+    }
+
+    m_free() {
+        for (const vehicle of this.vehiclePool.m_getPool()) vehicle.m_free();
+    }
+
+    /** before the players: whoever rides is drawn on the seat (player.ts) */
+    m_update(
+        dt: number,
+        activeId: number,
+        camera: Camera,
+        map: Map,
+        playerBarn: PlayerBarn,
+        particleBarn: ParticleBarn,
+        audioManager: AudioManager,
+    ) {
+        // each update's own gap jumps about; over a second or two it is steady
+        this.netStep = math.lerp(0.03, this.netStep, math.clamp(camera.m_interpInterval || 0.03, 0.01, 0.1));
+        for (const player of playerBarn.playerPool.m_getPool()) player.vehicle = null;
+        this.tracks.update(dt);
+        const now = new Set<number>();
+        for (const vehicle of this.vehiclePool.m_getPool()) {
+            if (!vehicle.active) continue;
+            now.add(vehicle.__id);
+            vehicle.update(
+                dt,
+                camera,
+                map,
+                particleBarn,
+                audioManager,
+                this.tracks,
+                vehicle.driverId !== 0 && vehicle.driverId === activeId,
+                this.netStep,
+            );
+            if (vehicle.driverId && !vehicle.dead) {
+                const rider = playerBarn.getPlayerById(vehicle.driverId);
+                if (rider) rider.vehicle = vehicle;
+            } else if (vehicle.speed < 0.5) {
+                this.tracks.release(vehicle.__id);
+            }
+        }
+        for (const id of this.seen) if (!now.has(id)) this.tracks.release(id);
+        this.seen = now;
+    }
+
+    m_render(camera: Camera, renderer: Renderer, map: Map, activePlayer: Player) {
+        this.tracks.render(camera, renderer);
+        for (const vehicle of this.vehiclePool.m_getPool()) {
+            if (!vehicle.active) continue;
+            vehicle.addTo(renderer, map, activePlayer);
+            vehicle.render(camera);
+        }
+    }
+
+    /** the sled this player would hop on with F (the server's rule) */
+    rideableBy(player: Player): Vehicle | null {
+        if (player.vehicle || player.layer !== 0 || player.m_netData.m_downed || player.m_netData.m_dead) return null;
+        let best: Vehicle | null = null;
+        let bestDist = player.m_rad + VEHICLE_REACH_TO_RIDE;
+        for (const vehicle of this.vehiclePool.m_getPool()) {
+            if (!vehicle.active || vehicle.dead || vehicle.driverId) continue;
+            const dist = vehicle.distanceTo(player.m_pos);
+            if (dist < bestDist) {
+                best = vehicle;
+                bestDist = dist;
+            }
+        }
+        return best;
+    }
+}

@@ -64,11 +64,14 @@ export class ShadowLight {
         this.signature = NaN;
     }
 
-    /** work out what the light at (x, y) reaches; `owner` never blocks its own lantern */
-    shape(x: number, y: number, rad: number, layer: number, blockers: Blocker[], owner: number) {
+    /**
+     * work out what the light at (x, y) reaches; `owner` never blocks its own lantern.
+     * `turn`: which way a beam points (its texture shines toward +x)
+     */
+    shape(x: number, y: number, rad: number, layer: number, blockers: Blocker[], owner: number, turn = 0) {
         near.length = 0;
         // a cheap fingerprint of everything that matters: unchanged means the shape still holds
-        let sig = x * 7.31 + y * 13.17 + rad * 3.7;
+        let sig = x * 7.31 + y * 13.17 + rad * 3.7 + turn * 5.13;
         for (let i = 0; i < blockers.length; i++) {
             const b = blockers[i];
             if (b.id === owner || ((b.layer & 1) !== (layer & 1) && !(b.layer & 2) && !(layer & 2))) continue;
@@ -127,6 +130,8 @@ export class ShadowLight {
         verts[0] = verts[1] = 0;
         uvs[0] = uvs[1] = 0.5;
         const half = 0.5 / rad;
+        const tx = Math.cos(turn) * half;
+        const ty = Math.sin(turn) * half;
         for (let r = 0; r < n; r++) {
             const ux = Math.cos(angles[r]);
             const uy = Math.sin(angles[r]);
@@ -165,8 +170,8 @@ export class ShadowLight {
             const o = (r + 1) * 2;
             verts[o] = ux * dist;
             verts[o + 1] = uy * dist;
-            uvs[o] = 0.5 + verts[o] * half;
-            uvs[o + 1] = 0.5 + verts[o + 1] * half;
+            uvs[o] = 0.5 + verts[o] * tx + verts[o + 1] * ty;
+            uvs[o + 1] = 0.5 - verts[o] * ty + verts[o + 1] * tx;
         }
         // close the fan
         const last = (n + 1) * 2;

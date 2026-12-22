@@ -1,4 +1,5 @@
 import * as PIXI from "pixi.js-legacy";
+import { VEHICLE_RAD, vehicleCircles } from "../../shared/defs/gameObjects/vehicleDefs.ts";
 import type { ObstacleDef } from "../../shared/defs/mapObjects/obstacles/obstacleDefs.ts";
 import { MapObjectDefs } from "../../shared/defs/register.ts";
 import type { AABB } from "../../shared/utils/coldet.ts";
@@ -10,6 +11,7 @@ import type { Camera } from "./camera.ts";
 import type { Map as GameMap } from "./map.ts";
 import type { Building } from "./objects/building.ts";
 import type { Player, PlayerBarn } from "./objects/player.ts";
+import type { VehicleBarn } from "./objects/vehicle.ts";
 import type { Renderer } from "./renderer.ts";
 import { type Blocker, ShadowLight } from "./shadows.ts";
 import { Silhouettes } from "./silhouettes.ts";
@@ -60,6 +62,38 @@ const NIGHT_LITE: Ambient = { r: 0.6, g: 0.66, b: 0.82, night: 1 };
 export const TIMES_OF_DAY = ["auto", "day", "golden", "night"] as const;
 export type TimeOfDay = (typeof TIMES_OF_DAY)[number];
 export const timeOfDay = { value: "auto" as TimeOfDay };
+
+let beamTexture: PIXI.Texture | null = null;
+/** a pair of headlights shining toward +x: two hot streaks that run into one wide beam */
+function getBeamTexture() {
+    if (!beamTexture) {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        const g = canvas.getContext("2d")!;
+        const img = g.createImageData(size, size);
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const dx = (x + 0.5) / size * 2 - 1;
+                const dy = (y + 0.5) / size * 2 - 1;
+                const r = Math.sqrt(dx * dx + dy * dy);
+                const a = Math.atan2(dy, dx);
+                const wide = Math.exp(-((a / 0.46) ** 4));
+                const streaks = Math.exp(-(((Math.abs(a) - 0.13) / 0.15) ** 2));
+                // it lights nothing right at the lamp, is brightest a little way out, then fades
+                const near = Math.min(1, r / 0.06);
+                const far = Math.max(0, 1 - r) ** 1.15;
+                const light = near * far * (0.62 * wide + 0.75 * streaks);
+                const i = (y * size + x) * 4;
+                img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+                img.data[i + 3] = Math.min(1, light * 1.25) * 255;
+            }
+        }
+        g.putImageData(img, 0, 0);
+        beamTexture = PIXI.Texture.from(canvas);
+    }
+    return beamTexture;
+}
 
 interface Ambient {
     r: number;
@@ -260,6 +294,7 @@ export class DayCycle {
         camera: Camera,
         activePlayer: Player | null,
         playerBarn: PlayerBarn,
+        vehicleBarn: VehicleBarn,
         renderer: Renderer,
     ) {
         this.time += dt;
@@ -296,12 +331,20 @@ export class DayCycle {
             this.grade.width = w;
             this.grade.height = h;
         } else {
-            this.drawLightMap(a, w, h, map, camera, activePlayer, playerBarn);
+            this.drawLightMap(a, w, h, map, camera, activePlayer, playerBarn, vehicleBarn);
         }
 
         const outdoors = !activePlayer || (activePlayer.layer & 1) === 0;
         if (!this.lite && this.sun.strength > 0.03 && outdoors) {
-            this.sunShadows.update(this.sun.length, this.sun.strength, map, camera, renderer, playerBarn);
+            this.sunShadows.update(
+                this.sun.length,
+                this.sun.strength,
+                map,
+                camera,
+                renderer,
+                playerBarn,
+                vehicleBarn,
+            );
         } else {
             this.sunShadows.hide();
         }
@@ -315,7 +358,7 @@ export class DayCycle {
     }
 
     /** gather everything solid near the view, and the roofs that hide what is under them */
-    private collectBlockers(map: GameMap, camera: Camera, playerBarn: PlayerBarn) {
+    private collectBlockers(map: GameMap, camera: Camera, playerBarn: PlayerBarn, vehicleBarn: VehicleBarn) {
         this.blockerCount = 0;
         const halfW = camera.m_screenWidth / 2 / camera.m_z() + SHADOW_MARGIN;
         const halfH = camera.m_screenHeight / 2 / camera.m_z() + SHADOW_MARGIN;
@@ -363,6 +406,16 @@ export class DayCycle {
             b.y = p.m_visualPos.y;
             b.rad = b.cover = p.m_rad * 0.85;
         }
+        for (const v of vehicleBarn.vehiclePool.m_getPool()) {
+            if (!v.active || v.dead) continue;
+            for (const c of vehicleCircles(v.visualPos, v.visualHeading)) {
+                // it counts as part of its rider: neither blocks the other's lights
+                const b = add(v.driverId || v.__id, v.layer);
+                b.x = c.x;
+                b.y = c.y;
+                b.rad = b.cover = VEHICLE_RAD * 0.72;
+            }
+        }
 
         this.closedRoofs.length = 0;
         const buildings = map.m_buildingPool.m_getPool();
@@ -399,6 +452,7 @@ export class DayCycle {
         camera: Camera,
         activePlayer: Player | null,
         playerBarn: PlayerBarn,
+        vehicleBarn: VehicleBarn,
     ) {
         // the night: build the light map at half the screen's size (the lights are soft)
         this.grade.visible = false;
@@ -416,7 +470,7 @@ export class DayCycle {
         this.lightFill.height = lh;
 
         this.frame++;
-        this.collectBlockers(map, camera, playerBarn);
+        this.collectBlockers(map, camera, playerBarn, vehicleBarn);
         const blockers = this.blockers.slice(0, this.blockerCount);
 
         let sprites = 0;
@@ -432,6 +486,7 @@ export class DayCycle {
             color: number,
             intensity: number,
             texture = getLightTexture(),
+            turn = 0,
         ) => {
             if ((lightLayer & 1) !== (layer & 1) && !(lightLayer & 2)) return;
             const p = camera.m_pointToScreen(pos);
@@ -457,7 +512,7 @@ export class DayCycle {
                     light.frame = this.frame;
                     const dx = points > 1 ? SOFT_POINTS[i][0] : 0;
                     const dy = points > 1 ? SOFT_POINTS[i][1] : 0;
-                    light.shape(pos.x + dx, pos.y + dy, rad, lightLayer, blockers, owner);
+                    light.shape(pos.x + dx, pos.y + dy, rad, lightLayer, blockers, owner, turn);
                     const mesh = light.mesh;
                     if (mesh.parent !== parent) parent.addChild(mesh);
                     mesh.texture = texture;
@@ -498,6 +553,17 @@ export class DayCycle {
                 continue;
             }
             add(p.__id, p.__id, p.m_visualPos, p.layer, mine ? 15 : 9.5, 0xffeccc, mine ? 0.84 : 0.66);
+        }
+        // snowmobiles: headlights far ahead and a red tail light; a parked one glows a little
+        for (const v of vehicleBarn.vehiclePool.m_getPool()) {
+            if (!v.active || v.dead) continue;
+            const owner = v.driverId || v.__id;
+            if (v.driverId) {
+                add(2e6 + v.__id, owner, v.at(2.4, 0), v.layer, 34, 0xfff3d8, 1, getBeamTexture(), v.visualHeading);
+                add(3e6 + v.__id, owner, v.at(-3.1, 0), v.layer, 5, 0xff5a4a, 0.7);
+            } else {
+                add(2e6 + v.__id, owner, v.visualPos, v.layer, 6, util.lerpColor(0.45, v.def.color, 0xffffff), 0.6);
+            }
         }
         // campfires, crystals, lit trees, crate flares
         const obstacles = map.m_obstaclePool.m_getPool();

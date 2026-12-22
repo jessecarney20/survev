@@ -4632,6 +4632,8 @@ export class Player extends BaseGameObject {
                         prism_pirate_chest: v2.create(0, -5),
                         prism_silo: v2.create(0, -12),
                         prism_outpost: v2.create(0, 11.5),
+                        // between the two snowmobiles
+                        prism_sled_stop: v2.create(0, 0),
                         np_plaza: v2.create(0, -15),
                         np_post: v2.create(0, -12),
                         np_stable: v2.create(0, -10),

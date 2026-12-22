@@ -1,5 +1,6 @@
 import * as PIXI from "pixi.js-legacy";
 
+import { VEHICLE_RAD } from "../../../shared/defs/gameObjects/vehicleDefs.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../../shared/defs/register.ts";
 import { GameConfig } from "../../../shared/gameConfig.ts";
 import type { Bullet } from "../../../shared/net/updateMsg.ts";
@@ -16,6 +17,7 @@ import type { Renderer } from "../renderer.ts";
 import type { FlareBarn } from "./flare.ts";
 import type { ParticleBarn } from "./particles.ts";
 import type { Player, PlayerBarn } from "./player.ts";
+import type { VehicleBarn } from "./vehicle.ts";
 
 export function createBullet(
     bullet: Bullet,
@@ -245,6 +247,7 @@ export class BulletBarn {
     m_update(
         dt: number,
         playerBarn: PlayerBarn,
+        vehicleBarn: VehicleBarn,
         map: Map,
         camera: Camera,
         activePlayer: Player,
@@ -345,6 +348,26 @@ export class BulletBarn {
                                 normal: res.normal,
                             });
                         }
+                    }
+                }
+                // Snowmobiles; your own does not stop your bullets
+                const vehicles = vehicleBarn.vehiclePool.m_getPool();
+                for (let j = 0; j < vehicles.length; j++) {
+                    const vehicle = vehicles[j];
+                    if (
+                        !vehicle.active || vehicle.dead || !util.sameLayer(vehicle.layer, b.layer)
+                        || (vehicle.driverId !== 0 && vehicle.driverId === b.playerId)
+                    ) continue;
+                    for (const at of vehicle.circles()) {
+                        const res = coldet.intersectSegmentCircle(posOld, b.pos, at, VEHICLE_RAD);
+                        if (!res) continue;
+                        colObjs.push({
+                            type: "vehicle",
+                            collidable: true,
+                            point: res.point,
+                            normal: res.normal,
+                            layer: vehicle.layer,
+                        });
                     }
                 }
                 for (let j = 0; j < players.length; j++) {
@@ -510,6 +533,17 @@ export class BulletBarn {
                                 this.onLocalHurt?.(b.dir);
                             }
                         }
+                        hit = col.collidable;
+                    } else if (col.type == "vehicle") {
+                        playHitFx(
+                            "barrelChip",
+                            "barrel_bullet",
+                            col.point,
+                            col.normal,
+                            col.layer!,
+                            particleBarn,
+                            audioManager,
+                        );
                         hit = col.collidable;
                     } else if (col.type == "pan") {
                         playHitFx(

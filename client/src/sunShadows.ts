@@ -4,6 +4,7 @@ import { math } from "../../shared/utils/math.ts";
 import type { Camera } from "./camera.ts";
 import type { Map as GameMap } from "./map.ts";
 import type { PlayerBarn } from "./objects/player.ts";
+import type { VehicleBarn } from "./objects/vehicle.ts";
 import type { Renderer } from "./renderer.ts";
 import type { Silhouettes } from "./silhouettes.ts";
 
@@ -117,6 +118,7 @@ export class SunShadows {
         camera: Camera,
         renderer: Renderer,
         playerBarn: PlayerBarn,
+        vehicleBarn: VehicleBarn,
     ) {
         const w = camera.m_screenWidth;
         const h = camera.m_screenHeight;
@@ -259,6 +261,32 @@ export class SunShadows {
                     );
                 }
                 from = to;
+            }
+        }
+
+        // snowmobiles: their outline, about as high as a crate
+        for (const v of vehicleBarn.vehiclePool.m_getPool()) {
+            const top = v.active ? v.outline : null;
+            if (!top) continue;
+            const at = camera.m_pointToScreen(v.visualPos);
+            if (!visible(at.x, at.y, 120) || inRoom(v.visualPos.x, v.visualPos.y)) continue;
+            const outline = this.silhouettes.get(top.texture);
+            // the pictures are drawn at half size (vehicle.ts)
+            const size = (camera.m_pixels(0.5) * scale) / this.silhouettes.scale;
+            const lift = (v.lift - 1) * 9;
+            const steps = Math.max(2, Math.ceil((1.25 * length) / 0.7));
+            for (let n = 0; n <= steps; n++) {
+                const d = (lift + (1.25 * n) / steps) * length * z;
+                this.add(
+                    outline,
+                    at.x * scale + DIR.x * d,
+                    at.y * scale + DIR.y * d,
+                    size,
+                    size,
+                    top.rotation,
+                    tint,
+                    1,
+                );
             }
         }
 
