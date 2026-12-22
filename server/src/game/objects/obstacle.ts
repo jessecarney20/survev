@@ -281,6 +281,7 @@ export class Obstacle extends BaseGameObject {
 
                         if (locked !== this.door.locked || canUse !== this.door.canUse) {
                             this.setDirty();
+                            this.game.botBarn.solidsChanged(this.collider, this.layer);
                         }
                     }
                 }
@@ -333,6 +334,7 @@ export class Obstacle extends BaseGameObject {
                 this.door!.canUse = this.memorizedDoorState.canUse;
                 this.door!.locked = !this.door!.canUse;
                 this.setDirty();
+                this.game.botBarn.solidsChanged(this.collider, this.layer);
             }
         }
     }
@@ -427,6 +429,7 @@ export class Obstacle extends BaseGameObject {
 
         this.updateCollider();
         this.game.lootBarn.forceLootUpdates(this.collider, this.layer);
+        this.game.botBarn.solidsChanged(this.collider, this.layer);
 
         this.setDirty();
     }
@@ -525,6 +528,7 @@ export class Obstacle extends BaseGameObject {
             });
         }
 
+        this.game.botBarn.solidsChanged(this.collider, this.layer);
         this.scale = this.minScale;
         this.updateCollider();
 
@@ -815,6 +819,7 @@ export class Obstacle extends BaseGameObject {
         if (!this.door) return;
 
         const door = this.door;
+        this.game.botBarn.solidsChanged(this.collider, this.layer);
 
         door.open = !door.open;
 
@@ -851,6 +856,7 @@ export class Obstacle extends BaseGameObject {
 
         this.updateCollider();
         this.game.lootBarn.forceLootUpdates(this.collider, this.layer);
+        this.game.botBarn.solidsChanged(this.collider, this.layer);
 
         this.checkLayer();
         this.setDirty();

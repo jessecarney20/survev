@@ -261,6 +261,17 @@ export class Gas {
         return this.mode === GasMode.Waiting ? left + (GasStages[this.stage + 1]?.duration ?? 0) : left;
     }
 
+    /** how much of the time until it has closed for good is over, 0 to 1 */
+    get progress() {
+        let over = 0;
+        let all = 0;
+        GasStages.forEach(({ duration }, i) => {
+            all += duration;
+            over += i < this.stage ? duration : i === this.stage ? duration * this.gasT : 0;
+        });
+        return over / all;
+    }
+
     /** owner menu: finish the current wait or move right away */
     skipStage() {
         if (this._running) {

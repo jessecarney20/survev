@@ -14,6 +14,7 @@ import { GameObjectDefs } from "../../shared/defs/register.ts";
 import { DamageType, GameConfig, TeamMode } from "../../shared/gameConfig.ts";
 import type { BotDifficulty } from "../../shared/net/editMsg.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
+import { v2, type Vec2 } from "../../shared/utils/v2.ts";
 import { Config } from "./config.ts";
 import { WIPE_DISTANCE } from "./game/director.ts";
 import { Game } from "./game/game.ts";
@@ -193,6 +194,8 @@ function runMatch(run: number) {
     let next = 0;
     const started = performance.now();
     let ticks = 0;
+    const walks = new Map<number, { from: Vec2; wanted: number; time: number }>();
+    const walked = { all: 0, stuck: 0 };
     let legendLanded = -1;
     let golemWoke = -1;
     let golemFell = -1;
@@ -200,6 +203,19 @@ function runMatch(run: number) {
     while (!game.over && !game.stopped && game.startedTime < Number(args.time)) {
         game.update(DT);
         if (++ticks % 2 === 0) game.netSync();
+        for (const bot of game.botBarn.bots) {
+            const { player } = bot;
+            if (player.dead || player.aloft || player.vehicle) continue;
+            const walk = walks.get(player.__id) ?? { from: v2.copy(player.pos), wanted: 0, time: 0 };
+            walks.set(player.__id, walk);
+            walk.time += DT;
+            walk.wanted += v2.length(player.moveVel) * DT;
+            if (walk.time < 2) continue;
+            // two seconds of walking, and hardly a step further
+            walked.all++;
+            if (walk.wanted > 12 && v2.distance(walk.from, player.pos) < 3 && !bot.target) walked.stuck++;
+            walks.delete(player.__id);
+        }
         if (args.watch && game.started && game.director.star) {
             const now = game.director.star;
             if (now !== star) {
@@ -238,6 +254,7 @@ function runMatch(run: number) {
     const sleds = game.vehicleBarn.vehicles;
     const ice = game.iceWalls.stats;
     const walls = game.botBarn.bots.map((b) => b.wall.stats).filter((s) => s.thrown > 0);
+    const routes = game.botBarn.nav.stats;
     const length = game.startedTime;
     const realMs = performance.now() - started;
     const left = game.playerBarn.livingPlayers.length;
@@ -290,6 +307,14 @@ function runMatch(run: number) {
             } s spent behind them, ${all("healed").toFixed(0)} health won back there`,
         );
     }
+
+    console.log(
+        `   finding their way: walking on the spot ${
+            ((walked.stuck / Math.max(1, walked.all)) * 100).toFixed(1)
+        }% of the time, ${routes.searches} routes (${routes.partial} to places nobody can get to), ${
+            (routes.ms / ticks).toFixed(2)
+        } ms per tick (${routes.worst.toFixed(0)} at worst)`,
+    );
 
     if (args.watch) {
         const lengths = [...show.shots].sort((a, b) => a - b);

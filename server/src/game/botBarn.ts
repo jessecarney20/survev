@@ -3,13 +3,15 @@ import { GameConfig, type InventoryItem } from "../../../shared/gameConfig.ts";
 import type { BotDifficulty } from "../../../shared/net/editMsg.ts";
 import * as net from "../../../shared/net/net.ts";
 import { ObjectType } from "../../../shared/net/objectSerializeFns.ts";
-import { coldet } from "../../../shared/utils/coldet.ts";
+import { coldet, type Collider } from "../../../shared/utils/coldet.ts";
 import { collider } from "../../../shared/utils/collider.ts";
 import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import { BotDrop } from "./botDrop.ts";
 import { botLoadout, shuffledNames } from "./botLooks.ts";
+import { BotLoot, gunValue } from "./botLoot.ts";
+import { BotNav, BotPath, type Destination } from "./botNav.ts";
 import { BotRider } from "./botRider.ts";
 import { type BotSettings, readBotSettings } from "./botSettings.ts";
 import { BotWall } from "./botWall.ts";
@@ -72,7 +74,32 @@ const DIFFICULTY: Record<
     pro: { skill: [0.88, 1], react: [0.13, 0.25], turn: 1.7, push: 0, trigger: 1.2 },
 };
 
-type GunInfo = { slot: number; shotgun: boolean; longRange: boolean; speed: number; auto: boolean };
+/**
+ * How many of everybody are still there in a good match (0 to 1), by how far the gas has
+ * come. When it goes faster than that bots let each other go more often, when it drags they
+ * look for fights, so there is somebody left for the night at the end.
+ */
+const SURVIVORS: ReadonlyArray<readonly [number, number]> = [
+    [0, 1],
+    [0.12, 0.98],
+    [0.27, 0.88],
+    [0.4, 0.74],
+    [0.53, 0.58],
+    [0.67, 0.42],
+    [0.8, 0.26],
+    [0.9, 0.14],
+    [1, 0.04],
+];
+
+type GunInfo = {
+    slot: number;
+    shotgun: boolean;
+    longRange: boolean;
+    speed: number;
+    auto: boolean;
+    /** the better gun is the one in hand when nothing else decides */
+    power: number;
+};
 
 /**
  * A computer player that tries to play like a person: it loots before it
@@ -113,10 +140,17 @@ export class AiBot {
     clock = 0;
     lootTarget: Loot | null = null;
     lootTicker = 0;
+    /** how long we have been standing on it */
+    private lootAt = 0;
+    /** what is worth picking up */
+    loot: BotLoot;
     /** loot we walked to but could not take (full slots, worse armor...) */
     skipLoot = new Set<number>();
     /** a crate (or anything else with loot inside) we are breaking open */
     crate: Obstacle | null = null;
+    /** where to stand for that, looked up again now and then (others break things too) */
+    private crateSpot: Vec2 | null = null;
+    private crateSpotTicker = 0;
     crateTicker = 0;
     skipCrates = new Set<number>();
     wanderPos: Vec2;
@@ -162,6 +196,12 @@ export class AiBot {
     strikeTicker = 0;
     sprayTime = 0;
     clickTicker = 0;
+    /** the way to wherever we are going */
+    path: BotPath;
+    /** where that is, set anew every tick */
+    private goal: Destination | null = null;
+    private onPath = false;
+    private stuckCount = 0;
     /** Ice Walls: throwing them up, shooting them down */
     wall: BotWall;
     /** shooting at the ice someone hides behind */
@@ -172,6 +212,7 @@ export class AiBot {
     dodgeAt = Infinity;
     /** some leave for the new circle with time to spare, some at the last moment */
     private headStart = util.random(2, 16);
+    private leaving = false;
     /** the Frost Golem is coming at us: when we start to run */
     private golemAt = Infinity;
     /** grenades close by: when we notice each of them (some never) */
@@ -182,6 +223,8 @@ export class AiBot {
         this.lastPos = v2.copy(player.pos);
         this.rider = new BotRider(this);
         this.wall = new BotWall(this);
+        this.path = new BotPath(this);
+        this.loot = new BotLoot(this);
         this.setDifficulty(difficulty);
     }
 
@@ -301,7 +344,62 @@ export class AiBot {
     private mustLeave(): boolean {
         const { gas } = this.game;
         const way = v2.distance(this.player.pos, gas.posNew) - gas.radNew * 0.88;
-        return way > 0 && gas.closedIn < way / 9 + this.headStart;
+        // (once on the way, a few steps closer are no reason to turn back)
+        const time = way / 9 + this.headStart + (this.leaving ? 12 : 0);
+        return this.leaving = way > 0 && gas.closedIn < time;
+    }
+
+    /** break this open next (or stop doing that) */
+    private breakOpen(crate: Obstacle | null) {
+        if (crate === this.crate) return;
+        this.crate = crate;
+        this.crateSpot = null;
+        this.crateTicker = this.crateSpotTicker = 0;
+    }
+
+    /** nothing else between us and what we want to break open */
+    private canHit(crate: Obstacle, from: Vec2): boolean {
+        const { min, max } = collider.toAabb(crate.collider);
+        // (its nearest side: the far one may well be inside a wall)
+        const side = v2.create(math.clamp(from.x, min.x, max.x), math.clamp(from.y, min.y, max.y));
+        return !this.game.grid.intersectLineSegment(from, side).some((obj) =>
+            obj !== crate && obj.__type === ObjectType.Obstacle && !obj.dead && obj.collidable
+            && util.sameLayer(obj.layer, crate.layer) && collider.intersectSegment(obj.collider, from, side)
+        );
+    }
+
+    /** where to stand to break something open: next to it, with nothing else in between */
+    private besideCrate(crate: Obstacle): Vec2 | null {
+        const { min, max } = collider.toAabb(crate.collider);
+        const middle = v2.mul(v2.add(min, max), 0.5);
+        const p = this.player;
+        const { nav } = this.game.botBarn;
+        let best: Vec2 | null = null;
+        let bestDist = Infinity;
+        for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            const out = v2.create(Math.cos(a), Math.sin(a));
+            const edge = v2.create(
+                math.clamp(middle.x + out.x * 20, min.x, max.x),
+                math.clamp(middle.y + out.y * 20, min.y, max.y),
+            );
+            const at = v2.add(edge, v2.mul(out, 1.5));
+            const dist = v2.distance(at, p.pos);
+            if (dist >= bestDist || !nav.fits(at, p.layer & 1) || !this.canHit(crate, at)) continue;
+            best = at;
+            bestDist = dist;
+        }
+        return best;
+    }
+
+    /** somebody's Ice Wall between us and everywhere else: that has to go */
+    private findIce(): Obstacle | null {
+        const p = this.player;
+        for (const obj of this.game.grid.intersectCollider(collider.createCircle(p.pos, 9))) {
+            if (obj.__type !== ObjectType.Obstacle || obj.dead || !obj.type.startsWith("ice_wall")) continue;
+            if (util.sameLayer(obj.layer, p.layer) && !this.skipCrates.has(obj.__id)) return obj;
+        }
+        return null;
     }
 
     /** enemies we can see, closest first */
@@ -362,9 +460,10 @@ export class AiBot {
                 longRange: def.fireMode === "single" && (def.ammo === "762mm" || def.ammo === "556mm"),
                 speed: bullet?.speed ?? 100,
                 auto: def.fireMode === "auto",
+                power: gunValue(weap.type).power,
             });
         }
-        return out;
+        return out.sort((a, b) => b.power - a.power);
     }
 
     /** shotgun up close, rifles at range, anything else in between */
@@ -415,7 +514,8 @@ export class AiBot {
 
     /** the gas is small or few are left: everyone has to fight now */
     lateGame(): boolean {
-        return this.game.startedTime > 300 || this.game.playerBarn.livingPlayers.length <= 6;
+        const { startedTime, playerBarn, botBarn } = this.game;
+        return startedTime > 300 || (playerBarn.livingPlayers.length <= 6 && botBarn.pace > 0.7);
     }
 
     /** how far away a ready bot starts fights, by the guns it carries */
@@ -444,6 +544,8 @@ export class AiBot {
             if (obj.isDoor || obj.isWall) continue;
             const def = MapObjectDefs.typeToDef(obj.type, "obstacle");
             if (!def.loot.length || def.explosion || def.health > 250) continue;
+            // (fists do nothing to these)
+            if (def.armorPlated || def.stonePlated) continue;
             const dist = v2.distance(obj.pos, p.pos);
             if (dist < bestDist) {
                 bestDist = dist;
@@ -556,6 +658,11 @@ export class AiBot {
         }
 
         this.thinkTicker -= dt;
+        // got it (or someone else did): on to the next one right away
+        if (this.lootTarget?.destroyed) {
+            this.lootTarget = null;
+            this.thinkTicker = 0;
+        }
         if (this.thinkTicker <= 0) {
             this.thinkTicker = util.random(0.18, 0.3);
             this.think();
@@ -571,15 +678,13 @@ export class AiBot {
 
         const msg = new net.InputMsg();
         let desired = v2.create(0, 0);
+        this.goal = null;
         let aimPoint: Vec2 | null = null;
         let wantFire = false;
 
         const target = this.target && !this.target.dead ? this.target : null;
         const reloading = p.actionType === GameConfig.Action.Reload;
-        const toCover = () => {
-            const d = v2.sub(this.cover!, p.pos);
-            return v2.length(d) < 0.8 ? v2.create(0, 0) : d;
-        };
+        const toCover = () => v2.distance(this.cover!, p.pos) < 0.8 ? v2.create(0, 0) : this.goTo(this.cover!, 0.7);
 
         const shelter = this.wall.shelter;
         if (target && this.visible) {
@@ -645,8 +750,7 @@ export class AiBot {
             }
         } else if (shelter) {
             // behind our own ice: stay there until we are patched up
-            desired = v2.sub(shelter.stay, p.pos);
-            if (v2.length(desired) < 0.8) desired = v2.create(0, 0);
+            if (v2.distance(shelter.stay, p.pos) > 0.8) desired = this.goTo(shelter.stay, 0.7);
             aimPoint = shelter.look;
         } else if (
             target && this.lastSeenPos
@@ -666,7 +770,7 @@ export class AiBot {
             if (this.retreating && this.cover) {
                 desired = toCover();
             } else if (this.chasing) {
-                desired = v2.sub(this.lastSeenPos, p.pos);
+                desired = this.goTo(this.lastSeenPos, 1.5);
                 if (v2.length(desired) < 2) this.lastSeenPos = null;
             }
         } else if (p.vehicle) {
@@ -675,19 +779,27 @@ export class AiBot {
             // no gun and someone armed is around: get away, behind something if we can
             desired = this.cover ? toCover() : v2.sub(p.pos, this.avoidPos);
             if (this.lootTarget && !this.lootTarget.destroyed && v2.distance(this.lootTarget.pos, p.pos) < 5) {
-                desired = v2.sub(this.lootTarget.pos, p.pos);
-                if (v2.length(desired) < 2) msg.addInput(GameConfig.Input.Loot);
+                desired = this.goTo(this.lootTarget.pos, 1.6);
+                if (v2.length(desired) < 2 && this.loot.take(this.lootTarget)) msg.addInput(GameConfig.Input.Loot);
             }
         } else if (rider.sled) {
+            this.goTo(rider.sled.pos, 2.5, 0);
             desired = rider.walk() ?? desired;
         } else if (this.mustLeave()) {
-            desired = v2.sub(gas.posNew, p.pos);
+            desired = this.goTo(gas.posNew, gas.radNew * 0.8, 0);
         } else if (this.lootTarget && !this.lootTarget.destroyed) {
-            desired = v2.sub(this.lootTarget.pos, p.pos);
+            desired = this.goTo(this.lootTarget.pos, 1.6);
             this.lootTicker += dt;
-            if (v2.length(desired) < 2) msg.addInput(GameConfig.Input.Loot);
+            // (nobody picks things up with a bandage in their hands)
+            if (v2.length(desired) < 2 && p.actionType !== GameConfig.Action.UseItem) {
+                if (this.loot.take(this.lootTarget)) msg.addInput(GameConfig.Input.Loot);
+                this.lootAt += dt;
+            }
             // give up on loot we can't reach or can't take
-            if (this.lootTicker > 5 || (v2.length(desired) < 2 && this.lootTicker > 1)) {
+            if (
+                this.lootAt > 1 || this.lootTicker > 5 + this.path.left / 8
+                || this.path.noWay(this.lootTarget.pos)
+            ) {
                 this.skipLoot.add(this.lootTarget.__id);
                 this.lootTarget = null;
             }
@@ -695,32 +807,41 @@ export class AiBot {
             // walk up to the crate and punch it open
             const crate = this.crate;
             this.crateTicker += dt;
-            if (coldet.test(collider.createCircle(p.pos, 2.1), crate.collider)) {
+            let reachable = true;
+            if (coldet.test(collider.createCircle(p.pos, 2.1), crate.collider) && this.canHit(crate, p.pos)) {
                 this.equip(GameConfig.WeaponSlot.Melee);
                 aimPoint = crate.pos;
                 this.clickTicker -= dt;
                 wantFire = this.clickTicker <= 0 && p.actionType === GameConfig.Action.None;
                 if (wantFire) this.clickTicker = util.random(0.22, 0.4);
             } else {
-                desired = v2.sub(crate.pos, p.pos);
+                this.crateSpotTicker -= dt;
+                if (this.crateSpotTicker <= 0) {
+                    this.crateSpotTicker = 2;
+                    this.crateSpot = this.besideCrate(crate);
+                }
+                reachable = !!this.crateSpot && !this.path.noWay(this.crateSpot);
+                if (this.crateSpot) desired = this.goTo(this.crateSpot, 0.5);
             }
-            if (this.crateTicker > 12) {
+            if (!reachable || this.crateTicker > 12 + this.path.left / 8) {
                 this.skipCrates.add(crate.__id);
-                this.crate = null;
+                this.breakOpen(null);
             }
         } else if (this.goForLegendary()) {
             // the Legendary Drop: everyone near enough runs for it and unlocks it
             const crate = this.game.map.legendaryCrate!;
-            desired = v2.sub(crate.pos, p.pos);
+            desired = this.goTo(crate.pos, 3);
             // within reach of its lock (the button's reach plus the player's radius is 2)
             if (coldet.test(collider.createCircle(p.pos, 1.8), crate.collider)) {
                 desired = v2.create(0, 0);
                 msg.addInput(GameConfig.Input.Use);
             }
         } else {
-            desired = v2.sub(this.wanderPos, p.pos);
+            desired = this.goTo(this.wanderPos, 2.5, 0);
             this.wanderTicker -= dt;
-            if (v2.length(desired) < 3 || this.wanderTicker <= 0) this.pickWanderPos();
+            const noWay = this.path.noWay(this.wanderPos);
+            if (noWay) this.breakOpen(this.findIce());
+            if (v2.length(desired) < 3 || this.wanderTicker <= 0 || noWay) this.pickWanderPos();
         }
 
         // a grenade now and then (a frag, a Cryo Grenade, a MIRV): at someone in
@@ -803,18 +924,20 @@ export class AiBot {
                 const safe = v2.normalizeSafe(v2.sub(gas.posNew, p.pos));
                 flee = v2.add(v2.normalizeSafe(away), v2.mul(safe, 0.4));
                 desired = flee;
+                this.goal = null;
             }
         }
 
         // the gas always wins: run back to the safe zone (to a sled first, if one is close)
         if (outsideGas && !(rider.sled && v2.distance(rider.sled.pos, p.pos) < 20)) {
-            desired = v2.sub(gas.posNew, p.pos);
+            desired = this.goTo(gas.posNew, gas.radNew * 0.8, 0);
         }
 
         // the Frost Golem: keep out of its reach
         const golem = this.keepFromGolem();
         if (golem) {
             desired = golem.way;
+            this.goal = null;
             if (golem.dist < 11) {
                 // no shooting or bandaging on the run, both slow us down
                 wantFire = false;
@@ -830,6 +953,7 @@ export class AiBot {
             this.dodgeAt = this.clock + util.random(this.react[0], this.react[1]) * 0.7;
         } else if (this.clock > this.dodgeAt) {
             desired = jump;
+            this.goal = null;
             this.steerTicker = 0;
         }
 
@@ -837,15 +961,20 @@ export class AiBot {
         const away = this.runFromGrenade();
         if (away) {
             desired = away;
+            this.goal = null;
             this.steerTicker = Math.min(this.steerTicker, 0.05);
         }
 
-        // walk around trees, rocks and walls instead of into them
+        // the way there, if we know it; or at least around trees, rocks and walls
+        // instead of into them
         this.steerTicker -= dt;
         if (this.steerTicker <= 0 && !p.vehicle) {
             this.steerTicker = 0.1;
-            this.steerDir = this.steer(desired);
+            const way = this.goal && this.path.toward(this.goal);
+            this.steerDir = way ?? this.steer(desired);
+            this.onPath = !!way;
         }
+        if (this.onPath && this.goal && this.path.door(dt, this.steerDir)) msg.addInput(GameConfig.Input.Interact);
         let move = v2.length(desired) > 0.05 ? this.steerDir : v2.create(0, 0);
         if (p.vehicle) {
             move = rider.drive(dt, msg, flee);
@@ -859,13 +988,20 @@ export class AiBot {
             this.stuckTicker = 0;
             if (v2.length(move) > 0.1 && v2.distance(p.pos, this.lastPos) < 0.8) {
                 msg.addInput(GameConfig.Input.Interact);
-                this.escapeTicker = util.random(0.5, 1.0);
+                this.path.stuck();
+                this.stuckCount++;
+                const giveUp = !this.onPath || this.stuckCount > 2;
+                this.escapeTicker = giveUp ? util.random(0.5, 1.0) : util.random(0.15, 0.35);
                 const a = Math.random() * Math.PI * 2;
                 this.escapeDir = this.steer(v2.create(Math.cos(a), Math.sin(a)));
                 this.strafeDir *= -1;
-                if (this.lootTarget) this.skipLoot.add(this.lootTarget.__id);
-                this.lootTarget = null;
-                this.cover = null;
+                if (giveUp) {
+                    if (this.lootTarget) this.skipLoot.add(this.lootTarget.__id);
+                    this.lootTarget = null;
+                    this.cover = null;
+                }
+            } else {
+                this.stuckCount = 0;
             }
             this.lastPos = v2.copy(p.pos);
         }
@@ -905,6 +1041,12 @@ export class AiBot {
         msg.toMouseLen = Math.min(aimDist, net.Constants.MouseMaxDist);
 
         p.handleInput(msg);
+    }
+
+    /** walk to `pos` by the best way there is, this near is near enough */
+    private goTo(pos: Vec2, rad: number, floor = this.player.layer & 1): Vec2 {
+        this.goal = { pos, rad, floor };
+        return v2.sub(pos, this.player.pos);
     }
 
     /** the walkable direction closest to where we want to go */
@@ -947,29 +1089,33 @@ export class AiBot {
             : null;
         const seen = this.lookAround(attacker);
         const late = this.lateGame();
-        const ready = late || this.clock > this.lootUntil || this.geared();
+        const { pace } = this.game.botBarn;
+        // (too many are out already: carry on looting instead of going after the rest)
+        const ready = late || (pace > 0.7 && (this.clock > this.lootUntil || this.geared()));
 
         // pick a fight, or someone to stay away from
         let fight: Player | null = null;
         let avoid: Player | null = null;
         for (const [dist, other] of seen) {
             const fightingBack = other === attacker;
+            // (people always get a real match, however it is going)
+            const keen = other.client.isAiBot ? pace : 1;
             if (armed) {
                 // early on only fights that come close (an armed enemy is a threat,
                 // someone with fists isn't worth the time); geared up, anything our guns reach
                 const range = fightingBack
                     ? Infinity
                     : ready
-                    ? this.fightRange(guns)
+                    ? this.fightRange(guns) * Math.min(1, keen)
                     : this.hasGun(other)
-                    ? 4 + this.aggression * 8
+                    ? (4 + this.aggression * 8) * keen
                     : 4 + this.aggression * 3;
                 if (dist >= range) continue;
                 // someone further off: people often let them go and carry on
                 if (!fightingBack && dist > 12 && other !== this.target) {
                     const until = this.passOn.get(other.__id);
                     if (until === undefined || this.clock > until + 4) {
-                        const engage = Math.random() < 0.15 + this.aggression * 0.35;
+                        const engage = Math.random() < (0.15 + this.aggression * 0.35) * keen ** 3;
                         this.passOn.set(other.__id, engage ? -99 : this.clock + util.random(6, 12));
                         if (!engage) continue;
                     } else if (this.clock < until) {
@@ -1022,13 +1168,15 @@ export class AiBot {
         // chase someone who got away only when healthy, geared and keen (or they're nearly dead)
         const target = this.target;
         if (target && !fight) {
-            this.chasing = (ready && p.health > 60 && this.aggression > 0.6) || (late && p.health > 40);
+            this.chasing = pace > 0.75
+                && ((ready && p.health > 60 && this.aggression > 0.6) || (late && p.health > 40));
         }
 
         // losing, reloading or unarmed with a gun nearby: find cover
         const reloading = p.actionType === GameConfig.Action.Reload;
         // before the bot is ready it gives up on a fight sooner, like someone who'd rather loot
-        const losing = p.health < (ready ? 45 : 60) && (!target || target.health > p.health + 10 || !armed);
+        const enough = (ready ? 45 : 60) + (1 - Math.min(1, pace)) * 45;
+        const losing = p.health < enough && (!target || target.health > p.health + 10 || !armed);
         const heard = target && v2.distance(target.pos, p.pos) < 25 ? target.pos : this.lastSeenPos;
         const threatPos = target && (losing || reloading)
             ? heard
@@ -1061,6 +1209,8 @@ export class AiBot {
         if (!fight) {
             if (this.nade) {
                 // a grenade is out: leave it in hand until it is thrown
+            } else if (this.lootTarget && v2.distance(this.lootTarget.pos, p.pos) < 2.5) {
+                // about to pick something up: the gun it replaces is already in hand
             } else if (guns.length && !this.crate) this.equip(guns[0].slot);
             else this.equip(GameConfig.WeaponSlot.Melee);
             // (not in the red zone: bandaging slows us down)
@@ -1083,53 +1233,28 @@ export class AiBot {
         // look for something worth picking up when nobody is around
         if (this.target || p.vehicle) {
             this.lootTarget = null;
-            this.crate = null;
+            this.breakOpen(null);
             rider.look();
             return;
         }
-        if (this.lootTarget && !this.lootTarget.destroyed) {
+        // (walled in: first out of here)
+        if (this.crate && !this.crate.dead && this.crate.type.startsWith("ice_wall")) return;
+        // (still worth the walk? something picked up on the way may have changed that)
+        if (this.lootTarget && this.loot.worth(this.lootTarget) > 0) {
             rider.look();
             return;
         }
-        const needGun = this.guns().length < 2;
-        const ranked: Array<[number, Loot]> = [];
-        for (const loot of this.game.lootBarn.loots) {
-            if (loot.destroyed || !util.sameLayer(loot.layer, p.layer)) continue;
-            if (this.skipLoot.has(loot.__id)) continue;
-            const dist = v2.distance(loot.pos, p.pos);
-            if (dist > LOOT_RANGE) continue;
-            const def = GameObjectDefs.typeToDef(loot.type);
-            let value = 0;
-            if (def.type === "gun") value = needGun ? (armed ? 3 : 5) : 0;
-            else if (def.type === "helmet" || def.type === "chest" || def.type === "backpack") value = 2;
-            else if (def.type === "heal" || def.type === "boost") value = 1.5;
-            else if (def.type === "ammo") value = 1;
-            else if (def.type === "scope") value = 0.6;
-            else if (def.type === "throwable") value = 0.8;
-            if (value > 0) ranked.push([dist / value, loot]);
-        }
-        ranked.sort((a, b) => a[0] - b[0]);
-        // of the best few, prefer one in plain sight (it is probably reachable)
-        let bestLoot: Loot | null = ranked[0]?.[1] ?? null;
-        for (const [, loot] of ranked.slice(0, 3)) {
-            if (this.lineOfSight(p.pos, loot.pos)) {
-                bestLoot = loot;
-                break;
-            }
-        }
-        if (bestLoot !== this.lootTarget) this.lootTicker = 0;
+        const bestLoot = this.loot.find(LOOT_RANGE, this.skipLoot);
+        if (bestLoot !== this.lootTarget) this.lootTicker = this.lootAt = 0;
         this.lootTarget = bestLoot;
 
         // nothing good on the ground close by: break open crates, like everyone does early on
         const wantGear = guns.length < 2 || !p.helmet || !p.chest;
         if (wantGear && (!bestLoot || v2.distance(bestLoot.pos, p.pos) > 20)) {
-            if (!this.crate || this.crate.dead) {
-                this.crate = this.findCrate();
-                this.crateTicker = 0;
-            }
+            if (!this.crate || this.crate.dead) this.breakOpen(this.findCrate());
             if (this.crate) this.lootTarget = null;
         } else {
-            this.crate = null;
+            this.breakOpen(null);
         }
         rider.look();
     }
@@ -1164,11 +1289,11 @@ export class AiBot {
         const gas = this.game.gas;
         const map = this.game.map;
         const p = this.player;
-        this.wanderTicker = util.random(5, 10);
+        this.wanderTicker = util.random(8, 15);
         for (let i = 0; i < 8; i++) {
             const pos = v2.add(p.pos, v2.randomUnit(util.random(20, 60)));
             const onMap = pos.x > map.shoreInset && pos.y > map.shoreInset && pos.x < map.width - map.shoreInset
-                && pos.y < map.height - map.shoreInset;
+                && pos.y < map.height - map.shoreInset && this.game.botBarn.nav.canStand(pos, 0);
             if (onMap && v2.distance(pos, gas.posNew) < gas.radNew * 0.8) {
                 this.wanderPos = pos;
                 return;
@@ -1184,11 +1309,39 @@ export class BotBarn {
     /** this match's names, in the order they are handed out */
     private names = shuffledNames();
 
+    private walkable: BotNav | null = null;
+
+    /** where one can walk and how to get there, made when the first bot asks */
+    get nav() {
+        return this.walkable ??= new BotNav(this.game);
+    }
+
+    /** something solid broke, appeared or moved */
+    solidsChanged(area: Collider, layer: number) {
+        this.walkable?.changed(area, layer);
+    }
+
     /** bot lobby settings, read fresh for every match (the owner menu can change them) */
     settings: BotSettings;
 
     constructor(readonly game: Game) {
         this.settings = readBotSettings();
+    }
+
+    /** below 1 when too many are out already, above it when too many are left (see SURVIVORS) */
+    pace = 1;
+    private paceTicker = 0;
+
+    private updatePace(dt: number) {
+        this.paceTicker -= dt;
+        if (this.paceTicker > 0) return;
+        this.paceTicker = 1;
+        const { gas, playerBarn } = this.game;
+        const { progress } = gas;
+        const i = Math.max(1, SURVIVORS.findIndex(([at]) => at >= progress));
+        const [[from, many], [to, few]] = [SURVIVORS[i - 1], SURVIVORS[i]];
+        const wanted = math.lerp((progress - from) / (to - from), many, few) * playerBarn.players.length;
+        this.pace = math.clamp(playerBarn.livingPlayers.length / Math.max(1, wanted), 0.45, 1.4);
     }
 
     get enabled() {
@@ -1210,9 +1363,11 @@ export class BotBarn {
             }
         }
 
+        if (this.bots.length) this.updatePace(dt);
         for (let i = 0; i < this.bots.length; i++) {
             this.bots[i].update(dt);
         }
+        this.walkable?.update();
     }
 
     /** owner menu: knock every bot out of the game */

@@ -1964,6 +1964,8 @@ export class GameMap {
         }
 
         this.addBounds(obstacle, !!buildingId);
+        // (the map itself is made before there are any bots)
+        this.game.botBarn?.solidsChanged(obstacle.collider, layer);
 
         return obstacle;
     }

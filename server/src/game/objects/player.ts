@@ -79,6 +79,7 @@ type FabricateThrowable = keyof typeof PerkProperties["fabricate"]["weights"];
 // crates (not walls) for the first GEYSER_AIRTIME seconds.
 const GEYSER_SPEED = 68;
 const GEYSER_DRAG = 2.6;
+export const GEYSER_THROW = GEYSER_SPEED / GEYSER_DRAG;
 const GEYSER_AIRTIME = 0.55;
 
 // On ice (the frozen ponds) players slide. The grips are how fast the slide

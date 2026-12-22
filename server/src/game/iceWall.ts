@@ -103,6 +103,7 @@ export class IceWallBarn {
                 this.resize(obstacle, math.lerp(block.age / grow, START, 1));
             } else if (block.age < life - melt) {
                 this.resize(obstacle, 1);
+                this.game.botBarn.solidsChanged(obstacle.collider, obstacle.layer);
                 block.next = life - melt;
             } else if (block.age < life) {
                 this.resize(obstacle, math.lerp((block.age - life + melt) / melt, 1, meltTo));
