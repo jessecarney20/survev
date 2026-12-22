@@ -3557,6 +3557,20 @@ body.watching #ui-bottom-center-1 {
     background-repeat: no-repeat;
 }
 
+/* a gun at full length, over its name; the light edge keeps dark guns visible on the dark slot */
+.holds-gun .ui-weapon-image {
+    position: absolute;
+    left: 6px;
+    top: 3px;
+    width: 118px;
+    height: 38px;
+    object-fit: contain;
+    object-position: left center;
+    filter: brightness(1.18) drop-shadow(0 0 1.5px rgba(214, 232, 255, 0.75)) drop-shadow(
+        0 2px 2px rgba(0, 0, 0, 0.45)
+    );
+}
+
 #ui-weapon-id-4 .ui-weapon-image {
     height: 52px;
     width: 52px;
@@ -5919,6 +5933,24 @@ span.ui-stats-header-value {
         left: 2px;
         bottom: 0px;
         transform: rotate(10deg);
+    }
+
+    .holds-gun .ui-weapon-image {
+        left: 2px;
+        top: 1px;
+        width: 60px;
+        height: 17px;
+        object-position: center;
+    }
+
+    .holds-gun .ui-weapon-name {
+        width: auto;
+        left: 2px;
+        right: 2px;
+        margin-top: 22px;
+        font-size: 9px;
+        text-align: center;
+        white-space: nowrap;
     }
 
     #ui-weapon-id-4 .ui-weapon-image {

@@ -15,6 +15,7 @@ import {
 } from "./gameObjects/gearDefs.ts";
 import { type GunDef, GunDefs } from "./gameObjects/gunDefs.ts";
 import { type HealEffectDef, HealEffectDefs } from "./gameObjects/healEffectDefs.ts";
+import { useItemArt } from "./gameObjects/itemArt.ts";
 import { type MeleeDef, MeleeDefs } from "./gameObjects/meleeDefs.ts";
 import { type OutfitDef, OutfitDefs } from "./gameObjects/outfitDefs.ts";
 import { type PassDef, PassDefs } from "./gameObjects/passDefs.ts";
@@ -74,6 +75,8 @@ export type LootDef =
 // side-effect-only imports, and client and server must list the same types)
 Object.assign(BulletDefs, PrismfallBulletDefs);
 Object.assign(GunDefs, PrismfallGunDefs);
+// and everything gets its 3D pictures
+useItemArt();
 
 const ObjectDefsList: Array<Record<string, GameObjectDef>> = [
     BulletDefs,

@@ -1,8 +1,6 @@
 import * as PIXI from "pixi.js-legacy";
 
 import type { LootDef } from "../../../shared/defs/gameObjectDefs.ts";
-import type { AmmoDef } from "../../../shared/defs/gameObjects/gearDefs.ts";
-import type { GunDef } from "../../../shared/defs/gameObjects/gunDefs.ts";
 import type { XPDef } from "../../../shared/defs/gameObjects/xpDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { GameConfig } from "../../../shared/gameConfig.ts";
@@ -18,6 +16,7 @@ import { device } from "../device.ts";
 import type { Map } from "../map.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
+import { getLootPad, getRays, PAD_SIZE } from "./lootPads.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
 import type { Emitter, ParticleBarn } from "./particles.ts";
 import type { Player } from "./player.ts";
@@ -26,7 +25,7 @@ import type { Player } from "./player.ts";
 // Rare loot glows, so a good find stands out across the snow: gold for the
 // best there is (the mythic and crimson airdrop guns, level 3 gear, the 15x
 // scope, the Sleighbell and the Frostbite), violet for the rare guns and the
-// 8x scope. A soft halo under the item that breathes slowly.
+// 8x scope. A halo with turning rays under the item, which breathes slowly.
 // ---------------------------------------------------------------------------
 const GLOW_GOLD = new Set([
     "usas",
@@ -75,23 +74,11 @@ function glowColour(type: string): number | null {
     if (GLOW_VIOLET.has(type)) return 0xb47bff;
     return null;
 }
-let glowTexture: PIXI.Texture | null = null;
-function getGlowTexture() {
-    if (!glowTexture) {
-        const size = 128;
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = size;
-        const g = canvas.getContext("2d")!;
-        const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-        grad.addColorStop(0, "rgba(255,255,255,0.95)");
-        grad.addColorStop(0.45, "rgba(255,255,255,0.55)");
-        grad.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = grad;
-        g.fillRect(0, 0, size, size);
-        glowTexture = PIXI.Texture.from(canvas);
-    }
-    return glowTexture;
-}
+
+/** guns lie at an angle, the muzzle up to the right (a pair of them is crossed already) */
+const GUN_TILT = -0.42;
+/** the shadow things throw on their disc, to the lower right, in units */
+const SHADOW = { x: 0.1, y: 0.16, alpha: 0.34 };
 
 export class Loot implements AbstractObject {
     __id!: number;
@@ -100,10 +87,13 @@ export class Loot implements AbstractObject {
 
     ticker = 0;
     playDropSfx = false;
-    container = new PIXI.Sprite();
+    /** the light under rare loot */
+    glow = new PIXI.Sprite(getRays());
+    container = new PIXI.Container();
+    /** the disc it lies on */
+    pad = new PIXI.Sprite();
+    shadow = new PIXI.Sprite();
     sprite = new PIXI.Sprite();
-    /** the halo under rare loot */
-    glow = new PIXI.Sprite(getGlowTexture());
     emitter: Emitter | null = null;
 
     updatedData!: boolean;
@@ -121,14 +111,13 @@ export class Loot implements AbstractObject {
     imgScale!: number;
 
     constructor() {
-        this.container.anchor.set(0.5, 0.5);
-        this.container.scale.set(1, 1);
-        this.sprite.anchor.set(0.5, 0.5);
-        this.sprite.scale.set(0.8, 0.8);
-        this.glow.anchor.set(0.5, 0.5);
         this.glow.visible = false;
-        this.container.addChild(this.glow);
-        this.container.addChild(this.sprite);
+        this.shadow.tint = 0x0b1530;
+        this.shadow.alpha = SHADOW.alpha;
+        for (const part of [this.glow, this.pad, this.shadow, this.sprite]) {
+            part.anchor.set(0.5, 0.5);
+            this.container.addChild(part);
+        }
     }
 
     m_init() {
@@ -193,23 +182,9 @@ export class Loot implements AbstractObject {
 
             const innerScale = itemDef.lootImg.innerScale
                 || 0.8;
-            this.sprite.scale.set(innerScale, innerScale);
             this.sprite.texture = PIXI.Texture.from(itemDef.lootImg.sprite);
             this.sprite.tint = itemDef.lootImg.tint;
-            this.container.texture = itemDef.lootImg.border
-                ? PIXI.Texture.from(itemDef.lootImg.border)
-                : PIXI.Texture.EMPTY;
-            if (this.isPreloadedGun) {
-                this.container.texture = PIXI.Texture.from("loot-circle-outer-06.img");
-            }
-            const ammo = GameObjectDefs.typeToDefSafe((itemDef as GunDef).ammo) as AmmoDef;
-            if (ammo) {
-                this.container.tint = ammo.lootImg.tintDark;
-            } else if (itemDef.lootImg.borderTint) {
-                this.container.tint = itemDef.lootImg.borderTint;
-            } else {
-                this.container.tint = 0;
-            }
+            this.pad.texture = getLootPad(this.type, itemDef, this.isPreloadedGun);
 
             if (itemDef.type == "xp" && itemDef.emitter) {
                 this.emitter = ctx.particleBarn.addEmitter(itemDef.emitter, {
@@ -218,20 +193,24 @@ export class Loot implements AbstractObject {
                 });
             }
 
-            this.sprite.rotation = itemDef.lootImg.rot
-                ? itemDef.lootImg.rot!
-                : 0;
-            this.sprite.scale.x = itemDef.lootImg.mirror
-                ? -innerScale
-                : innerScale;
+            this.sprite.rotation = itemDef.type === "gun" && !itemDef.isDual
+                ? GUN_TILT
+                : (itemDef.lootImg.rot ?? 0);
+            this.sprite.scale.set(itemDef.lootImg.mirror ? -innerScale : innerScale, innerScale);
+
+            this.shadow.visible = !perfMode.enabled;
+            this.shadow.texture = this.sprite.texture;
+            this.shadow.rotation = this.sprite.rotation;
+            this.shadow.scale.copyFrom(this.sprite.scale);
+            // (one unit is 16 pixels at scale 1)
+            this.shadow.position.set((SHADOW.x * 16) / this.imgScale, (SHADOW.y * 16) / this.imgScale);
 
             const glow = perfMode.enabled ? null : glowColour(this.type);
             this.glow.visible = glow !== null;
             if (glow !== null) {
                 this.glow.tint = glow;
-                // the halo reaches past the loot circle (its local units are the circle's pixels)
-                const size = Math.max(this.container.texture.width, 96) * 2.3;
-                this.glow.width = this.glow.height = size;
+                // it reaches past the disc (whose pixels are the units here)
+                this.glow.width = this.glow.height = PAD_SIZE * 2.15;
             }
 
             this.container.visible = true;
@@ -320,7 +299,8 @@ export class LootBarn {
                 loot.container.position.set(screenPos.x, screenPos.y);
                 loot.container.scale.set(screenScale, screenScale);
                 if (loot.glow.visible) {
-                    loot.glow.alpha = 0.5 + 0.22 * Math.sin(loot.ticker * 2.6 + loot.__id);
+                    loot.glow.alpha = 0.58 + 0.18 * Math.sin(loot.ticker * 2.6 + loot.__id);
+                    loot.glow.rotation = loot.ticker * 0.35 + loot.__id;
                 }
 
                 if (IS_DEV && debug.loot && activePlayer.layer === loot.layer) {

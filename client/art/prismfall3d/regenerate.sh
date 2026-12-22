@@ -3,11 +3,13 @@
 # Regenerates the Blender-made Prismfall art and puts it into the game.
 # Needs Blender 4 on the PATH and Python 3 with Pillow and numpy.
 #
-#   bash client/art/prismfall3d/regenerate.sh                  # everything (about 2 hours on 4 cores)
+#   bash client/art/prismfall3d/regenerate.sh                  # everything (about 3 hours on 4 cores)
 #   bash client/art/prismfall3d/regenerate.sh players          # player bodies and fists (under a minute)
 #   bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
 #   bash client/art/prismfall3d/regenerate.sh ground           # snow tile, Heart crack glow, player shading (seconds)
-#   bash client/art/prismfall3d/regenerate.sh guns             # the six new guns
+#   bash client/art/prismfall3d/regenerate.sh guns             # the six holiday guns
+#   bash client/art/prismfall3d/regenerate.sh arsenal          # the 74 other guns
+#   bash client/art/prismfall3d/regenerate.sh arsenal m870 awc # chosen ones
 #   bash client/art/prismfall3d/regenerate.sh vehicles         # the snowmobiles and their parking deck
 #   bash client/art/prismfall3d/regenerate.sh vehicles sled-stop   # chosen parts
 #   bash client/art/prismfall3d/regenerate.sh snowcat          # the Snowcat: body, turret, wreck, ball, its pad
@@ -63,6 +65,11 @@ ground() {
 guns() {
     blend "$HERE/guns.py" -- "$OUT/guns"
     python3 "$HERE/finish_guns.py" "$OUT/guns"
+}
+
+arsenal() {
+    blend "$HERE/arsenal.py" -- "$OUT/arsenal" "$@"
+    python3 "$HERE/finish_guns.py" "$OUT/arsenal" --wider=1.25
 }
 
 vehicles() {
@@ -126,6 +133,7 @@ case "$WHAT" in
     map) map "$@" ;;
     ground) ground ;;
     guns) guns ;;
+    arsenal) arsenal "$@" ;;
     vehicles) vehicles "$@" ;;
     snowcat) snowcat "$@" ;;
     drop) drop "$@" ;;
@@ -140,6 +148,7 @@ case "$WHAT" in
         players
         map
         guns
+        arsenal
         vehicles
         snowcat
         drop
@@ -151,7 +160,7 @@ case "$WHAT" in
         frostmaw
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|arsenal [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
         exit 1
         ;;
 esac

@@ -1061,7 +1061,7 @@ def bounds():
     deps = bpy.context.evaluated_depsgraph_get()
     pts = []
     for o in bpy.context.scene.objects:
-        if o.type == "MESH":
+        if o.type in ("MESH", "CURVE"):
             e = o.evaluated_get(deps)
             pts += [e.matrix_world @ Vector(c) for c in e.bound_box]
     return pts

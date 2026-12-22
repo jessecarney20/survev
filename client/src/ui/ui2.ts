@@ -1247,6 +1247,8 @@ export class UiManager2 {
                 weaponDom.image.src = helpers.getSvgFromGameType(weaponState.type);
                 weaponDom.image.style.display = weaponDef ? "inline" : "none";
                 weaponDom.image.style.transform = weaponTransformCss;
+                // guns are shown at full length over their name
+                weaponDom.div.classList.toggle("holds-gun", weaponDef?.type === "gun");
             }
             if (weaponPatch.equipped) {
                 weaponDom.div.style.backgroundColor = weaponState.equipped

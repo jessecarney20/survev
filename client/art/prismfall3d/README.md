@@ -11,10 +11,11 @@ unit and band cuts stored as custom properties), the key light
 ## Regenerate everything with one command
 
 ```sh
-bash client/art/prismfall3d/regenerate.sh                 # everything (about 2 hours on 4 cores)
+bash client/art/prismfall3d/regenerate.sh                 # everything (about 3 hours on 4 cores)
 bash client/art/prismfall3d/regenerate.sh players         # player bodies and fists (under a minute)
 bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
 bash client/art/prismfall3d/regenerate.sh ground          # snow ground, Heart crack glow, player shading
+bash client/art/prismfall3d/regenerate.sh arsenal m870 awc   # chosen guns
 bash client/art/prismfall3d/regenerate.sh vehicles|snowcat|drop|icewall|dragon|camp|blast|husky|frostmaw   # everything made since
 ```
 
@@ -51,6 +52,7 @@ a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
 | `render_all.py` | Renders everything (or the names you give it) with Cycles and saves the `.blend` sources |
 | `finish.py` | Halves the renders into game sprites in `client/public/img/map/prismfall3d-*.png` and writes the band heights to `shared/defs/mapObjects/obstacles/prismfall3dBands.ts` |
 | `guns.py`, `finish_guns.py` | The six holiday guns: from the side for the icon, and from above, held in the hands. Its parts (tubes, lathes, crystals, bows, bells) are what the other guns are built from too |
+| `arsenal.py`, `edge.py` | Every other gun of the game, 74 of them, from one kit of receivers, barrels, stocks, scopes and magazines; `edge.py` draws the thin dark edge round every item picture. `finish_guns.py --wider=1.25` finishes them, and `shared/defs/gameObjects/itemArt.ts` puts them into the game |
 | `player_shading.py` | The world-fixed sphere shading and soft shadow drawn on players |
 | `snow_tile.py` | The seamless snow ground (`client/public/img/prismfall/snow-tile.png`, 32 px per unit) |
 | `vehicles.py`, `finish_vehicles.py` | The two snowmobiles (body, skis, track, wreck) and their parking deck |

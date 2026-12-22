@@ -771,12 +771,11 @@ export class EmoteBarn {
                         e.sprite.rotation = 0;
                     }
 
+                    // the bubble was made for pictures of 128 pixels; the 3D ones are larger
+                    const { width, height } = e.sprite.texture.orig;
+                    const scale = (e.baseScale * 128) / Math.max(width, height, 128);
                     // Mirror if defined
-                    if (lootDef.lootImg.mirror) {
-                        e.sprite.scale.set(e.baseScale * -1, e.baseScale);
-                    } else {
-                        e.sprite.scale.set(e.baseScale, e.baseScale);
-                    }
+                    e.sprite.scale.set(lootDef.lootImg.mirror ? -scale : scale, scale);
 
                     // This 'emote_loot' type is primarily used in potato mode,
                     // and we'd like to highlight the new weapon that is acquired.
