@@ -350,10 +350,13 @@ export class BotRider {
         for (const obj of this.bot.game.grid.intersectCollider(area)) {
             if (obj.__type === ObjectType.Obstacle) {
                 if (obj.dead || !obj.collidable || obj.isSkin || !util.sameLayer(obj.layer, 0)) continue;
-                // at speed a crate is only a bump, unless it explodes
-                if (obj.destructible && sled.speed > 13 && obj.health < sled.speed * 5) {
-                    if (!MapObjectDefs.typeToDef(obj.type, "obstacle").explosion) continue;
+                if (MapObjectDefs.typeToDef(obj.type, "obstacle").explosion) {
+                    // it blows up: a wide berth
+                    out.push(collider.createCircle(obj.pos, 3.2));
+                    continue;
                 }
+                // at speed a crate is only a bump
+                if (obj.destructible && sled.speed > 13 && obj.health < sled.speed * 5) continue;
                 out.push(obj.collider);
             } else if (obj.__type === ObjectType.Vehicle) {
                 if (obj !== sled && !obj.dead && obj !== this.prey?.vehicle) {

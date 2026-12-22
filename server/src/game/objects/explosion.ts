@@ -19,6 +19,9 @@ interface LineCollision {
     dir: Vec2;
 }
 
+/** share of a blast that gets through to someone on a snowmobile */
+const RIDER_BLAST = 0.45;
+
 export class ExplosionBarn {
     explosions: Explosion[] = [];
     newExplosions: Explosion[] = [];
@@ -272,6 +275,10 @@ export class ExplosionBarn {
 
         if (obj.__type === ObjectType.Obstacle) {
             damage *= def.obstacleDamage;
+        } else if (obj.vehicle || obj.airborne > 0) {
+            // a snowmobile takes the worst of it for its rider, and someone it just threw
+            // off is already flying away
+            damage *= RIDER_BLAST;
         }
 
         obj.damage({

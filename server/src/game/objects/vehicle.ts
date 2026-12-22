@@ -126,6 +126,7 @@ export class Vehicle extends BaseGameObject {
     lastDriver: Player | null = null;
     /** the last thing that hurt it, for the credit when it blows up */
     private lastHit: DamageParams | null = null;
+    private lastHitAt = 0;
 
     /** thrown by a Frost Geyser: over rocks and trees, not walls */
     airborne = 0;
@@ -501,12 +502,14 @@ export class Vehicle extends BaseGameObject {
 
     /** its own knocks: hurt by what it ran into */
     private crash(amount: number, by?: Player) {
+        // shot at a moment ago: that is who gets the credit
+        const shooter = this.clock - this.lastHitAt < 8 ? this.lastHit?.source as Player | undefined : undefined;
         this.takeDamage({
             amount,
             damageType: GameConfig.DamageType.Player,
             gameSourceType: this.type,
             weaponSourceType: this.type,
-            source: by ?? (this.lastHit?.source as Player | undefined) ?? this.driver ?? this.lastDriver ?? undefined,
+            source: by ?? shooter ?? this.driver ?? this.lastDriver ?? undefined,
             dir: v2.create(0, 1),
         });
     }
@@ -517,6 +520,7 @@ export class Vehicle extends BaseGameObject {
         // a teammate's bullets do not wreck your ride
         if (rider && by?.__type === ObjectType.Player && by !== rider && by.teamId === rider.teamId) return;
         this.lastHit = params;
+        this.lastHitAt = this.clock;
         this.takeDamage(params);
     }
 
@@ -531,7 +535,6 @@ export class Vehicle extends BaseGameObject {
     }
 
     private explode(params: DamageParams) {
-        const blame = params.source ?? this.driver ?? this.lastDriver ?? undefined;
         this.dismount(true);
         this.dead = true;
         this.health = 0;
@@ -540,7 +543,8 @@ export class Vehicle extends BaseGameObject {
         this.turnVel = 0;
         this.setDirty();
         this.game.explosionBarn.addExplosion(this.def.explosion, v2.copy(this.pos), 0, {
-            source: blame,
+            // (nobody's fault when an airstrike or a barrel did it)
+            source: params.source,
             damageType: params.damageType,
             gameSourceType: this.type,
             weaponSourceType: params.weaponSourceType ?? params.gameSourceType,

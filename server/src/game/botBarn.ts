@@ -8,6 +8,7 @@ import { collider } from "../../../shared/utils/collider.ts";
 import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
+import { botLoadout, shuffledNames } from "./botLooks.ts";
 import { BotRider } from "./botRider.ts";
 import { type BotSettings, readBotSettings } from "./botSettings.ts";
 import { Client } from "./client.ts";
@@ -23,52 +24,23 @@ import { NoOpSocket } from "./socket.ts";
 // the same input message a real client would send, so they follow every game rule.
 //
 
-const BOT_NAMES = [
-    "Frostbite",
-    "Pinecone",
-    "Sleet",
-    "Tinsel",
-    "Icicle",
-    "Snowdrift",
-    "Cocoa",
-    "Mitten",
-    "Flurry",
-    "Blizzard",
-    "Juniper",
-    "Holly",
-    "Ember",
-    "Gingersnap",
-    "Nutmeg",
-    "Glacier",
-    "Tundra",
-    "Aurora",
-    "Comet",
-    "Frost",
-    "Sprig",
-    "Cedar",
-    "Chestnut",
-    "Marble",
-    "Whisker",
-    "Pebble",
-    "Rook",
-    "Wren",
-    "Kestrel",
-    "Bramble",
-    "Sable",
-    "Quill",
-    "Moss",
-    "Basil",
-    "Clove",
-    "Fable",
-    "Hazel",
-    "Lark",
-    "Nettle",
-    "Otter",
-];
-
-// how far bots notice enemies and loot (in world units, the screen is about 50 wide)
 /** the throwables bots use in a fight (not snowballs: they would only pelt each other) */
 const BOT_GRENADES = new Set(["frag", "cryo_grenade", "mirv"]);
+
+/** how far around it a throwable hurts, 0 for the ones nobody runs from */
+const blastRads = new Map<string, number>();
+function blastRad(type: string) {
+    let rad = blastRads.get(type);
+    if (rad === undefined) {
+        const def = GameObjectDefs.typeToDefSafe(type);
+        const blast = def?.type === "throwable" ? GameObjectDefs.typeToDefSafe(def.explosionType) : undefined;
+        rad = blast?.type === "explosion" && blast.damage >= 15 ? blast.rad.max : 0;
+        blastRads.set(type, rad);
+    }
+    return rad;
+}
+
+// how far bots notice enemies and loot (in world units, the screen is about 50 wide)
 const SIGHT_RANGE = 42;
 const LOOT_RANGE = 45;
 const PROBE_RAD = 1.1;
@@ -186,6 +158,8 @@ export class AiBot {
     rider: BotRider;
     /** a sled is coming at us: when we noticed */
     dodgeAt = Infinity;
+    /** grenades close by: when we notice each of them (some never) */
+    private nadesSeen = new Map<number, number>();
 
     constructor(readonly game: Game, readonly player: Player, difficulty: BotDifficulty) {
         this.wanderPos = v2.copy(player.pos);
@@ -236,6 +210,39 @@ export class AiBot {
             if (coldet.test(circle, obj.collider)) return true;
         }
         return false;
+    }
+
+    /** which way to run from the grenade closest to going off in our face */
+    private runFromGrenade(): Vec2 | null {
+        const p = this.player;
+        const { projectiles } = this.game.projectileBarn;
+        if (!projectiles.length) {
+            this.nadesSeen.clear();
+            return null;
+        }
+        let away: Vec2 | null = null;
+        let worst = 0;
+        for (const proj of projectiles) {
+            if (proj.dead || proj.destroyed || !util.sameLayer(proj.layer, p.layer)) continue;
+            const rad = blastRad(proj.type);
+            if (!rad) continue;
+            // (still flying: where it is headed)
+            const at = v2.add(proj.pos, v2.mul(proj.vel, 0.35));
+            const danger = rad + 3 - v2.distance(at, p.pos);
+            if (danger <= 0) continue;
+            let when = this.nadesSeen.get(proj.__id);
+            if (when === undefined) {
+                // everybody knows where their own one went
+                const notices = proj.playerId === p.__id || Math.random() < 0.35 + this.skill * 0.6;
+                const delay = proj.playerId === p.__id ? 0 : util.random(this.react[0], this.react[1]) * 1.3;
+                when = notices ? this.clock + delay : Infinity;
+                this.nadesSeen.set(proj.__id, when);
+            }
+            if (this.clock < when || danger <= worst) continue;
+            worst = danger;
+            away = v2.normalizeSafe(v2.sub(p.pos, at), this.steerDir);
+        }
+        return away;
     }
 
     /** enemies we can see, closest first */
@@ -703,6 +710,13 @@ export class AiBot {
             this.steerTicker = 0;
         }
 
+        // a grenade about to go off next to us: run
+        const away = this.runFromGrenade();
+        if (away) {
+            desired = away;
+            this.steerTicker = Math.min(this.steerTicker, 0.05);
+        }
+
         // walk around trees, rocks and walls instead of into them
         this.steerTicker -= dt;
         if (this.steerTicker <= 0 && !p.vehicle) {
@@ -1027,6 +1041,8 @@ export class AiBot {
 export class BotBarn {
     bots: AiBot[] = [];
     filled = false;
+    /** this match's names, in the order they are handed out */
+    private names = shuffledNames();
 
     /** bot lobby settings, read fresh for every match (the owner menu can change them) */
     settings: BotSettings;
@@ -1043,7 +1059,8 @@ export class BotBarn {
     update(dt: number) {
         // fill the lobby once the first real player has joined
         if (this.enabled && !this.filled && !this.game.started) {
-            const hasHuman = this.game.playerBarn.players.some((p) => !this.isBot(p));
+            const hasHuman = this.game.config.watch
+                || this.game.playerBarn.players.some((p) => !this.isBot(p));
             if (hasHuman) {
                 this.filled = true;
                 const count = Math.min(this.settings.botCount, this.game.map.mapDef.gameMode.maxPlayers - 1);
@@ -1093,12 +1110,13 @@ export class BotBarn {
         game.clientBarn.clients.push(client);
 
         const pos = game.map.getSpawnPos(group, team);
-        const name = BOT_NAMES[idx % BOT_NAMES.length]
-            + (idx >= BOT_NAMES.length ? ` ${Math.floor(idx / BOT_NAMES.length) + 1}` : "");
+        const name = this.names[idx % this.names.length]
+            + (idx >= this.names.length ? ` ${Math.floor(idx / this.names.length) + 1}` : "");
 
         // isMobile turns on the server's automatic pickup of guns, ammo and gear
         const player = new Player(game, pos, 0, client, name, false, true);
         client.player = player;
+        player.setLoadout(botLoadout(name));
         playerBarn.activatePlayer(player, group, team);
 
         this.bots.push(new AiBot(game, player, this.settings.difficulty));
