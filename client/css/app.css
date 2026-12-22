@@ -15,7 +15,7 @@ html, body {
     background: #80af49;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     html, body {
         font-size: 14px;
         position: fixed;
@@ -65,7 +65,7 @@ a:active {
     width: 1em;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .ui-spinner {
         font-size: 8px;
     }
@@ -91,7 +91,7 @@ a:active {
     width: 12px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     ::-webkit-scrollbar {
         width: 10px;
     }
@@ -123,7 +123,7 @@ a:active {
     margin-bottom: 124px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-main {
         margin-bottom: 0;
         height: 100%;
@@ -181,7 +181,7 @@ a:active {
     background-image: url(/img/survev_logo_full_ru.png);
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-row-header {
         background-size: 220px;
         height: 80px;
@@ -210,7 +210,7 @@ a:active {
     width: 300px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #server-warning {
         font-size: 12px;
         height: 18px;
@@ -232,7 +232,7 @@ a:active {
     }
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-main-center {
         margin-top: 10px;
         width: 636px;
@@ -269,7 +269,7 @@ a:active {
     max-height: 325px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .menu-block {
         max-height: initial;
     }
@@ -307,9 +307,7 @@ a:active {
     width: var(--width);
 }
 
-@media (max-width: 850px),
-    (max-width: 900px) and (-webkit-min-device-pixel-ratio: 3),
-    (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #ad-block-left {
         margin-right: 18px;
         --height: 165px;
@@ -489,7 +487,7 @@ a:active {
     width: 300px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-menu {
         height: 216px;
         padding: 10px;
@@ -511,7 +509,7 @@ a:active {
     width: 100%;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #btn-help {
         box-shadow: none;
         font-size: 12px;
@@ -532,7 +530,7 @@ a:active {
     margin-top: 30px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-help > h1 {
         margin-top: 12px;
     }
@@ -542,7 +540,7 @@ a:active {
     margin: 6px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-help > p {
         margin: 2px;
         font-size: 11px;
@@ -554,7 +552,7 @@ a:active {
     font-weight: 400;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-help span.help-action {
         font-size: 11px;
     }
@@ -564,7 +562,7 @@ a:active {
     font-weight: 700;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-help span.help-control {
         font-size: 11px;
     }
@@ -608,9 +606,7 @@ a:active {
     width: 300px;
 }
 
-@media (max-width: 850px),
-    (max-width: 900px) and (-webkit-min-device-pixel-ratio: 3),
-    (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .ad-block-med-rect {
         position: absolute;
         transform: scale(0.67);
@@ -632,7 +628,7 @@ a:active {
     cursor: pointer;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .menu-option {
         font-size: 12px;
         line-height: 26px;
@@ -651,7 +647,7 @@ a:active {
     cursor: initial;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .player-name-input {
         font-size: 16px;
     }
@@ -688,7 +684,7 @@ a:active {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-green {
         background: #9850af;
         border-bottom: 2px solid #683679;
@@ -712,7 +708,7 @@ a:active {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-brown {
         background: #8f5827;
         border-bottom: 2px solid #563619;
@@ -733,7 +729,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-special-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -754,7 +750,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-potato-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -771,7 +767,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-queue-potato-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -791,7 +787,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-flare-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -808,7 +804,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-queue-flare-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -828,7 +824,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-woods-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -845,7 +841,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-queue-woods-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -865,7 +861,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-woods-spring-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -895,7 +891,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-queue-woods-spring-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -915,7 +911,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-halloween-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -936,7 +932,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-faction-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -953,7 +949,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-queue-faction-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -961,7 +957,7 @@ a:active {
     }
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-faction-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -982,7 +978,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-savannah-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -999,7 +995,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-queue-savannah-mode {
         background-position: 0 2px;
         background-size: 22px;
@@ -1016,7 +1012,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-custom-mode-main {
         background-position: 0 2px;
         background-size: 22px;
@@ -1035,7 +1031,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-custom-mode-main {
         background-position: 0 2px;
         background-size: 22px;
@@ -1053,7 +1049,7 @@ a:active {
     height: 41px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-custom-mode-no-indent {
         background-position: 0 2px;
         background-size: 22px;
@@ -1068,7 +1064,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-custom-mode-select {
         background-position: 0 2px;
         background-size: 22px;
@@ -1147,7 +1143,7 @@ a:active {
     width: 20%;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #btn-customize {
         background-position: center;
         background-size: 20px;
@@ -1167,7 +1163,7 @@ a:active {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-option {
         border-bottom: none;
     }
@@ -1201,7 +1197,7 @@ a:active {
     }
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #btn-team-leave {
         box-shadow: none;
         font-size: 14px;
@@ -1220,7 +1216,7 @@ a:active {
     width: 625px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #team-menu {
         height: 230px;
         width: 418px;
@@ -1231,7 +1227,7 @@ a:active {
     height: 225px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #team-menu-columns {
         margin-top: -4px;
     }
@@ -1244,7 +1240,7 @@ a:active {
     width: 100%;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #team-menu-connecting {
         margin-top: 64px;
     }
@@ -1272,7 +1268,7 @@ a:active {
     width: 320px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #team-menu-members {
         width: 220px;
     }
@@ -1292,7 +1288,7 @@ a:active {
     width: 36px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .team-menu-member > .icon {
         height: 28px;
         width: 28px;
@@ -1344,7 +1340,7 @@ a:active {
     width: 230px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .name {
         padding: 4px;
         width: 130px;
@@ -1360,7 +1356,7 @@ a:active {
     white-space: nowrap;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .name-text {
         font-size: 16px;
     }
@@ -1398,7 +1394,7 @@ a:active {
     width: 60%;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #team-code-text {
         font-size: 12px;
         margin-top: initial;
@@ -1411,7 +1407,7 @@ a:active {
     font-weight: 400;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #invite-code-text {
         font-size: 12px;
         margin-top: initial;
@@ -1427,7 +1423,7 @@ a:active {
     text-align: center;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #msg-wait-reason {
         margin-top: 0;
     }
@@ -1458,7 +1454,7 @@ a:active {
     width: 625px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #team-mobile-link {
         width: 418px;
         height: 186px;
@@ -1476,7 +1472,7 @@ a:active {
     width: 100%;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .team-mobile-link-text {
         font-size: 16px;
         margin-top: 24px;
@@ -1499,7 +1495,7 @@ a:active {
     width: 75%;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #team-link-input {
         width: 100%;
     }
@@ -1511,7 +1507,7 @@ a:active {
     padding: 12px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #team-menu-options {
         float: right;
         padding: 12px 0;
@@ -1540,7 +1536,7 @@ a:active {
     width: 190px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #btn-team-mobile-link-leave {
         background: #7a7a7a;
         border-bottom: none;
@@ -1913,7 +1909,7 @@ a:active {
     z-index: 4;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #modal-account-name-change .player-name-input {
         height: 32px;
     }
@@ -1978,7 +1974,7 @@ a:active {
     transform: translate(-50%, -50%);
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #modal-create-account .modal-content {
         transform: translate(-50%, -50%) scale(0.8);
     }
@@ -2010,7 +2006,7 @@ a:active {
     padding-top: 16px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #modal-create-account .modal-body .menu-option {
         height: 32px;
     }
@@ -2057,7 +2053,7 @@ a:active {
     transform: translate(-50%, -50%);
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #modal-item-confirm .modal-content {
         transform: translate(-50%, -50%) scale(0.8);
     }
@@ -2175,14 +2171,14 @@ a:active {
     margin-bottom: 8px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .login-button-name > .icon {
         height: 18px !important;
         width: 18px !important;
     }
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .login-button-name > .icon::after {
         height: 20px !important;
     }
@@ -2193,7 +2189,7 @@ a:active {
 }
 
 /*
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
   .account-buttons-wrapper {
     background-color: transparent !important;
     margin: auto !important;
@@ -2202,7 +2198,7 @@ a:active {
 }
 */
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #modal-account-avatar > .modal-content {
         top: 48%;
         left: 50%;
@@ -2217,14 +2213,14 @@ a:active {
     }
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #customize-account-avatar {
         right: 124px;
         transform: scale(2);
     }
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-leaderboard-stats-link {
         background-size: 22px !important;
         box-shadow: inset 0 -1px #1871c8 !important;
@@ -2239,7 +2235,7 @@ a:active {
     }
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-player-stats-link {
         background-size: 22px !important;
     }
@@ -2275,7 +2271,7 @@ a:active {
     width: 100%;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .account-details-top-buttons {
         padding: 2px 10px;
         top: 70px;
@@ -2307,14 +2303,14 @@ a:active {
     margin-top: 8px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .account-details-top-buttons > .account-details-button-wrapper {
         height: 36px;
         line-height: 36px;
     }
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .account-details-top-buttons > .account-details-button-wrapper > .account-details-button > .account-link > span {
         font-size: 20px;
     }
@@ -2872,7 +2868,7 @@ a:active {
     z-index: 1;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #start-top-left-lower {
         display: none;
     }
@@ -3271,7 +3267,7 @@ a:active {
     border-bottom: 4px solid #668b95 !important;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-snow {
         border-bottom: 2px solid #668b95 !important;
     }
@@ -3284,7 +3280,7 @@ a:active {
     box-shadow: inset 0 -2px #563619 !important;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-potato {
         border-bottom: 2px solid #563619 !important;
     }
@@ -3324,7 +3320,7 @@ a:active {
     box-shadow: inset 0 -2px #853500 !important;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-desert {
         border-bottom: 2px solid #853500 !important;
     }
@@ -3336,7 +3332,7 @@ a:active {
     box-shadow: inset 0 -2px #696726 !important;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-woods {
         border-bottom: 2px solid #696726 !important;
     }
@@ -3361,7 +3357,7 @@ a:active {
     border-bottom: 4px solid #00448a;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-faction {
         border-bottom: 2px solid #00448a;
     }
@@ -3397,7 +3393,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-queue-mode-faction-potato {
         background-position: 0 2px;
         background-size: 22px;
@@ -3441,7 +3437,7 @@ a:active {
         -webkit-box-shadow: 0 0 9px #c7a726;
     }
 }
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-savannah {
         border-bottom: 2px solid #947c1c;
     }
@@ -3452,7 +3448,7 @@ a:active {
     border-bottom: 4px solid #2d0000;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-halloween {
         border-bottom: 2px solid #2d0000;
     }
@@ -3490,7 +3486,7 @@ a:active {
     border-bottom: 4px solid #1d252e;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-cobalt {
         border-bottom: 2px solid #1d252e;
     }
@@ -3517,7 +3513,7 @@ a:active {
     border-bottom: 4px solid #8484ac;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     /* for phone */
     .btn-mode-birthday {
         border-bottom: 2px solid #8484ac;
@@ -3552,7 +3548,7 @@ a:active {
     color: #343434;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-beach {
         background-position: 0 2px;
         background-size: 22px;
@@ -3569,7 +3565,7 @@ a:active {
     text-indent: 18px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-team-queue-mode-beach {
         background-position: 0 2px;
         background-size: 22px;
@@ -5589,7 +5585,7 @@ input [type="image"]:focus {
     width: 578px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #modal-customize-unlocks {
         bottom: 0;
         left: 600px;
@@ -5609,7 +5605,7 @@ input [type="image"]:focus {
     background-position: right 2px bottom 4px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-social-unlock {
         background-size: 24px;
         padding-right: 32px;
@@ -5930,7 +5926,7 @@ input [type="image"]:focus {
     display: none;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #right-column, #pass-wrapper, #news-wrapper {
         width: 210px;
     }
@@ -6716,72 +6712,64 @@ input [type="image"]:focus {
     }
 }
 
-@media (max-width: 850px) and (max-height: 374px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 374px) {
+@media (max-width: 850px) and (max-height: 374px), (max-width: 1050px) and (max-height: 500px) and (max-height: 374px) {
     #news-block {
         height: 186px;
     }
 }
 
-@media (max-width: 850px) and (max-height: 374px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 374px) {
+@media (max-width: 850px) and (max-height: 374px), (max-width: 1050px) and (max-height: 500px) and (max-height: 374px) {
     .pass-column {
         height: 276px;
     }
 }
 
-@media (max-width: 850px) and (max-height: 374px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 374px) {
+@media (max-width: 850px) and (max-height: 374px), (max-width: 1050px) and (max-height: 500px) and (max-height: 374px) {
     #pass-progress {
         top: 0;
     }
 }
 
-@media (max-width: 850px) and (max-height: 374px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 374px) {
+@media (max-width: 850px) and (max-height: 374px), (max-width: 1050px) and (max-height: 500px) and (max-height: 374px) {
     #pass-progress-bar {
         width: 110px;
     }
 }
 
-@media (max-width: 850px) and (max-height: 374px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 374px) {
+@media (max-width: 850px) and (max-height: 374px), (max-width: 1050px) and (max-height: 500px) and (max-height: 374px) {
     #pass-progress-unlock-wrapper {
         transform: scale(0.75);
     }
 }
 
-@media (max-width: 850px) and (max-height: 374px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 374px) {
+@media (max-width: 850px) and (max-height: 374px), (max-width: 1050px) and (max-height: 500px) and (max-height: 374px) {
     #pass-quest-wrapper {
         top: -25px;
     }
 }
 
-@media (max-width: 850px) and (max-height: 374px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 374px) {
+@media (max-width: 850px) and (max-height: 374px), (max-width: 1050px) and (max-height: 500px) and (max-height: 374px) {
     .pass-quest {
         padding-bottom: 0;
     }
 }
 
 @media (max-width: 850px) and (max-width: 850px) and (max-height: 320px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-width: 850px) and (max-height: 320px) {
+    (max-width: 1050px) and (max-height: 500px) and (max-width: 850px) and (max-height: 320px) {
     #start-top-right {
         transform: scale(0.7);
         transform-origin: top right;
     }
 }
 
-@media (max-width: 850px) and (max-height: 374px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 374px) {
+@media (max-width: 850px) and (max-height: 374px), (max-width: 1050px) and (max-height: 500px) and (max-height: 374px) {
     #mobile-download-app {
         display: none !important;
     }
 }
 
 @media (max-width: 850px) and (max-width: 850px) and (max-height: 320px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-width: 850px) and (max-height: 320px) {
+    (max-width: 1050px) and (max-height: 500px) and (max-width: 850px) and (max-height: 320px) {
     .modal-divider {
         margin-top: 10px;
         margin-bottom: 10px;
@@ -6789,14 +6777,14 @@ input [type="image"]:focus {
 }
 
 @media (max-width: 850px) and (max-width: 850px) and (max-height: 320px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-width: 850px) and (max-height: 320px) {
+    (max-width: 1050px) and (max-height: 500px) and (max-width: 850px) and (max-height: 320px) {
     .slider-container {
         margin-bottom: 10px;
     }
 }
 
 @media (max-width: 850px) and (max-width: 850px) and (max-height: 320px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-width: 850px) and (max-height: 320px) {
+    (max-width: 1050px) and (max-height: 500px) and (max-width: 850px) and (max-height: 320px) {
     .slider {
         bottom: 10px;
         position: relative;
@@ -6804,36 +6792,33 @@ input [type="image"]:focus {
     }
 }
 
-@media (max-width: 850px) and (max-height: 375px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 375px) {
+@media (max-width: 850px) and (max-height: 375px), (max-width: 1050px) and (max-height: 500px) and (max-height: 375px) {
     #modal-customize-wrapper {
         transform: translateX(-50%) translateY(-50%) scale(0.7);
     }
 }
 
-@media (max-width: 850px) and (max-height: 360px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 360px) {
+@media (max-width: 850px) and (max-height: 360px), (max-width: 1050px) and (max-height: 500px) and (max-height: 360px) {
     #modal-customize-wrapper {
         transform: translateX(-50%) translateY(-50%) scale(0.66);
     }
 }
 
-@media (max-width: 850px) and (max-height: 320px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-height: 320px) {
+@media (max-width: 850px) and (max-height: 320px), (max-width: 1050px) and (max-height: 500px) and (max-height: 320px) {
     #modal-customize-wrapper {
         transform: translateX(-50%) translateY(-50%) scale(0.6);
     }
 }
 
 @media (max-width: 850px) and (max-width: 850px) and (max-height: 320px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (max-width: 850px) and (max-height: 320px) {
+    (max-width: 1050px) and (max-height: 500px) and (max-width: 850px) and (max-height: 320px) {
     .modal-body p.slider-text {
         width: 90px;
     }
 }
 
 @media (max-width: 850px) and (orientation: portrait),
-    (max-width: 900px) and (min-resolution: 3dppx) and (orientation: portrait) {
+    (max-width: 1050px) and (max-height: 500px) and (orientation: portrait) {
     #modal-notification .modal-content {
         top: 20%;
         bottom: 60%;
@@ -7101,7 +7086,7 @@ input [type="image"]:focus {
 }
 
 @media (max-width: 850px) and (orientation: portrait) and (min-height: 668px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (orientation: portrait) and (min-height: 668px) {
+    (max-width: 1050px) and (max-height: 500px) and (orientation: portrait) and (min-height: 668px) {
     #start-main-center {
         margin-top: 36px;
         transform: scale(0.9);
@@ -7110,7 +7095,7 @@ input [type="image"]:focus {
 }
 
 @media (max-width: 850px) and (orientation: portrait) and (max-height: 667px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (orientation: portrait) and (max-height: 667px) {
+    (max-width: 1050px) and (max-height: 500px) and (orientation: portrait) and (max-height: 667px) {
     #start-row-header {
         background-size: 170px;
         width: 170px;
@@ -7152,7 +7137,7 @@ input [type="image"]:focus {
 
 @media (max-width: 850px) and (orientation: portrait) and (max-height: 667px) and (min-height: 569px) and
         (max-width: 360px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (orientation: portrait) and (max-height: 667px) and
+    (max-width: 1050px) and (max-height: 500px) and (orientation: portrait) and (max-height: 667px) and
         (min-height: 569px) and (max-width: 360px) {
     #start-main-center {
         margin-top: -24px;
@@ -7182,7 +7167,7 @@ input [type="image"]:focus {
 }
 
 @media (max-width: 850px) and (orientation: portrait) and (max-height: 568px) and (max-width: 375px),
-    (max-width: 900px) and (min-resolution: 3dppx) and (orientation: portrait) and (max-height: 568px) and
+    (max-width: 1050px) and (max-height: 500px) and (orientation: portrait) and (max-height: 568px) and
         (max-width: 375px) {
     #start-main-center {
         margin-top: -36px;
@@ -7253,7 +7238,7 @@ input [type="image"]:focus {
     border-bottom: 4px solid #1f6b3c !important;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-holiday {
         border-bottom: 2px solid #1f6b3c !important;
     }
@@ -7504,7 +7489,7 @@ input [type="image"]:focus {
     animation: none;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .theme-holiday #start-row-header {
         margin-top: 46px;
         margin-bottom: 30px;
@@ -7556,7 +7541,7 @@ input [type="image"]:focus {
     border-bottom: 4px solid #2a9c97 !important;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     .btn-mode-prismfall {
         border-bottom: 2px solid #2a9c97 !important;
     }
@@ -7660,4 +7645,296 @@ input [type="image"]:focus {
 }
 .btn-mode-northpole:hover {
     background-color: #26924f !important;
+}
+
+/* The start menu is as high as its buttons */
+#start-menu {
+    align-self: flex-start;
+    height: auto;
+    max-height: none;
+}
+
+/* Phones held sideways: more buttons than the screen is high, so they stand side by side */
+@media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
+    #start-main-center {
+        width: auto;
+        margin-top: 0;
+    }
+
+    #start-row-header, .theme-holiday #start-row-header {
+        margin-top: 6px;
+        margin-bottom: 31px;
+        height: 62px;
+        width: 170px;
+        background-size: 170px;
+    }
+
+    .theme-holiday #start-row-header::before {
+        width: 174px;
+        height: 16px;
+        top: 2px;
+    }
+
+    .theme-holiday #start-row-header::after {
+        width: 38px;
+        height: 28px;
+        left: calc(50% - 104px);
+        top: -5px;
+    }
+
+    #holiday-ribbon {
+        bottom: -27px;
+    }
+
+    #left-column {
+        display: none;
+    }
+
+    /* (below the account and loadout buttons) */
+    #right-column {
+        margin-top: 20px;
+    }
+
+    /* (the text itself stays at 16px: with less, iPhones zoom in on it) */
+    #player-name-input-solo::placeholder {
+        font-size: 12px;
+    }
+
+    #start-menu {
+        width: 336px;
+        padding: 14px 10px 10px;
+    }
+
+    .play-button-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    .play-button-container .menu-option {
+        margin: 0;
+    }
+
+    .play-button-container > .play-loading-outer, #btn-start-mode-0, #btns-quick-start {
+        grid-column: 1 / -1;
+    }
+
+    #btn-start-mode-0, #btn-start-mode-3, #btn-watch, #btns-quick-start .menu-option {
+        height: 34px;
+        line-height: 32px;
+        font-size: 14px;
+    }
+
+    #btns-quick-start, .play-button-container .btns-double-row {
+        gap: 6px;
+    }
+
+    #btns-quick-start > a:not(:last-child), .play-button-container .btns-double-row > a:not(:last-child) {
+        margin-right: 0;
+    }
+}
+
+/* The picture show on the start screen (ui/showcase.ts) */
+#ad-block-left {
+    position: relative;
+}
+
+#showcase {
+    display: none;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: 2px solid rgba(242, 201, 76, 0.55);
+    border-radius: 10px;
+    box-shadow: 0 0 18px rgba(255, 210, 120, 0.15), 0 8px 20px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+}
+
+#showcase.ready {
+    display: block;
+}
+
+.showcase-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.9s, visibility 0.9s;
+}
+
+.showcase-slide.on {
+    opacity: 1;
+    visibility: visible;
+}
+
+.showcase-picture {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: cover;
+}
+
+@keyframes showcase-drift {
+    from {
+        transform: scale(1.01);
+    }
+    to {
+        transform: scale(1.13) translate(-1.6%, 1.2%);
+    }
+}
+
+/* (it keeps drifting while the next one fades in over it) */
+#showcase:not(.calm) .showcase-slide.on .showcase-picture {
+    animation: showcase-drift calc(var(--stay) + 1.5s) linear forwards;
+}
+
+.showcase-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 44px 16px 26px;
+    background: linear-gradient(180deg, rgba(6, 12, 26, 0), rgba(6, 12, 26, 0.72) 45%, rgba(6, 12, 26, 0.92));
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.showcase-text strong {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 22px;
+    line-height: 24px;
+    color: #ffd86b;
+}
+
+.showcase-text span {
+    display: block;
+    font-size: 15px;
+    line-height: 18px;
+}
+
+#showcase-dots {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    display: flex;
+}
+
+/* (easier to hit than the thin bars look) */
+#showcase-dots button {
+    position: relative;
+    flex: 1;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+#showcase-dots button::before, #showcase-dots button::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: 10px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+#showcase-dots button:hover::before, #showcase-dots button:focus-visible::before {
+    background: rgba(255, 255, 255, 0.6);
+}
+
+#showcase-dots button::after {
+    background: #ffd86b;
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+@keyframes showcase-fill {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+#showcase-dots button.on::after {
+    animation: showcase-fill var(--stay) linear forwards;
+}
+
+#showcase.calm #showcase-dots button.on::after, #showcase.resting #showcase-dots button.on::after {
+    animation: none;
+    transform: none;
+}
+
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    .showcase-text {
+        padding: 30px 12px 22px;
+    }
+
+    .showcase-text strong {
+        font-size: 17px;
+        line-height: 19px;
+    }
+
+    .showcase-text span {
+        font-size: 12px;
+        line-height: 15px;
+    }
+}
+
+/* Phones held upright: the picture show follows the menu, however many buttons that has */
+@media (max-width: 850px) and (orientation: portrait) {
+    #start-row-top {
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        height: auto;
+    }
+
+    #start-menu {
+        position: relative;
+        top: 0;
+        left: 0;
+        order: 1;
+        align-self: center;
+        height: auto;
+        margin-top: 50px;
+        transform: none;
+    }
+
+    #left-column {
+        order: 2;
+        margin-top: 14px;
+    }
+
+    #ad-block-left {
+        position: relative;
+        top: 0;
+        left: 0;
+        margin-right: 0;
+        transform: none;
+    }
+}
+
+/* (less room above the logo, and a lower picture, where the screen ends sooner) */
+@media (max-width: 850px) and (orientation: portrait) and (max-height: 760px) {
+    #start-row-header, .theme-holiday #start-row-header {
+        margin-top: 14px;
+    }
+
+    #ad-block-left {
+        --height: 170px;
+    }
+}
+
+@media (max-width: 850px) and (orientation: portrait) and (max-height: 600px) {
+    #left-column {
+        display: none;
+    }
 }

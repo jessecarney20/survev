@@ -61,8 +61,11 @@ background:linear-gradient(180deg,#243149,#1a2335);border:1px solid #3a4a66}
 #owner-menu button.wide{flex:1}
 #owner-menu .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
 #owner-menu .seg button.on{background:#f2c94c;color:#1a1306}
-#owner-menu-btn{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1999;padding:6px 12px;
+#owner-menu-btn{position:fixed;top:45%;left:6px;z-index:1999;padding:6px 12px;
 border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#f2c94c;font:700 12px Roboto,Arial,sans-serif;opacity:.8}
+/* on phones: under the teammates, beside the timers and above the kills */
+@media (max-width:850px),(max-width:1050px) and (max-height:500px){#owner-menu-btn{top:110px;left:124px}}
+@media (max-width:850px) and (orientation:portrait){#owner-menu-btn{top:130px}}
 `;
 
 /** Prismfall landmarks for the "Go to landmark" list (only works on Prismfall) */

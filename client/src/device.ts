@@ -63,8 +63,10 @@ class Device {
 
         this.isLandscape = window.innerWidth > window.innerHeight;
 
-        const layoutDim = this.isLandscape ? this.screenWidth : this.screenHeight;
-        this.uiLayout = this.mobile || layoutDim <= 850 || (layoutDim <= 900 && this.pixelRatio >= 3)
+        // (the same as the media queries in the style sheets: phones held sideways are wide, but not high)
+        const layoutDim = Math.max(this.screenWidth, this.screenHeight);
+        const lowDim = Math.min(this.screenWidth, this.screenHeight);
+        this.uiLayout = this.mobile || layoutDim <= 850 || (layoutDim <= 1050 && lowDim <= 500)
             ? this.UiLayout.Sm
             : this.UiLayout.Lg;
     }

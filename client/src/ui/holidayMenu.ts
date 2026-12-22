@@ -1,4 +1,5 @@
 import { perfMode } from "../perfMode.ts";
+import { startShowcase } from "./showcase.ts";
 
 //
 // Christmas look for the start screen, used when the server theme is "holiday":
@@ -127,4 +128,5 @@ export function applyHolidayMenu(theme: string | undefined) {
     header.appendChild(ribbon);
 
     if (!perfMode.enabled) startSnow(wrapper);
+    startShowcase(wrapper);
 }
