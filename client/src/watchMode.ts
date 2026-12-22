@@ -391,6 +391,8 @@ export class WatchMode {
         return Math.max(this.kills[id] ?? 0, this.table.find((r) => r.id === id)?.kills ?? 0);
     }
 
+    private lastFoe = 0;
+
     private updateCard(star: Player, playerBarn: PlayerBarn) {
         const show = (side: Fighter, player: Player) => {
             side.set(
@@ -404,7 +406,12 @@ export class WatchMode {
         this.card.classList.add("on");
         const foe = this.msg!.foeId ? playerBarn.getPlayerById(this.msg!.foeId) : undefined;
         this.card.classList.toggle("versus", !!foe && !this.winner);
-        if (foe) show(this.foe, foe);
+        // the camera moves on to who won the fight: not on both sides while the other card closes
+        this.card.classList.toggle("moved-on", !foe && this.lastFoe === star.__id);
+        if (foe) {
+            show(this.foe, foe);
+            this.lastFoe = foe.__id;
+        }
     }
 
     private updatePlates(dt: number, camera: Camera, star: Player, playerBarn: PlayerBarn, map: Map) {

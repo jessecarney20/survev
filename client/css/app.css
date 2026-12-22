@@ -1223,7 +1223,10 @@ a:active {
     }
 }
 
+/* (next to each other also when the frame around the menu takes a few pixels) */
 #team-menu-columns {
+    display: flex;
+    justify-content: space-between;
     height: 225px;
 }
 
@@ -6920,6 +6923,10 @@ input [type="image"]:focus {
         font-weight: 700;
     }
 
+    #team-menu-columns {
+        display: block;
+    }
+
     #team-menu-members {
         float: none;
         margin-right: auto;
@@ -7705,17 +7712,17 @@ input [type="image"]:focus {
         padding: 14px 10px 10px;
     }
 
-    .play-button-container {
+    #start-menu .play-button-container {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 6px;
     }
 
-    .play-button-container .menu-option {
+    #start-menu .play-button-container .menu-option {
         margin: 0;
     }
 
-    .play-button-container > .play-loading-outer, #btn-start-mode-0, #btns-quick-start {
+    #start-menu .play-loading-outer, #btn-start-mode-0, #btns-quick-start {
         grid-column: 1 / -1;
     }
 
@@ -7725,11 +7732,11 @@ input [type="image"]:focus {
         font-size: 14px;
     }
 
-    #btns-quick-start, .play-button-container .btns-double-row {
+    #btns-quick-start, #start-menu .btns-double-row {
         gap: 6px;
     }
 
-    #btns-quick-start > a:not(:last-child), .play-button-container .btns-double-row > a:not(:last-child) {
+    #btns-quick-start > a:not(:last-child), #start-menu .btns-double-row > a:not(:last-child) {
         margin-right: 0;
     }
 }

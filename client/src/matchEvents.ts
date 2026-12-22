@@ -1,4 +1,4 @@
-import type { Announcer } from "./announcer.ts";
+import { type Announcer, WINNER } from "./announcer.ts";
 import type { AudioManager } from "./audioManager.ts";
 
 //
@@ -84,7 +84,7 @@ export class MatchEvents {
     }
 
     private celebrate(text: string, sub: string) {
-        this.announcer.show({ text, from: "#fff7d6", to: "#ffb02e", sub, big: true, duration: 5, priority: 9 });
+        this.announcer.show({ text, from: "#fff7d6", to: "#ffb02e", sub, big: true, duration: 5, priority: WINNER });
         this.audioManager.playSound("victory_fanfare_01", { channel: "ui", volumeScale: 0.9 });
         this.fireworks?.stop();
         this.fireworks = new Fireworks(this.audioManager, 6.5);

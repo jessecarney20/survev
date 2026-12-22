@@ -276,7 +276,8 @@ export class Game {
         this.m_bulletBarn.onLocalHit = (pos) => this.m_hitMarkers.hit(pos);
         this.m_damageFeedback = new DamageFeedback(this.m_audioManager);
         this.m_bulletBarn.onLocalHurt = (dir) => this.m_damageFeedback.hurt(dir);
-        this.m_announcer = new Announcer();
+        // (nothing across your results)
+        this.m_announcer = new Announcer(() => !!this.m_uiManager?.displayingStats);
         this.m_killStreak = new KillStreak(this.m_audioManager, this.m_announcer);
         this.m_matchEvents = new MatchEvents(this.m_audioManager, this.m_announcer);
         this.m_replay = new MatchReplay(this.m_localization);

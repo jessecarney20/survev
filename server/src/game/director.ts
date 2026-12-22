@@ -307,13 +307,16 @@ export class Viewer {
         this.foeLost += dt;
         if (!on || this.foeTicker > 0) return;
         this.foeTicker = 0.15;
+        const { foe: was } = this;
         const foe = this.client.game.director.foeOf(on);
-        if (foe) {
+        // someone behind a tree for a moment is still in the fight, and with two
+        // of them the picture stays with one
+        let stay = 0;
+        if (was?.dead) stay = foe ? 0.8 : 1.6;
+        else if (was) stay = foe ? 1.5 : v2.distance(was.pos, on.pos) < 45 ? 3.5 : 1.6;
+        if (foe === was || this.foeLost > stay || !was) {
             this.foe = foe;
             this.foeLost = 0;
-        } else if (this.foeLost > 1.6) {
-            // (someone behind a tree for a second is still in the fight)
-            this.foe = undefined;
         }
     }
 
