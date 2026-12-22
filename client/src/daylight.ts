@@ -10,7 +10,10 @@ import type { Camera } from "./camera.ts";
 import type { Map as GameMap } from "./map.ts";
 import type { Building } from "./objects/building.ts";
 import type { Player, PlayerBarn } from "./objects/player.ts";
+import type { Renderer } from "./renderer.ts";
 import { type Blocker, ShadowLight } from "./shadows.ts";
+import { Silhouettes } from "./silhouettes.ts";
+import { SunShadows } from "./sunShadows.ts";
 
 //
 // The time of day on the snow maps. A match starts in daylight, the afternoon
@@ -31,6 +34,14 @@ const AFTERNOON = 0.25;
 const GOLDEN_HOUR = 0.17;
 const NIGHT = 0.08;
 
+/** the sun sinks through the afternoon: long shadows, longest in the golden hour (sunShadows.ts) */
+const SUN = {
+    day: { length: 0, strength: 0 },
+    afternoon: { length: 1.1, strength: 0.5 },
+    golden: { length: 2.5, strength: 0.9 },
+    night: { length: 3.4, strength: 0 },
+};
+
 const DAY: Ambient = { r: 1, g: 1, b: 1, night: 0 };
 const AFTERNOON_LIGHT: Ambient = { r: 1, g: 0.96, b: 0.9, night: 0 };
 const GOLDEN: Ambient = { r: 1, g: 0.9, b: 0.79, night: 0 };
@@ -41,9 +52,6 @@ const MAX_SHADOW_LIGHTS = 40;
 const SOFT_POINTS = [[0, 0.3], [0.26, -0.15], [-0.26, -0.15]];
 /** how far off screen something solid still matters: a light can reach in from outside the view */
 const SHADOW_MARGIN = 26;
-
-/** roof outlines are kept at a quarter of the size: they only paint the soft light map */
-const SILHOUETTE_SCALE = 0.25;
 
 /** without the light map (performance mode, canvas) the night is lighter: there are no lanterns */
 const NIGHT_LITE: Ambient = { r: 0.6, g: 0.66, b: 0.82, night: 1 };
@@ -211,7 +219,10 @@ export class DayCycle {
     private blockerCount = 0;
     private closedRoofs: Array<{ box: AABB; layer: number; alpha: number; building: Building }> = [];
     private lamps = new Map<number, { type: string; lamps: Lamp[] }>();
-    private silhouettes = new Map<PIXI.Texture, PIXI.RenderTexture>();
+    private silhouettes: Silhouettes;
+    private sunShadows: SunShadows;
+    /** how long the sun's shadows are, and how dark */
+    private sun = { length: 0, strength: 0 };
     private lightMap: PIXI.RenderTexture | null = null;
     private lightMapSprite = new PIXI.Sprite();
     private time = 0;
@@ -221,6 +232,8 @@ export class DayCycle {
         /** performance mode or the canvas renderer: a colour grade, no light map */
         private lite: boolean,
     ) {
+        this.silhouettes = new Silhouettes(renderer);
+        this.sunShadows = new SunShadows(renderer, this.silhouettes);
         this.container.interactiveChildren = false;
         this.grade.blendMode = PIXI.BLEND_MODES.MULTIPLY;
         this.grade.visible = false;
@@ -247,15 +260,26 @@ export class DayCycle {
         camera: Camera,
         activePlayer: Player | null,
         playerBarn: PlayerBarn,
+        renderer: Renderer,
     ) {
         this.time += dt;
         const snowy = map.mapLoaded && !!map.getMapDef().biome.particles.camera?.includes("snow");
         const share = gas.circleNew.rad / ((map.width + map.height) / 2);
         let target = snowy ? this.target(share) : DAY;
+        const sun = target === DAY
+            ? SUN.day
+            : target === AFTERNOON_LIGHT
+            ? SUN.afternoon
+            : target === GOLDEN
+            ? SUN.golden
+            : SUN.night;
         // underground the night is kinder: bunkers have their own lights
         if (activePlayer && activePlayer.layer === 1) target = mix(target, DAY, 0.65);
         // the light turns over about twelve seconds
-        this.ambient = mix(this.ambient, target, math.clamp(dt / 4, 0, 1));
+        const turn = math.clamp(dt / 4, 0, 1);
+        this.ambient = mix(this.ambient, target, turn);
+        this.sun.length = math.lerp(turn, this.sun.length, sun.length);
+        this.sun.strength = math.lerp(turn, this.sun.strength, sun.strength);
         const a = this.ambient;
         const isDay = a.r > 0.995 && a.g > 0.995 && a.b > 0.995;
         const w = camera.m_screenWidth;
@@ -273,6 +297,13 @@ export class DayCycle {
             this.grade.height = h;
         } else {
             this.drawLightMap(a, w, h, map, camera, activePlayer, playerBarn);
+        }
+
+        const outdoors = !activePlayer || (activePlayer.layer & 1) === 0;
+        if (!this.lite && this.sun.strength > 0.03 && outdoors) {
+            this.sunShadows.update(this.sun.length, this.sun.strength, map, camera, renderer, playerBarn);
+        } else {
+            this.sunShadows.hide();
         }
 
         // the flashes age after they are drawn, so even a short one shows for a frame
@@ -348,26 +379,6 @@ export class DayCycle {
                 });
             }
         }
-    }
-
-    /** a small all-white copy of a picture, to paint its outline in one colour */
-    private silhouette(texture: PIXI.Texture) {
-        let white = this.silhouettes.get(texture);
-        if (!white) {
-            const w = Math.max(1, Math.ceil(texture.width * SILHOUETTE_SCALE));
-            const h = Math.max(1, Math.ceil(texture.height * SILHOUETTE_SCALE));
-            if (texture.width <= 1 || !texture.valid) return PIXI.Texture.EMPTY;
-            white = PIXI.RenderTexture.create({ width: w, height: h });
-            const sprite = new PIXI.Sprite(texture);
-            sprite.scale.set(SILHOUETTE_SCALE);
-            const filter = new PIXI.ColorMatrixFilter();
-            filter.matrix = [0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0];
-            sprite.filters = [filter];
-            this.renderer.render(sprite, { renderTexture: white, clear: true });
-            sprite.destroy();
-            this.silhouettes.set(texture, white);
-        }
-        return white;
     }
 
     private underRoof(pos: Vec2, layer: number) {
@@ -547,10 +558,10 @@ export class DayCycle {
                     this.roofs.addChild(s);
                 }
                 s.visible = true;
-                s.texture = this.silhouette(img.sprite.texture);
+                s.texture = this.silhouettes.get(img.sprite.texture);
                 s.position.set(img.sprite.x * scale, img.sprite.y * scale);
                 s.rotation = img.sprite.rotation;
-                const size = scale / SILHOUETTE_SCALE;
+                const size = scale / this.silhouettes.scale;
                 s.scale.set(img.sprite.scale.x * size, img.sprite.scale.y * size);
                 s.tint = ambientTint;
                 s.alpha = alpha;
@@ -569,6 +580,9 @@ export class DayCycle {
         this.ambient = { ...DAY };
         this.grade.visible = false;
         this.lightMapSprite.visible = false;
+        this.sun = { length: 0, strength: 0 };
+        this.sunShadows.hide();
+        this.sunShadows.free();
         lights.flashes.length = 0;
         this.lamps.clear();
     }

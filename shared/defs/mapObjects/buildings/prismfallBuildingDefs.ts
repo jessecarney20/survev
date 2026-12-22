@@ -867,10 +867,10 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
         return def;
     })(),
     // the woodland camp: the 3D campfire (it still heals), pines, juniper, drums,
-    // crates and woodpiles; trampled snow where the stock camp has grey gravel
+    // crates and woodpiles, on open snow (the stock camp stands on squares of grey gravel)
     prism_camp_01: (() => {
         const def = withYard(util.mergeDeep({}, ModeBuildingDefs.camp_01) as BuildingDef);
-        def.mapGroundPatches = (def.mapGroundPatches ?? []).map((p) => ({ ...p, color: 0xc9d2dd }));
+        def.mapGroundPatches = [];
         // soft smoke that reads as smoke on snow, drifting off in the open (not
         // tied to the camp's roof layer, which hides while you stand in the camp)
         def.occupiedEmitters = (def.occupiedEmitters ?? []).map((e) =>

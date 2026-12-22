@@ -980,7 +980,15 @@ export class Game {
         this.m_damageFeedback.update(dt, this.m_camera, this.m_activePlayer);
         this.m_deathFx.update(dt, this.m_activePlayer, !this.m_spectating && this.m_activeId === this.m_localId);
         this.m_blizzard.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
-        this.m_dayCycle.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, this.m_playerBarn);
+        this.m_dayCycle.update(
+            dt,
+            this.m_gas,
+            this.m_map,
+            this.m_camera,
+            this.m_activePlayer,
+            this.m_playerBarn,
+            this.m_renderer,
+        );
         this.m_aurora.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
         this.m_projectileBarn.m_update(
             dt,
