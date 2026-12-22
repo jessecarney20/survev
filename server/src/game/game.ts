@@ -12,6 +12,7 @@ import { FrostGolem } from "./frostGolem.ts";
 import { GameModeManager } from "./gameModeManager.ts";
 import { Grid } from "./grid.ts";
 import { IceDragon } from "./iceDragon.ts";
+import { IceFloes } from "./iceFloes.ts";
 import { IceWallBarn } from "./iceWall.ts";
 import { GameMap } from "./map.ts";
 import { AirdropBarn } from "./objects/airdrop.ts";
@@ -19,9 +20,9 @@ import { BulletBarn } from "./objects/bullet.ts";
 import { DeadBodyBarn } from "./objects/deadBody.ts";
 import { DecalBarn } from "./objects/decal.ts";
 import { ExplosionBarn } from "./objects/explosion.ts";
-import { HuskyBarn } from "./objects/husky.ts";
 import { type GameObject, ObjectRegister } from "./objects/gameObject.ts";
 import { Gas } from "./objects/gas.ts";
+import { HuskyBarn } from "./objects/husky.ts";
 import { LootBarn } from "./objects/loot.ts";
 import { MapIndicatorBarn } from "./objects/mapIndicator.ts";
 import { PlaneBarn } from "./objects/plane.ts";
@@ -114,6 +115,8 @@ export class Game {
     lootBarn: LootBarn;
     deadBodyBarn: DeadBodyBarn;
     decalBarn: DecalBarn;
+    /** ice on the water (iceFloes.ts) */
+    iceFloes: IceFloes;
     projectileBarn: ProjectileBarn;
     bulletBarn: BulletBarn;
     smokeBarn: SmokeBarn;
@@ -163,6 +166,7 @@ export class Game {
         this.lootBarn = new LootBarn(this);
         this.deadBodyBarn = new DeadBodyBarn(this);
         this.decalBarn = new DecalBarn(this);
+        this.iceFloes = new IceFloes(this);
         this.projectileBarn = new ProjectileBarn(this);
         this.bulletBarn = new BulletBarn(this);
         this.smokeBarn = new SmokeBarn(this);
@@ -318,7 +322,9 @@ export class Game {
         this.profiler.endSample();
 
         this.profiler.addSample("decals");
+        // (before the decals: it still knows the ones that go now)
         this.decalBarn.update(dt);
+        this.iceFloes.update(dt);
         this.profiler.endSample();
 
         this.profiler.addSample("planes");

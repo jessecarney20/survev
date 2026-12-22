@@ -22,6 +22,7 @@ import { lights } from "./daylight.ts";
 import { DragonFurrow } from "./dragonFurrow.ts";
 import type { SoundHandle } from "./lib/createJS.ts";
 import type { Map } from "./map.ts";
+import type { FrostBreath } from "./objects/frostBreath.ts";
 import type { ParticleBarn } from "./objects/particles.ts";
 import type { Player } from "./objects/player.ts";
 import { perfMode } from "./perfMode.ts";
@@ -281,6 +282,7 @@ export class IceDragon {
         map: Map,
         activePlayer: Player,
         particleBarn: ParticleBarn,
+        frostBreath: FrostBreath,
         renderer: Renderer,
     ) {
         this.time += dt;
@@ -339,7 +341,7 @@ export class IceDragon {
         } else {
             this.container.visible = this.shadow.visible = false;
         }
-        this.breathe(dt, camera, particleBarn, seen);
+        this.breathe(dt, camera, particleBarn, frostBreath, renderer, seen);
         this.stirSnow(dt, camera, particleBarn, seen, phaseTimeOld);
     }
 
@@ -661,7 +663,14 @@ export class IceDragon {
 
     // ------------------------------------------------------------ frost, snow, ice
 
-    private breathe(dt: number, camera: Camera, particleBarn: ParticleBarn, seen: boolean) {
+    private breathe(
+        dt: number,
+        camera: Camera,
+        particleBarn: ParticleBarn,
+        frostBreath: FrostBreath,
+        renderer: Renderer,
+        seen: boolean,
+    ) {
         const mouth = dragonMouth(this.spine, this.height);
         if (this.breathing && !this.breathSound) {
             this.breathSound = this.audioManager.playSound("dragon_breath_01", {
@@ -679,46 +688,41 @@ export class IceDragon {
             });
             if (!this.breathing && this.breath < 0.05) this.breathSound = null;
         }
+        const speed = v2.distance(this.from[0], this.to[0]) / Math.max(camera.m_interpInterval || 0.03, 0.01);
+        const carried = math.clamp(speed, 20, 45);
+        frostBreath.roar(
+            dt,
+            mouth,
+            seen ? this.breath : 0,
+            this.breathing && seen,
+            carried,
+            SKY_LAYER,
+            Z.breath,
+            camera,
+            renderer,
+        );
         if (!this.breathing || !seen) return;
         const front = v2.add(mouth.pos, v2.mul(mouth.dir, DragonBreath.reach * 0.62));
         camera.m_addShake(front, 0.42);
 
+        // splinters of ice in it, and where it hits the ground, the snow flies
         this.frostTicker += dt;
-        const every = perfMode.enabled ? 1 / 45 : 1 / 135;
-        const speed = v2.distance(this.from[0], this.to[0]) / Math.max(camera.m_interpInterval || 0.03, 0.01);
-        const carried = math.clamp(speed, 20, 45);
+        const every = perfMode.enabled ? 1 / 12 : 1 / 45;
         while (this.frostTicker > every) {
             this.frostTicker -= every;
             const side = util.random(-1, 1);
-            const dir = v2.rotate(mouth.dir, side * 0.27);
-            const at = v2.add(mouth.pos, v2.mul(mouth.dir, util.random(-0.4, 1.6)));
-            const r = Math.random();
-            if (r < 0.74) {
-                particleBarn.addParticle(
-                    "dragonFrost",
-                    SKY_LAYER,
-                    at,
-                    v2.mul(dir, carried + util.random(14, 34) * (1.1 - Math.abs(side) * 0.45)),
-                    util.random(0.85, 1.25),
-                    Math.random() * Math.PI * 2,
-                    null,
-                    Z.breath,
-                );
-            } else {
-                particleBarn.addParticle(
-                    "dragonShard",
-                    SKY_LAYER,
-                    at,
-                    v2.mul(dir, carried + util.random(20, 46)),
-                    1,
-                    Math.random() * Math.PI * 2,
-                    null,
-                    Z.breath + 1,
-                );
-            }
-            // where it hits the ground, the snow flies
-            if (Math.random() < 0.3 && !perfMode.enabled) {
-                const spread = v2.mul(v2.perp(mouth.dir), util.random(-1, 1) * DragonBreath.far);
+            particleBarn.addParticle(
+                "dragonShard",
+                SKY_LAYER,
+                v2.add(mouth.pos, v2.mul(mouth.dir, util.random(-0.4, 1.6))),
+                v2.mul(v2.rotate(mouth.dir, side * 0.27), carried + util.random(30, 60)),
+                1,
+                Math.random() * Math.PI * 2,
+                null,
+                Z.breath + 1,
+            );
+            if (!perfMode.enabled) {
+                const spread = v2.mul(v2.perp(mouth.dir), side * DragonBreath.far);
                 const to = v2.add(mouth.pos, v2.mul(mouth.dir, util.random(5, DragonBreath.reach)));
                 particleBarn.addParticle(
                     Math.random() < 0.5 ? "sledSpray" : "geyserSteam",

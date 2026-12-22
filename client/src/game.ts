@@ -3,6 +3,7 @@ import * as PIXI from "pixi.js-legacy";
 import { GameConfig, Input, TeamMode, WeaponSlot } from "../../shared/gameConfig.ts";
 import * as net from "../../shared/net/net.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
+import { FrostConfig } from "../../shared/utils/frost.ts";
 import { math } from "../../shared/utils/math.ts";
 import { DropConfig, DropState } from "../../shared/utils/sleighDrop.ts";
 import { util } from "../../shared/utils/util.ts";
@@ -26,6 +27,7 @@ import { Announcer } from "./announcer.ts";
 import { Aurora } from "./aurora.ts";
 import { Blizzard } from "./blizzard.ts";
 import { CannonAim } from "./cannonAim.ts";
+import { ChillScreen } from "./chillScreen.ts";
 import { CinematicOverlay } from "./cinematic.ts";
 import { DamageFeedback } from "./damageFeedback.ts";
 import { DayCycle, muzzleFlash } from "./daylight.ts";
@@ -47,10 +49,12 @@ import { MatchEvents } from "./matchEvents.ts";
 import { MatchReplay, type ReplayScene } from "./matchReplay.ts";
 import { AirdropBarn } from "./objects/airdrop.ts";
 import { BulletBarn, createBullet } from "./objects/bullet.ts";
+import { ColdLooks } from "./objects/coldLook.ts";
 import { DeadBodyBarn } from "./objects/deadBody.ts";
 import { DecalBarn } from "./objects/decal.ts";
 import { ExplosionBarn } from "./objects/explosion.ts";
 import { FlareBarn } from "./objects/flare.ts";
+import { FrostBreath } from "./objects/frostBreath.ts";
 import { HuskyBarn } from "./objects/husky.ts";
 import { LootBarn } from "./objects/loot.ts";
 import { Creator } from "./objects/objectPool.ts";
@@ -128,6 +132,9 @@ export class Game {
     m_bossBar = new BossBar();
     /** where an Ice Wall would stand if it were thrown now, and which way one points */
     m_iceWallAim!: IceWallAim;
+    m_frostBreath!: FrostBreath;
+    m_coldLooks!: ColdLooks;
+    m_chillScreen!: ChillScreen;
     m_cannonAim!: CannonAim;
     /** on a phone: the finger let go of the cannon, so it fires as soon as it is loaded */
     private cannonDue = 0;
@@ -282,6 +289,9 @@ export class Game {
         this.m_map = new Map(this.m_decalBarn);
         this.m_playerBarn = new PlayerBarn();
         this.m_bulletBarn = new BulletBarn();
+        this.m_frostBreath = new FrostBreath();
+        this.m_coldLooks = new ColdLooks();
+        this.m_chillScreen = new ChillScreen(!perfMode.enabled && !this.m_canvasMode);
         this.m_hitMarkers = new HitMarkers(
             this.m_audioManager,
             () => (device.touch || this.m_watch ? null : this.m_input.mousePos),
@@ -459,6 +469,7 @@ export class Game {
         this.m_debugDisplay = new PIXI.Graphics();
         this.cinematic = new CinematicOverlay();
         this.cinematic.resize(device.screenWidth, device.screenHeight);
+        this.m_chillScreen.resize(device.screenWidth, device.screenHeight);
         const pixiContainers = [
             this.m_map.display.ground,
             this.m_renderer.layers[0],
@@ -475,6 +486,8 @@ export class Game {
             // the blizzard's white-out: over the world, under the HUD and the minimap
             this.m_blizzard.container,
             this.cinematic.container,
+            // your own cold: frost on the glass
+            this.m_chillScreen.container,
             this.m_watch?.container,
             this.m_touch.container,
             this.m_emoteBarn.container,
@@ -620,6 +633,9 @@ export class Game {
             this.m_iceDragon.free();
             this.m_bossBar.free();
             this.m_iceWallAim.free();
+            this.m_frostBreath.m_free();
+            this.m_coldLooks.m_free();
+            this.m_chillScreen.reset();
             this.m_cannonAim.free();
             this.m_watch?.free();
             this.m_watch = null;
@@ -1196,6 +1212,27 @@ export class Game {
             this.m_audioManager,
             this.m_iceDragon,
         );
+        this.m_frostBreath.m_update(
+            dt,
+            this.m_activeId,
+            this.m_playerBarn,
+            this.m_vehicleBarn,
+            this.m_map,
+            this.m_camera,
+            this.m_renderer,
+            this.m_particleBarn,
+            this.m_audioManager,
+            this.m_iceDragon,
+        );
+        this.m_coldLooks.m_update(
+            dt,
+            this.m_playerBarn,
+            this.m_camera,
+            this.m_renderer,
+            this.m_particleBarn,
+            this.m_audioManager,
+        );
+        this.m_chillScreen.update(dt, this.m_watch ? null : this.m_activePlayer);
         this.m_flareBarn.m_update(dt, this.m_map, this.m_activePlayer, this.m_renderer);
         this.m_hitMarkers.update(dt, this.m_camera);
         if (this.m_watch) {
@@ -1278,6 +1315,7 @@ export class Game {
             this.m_map,
             this.m_activePlayer,
             this.m_particleBarn,
+            this.m_frostBreath,
             this.m_renderer,
         );
         const dragon = this.m_iceDragon;
@@ -1334,6 +1372,7 @@ export class Game {
             this.m_map,
             this.m_inputBinds,
         );
+        this.showFrozen(dt);
         this.m_speedometer.update(dt, this.m_activePlayer.vehicle);
         this.m_emoteBarn.m_update(
             dt,
@@ -1425,6 +1464,23 @@ export class Game {
         }
 
         this.m_render(dt, debug);
+    }
+
+    private frozenFor = 0;
+
+    /** solid ice (server/src/game/cold.ts): how long it still holds you, in the ring that reloads show too */
+    private showFrozen(dt: number) {
+        const timer = this.m_uiManager.m_pieTimer;
+        const net = this.m_activePlayer.m_netData;
+        if (net.m_inIce && !net.m_dead && !this.m_uiManager.displayingStats) {
+            this.frozenFor += dt;
+            if (!timer.active) {
+                timer.start(this.m_localization.translate("game-frozen"), this.frozenFor, FrostConfig.solid);
+            }
+        } else {
+            if (this.frozenFor > 0) timer.stop();
+            this.frozenFor = 0;
+        }
     }
 
     m_render(dt: number, debug: DebugRendererOpts) {
@@ -1556,6 +1612,7 @@ export class Game {
         this.m_touch.resize();
         this.m_renderer.resize(this.m_map, this.m_camera);
         this.cinematic?.resize(device.screenWidth, device.screenHeight);
+        this.m_chillScreen?.resize(device.screenWidth, device.screenHeight);
     }
 
     m_processGameUpdate(msg: net.UpdateMsg) {
@@ -1681,6 +1738,7 @@ export class Game {
         // Create bullets
         for (let i = 0; i < msg.bullets.length; i++) {
             const b = msg.bullets[i];
+            if (this.m_frostBreath.take(b)) continue;
             createBullet(
                 b,
                 this.m_bulletBarn,

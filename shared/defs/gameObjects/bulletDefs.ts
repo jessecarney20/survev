@@ -20,6 +20,8 @@ export interface BulletDef {
     onHit?: string;
     noDistAdj?: boolean;
     useExplosiveRoundsAlt?: boolean;
+    /** a puff of frost and not a bullet: how much colder it makes whoever it touches (utils/frost.ts) */
+    frost?: { chill: number };
 }
 
 export const BaseDefs: Record<string, BulletDef> = {

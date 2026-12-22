@@ -109,6 +109,13 @@ export interface ObjectsFullData {
         frozenOri: number;
         frozenType: string;
 
+        /** how cold the Frostmaw's breath has made them: 0 to FrostConfig.levels (utils/frost.ts) */
+        chill: number;
+        /** in a block of ice */
+        solid: boolean;
+        /** which block it is: another one every time */
+        iceSeq: number;
+
         hasteType: Exclude<HasteType, HasteType.Count>;
         hasteSeq: number;
 
@@ -278,6 +285,13 @@ export const ObjectSerializeFns: {
                 s.writeGameType(data.frozenType);
             }
 
+            s.writeBoolean(data.chill > 0);
+            if (data.chill > 0) {
+                s.writeBits(data.chill, 3);
+                s.writeBoolean(data.solid);
+                s.writeBits(data.iceSeq, 2);
+            }
+
             s.writeBoolean(data.hasteType !== HasteType.None);
             if (data.hasteType !== HasteType.None) {
                 s.writeBits(data.hasteType, BitSizes.Haste);
@@ -354,6 +368,15 @@ export const ObjectSerializeFns: {
             if (data.frozen) {
                 data.frozenOri = s.readBits(2);
                 data.frozenType = s.readGameType();
+            }
+
+            data.chill = 0;
+            data.solid = false;
+            data.iceSeq = 0;
+            if (s.readBoolean()) {
+                data.chill = s.readBits(3);
+                data.solid = s.readBoolean();
+                data.iceSeq = s.readBits(2);
             }
 
             data.hasteType = HasteType.None;

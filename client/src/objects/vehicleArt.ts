@@ -88,12 +88,12 @@ export class MachineLoops {
         this.retry = 0;
     }
 
-    update(dt: number, audioManager: AudioManager, pos: Vec2, loops: Loop[], rangeMult: number) {
+    update(dt: number, audioManager: AudioManager, pos: Vec2, loops: Loop[], rangeMult: number, layer = 0) {
         this.retry -= dt;
         // (sound may be off, or not loaded yet)
         const start = this.retry <= 0;
         if (start) this.retry = 1;
-        const options = { layer: 0, rangeMult, fallOff: 1, ignoreMinAllowable: true };
+        const options = { layer, rangeMult, fallOff: 1, ignoreMinAllowable: true };
         for (const { name, volume, rate } of loops) {
             let sound = this.playing[name];
             if (start && (!sound || !audioManager.isSoundPlaying(sound))) {

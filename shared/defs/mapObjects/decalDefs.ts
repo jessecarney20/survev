@@ -1,5 +1,6 @@
 import type { Collider } from "../../utils/coldet.ts";
 import { collider } from "../../utils/collider.ts";
+import { FrostConfig } from "../../utils/frost.ts";
 import { v2 } from "../../utils/v2.ts";
 import type { TerrainSpawnDef } from "../mapObjectsTyping.ts";
 
@@ -33,9 +34,8 @@ export interface DecalDef {
         | number;
     fadeChance?: number;
     surface?: {
-        // note: decal surfaces are currently hardcoded to water only
-        // need to change client logic
-        type: "water";
+        // (ice: a floe on the water, one doesn't get wet there)
+        type: "water" | "ice";
         data: {
             waterColor: number;
             rippleColor: number;
@@ -159,6 +159,29 @@ export const DecalDefs: Record<string, DecalDef> = {
             alpha: 0.95,
             tint: 0xffffff,
             zIdx: 10,
+        },
+    },
+    // water that the Frostmaw breathed over (iceFloes.ts). The client has the pictures (decal.ts)
+    decal_ice_floe: {
+        type: "decal",
+        collision: collider.createCircle(v2.create(0, 0), FrostConfig.floe.rad),
+        height: 0,
+        lifetime: FrostConfig.floe.time,
+        fadeChance: 1,
+        surface: {
+            type: "ice",
+            data: {
+                waterColor: 0xbfe4f5,
+                rippleColor: 0xffffff,
+            },
+        },
+        img: {
+            sprite: "part-aura-circle-01.img",
+            scale: 1,
+            alpha: 1,
+            tint: 0xffffff,
+            zIdx: 9,
+            ignoreAdjust: true,
         },
     },
     // where a ball from the Snowcat's cannon burst

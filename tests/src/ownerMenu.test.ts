@@ -66,6 +66,8 @@ test("Owner menu new gun buttons put the gun in your hands with ammo", () => {
         const weap = player.weapons[player.curWeapIdx];
         expect(weap.type).toBe(type);
         expect(weap.ammo).toBe(PrismfallGunDefs[type].maxClip);
+        // (the Frostmaw never runs out: it only has to breathe in again)
+        if (PrismfallGunDefs[type].ammoInfinite) continue;
         const ammo = PrismfallGunDefs[type].ammo as keyof typeof player.inventory;
         expect(player.inventory[ammo]).toBeGreaterThan(0);
     }

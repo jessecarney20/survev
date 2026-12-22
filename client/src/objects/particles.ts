@@ -6,6 +6,7 @@ import type { Camera } from "../camera.ts";
 import type { Map } from "../map.ts";
 import type { Renderer } from "../renderer.ts";
 import { SDK } from "../sdk/sdk.ts";
+import { ICE_SHARDS, nameShards } from "./frostArt.ts";
 
 class Range {
     constructor(
@@ -214,10 +215,14 @@ export class Emitter {
 // with soft edges, drawn once at runtime and cached under their own names.
 // ---------------------------------------------------------------------------
 const SOFT_SMOKE = ["part-smoke-soft-01.img", "part-smoke-soft-02.img"];
+/** the splinters of ice are blue already: some paler, some deeper */
+const ICE_TINTS = () => [0xffffff, 0xffffff, 0xd9f2ff, 0xb4dcf5][Math.floor(Math.random() * 4)];
+
 let softSmokeReady = false;
 function ensureSoftSmoke() {
     if (softSmokeReady || typeof document === "undefined") return;
     softSmokeReady = true;
+    nameShards();
     SOFT_SMOKE.forEach((name, k) => {
         const size = 256;
         const canvas = document.createElement("canvas");
@@ -521,28 +526,24 @@ function ensureSoftSmoke() {
         }
         PIXI.Texture.addToCache(PIXI.Texture.from(flame), `part-flame-0${v}.img`);
     }
-    // an ice shard: a long thin splinter, white at the edge, pale blue inside
-    const shard = document.createElement("canvas");
-    shard.width = 32;
-    shard.height = 96;
-    const sg = shard.getContext("2d")!;
-    sg.beginPath();
-    sg.moveTo(16, 0);
-    sg.lineTo(29, 34);
-    sg.lineTo(19, 96);
-    sg.lineTo(5, 40);
-    sg.closePath();
-    const sgrad = sg.createLinearGradient(0, 0, 32, 96);
-    sgrad.addColorStop(0, "rgba(255,255,255,1)");
-    sgrad.addColorStop(0.45, "rgba(170,228,255,1)");
-    sgrad.addColorStop(1, "rgba(90,180,235,1)");
-    sg.fillStyle = sgrad;
-    sg.fill();
-    // a dark blue edge, so the splinters show against the snow
-    sg.strokeStyle = "rgba(30,90,150,0.95)";
-    sg.lineWidth = 3;
-    sg.stroke();
-    PIXI.Texture.addToCache(PIXI.Texture.from(shard), "part-iceshard-01.img");
+    // a glint of light on ice: a star with four points
+    const glint = document.createElement("canvas");
+    glint.width = glint.height = 64;
+    const ig = glint.getContext("2d")!;
+    const shine = ig.createRadialGradient(32, 32, 0, 32, 32, 20);
+    shine.addColorStop(0, "rgba(255,255,255,0.95)");
+    shine.addColorStop(0.3, "rgba(190,240,255,0.45)");
+    shine.addColorStop(1, "rgba(120,215,255,0)");
+    ig.fillStyle = shine;
+    ig.fillRect(0, 0, 64, 64);
+    ig.fillStyle = "#ffffff";
+    ig.beginPath();
+    for (let k = 0; k < 8; k++) {
+        const r = k % 2 ? 3 : 31;
+        ig.lineTo(32 + Math.cos((k * Math.PI) / 4) * r, 32 + Math.sin((k * Math.PI) / 4) * r);
+    }
+    ig.fill();
+    PIXI.Texture.addToCache(PIXI.Texture.from(glint), "part-glint-01.img");
     // a player caught by a Cryo Grenade: a block of ice over the body (two cuts)
     for (let v = 0; v < 2; v++) {
         const ice = document.createElement("canvas");
@@ -3432,56 +3433,110 @@ const ParticleDefs: Record<string, ParticleDef> = {
     },
     // chipped off an Ice Wall by a bullet
     iceChip: {
-        image: ["part-iceshard-01.img", "part-spark-02.img"],
+        image: ICE_SHARDS,
         zOrd: 20,
         life: new Range(0.35, 0.6),
         drag: new Range(1, 4),
         rotVel: new Range(-Math.PI * 6, Math.PI * 6),
         scale: { start: new Range(0.08, 0.16), end: 0.03, lerp: new Range(0.3, 1) },
         alpha: { start: 1, end: 0, lerp: new Range(0.75, 1) },
-        color: function() {
-            return [0xffffff, 0xbfeaff, 0x7fd0f3][Math.floor(Math.random() * 3)];
-        },
+        color: ICE_TINTS,
         ignoreValueAdjust: true,
     },
     // a player shattering into ice on the snow maps (game.ts, on a kill)
     iceShard: {
-        image: ["part-iceshard-01.img"],
+        image: ICE_SHARDS,
         zOrd: 20,
-        life: new Range(0.6, 1.1),
+        life: new Range(0.7, 1.3),
         drag: new Range(2.5, 4),
         rotVel: new Range(-Math.PI * 3, Math.PI * 3),
-        scale: { start: new Range(0.26, 0.44), end: 0.12, lerp: new Range(0.45, 1) },
+        scale: { start: new Range(0.2, 0.42), end: new Range(0.1, 0.2), lerp: new Range(0.45, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.7, 1) },
+        color: ICE_TINTS,
+        ignoreValueAdjust: true,
+    },
+    // the Frostmaw: crystals flying in its breath (frostBreath.ts) ...
+    frostGlint: {
+        image: [...ICE_SHARDS, "part-glint-01.img", "part-glint-01.img", "part-glint-01.img"],
+        zOrd: 23,
+        life: new Range(0.3, 0.55),
+        drag: new Range(1.6, 3),
+        rotVel: new Range(-Math.PI * 6, Math.PI * 6),
+        scale: { start: new Range(0.09, 0.19), end: 0.04, lerp: new Range(0.4, 1) },
         alpha: { start: 1, end: 0, lerp: new Range(0.6, 1) },
+        color: 0xffffff,
+        ignoreValueAdjust: true,
+    },
+    // ... and those it makes cold (coldLook.ts): frost falling off them, the cloud at their mouth
+    frostFlake: {
+        image: ICE_SHARDS,
+        zOrd: 20,
+        life: new Range(0.5, 0.9),
+        drag: new Range(1, 2),
+        rotVel: new Range(-Math.PI * 3, Math.PI * 3),
+        scale: { start: new Range(0.06, 0.12), end: 0.03, lerp: new Range(0.4, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.6, 1) },
+        color: ICE_TINTS,
+        ignoreValueAdjust: true,
+    },
+    coldBreath: {
+        image: SOFT_SMOKE,
+        zOrd: 21,
+        life: new Range(0.7, 1),
+        drag: new Range(1.2, 2),
+        rotVel: new Range(-Math.PI * 0.3, Math.PI * 0.3),
+        scale: { start: new Range(0.05, 0.08), end: new Range(0.2, 0.28), lerp: new Range(0, 1) },
+        alpha: { start: 0.6, end: 0, lerp: new Range(0.25, 1) },
+        alphaIn: { start: 0, end: 0.6, lerp: new Range(0, 0.12) },
+        color: 0xdff4ff,
+        ignoreValueAdjust: true,
+    },
+    // somebody freezes solid, and the ice around them bursts
+    frostMist: {
+        image: SOFT_SMOKE,
+        zOrd: 20,
+        life: new Range(0.6, 1),
+        drag: new Range(2.4, 3.6),
+        rotVel: new Range(-Math.PI * 0.5, Math.PI * 0.5),
+        scale: { start: new Range(0.12, 0.18), end: new Range(0.38, 0.52), lerp: new Range(0, 1) },
+        alpha: { start: 0.8, end: 0, lerp: new Range(0.2, 1) },
         color: function() {
-            return [0xffffff, 0xd6f2ff, 0xa8e2ff, 0x86d4fb][Math.floor(Math.random() * 4)];
+            return [0xe4f8ff, 0xb9e7ff, 0x8ed2fa][Math.floor(Math.random() * 3)];
         },
+        ignoreValueAdjust: true,
+    },
+    frostRing: {
+        image: ["part-shockwave-01.img"],
+        zOrd: 17,
+        life: new Range(0.34, 0.38),
+        drag: new Range(0, 0),
+        rotVel: new Range(0, 0),
+        scale: { start: new Range(0.2, 0.22), end: new Range(1.5, 1.6), lerp: new Range(0, 1) },
+        alpha: { start: 0.85, end: 0, lerp: new Range(0, 1) },
+        color: 0x4fb4ee,
+        ignoreValueAdjust: true,
+    },
+    // (the big ones: they slide a little further, and lie there for a moment)
+    iceSplinter: {
+        image: ICE_SHARDS,
+        zOrd: 21,
+        life: new Range(1.3, 2),
+        drag: new Range(3, 4.6),
+        rotVel: new Range(-Math.PI * 2, Math.PI * 2),
+        scale: { start: new Range(0.4, 0.62), end: new Range(0.3, 0.42), lerp: new Range(0, 0.3) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.75, 1) },
+        color: ICE_TINTS,
         ignoreValueAdjust: true,
     },
     // the Ice Dragon (iceDragon.ts): its breath, the ice in it, and what is left of it at the end
-    dragonFrost: {
-        image: SOFT_SMOKE,
-        life: new Range(0.5, 0.85),
-        drag: new Range(2.2, 3.4),
-        rotVel: new Range(-Math.PI * 0.6, Math.PI * 0.6),
-        scale: { start: new Range(0.07, 0.12), end: new Range(0.42, 0.68), lerp: new Range(0, 1) },
-        alpha: { start: 0.88, end: 0, lerp: new Range(0.3, 1) },
-        // (most of it blue enough to see on the snow)
-        color: function() {
-            return [0xffffff, 0xd9f6ff, 0xa6e4ff, 0x7ecbf7, 0x63b4ef][Math.floor(Math.random() * 5)];
-        },
-        ignoreValueAdjust: true,
-    },
     dragonShard: {
-        image: ["part-iceshard-01.img"],
+        image: ICE_SHARDS,
         life: new Range(0.4, 0.75),
         drag: new Range(1.8, 3),
         rotVel: new Range(-Math.PI * 4, Math.PI * 4),
         scale: { start: new Range(0.16, 0.34), end: 0.06, lerp: new Range(0.4, 1) },
         alpha: { start: 1, end: 0, lerp: new Range(0.65, 1) },
-        color: function() {
-            return [0xffffff, 0xc9efff, 0x8ad6ff, 0x4fb4f5][Math.floor(Math.random() * 4)];
-        },
+        color: ICE_TINTS,
         ignoreValueAdjust: true,
     },
     // snow thrown up by the ton where it comes down (its light must not turn: no rotation)
@@ -3498,16 +3553,14 @@ const ParticleDefs: Record<string, ParticleDef> = {
         ignoreValueAdjust: true,
     },
     dragonChunk: {
-        image: ["part-iceshard-01.img"],
+        image: ICE_SHARDS,
         zOrd: 20,
         life: new Range(1.1, 2.2),
         drag: new Range(2.4, 4),
         rotVel: new Range(-Math.PI * 2, Math.PI * 2),
         scale: { start: new Range(0.4, 0.95), end: new Range(0.16, 0.3), lerp: new Range(0.5, 1) },
         alpha: { start: 1, end: 0, lerp: new Range(0.7, 1) },
-        color: function() {
-            return [0xe6f9ff, 0xa8e2ff, 0x6fc4f7, 0x3f8fd8, 0x2b63ab][Math.floor(Math.random() * 5)];
-        },
+        color: ICE_TINTS,
         ignoreValueAdjust: true,
     },
     // the Snowcat (snowcat.ts): the wave at its plough, what the cannon blows out, its two stacks,

@@ -19,6 +19,9 @@ New sounds, synthesized from scratch with numpy (no recordings):
                                       (python3 sounds.py cat)
   audio/sfx/husky_*                   the huskies: barks, yips, a howl, whining, panting, digging
                                       (python3 sounds.py husky)
+  audio/guns/frostmaw_*, audio/sfx/frostmaw_breath_loop_01.wav, freeze_solid, ice_floe_0{1,2}, ice_shatter_02
+                                      the Frostmaw: its breath, drawing breath, growling, and what
+                                      freezes (python3 sounds.py frostmaw)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -677,6 +680,156 @@ def dragon_hit(variant):
     return y * np.clip((dur - tt) / 0.05, 0, 1)
 
 
+def crystals(y, count, first, last, loud, low=2400, high=8200, wrap=False):
+    """ice ringing in the air, a splinter here and there"""
+    for k in range(count):
+        n = int(rng.uniform(0.02, 0.1) * SR)
+        ring = np.sin(2 * np.pi * rng.uniform(low, high) * np.arange(n) / SR) * np.exp(-np.arange(n) / (n / 5))
+        ring *= rng.uniform(0.2, 1) * loud
+        at = int(rng.uniform(first, last) * SR)
+        if wrap:
+            y[(at + np.arange(n)) % len(y)] += ring
+        else:
+            place(y, ring, at / SR)
+    return y
+
+
+def crackle(y, times, loud, wrap=False):
+    """ice giving way: short hard ticks at the given seconds"""
+    for at in times:
+        n = int(rng.uniform(0.006, 0.02) * SR)
+        tick = fft_filter(rng.standard_normal(n * 4), 1400, 8500)[:n] * np.exp(-np.arange(n) / (n / 4)) * rng.uniform(0.3, 1) * loud
+        i = int(at * SR)
+        if wrap:
+            y[(i + np.arange(n)) % len(y)] += tick
+        else:
+            place(y, tick, at)
+    return y
+
+
+def frostmaw_start():
+    """The jaws open: a growl, and the cold comes out."""
+    dur = 0.75
+    tt = t(dur)
+    growl = throat(beast(np.interp(tt, [0, 0.12, dur], [120, 172, 104]), dur, 41, 0.5), [(360, 150, 1), (900, 300, 0.8), (2100, 700, 0.4)])
+    growl = np.tanh(2 * growl / np.abs(growl).max()) * np.interp(tt, [0, 0.03, 0.2, dur], [0, 1, 0.55, 0])
+    gush = fft_filter(rng.standard_normal(len(tt)), 420, 9500) * np.interp(tt, [0, 0.05, 0.12, 0.3, dur], [0, 0.25, 1.15, 0.7, 0])
+    thump = np.sin(2 * np.pi * np.cumsum(120 * np.exp(-tt * 16) + 46) / SR) * np.exp(-tt * 9) * 0.9
+    y = crystals(growl * 0.55 + gush * 0.8 + thump, 26, 0.08, 0.5, 0.16)
+    return reverb(np.tanh(1.3 * y), 0.7, 0.14)[: len(tt)] * np.clip((dur - tt) / 0.2, 0, 1)
+
+
+def frostmaw_loop():
+    """And keeps coming: a jet of freezing air with a beast's rasp in it, crystals ringing all the way."""
+    s = 2.4
+    tt = t(s)
+    turns = lambda n, p=0.0: np.sin(2 * np.pi * n * tt / s + p)
+    jet = loop_noise(s, 420, 9000, 1.0) * (0.78 + 0.13 * turns(31) + 0.09 * turns(43, 1.1))
+    body = loop_noise(s, 160, 900, 0.9) * (0.8 + 0.2 * turns(19, 0.4))
+    low = loop_noise(s, 45, 180, 1.0)
+    f0 = round(92 * s) / s
+    rasp = sum(np.sin(2 * np.pi * f0 * h * tt + h * 1.3 + 0.35 * turns(5, h)) * np.exp(-(((f0 * h - 520) / 420) ** 2)) for h in range(1, 18))
+    rasp = np.tanh(1.8 * rasp / np.abs(rasp).max()) * (0.65 + 0.35 * turns(26, 0.7))
+    y = jet * 0.75 + body * 0.55 + low * 0.55 + rasp * 0.2
+    crystals(y, 74, 0, s, 0.13, wrap=True)
+    return crackle(y, rng.uniform(0, s, 22), 0.4, wrap=True)
+
+
+def frostmaw_end():
+    """The jaws shut on it; what it froze keeps ticking."""
+    dur = 1.0
+    tt = t(dur)
+    hiss = fft_filter(rng.standard_normal(len(tt)), 700, 7500) * np.interp(tt, [0, 0.05, 0.28, dur], [0.85, 0.6, 0.12, 0])
+    clack = fft_filter(rng.standard_normal(len(tt)), 500, 4200) * np.exp(-np.abs(tt - 0.1) * 110) * 1.1
+    clack += np.sin(2 * np.pi * 190 * tt) * np.exp(-np.clip(tt - 0.1, 0, None) * 38) * (tt > 0.1) * 0.8
+    y = crackle(hiss + clack, 0.12 + rng.beta(1, 2.4, 22) * 0.75, 0.42)
+    crystals(y, 16, 0.12, 0.7, 0.14)
+    return reverb(y, 0.8, 0.18)[: len(tt)] * np.clip((dur - tt) / 0.25, 0, 1)
+
+
+def swept(x, centre, wide):
+    """only what lies around a pitch that moves: `centre` in Hz for every sample, `wide` in octaves"""
+    size, hop = 2048, 512
+    window = np.hanning(size)
+    f = np.fft.rfftfreq(size, 1 / SR)
+    padded = np.concatenate([np.zeros(size), x, np.zeros(size)])
+    out = np.zeros(len(padded))
+    for i in range(0, len(padded) - size, hop):
+        c = centre[min(max(i + size // 2 - size, 0), len(x) - 1)]
+        keep = np.exp(-(np.log2(np.maximum(f, 1) / c) / wide) ** 2)
+        out[i : i + size] += np.fft.irfft(np.fft.rfft(padded[i : i + size] * window) * keep, size) * window
+    return out[size : size + len(x)] / 1.5
+
+
+def frostmaw_reload():
+    """It breathes in, twice, the second time to the bottom of its lungs, and snaps its jaws."""
+    dur = 2.7
+    tt = t(dur)
+    y = np.zeros(len(tt))
+    for start, end, top, loud in ((0.12, 0.95, 1500, 0.6), (1.05, 2.3, 2600, 1.0)):
+        u = np.clip((tt - start) / (end - start), 0, 1)
+        on = np.sin(np.pi * u**1.5) ** 1.4 * (u > 0) * (u < 1)
+        # drawn in between the teeth: the whistle climbs as the lungs fill
+        breath = swept(rng.standard_normal(len(tt)), 340 * (top / 340) ** u, 0.55)
+        y += breath / np.abs(breath).max() * on * loud * 1.1
+        rasp = throat(beast(np.interp(u, [0, 1], [74, 132]), dur, 43 + int(start * 10), 0.7), [(300, 130, 1), (820, 260, 0.6)])
+        y += rasp / np.abs(rasp).max() * on * loud * 0.26
+    n = int(0.3 * SR)
+    snap = fft_filter(rng.standard_normal(n * 2), 500, 5200)[:n] * np.exp(-np.arange(n) / (0.012 * SR)) * 1.5
+    snap += np.sin(2 * np.pi * 165 * np.arange(n) / SR) * np.exp(-np.arange(n) / (0.03 * SR)) * 1.1
+    place(y, snap, 2.36)
+    crackle(y, 2.38 + rng.uniform(0, 0.2, 7), 0.4)
+    crystals(y, 18, 1.4, 2.3, 0.1)
+    return reverb(np.tanh(1.2 * y), 0.6, 0.14)[: len(tt)] * np.clip((dur - tt) / 0.12, 0, 1)
+
+
+def frostmaw_switch():
+    """It wakes up in your hands: a short growl."""
+    dur = 0.8
+    tt = t(dur)
+    y = throat(beast(np.interp(tt, [0, 0.2, 0.5, dur], [70, 104, 90, 62]), dur, 47, 0.45), [(280, 130, 1), (740, 240, 0.9), (1900, 600, 0.35)])
+    y = np.tanh(2.1 * y / np.abs(y).max()) * np.interp(tt, [0, 0.08, 0.45, dur], [0, 1, 0.75, 0])
+    y += fft_filter(rng.standard_normal(len(tt)), 500, 4500) * np.interp(tt, [0, 0.1, 0.4, dur], [0, 0.22, 0.12, 0])
+    return reverb(crystals(y, 9, 0.1, 0.6, 0.1), 0.6, 0.14)[: len(tt)] * np.clip((dur - tt) / 0.2, 0, 1)
+
+
+def freeze_solid():
+    """Somebody freezes over: cracks race together, faster and faster, and shut with a bang."""
+    dur = 1.1
+    tt = t(dur)
+    y = fft_filter(rng.standard_normal(len(tt)), 900, 8000) * np.interp(tt, [0, 0.2, 0.24, 0.3, 0.55, dur], [0.05, 0.5, 0.9, 0.07, 0.01, 0])
+    crackle(y, 0.22 * (1 - rng.beta(1.0, 2.6, 46)), 0.8)
+    hard = np.clip(tt - 0.22, 0, None)
+    on = tt > 0.22
+    y += np.sin(2 * np.pi * np.cumsum(150 * np.exp(-hard * 26) + 52) / SR) * np.exp(-hard * 11) * on * 1.2
+    for f, loud, die in ((1870, 0.5, 9), (2790, 0.42, 11), (4210, 0.3, 14), (6350, 0.18, 19)):
+        y += np.sin(2 * np.pi * f * tt) * np.exp(-hard * die) * on * loud * 0.6
+    crackle(y, 0.26 + rng.beta(1, 3, 14) * 0.6, 0.3)
+    return reverb(np.tanh(1.3 * y), 0.9, 0.2)[: len(tt)] * np.clip((dur - tt) / 0.3, 0, 1)
+
+
+def ice_burst():
+    """The block bursts: one crack through all of it, and the pieces fly."""
+    dur = 1.2
+    tt = t(dur)
+    y = fft_filter(rng.standard_normal(len(tt)), 700, 9500) * np.exp(-tt * 24) * 1.3
+    y += np.sin(2 * np.pi * np.cumsum(170 * np.exp(-tt * 20) + 60) / SR) * np.exp(-tt * 13)
+    crackle(y, rng.beta(1, 4, 34) * 0.8, 0.8)
+    crystals(y, 70, 0.02, 0.75, 0.24, 1700, 7400)
+    return reverb(np.tanh(1.3 * y), 1.0, 0.2)[: len(tt)] * np.clip((dur - tt) / 0.35, 0, 1)
+
+
+def ice_floe(variant):
+    """Water freezing over in one go: the ice sings, the way a lake does, and creaks."""
+    dur = 0.85
+    tt = t(dur)
+    top = (1500, 1180)[variant]
+    sing = np.sin(2 * np.pi * np.cumsum(top * np.exp(-tt * 13) + 210 - 40 * variant) / SR) * np.exp(-tt * 7) * 0.5
+    y = sing + fft_filter(rng.standard_normal(len(tt)), 600, 6500) * np.interp(tt, [0, 0.03, 0.25, dur], [0, 0.55, 0.16, 0])
+    crackle(y, rng.beta(1, 2.2, 30) * 0.6, 0.55)
+    return reverb(crystals(y, 14, 0.05, 0.5, 0.12), 0.8, 0.2)[: len(tt)] * np.clip((dur - tt) / 0.25, 0, 1)
+
+
 def exhaust_note(f):
     """How loud each part of a two-stroke's note is: a chesty body, the pipe, and a buzz on top."""
     body = np.exp(-(((f - 150) / 90) ** 2))
@@ -1063,6 +1216,13 @@ if __name__ == "__main__":
             ("dig_01", husky_dig()),
         ):
             write_mp3(sound, os.path.join(AUDIO, "sfx", f"husky_{name}.mp3"), "96k")
+        sys.exit()
+    if sys.argv[1:] == ["frostmaw"]:
+        for name, sound in (("breath", frostmaw_start()), ("breath_end", frostmaw_end()), ("reload", frostmaw_reload()), ("switch", frostmaw_switch())):
+            write_mp3(sound, os.path.join(AUDIO, "guns", f"frostmaw_{name}_01.mp3"), "96k")
+        write_loop(frostmaw_loop(), os.path.join(AUDIO, "sfx", "frostmaw_breath_loop_01.wav"))
+        for name, sound in (("freeze_solid_01", freeze_solid()), ("ice_shatter_02", ice_burst()), ("ice_floe_01", ice_floe(0)), ("ice_floe_02", ice_floe(1))):
+            write_mp3(sound, os.path.join(AUDIO, "sfx", f"{name}.mp3"), "96k")
         sys.exit()
     if sys.argv[1:] == ["golem"]:
         write_mp3(golem_roar(), os.path.join(AUDIO, "sfx", "golem_roar_01.mp3"), "96k")

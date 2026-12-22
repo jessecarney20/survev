@@ -38,7 +38,9 @@ export function gunValue(type: string): GunValue {
         const shotgun = def.bulletCount > 1 || def.ammo === "12gauge";
         // nobody clicks as fast as some of them could shoot
         const delay = def.fireMode === "single" ? Math.max(def.fireDelay, 0.26) : def.fireDelay;
-        const kept = damage * def.maxClip / (def.maxClip * delay + def.reloadTime);
+        // (whoever is frozen solid can't shoot back: worth more than what it does to them)
+        const frost = bullet?.type === "bullet" && bullet.frost ? 2 : 1;
+        const kept = frost * damage * def.maxClip / (def.maxClip * delay + def.reloadTime);
         value = {
             power: kept * (shotgun ? 0.7 : 1) + Math.min(40, damage * 0.35),
             kind: shotgun ? "shotgun" : damage > 50 && def.fireMode === "single" ? "sniper" : "other",
@@ -65,7 +67,9 @@ export class BotLoot {
         const def = type ? GameObjectDefs.typeToDef(type) : undefined;
         if (def?.type !== "gun") return null;
         const value = gunValue(type);
-        return ammo > 0 || this.inBag(def.ammo) > 0 ? value : { ...value, power: value.power * EMPTY };
+        return ammo > 0 || def.ammoInfinite || this.inBag(def.ammo) > 0
+            ? value
+            : { ...value, power: value.power * EMPTY };
     }
 
     private inBag(type: string): number {
@@ -87,7 +91,7 @@ export class BotLoot {
         if (GUN_SLOTS.some((s) => p.weapons[s].type === loot.type || p.weapons[s].type === def.dualWieldType)) {
             return null;
         }
-        const loaded = loot.isPreloadedGun || this.inBag(def.ammo) > 0
+        const loaded = loot.isPreloadedGun || def.ammoInfinite || this.inBag(def.ammo) > 0
             || this.bot.game.lootBarn.loots.some((l) =>
                 l.type === def.ammo && !l.destroyed && util.sameLayer(l.layer, loot.layer)
                 && v2.distance(l.pos, loot.pos) < AMMO_NEAR

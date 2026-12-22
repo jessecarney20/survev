@@ -157,6 +157,8 @@ test("it marks a strip, gives fair warning, and freezes whoever is still on it",
     // time to get off it: at least a second
     expect(until(game, () => stays.health < 100, 6)).toBeGreaterThan(1);
     expect(stays.frozen).toBe(true);
+    // the same cold as the gun that is made of its head
+    expect(stays.cold.chill).toBeGreaterThan(0.2);
     expect(until(game, () => !dragon.strike, 6)).not.toBeNull();
     expect(aside.health).toBe(100);
     expect(roofed.health).toBe(100);
@@ -233,6 +235,8 @@ test("bullets bring it down, and the best loot lies where it ends up", () => {
     const dropped = game.lootBarn.loots.slice(loot).map((l) => l.type);
     expect(dropped.length).toBeGreaterThan(8);
     expect(dropped).toContain("8xscope");
+    // always its own head
+    expect(dropped.filter((type) => type === "frostmaw")).toHaveLength(1);
     const { width, height } = game.map;
     for (const l of game.lootBarn.loots.slice(loot)) {
         expect(l.pos.x).toBeGreaterThan(0);

@@ -560,6 +560,23 @@ const AmmoDefs: Record<string, AmmoDef> = {
             pickup: "ammo_pickup_01",
         },
     },
+    // what the Frostmaw breathes in and out: there is always more of it
+    frost_breath: {
+        name: "Frost Breath",
+        type: "ammo",
+        special: true,
+        hideUi: true,
+        minStackSize: 100,
+        lootImg: {
+            sprite: "loot-ammo-box.img",
+            scale: 0.2,
+            tint: 0x9fe6ff,
+            tintDark: 0x3f8fc4,
+        },
+        sound: {
+            pickup: "ammo_pickup_01",
+        },
+    },
     potato_ammo: {
         name: "Potato Ammo",
         type: "ammo",

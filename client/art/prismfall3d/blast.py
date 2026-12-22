@@ -134,7 +134,7 @@ def material(kind):
     link.new(heat, ramp.inputs["Fac"])
     glow = n.new("ShaderNodeEmission")
     link.new(ramp.outputs["Color"], glow.inputs["Color"])
-    link.new(spread(heat, 0.0, 0.35, 0.0, 1.15), glow.inputs["Strength"])
+    link.new(spread(heat, 0.0, 0.35, 0.0, KINDS[kind].get("glow", 1.15)), glow.inputs["Strength"])
     smoke = n.new("ShaderNodeBsdfDiffuse")
     tone = n.new("ShaderNodeMix")
     tone.data_type = "RGBA"

@@ -423,6 +423,7 @@ export class GameMap {
         this.game.vehicleBarn.clear();
         this.game.huskyBarn.clear();
         this.game.iceDragon.reset();
+        this.game.iceFloes.clear();
         this.iceSurfaces.length = 0;
         this.geysers.length = 0;
         this.legendaryCrate = null;

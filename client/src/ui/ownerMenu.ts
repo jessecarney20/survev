@@ -123,6 +123,7 @@ const GUN_KIND: Record<string, string> = {
     sleighbell: "Machine gun",
     prism_blaster: "Assault rifle",
     icicle_dmr: "Marksman rifle",
+    frostmaw: "Frost cannon",
 };
 
 const DIFFICULTY_INFO: Record<BotDifficulty, [string, string]> = {

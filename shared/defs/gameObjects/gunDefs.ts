@@ -6,7 +6,8 @@ import type { BaseWeaponDef } from "./itemTypes.ts";
 export interface GunDef extends BaseWeaponDef {
     type: "gun";
     fireMode: "auto" | "single" | "burst";
-    caseTiming: "shoot" | "reload";
+    /** (none: there are no cases to throw out) */
+    caseTiming: "shoot" | "reload" | "none";
     ammo: string;
     ammoSpawnCount: number;
     maxClip: number;

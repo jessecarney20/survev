@@ -14,6 +14,8 @@ import type { Ctx } from "../game.ts";
 import type { Map } from "../map.ts";
 import type { Renderer } from "../renderer.ts";
 import { getScorch } from "./blast.ts";
+import { getIce } from "./frostArt.ts";
+import { FLOE } from "./frostSheet.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
 
 function lerpColor(t: number, a: number, b: number) {
@@ -94,6 +96,13 @@ class Decal implements AbstractObject {
             if (this.isNew) {
                 this.decalRender = ctx.decalBarn.allocDecalRender();
                 this.decalRender.init(this, ctx.map);
+                if (this.type === "decal_ice_floe" && this.goreKills === 0) {
+                    ctx.audioManager.playSound(Math.random() < 0.5 ? "ice_floe_01" : "ice_floe_02", {
+                        channel: "sfx",
+                        soundPos: this.pos,
+                        layer: this.layer,
+                    });
+                }
             }
         }
     }
@@ -143,8 +152,13 @@ class Decal implements AbstractObject {
     }
 }
 
+/** the tops of the floes come after the rims of all of them: those that touch become one sheet of ice */
+const FLOE_TOPS = 1 << 17;
+
 class DecalRender {
     sprite = new PIXI.Sprite();
+    /** the inside of a floe */
+    top: PIXI.Sprite | null = null;
 
     pos!: Vec2;
     rot!: number;
@@ -157,6 +171,8 @@ class DecalRender {
     spriteAlpha!: number;
     valueAdjust!: number;
     inWater!: boolean;
+    /** 0 to 1: a floe that is just freezing over */
+    grown = 1;
 
     flicker!: boolean;
     flickerMin!: number;
@@ -203,8 +219,25 @@ class DecalRender {
         this.valueAdjust = imgDef.ignoreAdjust || crater ? 1 : map.getMapDef().biome.valueAdjust;
         this.setTint(crater ? 0xffffff : imgDef.tint);
 
+        // a floe the Frostmaw made: its picture, and it grows while one watches (server/src/game/iceFloes.ts)
+        const floes = decal.type === "decal_ice_floe" ? getIce("FLOE") : null;
+        this.grown = 1;
+        if (this.top) this.top.visible = false;
+        if (floes) {
+            this.sprite.texture = floes[decal.__id % floes.length];
+            if (!this.top) {
+                this.top = new PIXI.Sprite();
+                this.top.anchor.set(0.5, 0.5);
+            }
+            this.top.texture = getIce("FLOE_TOP")![decal.__id % floes.length];
+            this.top.visible = true;
+            this.imgScale = (FLOE.units * 16) / FLOE.size;
+            this.rot = 0;
+            if (decal.goreKills === 0) this.grown = 0;
+        }
+
         this.inWater = false;
-        if (def.height < 0.25) {
+        if (def.height < 0.25 && !floes) {
             const surface = map.getGroundSurface(decal.pos, decal.layer);
             this.inWater = surface.type == "water";
         }
@@ -244,6 +277,7 @@ class DecalRender {
         }
         if (!!this.deactivated && (!this.fadeout || !!math.eqAbs(this.fadeAlpha, 0))) {
             this.sprite.visible = false;
+            if (this.top) this.top.visible = false;
             this.active = false;
         }
 
@@ -261,13 +295,20 @@ class DecalRender {
                 this.flickerCooldown -= dt;
             }
         }
+        this.grown = math.min(1, this.grown + dt / 0.4);
         const screenPos = camera.m_pointToScreen(this.pos);
-        const screenScale = camera.m_pixels(this.scale * this.imgScale);
+        const screenScale = camera.m_pixels(this.scale * this.imgScale * (1 - 0.75 * (1 - this.grown) ** 3));
         this.sprite.position.set(screenPos.x, screenPos.y);
         this.sprite.scale.set(screenScale, screenScale);
         this.sprite.rotation = -this.rot;
         this.sprite.alpha = this.spriteAlpha * (this.inWater ? 0.3 : 1) * this.fadeAlpha;
         renderer.addPIXIObj(this.sprite, this.layer, this.zIdx, this.zOrd);
+        if (this.top?.visible) {
+            this.top.position.copyFrom(this.sprite.position);
+            this.top.scale.copyFrom(this.sprite.scale);
+            this.top.alpha = this.sprite.alpha;
+            renderer.addPIXIObj(this.top, this.layer, this.zIdx, this.zOrd + FLOE_TOPS);
+        }
     }
 }
 export class DecalBarn {

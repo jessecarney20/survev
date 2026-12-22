@@ -16,6 +16,7 @@ import type { BotDifficulty } from "../../shared/net/editMsg.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
 import { v2, type Vec2 } from "../../shared/utils/v2.ts";
 import { Config } from "./config.ts";
+import { Cold } from "./game/cold.ts";
 import { WIPE_DISTANCE } from "./game/director.ts";
 import { Game } from "./game/game.ts";
 import { BulletBarn, type BulletParams } from "./game/objects/bullet.ts";
@@ -62,6 +63,10 @@ let rammed = 0;
 let catHits = 0;
 let catHealth = 0;
 let catKills = 0;
+/** what the Frostmaw did, the dragon's own breath not counted */
+let froze = 0;
+let mawHealth = 0;
+let mawKills = 0;
 /** --watch: what the camera of a watched match shows (director.ts) */
 let show = {
     cuts: 0,
@@ -103,6 +108,10 @@ Player.prototype.damage = function(this: Player, params: DamageParams) {
     const riding = !!this.vehicle;
     const wasDead = this.dead;
     origDamage.call(this, params);
+    if (params.gameSourceType === "frostmaw" && !wasDead) {
+        mawHealth += before - this.health;
+        if (this.dead) mawKills++;
+    }
     if (params.gameSourceType === "snowcat_ball" && !wasDead && (this.dead || this.health < before)) {
         catHits++;
         catHealth += before - this.health;
@@ -118,6 +127,12 @@ Player.prototype.damage = function(this: Player, params: DamageParams) {
         const sum = ownFault.get(how) ?? { times: 0, health: 0 };
         ownFault.set(how, { times: sum.times + 1, health: sum.health + before - this.health });
     }
+};
+
+const origFreeze = Cold.prototype.freeze;
+Cold.prototype.freeze = function(this: Cold) {
+    froze++;
+    origFreeze.call(this);
 };
 
 const origKill = Player.prototype.kill;
@@ -190,6 +205,7 @@ function runMatch(run: number) {
     catHits = 0;
     catHealth = 0;
     catKills = 0;
+    froze = mawHealth = mawKills = 0;
     fights = new Set();
     fatalFights = 0;
     ownFault = new Map();
@@ -337,6 +353,9 @@ function runMatch(run: number) {
         console.log(
             `   huskies: ${dogs.huskies.length} on the island, ${dogs.stats.friends} made friends, ${dogs.stats.alarms} alarms, ${dogs.stats.digs} things dug up, ${dogs.stats.rides} rides`,
         );
+    }
+    if (mawHealth || froze) {
+        console.log(`   frostmaw: ${froze} frozen solid, ${mawHealth.toFixed(0)} health, ${mawKills} kills`);
     }
     const cats = sleds.filter((s) => s.def.turret);
     if (cats.length) {

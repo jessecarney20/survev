@@ -247,6 +247,8 @@ export class Player implements AbstractObject {
     bodyEffectSprite = createSprite();
     /** Prismfall 3D: sphere shading on the body and a soft shadow on the ground */
     shadeSprite = createSprite();
+    /** frost, when they are cold (coldLook.ts) */
+    rimeSprite = createSprite();
     dropShadowSprite = createSprite();
     patchSprite = createSprite();
     handLContainer = new PIXI.Container();
@@ -367,6 +369,10 @@ export class Player implements AbstractObject {
         m_frozen: boolean;
         m_frozenOri: number;
         m_frozenType: string;
+        /** how cold they are, 0 to FrostConfig.levels, and whether they are in a block of ice */
+        m_chill: number;
+        m_inIce: boolean;
+        m_iceSeq: number;
         m_hasteType: Exclude<HasteType, HasteType.Count>;
         m_hasteSeq: number;
         m_actionItem: string;
@@ -474,6 +480,8 @@ export class Player implements AbstractObject {
         this.bodyContainer.addChild(this.handRContainer);
         this.bodyContainer.addChild(this.visorSprite);
         this.bodyContainer.addChild(this.helmetSprite);
+        this.bodyContainer.addChild(this.rimeSprite);
+        this.rimeSprite.visible = false;
 
         this.shadeSprite.texture = PIXI.Texture.from("img/prismfall/player-shade.png");
         this.shadeSprite.scale.set(0.26, 0.26);
@@ -554,6 +562,9 @@ export class Player implements AbstractObject {
             m_frozen: false,
             m_frozenOri: 0,
             m_frozenType: "",
+            m_chill: 0,
+            m_inIce: false,
+            m_iceSeq: 0,
             m_hasteType: HasteType.None,
             m_hasteSeq: 0,
             m_actionItem: "",
@@ -641,6 +652,9 @@ export class Player implements AbstractObject {
                 this.updateFrozenImage = true;
             }
             this.m_netData.m_frozenType = data.frozenType;
+            this.m_netData.m_chill = data.chill;
+            this.m_netData.m_inIce = data.solid;
+            this.m_netData.m_iceSeq = data.iceSeq;
             this.m_netData.m_hasteType = data.hasteType;
             this.m_netData.m_hasteSeq = data.hasteSeq;
             this.m_netData.m_actionItem = data.actionItem;
@@ -2118,6 +2132,7 @@ export class Player implements AbstractObject {
         if (
             !device.mobile
             && camera.m_localRotationEnabled
+            && !this.m_netData.m_inIce
             && isActivePlayer
             && !isSpectating
             && !displayingStats

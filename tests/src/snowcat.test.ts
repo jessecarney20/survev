@@ -378,7 +378,8 @@ describe("bots", () => {
 
     test("one walks to a Snowcat and drives it", () => {
         const { game, bot, cat } = botNear(v2.create(-24, 10));
-        // (nobody else in sight, and the zone is no worry)
+        // (nobody else in sight, and the zone is no worry; it looks round before it has strolled off)
+        Object.assign(bot.rider, { nextLook: 0 });
         expect(until(game, () => cat.driver === bot.player, 25)).toBe(true);
     });
 

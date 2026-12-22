@@ -108,10 +108,15 @@ const SURVIVORS: ReadonlyArray<readonly [number, number]> = [
 
 type GunInfo = {
     slot: number;
-    shotgun: boolean;
+    /** better the closer they are: a shotgun, the Frostmaw */
+    close: boolean;
+    /** nothing of it gets further than this */
+    reach: number;
     longRange: boolean;
     speed: number;
     auto: boolean;
+    /** nothing to steady between bursts: hold it on them */
+    hold: boolean;
     /** the better gun is the one in hand when nothing else decides */
     power: number;
 };
@@ -556,32 +561,37 @@ export class AiBot {
                 bulletCount?: number;
                 fireMode?: string;
                 bulletType?: string;
+                ammoInfinite?: boolean;
+                barrelLength?: number;
             };
             if (def.type !== "gun") continue;
-            const ammoLeft = weap.ammo > 0 || ((p.inventory as Record<string, number>)[def.ammo] ?? 0) > 0;
+            const ammoLeft = weap.ammo > 0 || def.ammoInfinite
+                || ((p.inventory as Record<string, number>)[def.ammo] ?? 0) > 0;
             if (!ammoLeft) continue;
             const bullet = def.bulletType
-                ? (GameObjectDefs.typeToDef(def.bulletType) as { speed?: number })
+                ? (GameObjectDefs.typeToDef(def.bulletType) as { speed?: number; frost?: object; distance?: number })
                 : undefined;
             out.push({
                 slot,
-                shotgun: (def.bulletCount ?? 1) > 1 || def.ammo === "12gauge",
+                close: (def.bulletCount ?? 1) > 1 || def.ammo === "12gauge" || !!bullet?.frost,
+                reach: bullet?.frost ? bullet.distance! + def.barrelLength! - 1.5 : SIGHT_RANGE,
                 longRange: def.fireMode === "single" && (def.ammo === "762mm" || def.ammo === "556mm"),
                 speed: bullet?.speed ?? 100,
                 auto: def.fireMode === "auto",
+                hold: !!bullet?.frost,
                 power: gunValue(weap.type).power,
             });
         }
         return out.sort((a, b) => b.power - a.power);
     }
 
-    /** shotgun up close, rifles at range, anything else in between */
+    /** shotgun (or a breath of frost) up close, rifles at range, anything else in between */
     chooseGun(dist: number): GunInfo | null {
         const guns = this.guns();
         if (!guns.length) return null;
-        if (dist < 9) return guns.find((g) => g.shotgun) ?? guns[0];
-        if (dist > 22) return guns.find((g) => g.longRange) ?? guns.find((g) => !g.shotgun) ?? guns[0];
-        return guns.find((g) => !g.shotgun) ?? guns[0];
+        if (dist < 9) return guns.find((g) => g.close) ?? guns[0];
+        const far = guns.find((g) => !g.close) ?? guns[0];
+        return dist > 22 ? guns.find((g) => g.longRange) ?? far : far;
     }
 
     equip(slot: number) {
@@ -631,7 +641,7 @@ export class AiBot {
     fightRange(guns: GunInfo[]): number {
         let range = 12;
         for (const g of guns) {
-            range = Math.max(range, g.longRange ? 34 : g.shotgun ? 12 : g.auto ? 24 : 20);
+            range = Math.max(range, g.longRange ? 34 : g.close ? 12 : g.auto ? 24 : 20);
         }
         return range * (0.75 + this.aggression * 0.5);
     }
@@ -819,7 +829,7 @@ export class AiBot {
                 const ideal = !gun
                     ? 0
                     : Math.max(
-                        gun.shotgun ? 6 : gun.longRange ? 26 : 13 + this.aggression * 6,
+                        gun.close ? 6 : gun.longRange ? 26 : 13 + this.aggression * 6,
                         target.shielded ? 18 : 0,
                     );
                 const approach = !gun
@@ -846,9 +856,9 @@ export class AiBot {
             }
 
             if (holdingGun && weap.ammo === 0 && !reloading) msg.addInput(GameConfig.Input.Reload);
-            const inRange = holdingGun ? dist < SIGHT_RANGE : !gun && dist < 3.3;
+            const inRange = holdingGun ? dist < gun!.reach : !gun && dist < 3.3;
             wantFire = this.reactTicker <= 0 && inRange && !reloading && p.actionType === GameConfig.Action.None;
-            if (wantFire) wantFire = this.pull(dt, holdingGun && gun!.auto);
+            if (wantFire) wantFire = (holdingGun && gun!.hold) || this.pull(dt, holdingGun && gun!.auto);
         } else if (shelter) {
             // behind our own ice: stay there until we are patched up
             if (v2.distance(shelter.stay, p.pos) > 0.8) desired = this.goTo(shelter.stay, 0.7);
@@ -892,7 +902,7 @@ export class AiBot {
             if (holdingGun && p.weapons[p.curWeapIdx].ammo === 0 && !reloading) msg.addInput(GameConfig.Input.Reload);
             if (p.actionType === GameConfig.Action.UseItem && p.health > 60) msg.addInput(GameConfig.Input.Cancel);
             wantFire = holdingGun && !reloading && p.actionType === GameConfig.Action.None
-                && this.pull(dt, gun!.auto);
+                && (gun!.hold || this.pull(dt, gun!.auto));
         } else if (this.avoidPos && this.clock - this.avoidTime < 2.5) {
             // no gun and someone armed is around (or one with a cannon): get away, behind
             // something if we can

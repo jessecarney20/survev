@@ -46,6 +46,7 @@ const GLOW_GOLD = new Set([
     "15xscope",
     "sleighbell",
     "frostbite_rifle",
+    "frostmaw",
 ]);
 const GLOW_VIOLET = new Set([
     "garand",

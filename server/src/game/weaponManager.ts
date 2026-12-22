@@ -312,6 +312,12 @@ export class WeaponManager {
             this.weapons[i].recoilTime -= dt;
         }
 
+        // in a block of ice (cold.ts)
+        if (player.cold.frozen) {
+            player.shootStart = false;
+            return;
+        }
+
         // at the Snowcat's cannon (vehicle.ts): the guns stay on the driver's back
         if (player.shielded && !this.cookingThrowable) {
             player.shootStart = false;

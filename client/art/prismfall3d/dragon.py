@@ -751,26 +751,27 @@ HEAD_AT = (0.2, 0.0)
 WING_SIZE = (18.0, 22.4)
 WING_AT = (-3.4, 10.3)
 
-if wanted("dragon-body"):
-    scene("dragon-body", BODY_SIZE, BODY_AT)
-    body()
-    keep("dragon-body")
-    shoot("dragon-body")
-    only_glow()
-    shoot("dragon-body-glow")
-if wanted("dragon-head"):
-    scene("dragon-head", HEAD_SIZE, HEAD_AT)
-    head()
-    keep("dragon-head")
-    shoot("dragon-head")
-    only_glow()
-    shoot("dragon-head-glow")
-if wanted("dragon-wing"):
-    for k in range(WING_FRAMES):
-        if ONLY and f"dragon-wing-{k}" not in ONLY and "dragon-wing" not in ONLY:
-            continue
-        scene(f"dragon-wing-{k}", WING_SIZE, WING_AT)
-        wing(k / WING_FRAMES)
-        if k == 0:
-            keep("dragon-wing")
-        shoot(f"dragon-wing-{k}")
+if __name__ == "__main__":
+    if wanted("dragon-body"):
+        scene("dragon-body", BODY_SIZE, BODY_AT)
+        body()
+        keep("dragon-body")
+        shoot("dragon-body")
+        only_glow()
+        shoot("dragon-body-glow")
+    if wanted("dragon-head"):
+        scene("dragon-head", HEAD_SIZE, HEAD_AT)
+        head()
+        keep("dragon-head")
+        shoot("dragon-head")
+        only_glow()
+        shoot("dragon-head-glow")
+    if wanted("dragon-wing"):
+        for k in range(WING_FRAMES):
+            if ONLY and f"dragon-wing-{k}" not in ONLY and "dragon-wing" not in ONLY:
+                continue
+            scene(f"dragon-wing-{k}", WING_SIZE, WING_AT)
+            wing(k / WING_FRAMES)
+            if k == 0:
+                keep("dragon-wing")
+            shoot(f"dragon-wing-{k}")

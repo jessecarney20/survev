@@ -36,7 +36,7 @@ const LOW = 0.2;
 /** seconds between the strip on the ground and the frost */
 const WARNING = 1.5;
 /** what the frost does to whoever stands in it */
-const FROST = { every: 0.4, damage: 18, freeze: 1.5 };
+const FROST = { every: 0.4, damage: 18, freeze: 1.5, chill: 0.5 };
 /** what it leaves on the ground: slippery ice, for this many seconds */
 const ICE = { every: 5.4, rad: 4.2, time: 12 };
 /** health: so much, and more for everyone who is still in the match; the worse the bots shoot, the less it takes */
@@ -441,7 +441,10 @@ export class IceDragon {
             this.stats.health += before - p.health;
             if (p.dead) this.stats.kills++;
             // (the golem is made of the stuff)
-            else if (p.role !== "frost_golem") p.freeze("explosion_cryo", util.randomInt(0, 3), FROST.freeze);
+            else if (p.role !== "frost_golem") {
+                p.freeze("explosion_cryo", util.randomInt(0, 3), FROST.freeze);
+                p.cold.add(FROST.chill);
+            }
         }
         // its breath freezes the ground
         const end = Math.min(length, along + reach);
@@ -455,7 +458,12 @@ export class IceDragon {
         const { map } = this.game;
         const pos = v2.add(at, util.randomPointInCircle(1));
         if (pos.x < 4 || pos.y < 4 || pos.x > map.width - 4 || pos.y > map.height - 4) return;
-        if (map.isOnWater(pos, 0) || this.roofAt(pos)) return;
+        if (this.roofAt(pos)) return;
+        if (map.isOnWater(pos, 0)) {
+            // water turns into floes, as wide as the breath is
+            for (let i = 0; i < 3; i++) this.game.iceFloes.freeze(v2.add(pos, util.randomPointInCircle(4)));
+            return;
+        }
         this.game.decalBarn.addDecal("decal_dragon_frost", pos, 0, util.randomInt(0, 3), util.random(0.9, 1.15));
         const surface = { layer: 0, colliders: [collider.createCircle(pos, ICE.rad)] };
         map.iceSurfaces.push(surface);
@@ -682,6 +690,8 @@ export class IceDragon {
             const gun = lootBarn.getLootTable("tier_prismfall_legendary");
             if (gun) drop(gun.name, gun.count);
         }
+        // its own head, made into a cannon that still breathes
+        lootBarn.addLoot("frostmaw", v2.copy(this.spine[1]), 0, 1, {});
         for (const type of ["helmet03", "chest03", "backpack03", "8xscope"]) drop(type);
         drop("healthkit", 2);
         drop("soda", 3);

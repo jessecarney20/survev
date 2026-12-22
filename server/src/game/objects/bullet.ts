@@ -5,6 +5,7 @@ import { Constants } from "../../../../shared/net/net.ts";
 import { ObjectType } from "../../../../shared/net/objectSerializeFns.ts";
 import { coldet } from "../../../../shared/utils/coldet.ts";
 import { collider } from "../../../../shared/utils/collider.ts";
+import { frostReach } from "../../../../shared/utils/frost.ts";
 import { math } from "../../../../shared/utils/math.ts";
 import { util } from "../../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../../shared/utils/v2.ts";
@@ -177,6 +178,9 @@ export class Bullet {
     reflected!: boolean;
     canReflect!: boolean;
     damagedObjIds!: Set<number>;
+    /** not a bullet but a puff of the Frostmaw's breath (shared/utils/frost.ts) */
+    frost?: { chill: number };
+    private frostLaid = 0;
 
     constructor(public bulletManager: BulletBarn) {}
 
@@ -205,8 +209,10 @@ export class Bullet {
         this.speedMult = params.speedMult ?? 1;
         this.speed = bulletDef.speed * this.speedMult * variance;
         this.hasModifier = this.speedMult !== 1 || this.distanceMult !== 1;
-        this.onHitFx = bulletDef.onHit ?? params.onHitFx;
-        this.canReflect = this.onHitFx !== "explosion_rounds";
+        this.frost = bulletDef.frost;
+        this.frostLaid = 0;
+        this.onHitFx = this.frost ? undefined : bulletDef.onHit ?? params.onHitFx;
+        this.canReflect = this.onHitFx !== "explosion_rounds" && !this.frost;
         this.damagedObjIds = new Set();
 
         this.hasOnHitFx = !!this.onHitFx;
@@ -368,6 +374,7 @@ export class Bullet {
         }
 
         this.checkForCollisions(posOld);
+        if (this.frost) this.breathe(posOld, this.frost.chill);
 
         // Check if bullet has reached the maximun distance
         if (math.eqAbs(this.distanceTraveled, this.distance, 0.001)) {
@@ -460,6 +467,7 @@ export class Bullet {
                     });
                 }
             } else if (obj.__type === ObjectType.Player) {
+                if (this.frost) continue; // (breathe)
                 if (
                     !(
                         !obj.dead
@@ -694,6 +702,56 @@ export class Bullet {
                 break;
             }
         }
+    }
+
+    /**
+     * A puff of frost: it widens on its way, goes on past whoever it touches, and makes
+     * them colder. Where there is water below, it leaves ice
+     */
+    private breathe(posOld: Vec2, chill: number) {
+        const { game, damages } = this.bulletManager;
+        if (this.layer === 0 && this.distanceTraveled - this.frostLaid > 2) {
+            this.frostLaid = this.distanceTraveled;
+            game.iceFloes.freeze(this.pos);
+        }
+        const shooter = this.player;
+        if (shooter && (shooter.dead || shooter.downed)) return;
+
+        const reach = frostReach(this.distanceTraveled);
+        const step = v2.sub(this.pos, posOld);
+        const len = v2.length(step);
+        const around = collider.createCircle(v2.lerp(0.5, posOld, this.pos), len / 2 + reach + 2);
+        for (const obj of game.grid.intersectCollider(around)) {
+            if (obj.__type !== ObjectType.Player || obj.dead || obj.shielded) continue;
+            if (obj.__id === this.playerId || this.damagedObjIds.has(obj.__id)) continue;
+            if (!util.sameLayer(obj.layer, this.layer) && !(obj.layer & 2)) continue;
+            const t = len > 0 ? math.clamp(v2.dot(v2.sub(obj.pos, posOld), step) / (len * len), 0, 1) : 0;
+            const at = v2.add(posOld, v2.mul(step, t));
+            if (v2.distance(at, obj.pos) > obj.rad + reach || this.wallBetween(at, obj.pos)) continue;
+            this.damagedObjIds.add(obj.__id);
+            const falloff = math.remap(math.clamp(this.distanceTraveled / this.distance, 0, 1), 0, 1, 1, this.falloff);
+            damages.push({
+                obj,
+                gameSourceType: this.shotSourceType,
+                weaponSourceType: this.shotSourceType,
+                mapSourceType: this.mapSourceType,
+                source: shooter,
+                damageType: this.damageType,
+                amount: this.damage * falloff,
+                dir: this.dir,
+            });
+            if (obj.teamId !== shooter?.teamId) obj.cold.add(chill);
+        }
+    }
+
+    /** the breath goes round nothing */
+    private wallBetween(from: Vec2, to: Vec2) {
+        for (const obj of this.bulletManager.game.grid.intersectLineSegment(from, to)) {
+            if (obj.__type !== ObjectType.Obstacle || obj.dead || !obj.collidable) continue;
+            if (obj.height < GameConfig.bullet.height || !util.sameLayer(obj.layer, this.layer)) continue;
+            if (collider.intersectSegment(obj.collider, from, to)) return true;
+        }
+        return false;
     }
 
     reflect(pos: Vec2, normal: Vec2, objId: number) {

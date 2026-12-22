@@ -516,6 +516,22 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             volume: 1,
             maxInstances: 5,
         },
+        frostmaw_breath_01: {
+            path: "audio/guns/frostmaw_breath_01.mp3",
+            volume: 1,
+        },
+        frostmaw_breath_end_01: {
+            path: "audio/guns/frostmaw_breath_end_01.mp3",
+            volume: 0.9,
+        },
+        frostmaw_reload_01: {
+            path: "audio/guns/frostmaw_reload_01.mp3",
+            volume: 1,
+        },
+        frostmaw_switch_01: {
+            path: "audio/guns/frostmaw_switch_01.mp3",
+            volume: 0.9,
+        },
         icicle_dmr_01: {
             path: "audio/guns/icicle_dmr_01.mp3",
             volume: 1,
@@ -1482,6 +1498,29 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
         ice_shatter_01: {
             path: "audio/sfx/ice_shatter_01.mp3",
             volume: 1,
+        },
+        // the Frostmaw (client/src/objects/frostBreath.ts, coldLook.ts, decal.ts)
+        frostmaw_breath_loop_01: {
+            path: "audio/sfx/frostmaw_breath_loop_01.wav",
+            volume: 0.85,
+        },
+        freeze_solid_01: {
+            path: "audio/sfx/freeze_solid_01.mp3",
+            volume: 1,
+        },
+        ice_shatter_02: {
+            path: "audio/sfx/ice_shatter_02.mp3",
+            volume: 1,
+        },
+        ice_floe_01: {
+            path: "audio/sfx/ice_floe_01.mp3",
+            volume: 0.6,
+            maxInstances: 4,
+        },
+        ice_floe_02: {
+            path: "audio/sfx/ice_floe_02.mp3",
+            volume: 0.6,
+            maxInstances: 4,
         },
         // steps on the frozen ponds (client/art/prismfall3d/sounds.py)
         footstep_ice_01: {

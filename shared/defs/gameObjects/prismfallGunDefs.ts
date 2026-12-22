@@ -42,6 +42,18 @@ export const PrismfallBulletDefs: Record<string, BulletDef> = {
         tracerColor: "prism",
     }),
     bullet_icicle: bullet("bullet_mk12", { damage: BulletDefs.bullet_mk12.damage * 1.08, tracerColor: "frost" }),
+    // one puff of the Frostmaw's breath
+    bullet_frostmaw: bullet("bullet_mp5", {
+        damage: 6,
+        obstacleDamage: 0.6,
+        falloff: 0.7,
+        distance: 16,
+        speed: 38,
+        tracerColor: "frost",
+        suppressed: true,
+        noDistAdj: true,
+        frost: { chill: 0.11 },
+    }),
 };
 
 export const PrismfallGunDefs: Record<string, GunDef> = {
@@ -83,6 +95,59 @@ export const PrismfallGunDefs: Record<string, GunDef> = {
         quality: 1,
         bulletType: "bullet_icicle",
     }),
+    // the head of the Ice Dragon, and it still breathes: six seconds of frost, then it takes
+    // a breath of its own. It slows, freezes people solid and turns water into ice (utils/frost.ts)
+    frostmaw: {
+        name: "Frostmaw",
+        type: "gun",
+        quality: 1,
+        fireMode: "auto",
+        caseTiming: "none",
+        noPotatoSwap: true,
+        ammo: "frost_breath",
+        ammoSpawnCount: 0,
+        ammoInfinite: true,
+        maxClip: 100,
+        maxReload: 100,
+        extendedClip: 130,
+        extendedReload: 130,
+        reloadTime: 2.8,
+        fireDelay: 0.06,
+        switchDelay: 0.75,
+        barrelLength: 3.9,
+        barrelOffset: 0,
+        recoilTime: 1e10,
+        moveSpread: 3,
+        shotSpread: 16,
+        bulletCount: 1,
+        bulletType: "bullet_frostmaw",
+        noSplinter: true,
+        headshotMult: 1,
+        speed: { equip: -1, attack: 0 },
+        lootImg: {
+            sprite: "loot-weapon-3d-frostmaw.img",
+            tint: 0xff00,
+            border: "loot-circle-outer-01.img",
+            borderTint: 0,
+            scale: 0.2,
+        },
+        worldImg: {
+            sprite: "gun-3d-frostmaw-top.img",
+            scale: { x: 0.5, y: 0.5 },
+            tint: 0xffffff,
+            leftHandOffset: { x: 5, y: 0 },
+            gunOffset: { x: -3, y: 0 },
+            recoil: 0.4,
+        },
+        particle: { shellScale: 0, shellOffset: 0 },
+        sound: {
+            shoot: "frostmaw_breath_01",
+            reload: "frostmaw_reload_01",
+            pickup: "gun_pickup_01",
+            empty: "empty_fire_01",
+            deploy: "frostmaw_switch_01",
+        },
+    },
 };
 
 // shared/defs/gameObjectDefs.ts adds these to the game's own tables

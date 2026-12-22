@@ -17,9 +17,11 @@
 #   bash client/art/prismfall3d/regenerate.sh camp             # the winter camp behind the Loadout screen
 #   bash client/art/prismfall3d/regenerate.sh blast            # the explosions' fireball and the burning meteors
 #   bash client/art/prismfall3d/regenerate.sh husky            # the husky: 16 pictures from 16 sides
+#   bash client/art/prismfall3d/regenerate.sh frostmaw         # the Frostmaw, its breath, and everything it freezes
 #
 # The camp is one big picture at dusk and needs the OpenImageDenoise denoiser, which Ubuntu's own
 # Blender lacks: point PRISMFALL_BPY at a Python that has the official "bpy" module (pip install bpy).
+# So do the flames of the blasts and the clouds of the Frostmaw's breath.
 #
 # Renders go to $PRISMFALL_RENDER_DIR (default /tmp/prismfall3d-renders); the
 # finished sprites go straight into client/public/img and the band heights into
@@ -104,6 +106,15 @@ husky() {
     python3 "$HERE/finish_husky.py" "$OUT/husky"
 }
 
+frostmaw() {
+    blend "$HERE/frostmaw.py" -- "$OUT/frostmaw"
+    python3 "$HERE/finish_frostmaw.py" "$OUT/frostmaw"
+    "${PRISMFALL_BPY:-python3}" "$HERE/breath.py" "$OUT/breath"
+    blend "$HERE/frozen.py" -- "$OUT/frozen"
+    python3 "$HERE/finish_breath.py" "$OUT/breath" "$OUT/frozen"
+    python3 "$HERE/ferns.py"
+}
+
 camp() {
     blend "$HERE/camp.py" -- "$OUT/camp"
     "${PRISMFALL_BPY:-python3}" "$HERE/render_camp.py" "$OUT/camp" 100
@@ -123,6 +134,7 @@ case "$WHAT" in
     camp) camp ;;
     blast) blast ;;
     husky) husky "$@" ;;
+    frostmaw) frostmaw ;;
     all)
         ground
         players
@@ -136,9 +148,10 @@ case "$WHAT" in
         camp
         blast
         husky
+        frostmaw
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]]" >&2
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
         exit 1
         ;;
 esac

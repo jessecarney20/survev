@@ -39,6 +39,7 @@ import { validateUserName } from "../../utils/badWords.ts";
 import { IDAllocator } from "../../utils/IDAllocator.ts";
 import { saveBotCount, saveBotDifficulty } from "../botSettings.ts";
 import { Client } from "../client.ts";
+import { Cold } from "../cold.ts";
 import type { Game, JoinTokenData } from "../game.ts";
 import { Group, Team } from "../group.ts";
 import { InventoryManager } from "../inventoryManager.ts";
@@ -906,6 +907,18 @@ export class Player extends BaseGameObject {
     frozenOri = 0;
     frozenType = "";
 
+    /** the Frostmaw's breath (cold.ts) */
+    readonly cold = new Cold(this);
+    get chill() {
+        return this.cold.level;
+    }
+    get solid() {
+        return this.cold.frozen;
+    }
+    get iceSeq() {
+        return this.cold.seq;
+    }
+
     private _hasteTicker = 0;
     hasteType: HasteType = GameConfig.HasteType.None;
     hasteSeq = 0;
@@ -1580,7 +1593,7 @@ export class Player extends BaseGameObject {
         //
         this.dirOld = v2.copy(this.dir);
 
-        if (!v2.eq(this.dir, this.dirNew)) {
+        if (!v2.eq(this.dir, this.dirNew) && !this.cold.frozen) {
             this.dir = this.dirNew;
             this.setPartDirty();
         }
@@ -1842,6 +1855,8 @@ export class Player extends BaseGameObject {
             }
         }
 
+        this.cold.update(dt);
+
         //
         // Haste logic
         //
@@ -1989,7 +2004,7 @@ export class Player extends BaseGameObject {
 
         // riding: the vehicle does the moving (vehicle.ts, updated before the players)
         const vehicle = this.vehicle;
-        const movement = vehicle ? v2.create(0, 0) : this.moveInput();
+        const movement = vehicle || this.cold.frozen ? v2.create(0, 0) : this.moveInput();
         if (vehicle) {
             v2.set(this.pos, vehicle.seatOf(this));
             this.vel = v2.create(0, 0);
@@ -2615,6 +2630,15 @@ export class Player extends BaseGameObject {
             }
         }
 
+        // in a block of ice: the ice takes some of it, until it breaks (cold.ts)
+        if (
+            this.cold.frozen
+            && params.damageType !== GameConfig.DamageType.Gas
+            && params.damageType !== GameConfig.DamageType.Bleeding
+        ) {
+            finalDamage = this.cold.hit(finalDamage, params.gameSourceType === "frostmaw");
+        }
+
         if (this._health - finalDamage < 0) {
             if (this.hasPerk("lifeline")) {
                 // Checks to see if the perk can mitigate the damage
@@ -2784,6 +2808,7 @@ export class Player extends BaseGameObject {
 
         this.healEffect = false;
         this.lastStandEffect = false;
+        this.cold.clear();
         this.boostDirty = true;
         this.inventoryDirty = true;
         this.setDirty();
@@ -3522,6 +3547,8 @@ export class Player extends BaseGameObject {
         }
 
         this.shootHold = msg.shootHold;
+
+        if (this.cold.frozen) return;
 
         if (msg.shootStart) {
             this.shootStart = true;
@@ -5114,6 +5141,8 @@ export class Player extends BaseGameObject {
 
         // the Frost Golem lumbers
         if (this.role === "frost_golem") this.speed *= 0.82;
+
+        this.speed *= this.cold.speed;
 
         const hasFieldMedic = this.hasPerk("field_medic");
         // decrease speed if shooting or popping adren or heals
