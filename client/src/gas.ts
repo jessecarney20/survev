@@ -11,6 +11,9 @@ import type { UiManager } from "./ui/ui.ts";
 const gasMode = GameConfig.GasMode;
 
 const overdraw = 100 * 1000;
+/** how the storm leaves when somebody has won: faster and faster, until it is out of sight */
+const RETREAT_TIME = 2.4;
+const RETREAT_DISTANCE = 300;
 const segments = 512;
 
 export class GasRenderer {
@@ -164,6 +167,8 @@ export class Gas {
     interpolationT = 0;
 
     gasRenderer!: GasRenderer;
+    /** seconds since somebody won */
+    private retreat = 0;
     circleOld: {
         pos: Vec2;
         rad: number;
@@ -235,15 +240,18 @@ export class Gas {
         this.circleNew.rad = data.radNew;
     }
 
-    m_render(dt: number, camera: Camera) {
+    /** `over`: somebody won, and the storm backs off to let them have their moment */
+    m_render(dt: number, camera: Camera, over: boolean) {
         this.interpolationT += dt;
         let interpT = 1;
         if (camera.m_interpEnabled) {
             interpT = math.clamp(this.interpolationT / camera.m_interpInterval, 0, 1);
         }
         const circle = this.getCircle(interpT);
+        if (over) this.retreat += dt;
+        const gone = this.retreat / RETREAT_TIME;
         const pos = camera.m_pointToScreen(circle.pos);
-        const scale = camera.m_scaleToScreen(circle.rad);
-        this.gasRenderer.render(pos, scale, this.isActive());
+        const scale = camera.m_scaleToScreen(circle.rad + RETREAT_DISTANCE * gone * gone);
+        this.gasRenderer.render(pos, scale, this.isActive() && gone < 1);
     }
 }

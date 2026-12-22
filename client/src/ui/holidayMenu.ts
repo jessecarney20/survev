@@ -80,8 +80,9 @@ function startSnow(wrapper: HTMLElement) {
     const frame = (now: number) => {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        // only animate while the start screen is showing
-        if (wrapper.offsetParent !== null || getComputedStyle(wrapper).display !== "none") {
+        // only animate while the start screen is showing (main.ts hides it with an inline style:
+        // asking for the computed one would lay out the page in every frame of the match)
+        if (wrapper.style.display !== "none") {
             ctx.clearRect(0, 0, w, h);
             ctx.fillStyle = "rgba(255,255,255,0.9)";
             for (const f of flakes) {

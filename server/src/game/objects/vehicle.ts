@@ -444,6 +444,8 @@ export class Vehicle extends BaseGameObject {
 
     private hitPlayer(player: Player) {
         if (player === this.driver || player.vehicle || player.dead || this.airborne > 0) return;
+        // hopped off at speed: your own sled rolls past you, it does not run you over
+        if (!this.driver && player === this.lastDriver) return;
         if (!util.sameLayer(player.layer, 0) || player.airborne > 0) return;
         const speed = this.speed;
         if (speed < RAM_SPEED) return;

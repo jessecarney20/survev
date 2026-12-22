@@ -1329,7 +1329,7 @@ export class Game {
         this.m_flareBarn.m_render(this.m_camera);
         this.m_decalBarn.m_render(this.m_camera, debug, this.m_activePlayer.layer);
         this.m_map.m_render(this.m_camera);
-        this.m_gas.m_render(dt, this.m_camera);
+        this.m_gas.m_render(dt, this.m_camera, this.m_gameOver);
         this.m_uiManager.m_render(
             this.m_activePlayer.m_pos,
             this.m_gas,

@@ -71,6 +71,8 @@ let show = {
     killsSeen: 0,
     shots: [] as number[],
 };
+/** what bots did to themselves (how -> how often, and how much health it cost) */
+let ownFault = new Map<string, { times: number; health: number }>();
 /** every attacker -> victim pair that traded damage, and the ones that ended in a kill */
 let fights = new Set<string>();
 let fatalFights = 0;
@@ -93,7 +95,19 @@ Player.prototype.damage = function(this: Player, params: DamageParams) {
             else if (def?.type === "vehicle") rammed++;
         }
     }
-    return origDamage.call(this, params);
+    const before = this.health;
+    const riding = !!this.vehicle;
+    origDamage.call(this, params);
+    if (params.source === this && this.health < before) {
+        const def = params.gameSourceType ? GameObjectDefs.typeToDefSafe(params.gameSourceType) : undefined;
+        const how = params.mapSourceType
+            ? (riding ? "rode into a barrel" : "stood by a barrel")
+            : def?.type === "gun"
+            ? "own bullets coming back"
+            : def?.type ?? "other";
+        const sum = ownFault.get(how) ?? { times: 0, health: 0 };
+        ownFault.set(how, { times: sum.times + 1, health: sum.health + before - this.health });
+    }
 };
 
 const origKill = Player.prototype.kill;
@@ -165,6 +179,7 @@ function runMatch(run: number) {
     rammed = 0;
     fights = new Set();
     fatalFights = 0;
+    ownFault = new Map();
     const game = new Game(`sim${run}`, {
         mapName: args.map as MapDefKey,
         teamMode: TeamMode.Solo,
@@ -297,6 +312,13 @@ function runMatch(run: number) {
                 sleds.filter((s) => s.dead).length
             } of ${sleds.length} blown up`,
         );
+    }
+
+    if (ownFault.size) {
+        const parts = [...ownFault].sort((a, b) => b[1].health - a[1].health).map(([how, { times, health }]) =>
+            `${how} ${times} times (${health.toFixed(0)} health)`
+        );
+        console.log(`   hurt themselves: ${parts.join(", ")}`);
     }
 
     if (ice.walls) {

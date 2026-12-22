@@ -812,7 +812,8 @@ export class MatchReplay {
         this.buttons();
         cancelAnimationFrame(this.frame);
         this.last = performance.now();
-        this.frame = requestAnimationFrame(this.tick);
+        // (the first picture at once: no empty frame to look at)
+        this.tick(this.last);
     }
 
     private toggle() {
@@ -854,12 +855,10 @@ export class MatchReplay {
         this.frame = requestAnimationFrame(this.tick);
         const dt = Math.min((now - this.last) / 1000, 0.25);
         this.last = now;
+        const { duration } = painter.story;
         if (this.wait > 0) {
             this.wait -= dt;
-            return;
-        }
-        const { duration } = painter.story;
-        if (this.playing) {
+        } else if (this.playing) {
             this.clock = Math.min(this.clock + dt, duration);
             if (this.clock >= duration) {
                 this.playing = false;

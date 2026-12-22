@@ -101,6 +101,8 @@ const defaultConfig = {
     localRotation: false,
     muteAudio: false,
     screenShake: true,
+    /** a little less sharp when the computer cannot keep up (autoSharpness.ts) */
+    autoSharpness: true,
 
     masterVolume: 1,
     musicVolume: 1,

@@ -48,6 +48,17 @@ function blastRad(type: string) {
 const SIGHT_RANGE = 42;
 const LOOT_RANGE = 45;
 const PROBE_RAD = 1.1;
+/** how near is too near to shoot at something that blows up when it breaks */
+function blastReach(explosion: string) {
+    const blast = GameObjectDefs.typeToDefSafe(explosion);
+    return blast?.type === "explosion" ? math.lerp(0.6, blast.rad.min, blast.rad.max) : 0;
+}
+/** (none of them reaches further than this) */
+const MAX_BLAST_REACH = 11;
+/** a sled with this much of its health left could go up with the next few shots */
+const SHOT_UP = 0.35;
+/** a bullet off a metal wall this far away still hurts when it comes back */
+const BOUNCE_RANGE = 24;
 /** how long a bot that chases remembers where it last saw an enemy */
 const MEMORY = 3.5;
 /** how long a bot shoots at the ice someone hides behind */
@@ -248,6 +259,60 @@ export class AiBot {
             if (collider.intersectSegment(obj.collider, a, b)) return false;
         }
         return true;
+    }
+
+    /** metal throws bullets back: would a shot that way come back to us? */
+    private bouncesBack(angle: number): boolean {
+        const { pos, layer, rad } = this.player;
+        const dir = v2.create(Math.cos(angle), Math.sin(angle));
+        const end = v2.add(pos, v2.mul(dir, BOUNCE_RANGE));
+        let first: { at: Vec2; normal: Vec2; dist: number; metal: boolean } | null = null;
+        for (const obj of this.game.grid.intersectLineSegment(pos, end)) {
+            if (obj.__type !== ObjectType.Obstacle || !obj.collidable || obj.dead) continue;
+            if (obj.height < GameConfig.bullet.height || !util.sameLayer(obj.layer, layer)) continue;
+            const hit = collider.intersectSegment(obj.collider, pos, end);
+            if (!hit) continue;
+            const dist = v2.distance(pos, hit.point);
+            if (first && first.dist <= dist) continue;
+            const metal = !!MapObjectDefs.typeToDef(obj.type, "obstacle").reflectBullets;
+            first = { at: hit.point, normal: hit.normal, dist, metal };
+        }
+        if (!first?.metal) return false;
+        const back = v2.sub(dir, v2.mul(first.normal, 2 * v2.dot(dir, first.normal)));
+        const home = v2.sub(pos, first.at);
+        const along = v2.dot(home, back);
+        return along > 0 && v2.length(v2.sub(home, v2.mul(back, along))) < rad + 1;
+    }
+
+    /** a barrel or a wrecked sled right here: would a shot that way blow it up in our face? */
+    private pointBlank(angle: number): boolean {
+        const { pos, layer, activeWeapon } = this.player;
+        const gun = GameObjectDefs.typeToDefSafe(activeWeapon);
+        const spread = gun?.type === "gun" ? math.deg2rad(gun.shotSpread + gun.moveSpread) / 2 : 0;
+        const reach = gun?.type === "gun" ? MAX_BLAST_REACH : 3;
+        // (whoever stands in front of it takes the bullets)
+        const foe = this.target && this.visible ? v2.distance(this.target.pos, pos) : Infinity;
+        for (const obj of this.game.grid.intersectCollider(collider.createCircle(pos, reach))) {
+            let explosion: string | undefined;
+            let size = 0;
+            if (obj.__type === ObjectType.Obstacle) {
+                if (obj.dead || !util.sameLayer(obj.layer, layer)) continue;
+                explosion = MapObjectDefs.typeToDef(obj.type, "obstacle").explosion;
+                const { min, max } = collider.toAabb(obj.collider);
+                size = v2.distance(min, max) / 2;
+            } else if (obj.__type === ObjectType.Vehicle) {
+                if (obj.dead || obj.healthT > SHOT_UP || layer !== 0) continue;
+                explosion = obj.def.explosion;
+                size = 2.4;
+            }
+            if (!explosion) continue;
+            const to = v2.sub(obj.pos, pos);
+            const dist = v2.length(to);
+            if (dist > Math.min(foe, blastReach(explosion))) continue;
+            const off = Math.abs(math.angleDiff(angle, Math.atan2(to.y, to.x)));
+            if (off < spread + Math.atan2(size, dist)) return true;
+        }
+        return false;
     }
 
     clearAt(pos: Vec2): boolean {
@@ -1032,8 +1097,12 @@ export class AiBot {
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         const maxTurn = (aimPoint ? 3 + this.skill * 4 : 6) * this.turnSpeed * dt;
         this.aimAngle += Math.max(-maxTurn, Math.min(maxTurn, diff));
-        // hold fire until roughly on target
-        if (wantFire && Math.abs(diff) < 0.25) {
+        // hold fire until roughly on target, and not to blow ourselves up (or, when hurt, to
+        // be hit by our own bullet coming back)
+        if (
+            wantFire && Math.abs(diff) < 0.25 && !this.pointBlank(this.aimAngle)
+            && !(p.health < 50 && this.bouncesBack(this.aimAngle))
+        ) {
             msg.shootStart = true;
             msg.shootHold = true;
         }

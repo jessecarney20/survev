@@ -52,6 +52,8 @@ const NIGHT_LIGHT: Ambient = { r: 0.29, g: 0.35, b: 0.56, night: 1 };
 const MAX_SHADOW_LIGHTS = 40;
 /** a light is drawn as a few points close together, so its shadows have soft edges */
 const SOFT_POINTS = [[0, 0.3], [0.26, -0.15], [-0.26, -0.15]];
+/** as long as a world unit has more than this many pixels */
+const SOFT_ZOOM = 10;
 /** how far off screen something solid still matters: a light can reach in from outside the view */
 const SHADOW_MARGIN = 26;
 
@@ -476,6 +478,8 @@ export class DayCycle {
         let sprites = 0;
         let shadowed = 0;
         const layer = activePlayer ? activePlayer.layer : 0;
+        // (far enough away the soft edges are thinner than a pixel of the light map)
+        const soft = camera.m_z() > SOFT_ZOOM;
         /** `key` names what gives the light, so its shape can be kept from frame to frame */
         const add = (
             key: number,
@@ -501,7 +505,7 @@ export class DayCycle {
                 // steady lights pull the night towards their own colour, so a lamp's glow is golden
                 // and two lamps never add up to daylight; flashes are added on top
                 const steady = key < 1e8;
-                const points = steady ? SOFT_POINTS.length : 1;
+                const points = steady && soft ? SOFT_POINTS.length : 1;
                 for (let i = 0; i < points; i++) {
                     let light = this.shadowLights.get(key + i * 0.25);
                     if (!light) {

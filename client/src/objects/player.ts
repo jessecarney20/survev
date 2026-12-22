@@ -2942,6 +2942,8 @@ export class PlayerBarn {
 
             const player = this.getPlayerById(playerId);
             if (player) {
+                // (on the sleigh there is no gliding after it: it is far too fast)
+                if (player.aloft) status.pos = v2.copy(player.m_netData.m_pos);
                 // Update data with latest position if on screen
                 status.posDelta = v2.length(v2.sub(player.m_netData.m_pos, status.pos));
                 status.posTarget = v2.copy(player.m_netData.m_pos);

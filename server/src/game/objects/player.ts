@@ -1708,7 +1708,8 @@ export class Player extends BaseGameObject {
                 this.timeInsideGas += dt;
             }
 
-            if (this.game.gas.doDamage) {
+            // (once somebody has won, the storm is done with them)
+            if (this.game.gas.doDamage && !this.game.over) {
                 let damage = this.disconnected ? 22 : this.game.gas.damage;
                 const damageMulti = 1 + (this.timeInsideGas * this.game.map.mapDef.gameConfig.gasDamageScaleMult);
 

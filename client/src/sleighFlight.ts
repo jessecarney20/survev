@@ -206,6 +206,7 @@ export class SleighFlight {
     /** its line and its place on the maps (ui.ts) */
     mapContainer = new PIXI.Container();
     private mapLine = new PIXI.Graphics();
+    private mapDashes = { length: -1, flown: -1 };
     private mapIcon = sprite();
 
     /** the last the server said */
@@ -953,19 +954,27 @@ export class SleighFlight {
         const to = ui.getMapPosFromWorldPos(msg.to, map);
         const at = ui.getMapPosFromWorldPos(this.visualPos, map);
         const g = this.mapLine;
-        g.clear();
         const way = v2.sub(to, from);
-        const length = v2.length(way);
+        const length = Math.round(v2.length(way));
         const dir = v2.normalizeSafe(way, v2.create(1, 0));
-        const flown = v2.dot(v2.sub(at, from), dir);
+        g.position.set(from.x, from.y);
+        g.rotation = Math.atan2(dir.y, dir.x);
         const dash = 7;
-        for (let d = 0; d < length; d += dash * 1.6) {
-            const end = Math.min(d + dash, length);
-            const past = d < flown;
-            for (const [width, color, alpha] of [[4.5, 0x101a2c, past ? 0.2 : 0.65], [2.2, 0xffd257, past ? 0.3 : 1]]) {
-                g.lineStyle({ width, color, alpha, cap: PIXI.LINE_CAP.ROUND });
-                g.moveTo(from.x + dir.x * d, from.y + dir.y * d);
-                g.lineTo(from.x + dir.x * end, from.y + dir.y * end);
+        const step = dash * 1.6;
+        const flown = Math.ceil(v2.dot(v2.sub(at, from), dir) / step);
+        // (the dashes themselves only change when it has passed another one)
+        if (this.mapDashes.length !== length || this.mapDashes.flown !== flown) {
+            this.mapDashes = { length, flown };
+            g.clear();
+            for (let i = 0; i * step < length; i++) {
+                const past = i < flown;
+                for (
+                    const [width, color, alpha] of [[4.5, 0x101a2c, past ? 0.2 : 0.65], [2.2, 0xffd257, past ? 0.3 : 1]]
+                ) {
+                    g.lineStyle({ width, color, alpha, cap: PIXI.LINE_CAP.ROUND });
+                    g.moveTo(i * step, 0);
+                    g.lineTo(Math.min(i * step + dash, length), 0);
+                }
             }
         }
         this.mapIcon.position.set(at.x, at.y);

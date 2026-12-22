@@ -164,6 +164,36 @@ export class BotRider {
 
     /** every tick on the sled: which way to steer (nothing at all lets it run out) */
     drive(dt: number, msg: net.InputMsg, away: Vec2 | null): Vec2 {
+        const sled = this.bot.player.vehicle!;
+        const dir = this.choose(dt, msg, away);
+        return this.dodge(sled) ?? dir;
+    }
+
+    /** a barrel right ahead: hard round the short way (steering that far from the nose brakes, too) */
+    private dodge(sled: Vehicle): Vec2 | null {
+        const { pos, speed, heading } = sled;
+        if (speed < 7 || sled.airborne > 0) return null;
+        const way = v2.normalizeSafe(sled.vel, sled.dir);
+        const far = 3 + speed * 0.75;
+        let nearest = far;
+        let out: Vec2 | null = null;
+        const area = collider.createCircle(v2.add(pos, v2.mul(way, far / 2)), far / 2 + 3);
+        for (const obj of this.bot.game.grid.intersectCollider(area)) {
+            if (obj.__type !== ObjectType.Obstacle || obj.dead || !util.sameLayer(obj.layer, 0)) continue;
+            if (!MapObjectDefs.typeToDef(obj.type, "obstacle").explosion) continue;
+            const to = v2.sub(obj.pos, pos);
+            const along = v2.dot(to, way);
+            const side = way.x * to.y - way.y * to.x;
+            if (along < 0 || along > nearest || Math.abs(side) > 3.3) continue;
+            nearest = along;
+            const turn = heading + (side > 0 ? -1.9 : 1.9);
+            out = v2.create(Math.cos(turn), Math.sin(turn));
+        }
+        return out;
+    }
+
+    /** where it wants to go */
+    private choose(dt: number, msg: net.InputMsg, away: Vec2 | null): Vec2 {
         const bot = this.bot;
         const p = bot.player;
         const sled = p.vehicle!;

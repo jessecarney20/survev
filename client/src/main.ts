@@ -14,6 +14,7 @@ import { Account } from "./account.ts";
 import { Ambiance } from "./ambiance.ts";
 import { api } from "./api.ts";
 import { AudioManager } from "./audioManager.ts";
+import { AutoSharpness } from "./autoSharpness.ts";
 import { type ConfigKey, ConfigManager, type ConfigType } from "./config.ts";
 import { device } from "./device.ts";
 import { errorLogManager } from "./errorLogs.ts";
@@ -79,6 +80,8 @@ export class Application {
     teamMenu!: TeamMenu;
 
     pixi: PIXI.Application<HTMLCanvasElement> | null = null;
+    /** (not with the canvas renderer) */
+    sharpness: AutoSharpness | null = null;
     resourceManager: ResourceManager | null = null;
     input: InputHandler | null = null;
     inputBinds: InputBinds | null = null;
@@ -346,6 +349,13 @@ export class Application {
                 pixi = createPixiApplication(true);
             }
             this.pixi = pixi;
+            const { renderer } = pixi;
+            if (renderer instanceof PIXI.Renderer) {
+                this.sharpness = new AutoSharpness(rendererRes, (resolution) => {
+                    renderer.resolution = resolution;
+                    renderer.resize(device.screenWidth, device.screenHeight);
+                });
+            }
             this.pixi.renderer.events.destroy();
             this.pixi.ticker.add(this.update, this);
             this.pixi.renderer.background.color = 7378501;
@@ -375,6 +385,7 @@ export class Application {
                     this.pass.scheduleUpdatePass(this.game!.m_updatePassDelay);
                 }
                 this.game!.free();
+                this.sharpness?.stop();
                 this.errorMessage = errMsg ? this.getErrorString(errMsg, "host_closed") : "";
                 this.teamMenu.onGameComplete(this.errorMessage);
                 this.ambience.onGameComplete(this.audioManager);
@@ -986,6 +997,8 @@ export class Application {
                 this.setPlayLockout(true);
             }
             perfMode.trackFrame(this.pixi!.ticker.elapsedMS);
+            if (this.config.get("autoSharpness")) this.sharpness?.frame(this.pixi!.ticker.elapsedMS);
+            else this.sharpness?.stop();
             try {
                 this.game.update(dt);
             } catch (err) {

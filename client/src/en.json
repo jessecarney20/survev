@@ -75,6 +75,7 @@
   "index-client-side-interp": "Client side interpolation",
   "index-client-side-rotation": "Client side player rotation",
   "index-screen-shake": "Screen shake",
+  "index-auto-sharpness": "Automatic sharpness (keeps the game smooth)",
   "index-anon-player-names": "Anonymize player names",
   "index-master-volume": "Master Volume",
   "index-sfx-volume": "SFX Volume",
