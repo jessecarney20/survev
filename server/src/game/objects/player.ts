@@ -2680,9 +2680,12 @@ export class Player extends BaseGameObject {
             gameOverMsg.winningTeamId = winningTeamId;
             gameOverMsg.gameOver = !!winningTeamId;
             this.client.sendMsg(net.MsgType.GameOver, gameOverMsg);
+            this.game.replay.send(this.client);
 
             for (const spectator of this.spectators) {
                 spectator.sendMsg(net.MsgType.GameOver, gameOverMsg);
+                // (the rest of the team, who were watching)
+                if (spectator.player?.teamId === this.teamId) this.game.replay.send(spectator);
             }
         }
     }
@@ -2952,6 +2955,7 @@ export class Player extends BaseGameObject {
         }
 
         this.game.clientBarn.broadcastMsg(net.MsgType.Kill, killMsg);
+        this.game.replay.kill(this, killMsg);
 
         if (this.role) {
             const roleMsg = new net.RoleAnnouncementMsg();

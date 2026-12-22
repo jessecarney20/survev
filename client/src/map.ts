@@ -122,6 +122,14 @@ function renderRiverDebug(river: River, playerPos: Vec2) {
     debugLines.addAabb(river.aabb.min, river.aabb.max, 0xffffff, 0.0);
 }
 
+/** the map's colors in a match replay: what the ground is multiplied by, and what everything
+    on it is mixed with (`share`: how much of the new color) */
+const NIGHT = {
+    ground: 0x1b2b49,
+    object: { color: 0x29406a, share: 0.88 },
+    building: { color: 0x6484b4, share: 0.74 },
+};
+
 export class Map {
     display = {
         ground: new PIXI.Graphics(),
@@ -566,13 +574,121 @@ export class Map {
         };
     }
 
+    /**
+     * everything the map shows, except for the names, in world units
+     * (`night`: a dark ground that lines can glow on, with the buildings standing out)
+     */
+    private paintMap(canvasMode: boolean, scale: number, night = false) {
+        const mapRender = new PIXI.Container();
+        const mapColors = this.mapDef.biome.colors;
+        const objects = this.mapData.objects;
+
+        // Background
+        const background = new PIXI.Graphics();
+        background.beginFill(mapColors.grass);
+        background.drawRect(0, 0, this.width, this.height);
+        background.endFill();
+        this.renderTerrain(background, scale, canvasMode, true);
+
+        // Border for extra spiffiness
+        const ll = {
+            x: 0,
+            y: 0,
+        };
+        const lr = {
+            x: this.width,
+            y: 0,
+        };
+        const ul = {
+            x: 0,
+            y: this.height,
+        };
+        const ur = {
+            x: this.width,
+            y: this.height,
+        };
+        background.lineStyle(scale * 2, 0, 1);
+        drawLine(background, ll, ul);
+        drawLine(background, ul, ur);
+        drawLine(background, ur, lr);
+        drawLine(background, lr, ll);
+        background.position.y = this.height;
+        background.scale.y = -1;
+        if (night) background.tint = NIGHT.ground;
+
+        mapRender.addChild(background);
+
+        // Render minimap objects, sorted by zIdx
+        const minimapRenders = [];
+        for (let i = 0; i < objects.length; i++) {
+            const obj = objects[i];
+            minimapRenders.push(this.getMinimapRender(obj));
+        }
+        minimapRenders.sort((a, b) => {
+            return a.zIdx - b.zIdx;
+        });
+
+        const gfx = new PIXI.Graphics();
+        for (let i = 0; i < minimapRenders.length; i++) {
+            const render = minimapRenders[i];
+            const obj = render.obj;
+            for (let j = 0; j < render.shapes.length; j++) {
+                const shape = render.shapes[j];
+                const col = collider.transform(
+                    shape.collider,
+                    obj.pos,
+                    math.oriToRad(obj.ori),
+                    obj.scale,
+                );
+                const scale = shape.scale !== undefined ? shape.scale : 1;
+                const { color, share } = MapObjectDefs.typeToDef(obj.type).type === "building"
+                    ? NIGHT.building
+                    : NIGHT.object;
+                gfx.beginFill(night ? util.lerpColor(share, shape.color, color) : shape.color, 1);
+                switch (col.type) {
+                    case collider.Type.Circle:
+                        gfx.drawCircle(
+                            col.pos.x,
+                            this.height - col.pos.y,
+                            col.rad * scale,
+                        );
+                        break;
+                    case collider.Type.Aabb: {
+                        let A = v2.mul(v2.sub(col.max, col.min), 0.5);
+                        const O = v2.add(col.min, A);
+                        A = v2.mul(A, scale);
+                        gfx.drawRect(
+                            O.x - A.x,
+                            this.height - O.y - A.y,
+                            A.x * 2,
+                            A.y * 2,
+                        );
+                        gfx.endFill();
+                    }
+                }
+            }
+        }
+        mapRender.addChild(gfx);
+        return mapRender;
+    }
+
+    /** the whole map by night, without the names of its places, `size` pixels wide (matchReplay.ts) */
+    getPicture(renderer: PIXI.IRenderer, canvasMode: boolean, size: number) {
+        if (!this.mapLoaded) return null;
+        const scene = this.paintMap(canvasMode, this.height / size, true);
+        const texture = PIXI.RenderTexture.create({ width: size, height: size, resolution: 1 });
+        scene.scale.set(size / this.height);
+        renderer.render(scene, { renderTexture: texture, clear: true });
+        const picture = renderer.extract.canvas(texture) as HTMLCanvasElement;
+        scene.destroy({ children: true, texture: true, baseTexture: true });
+        texture.destroy(true);
+        return picture;
+    }
+
     renderMap(renderer: PIXI.IRenderer, canvasMode: boolean) {
         if (this.mapLoaded) {
-            const mapRender = new PIXI.Container();
             const txtRender = new PIXI.Container();
-            const mapColors = this.mapDef.biome.colors;
             const places = this.mapData.places;
-            const objects = this.mapData.objects;
             let screenScale = device.screenHeight;
             if (device.mobile) {
                 if (!device.isLandscape) {
@@ -582,89 +698,7 @@ export class Map {
             }
             screenScale = math.max(screenScale, 1);
             const scale = this.height / screenScale;
-
-            // Background
-            const background = new PIXI.Graphics();
-            background.beginFill(mapColors.grass);
-            background.drawRect(0, 0, this.width, this.height);
-            background.endFill();
-            this.renderTerrain(background, scale, canvasMode, true);
-
-            // Border for extra spiffiness
-            const ll = {
-                x: 0,
-                y: 0,
-            };
-            const lr = {
-                x: this.width,
-                y: 0,
-            };
-            const ul = {
-                x: 0,
-                y: this.height,
-            };
-            const ur = {
-                x: this.width,
-                y: this.height,
-            };
-            background.lineStyle(scale * 2, 0, 1);
-            drawLine(background, ll, ul);
-            drawLine(background, ul, ur);
-            drawLine(background, ur, lr);
-            drawLine(background, lr, ll);
-            background.position.y = this.height;
-            background.scale.y = -1;
-
-            mapRender.addChild(background);
-
-            // Render minimap objects, sorted by zIdx
-            const minimapRenders = [];
-            for (let i = 0; i < objects.length; i++) {
-                const obj = objects[i];
-                minimapRenders.push(this.getMinimapRender(obj));
-            }
-            minimapRenders.sort((a, b) => {
-                return a.zIdx - b.zIdx;
-            });
-
-            const gfx = new PIXI.Graphics();
-            for (let i = 0; i < minimapRenders.length; i++) {
-                const render = minimapRenders[i];
-                const obj = render.obj;
-                for (let j = 0; j < render.shapes.length; j++) {
-                    const shape = render.shapes[j];
-                    const col = collider.transform(
-                        shape.collider,
-                        obj.pos,
-                        math.oriToRad(obj.ori),
-                        obj.scale,
-                    );
-                    const scale = shape.scale !== undefined ? shape.scale : 1;
-                    gfx.beginFill(shape.color, 1);
-                    switch (col.type) {
-                        case collider.Type.Circle:
-                            gfx.drawCircle(
-                                col.pos.x,
-                                this.height - col.pos.y,
-                                col.rad * scale,
-                            );
-                            break;
-                        case collider.Type.Aabb: {
-                            let A = v2.mul(v2.sub(col.max, col.min), 0.5);
-                            const O = v2.add(col.min, A);
-                            A = v2.mul(A, scale);
-                            gfx.drawRect(
-                                O.x - A.x,
-                                this.height - O.y - A.y,
-                                A.x * 2,
-                                A.y * 2,
-                            );
-                            gfx.endFill();
-                        }
-                    }
-                }
-            }
-            mapRender.addChild(gfx);
+            const mapRender = this.paintMap(canvasMode, scale);
 
             // Place names
             const nameContainer = new PIXI.Container();

@@ -28,6 +28,7 @@ import { ProjectileBarn } from "./objects/projectile.ts";
 import { SmokeBarn } from "./objects/smoke.ts";
 import { VehicleBarn } from "./objects/vehicle.ts";
 import { Profiler } from "./profiler.ts";
+import { ReplayRecorder } from "./replay.ts";
 import { SleighDrop } from "./sleighDrop.ts";
 
 export interface JoinTokenData {
@@ -123,6 +124,8 @@ export class Game {
     sleigh: SleighDrop;
     /** the walls of ice people throw up (iceWall.ts) */
     iceWalls: IceWallBarn;
+    /** the match, written down for the results screen (replay.ts) */
+    replay: ReplayRecorder;
 
     logger: ServerLogger;
 
@@ -168,6 +171,7 @@ export class Game {
         this.director = new Director(this);
         this.sleigh = new SleighDrop(this);
         this.iceWalls = new IceWallBarn(this);
+        this.replay = new ReplayRecorder(this);
 
         if (this.map.factionMode) {
             for (let i = 1; i <= this.map.mapDef.gameMode.factions!; i++) {
@@ -264,6 +268,7 @@ export class Game {
         this.profiler.endSample();
 
         this.profiler.addSample("clients");
+        this.replay.update();
         this.director.update(dt);
         this.clientBarn.update(dt);
         this.profiler.endSample();
@@ -427,6 +432,7 @@ export class Game {
                 player.questManager.flushProgress(this.winningTeamId);
             }
             this.updateData();
+            this.replay.finish();
         }
     }
 

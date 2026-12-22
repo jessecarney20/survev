@@ -100,7 +100,8 @@ export class MatchEvents {
 }
 
 // ---------------------------------------------------------------------------
-// Fireworks: a full-screen canvas over the game (clicks pass through). Rockets
+// Fireworks: a full-screen canvas over the game (clicks pass through), but behind the
+// match replay, where every dot is somebody, and behind the menu. Rockets
 // climb from the bottom and burst into sparks that fall and fade; confetti in
 // the island's colours drifts down the whole time.
 // ---------------------------------------------------------------------------
@@ -135,7 +136,7 @@ class Fireworks {
         private duration: number,
     ) {
         const c = this.canvas;
-        c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:899;pointer-events:none";
+        c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none";
         document.body.appendChild(c);
         this.resize();
         for (let i = 0; i < 140; i++) this.addConfetti(Math.random() * c.height);

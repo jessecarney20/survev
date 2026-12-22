@@ -299,6 +299,8 @@ export enum MsgType {
     Watch,
     /** the sleigh everyone arrives on */
     Sleigh,
+    /** the whole match, for the results screen */
+    Replay,
 }
 
 export enum PickupMsgType {
@@ -329,6 +331,7 @@ export { MapMsg } from "./mapMsg.ts";
 export { PerkModeRoleSelectMsg } from "./perkModeRoleSelectMsg.ts";
 export { PickupMsg } from "./pickupMsg.ts";
 export { PlayerStatsMsg } from "./playerStatsMsg.ts";
+export { ReplayMsg } from "./replayMsg.ts";
 export { RoleAnnouncementMsg } from "./roleAnnouncementMsg.ts";
 export { SleighMsg } from "./sleighMsg.ts";
 export { SpectateMsg } from "./spectateMsg.ts";

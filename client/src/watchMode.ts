@@ -40,8 +40,10 @@ const SHOT = {
 const REACH = { x: 15, y: 9 };
 /** a new face this close is panned to instead of cut to */
 const PAN_DISTANCE = 46;
-/** seconds the winner gets before the next match */
-const NEXT_MATCH = 9;
+/** seconds the winner gets before the replay of the match, or before the next match without one */
+const WINNER_TIME = { replay: 6.5, next: 9 };
+/** the wipe starts this long before the picture changes */
+const COVER = 0.45;
 
 const COLORS = { star: 0x8fe3ff, foe: 0xff6b78, other: 0xffffff };
 
@@ -172,7 +174,8 @@ export class WatchMode {
     /** jump to the new framing instead of easing to it */
     private snap = true;
     private wheel = 1;
-    private winner: { id: number; since: number; left: number } | null = null;
+    /** the match is won: `left` seconds to the end of this stage */
+    private winner: { id: number; shown: boolean; left: number; stage: "winner" | "replay" | "done" } | null = null;
 
     private root = document.getElementById("ui-watch")!;
     private star = new Fighter(document.getElementById("ui-watch-star")!);
@@ -188,7 +191,16 @@ export class WatchMode {
         private audioManager: AudioManager,
         private localization: Localization,
         private send: (action: SpectateAction, playerId?: number) => void,
-        private actions: { won: (player: Player) => void; next: () => void; leave: () => void },
+        private actions: {
+            won: (player: Player) => void;
+            /** plays all of the match back, over everything; false: there is nothing to play */
+            replay: () => boolean;
+            /** seconds until that is through */
+            replayLeft: () => number;
+            hasReplay: () => boolean;
+            next: () => void;
+            leave: () => void;
+        },
     ) {
         document.body.classList.add("watching");
         this.root.classList.remove("over");
@@ -215,7 +227,7 @@ export class WatchMode {
             this.wheel = math.clamp(this.wheel * (e.deltaY > 0 ? 1.1 : 1 / 1.1), 0.7, 1.35);
         }, { signal: this.listeners.signal, passive: true });
         window.addEventListener("keydown", (e) => {
-            if (e.code === "Space" && !e.repeat) this.send(SpectateAction.Auto);
+            if (e.code === "Space" && !e.repeat && !this.winner) this.send(SpectateAction.Auto);
         }, { signal: this.listeners.signal });
     }
 
@@ -236,7 +248,8 @@ export class WatchMode {
         if (!msg.cutting && this.cutting) requestAnimationFrame(() => watchWipe.open());
         this.cutting = msg.cutting;
         if (msg.winnerId && !this.winner) {
-            this.winner = { id: msg.winnerId, since: 0, left: NEXT_MATCH };
+            const left = this.actions.hasReplay() ? WINNER_TIME.replay : WINNER_TIME.next;
+            this.winner = { id: msg.winnerId, shown: false, left, stage: "winner" };
         }
     }
 
@@ -322,33 +335,39 @@ export class WatchMode {
         this.updateCard(star, playerBarn);
         this.updatePlates(dt, camera, star, playerBarn, map);
 
-        const winner = this.winner;
-        if (winner) {
-            const player = playerBarn.getPlayerById(winner.id);
-            if (winner.since === 0 && player && player === star) {
-                this.root.classList.add("over");
-                this.actions.won(player);
-                winner.since = 0.001;
-            }
-            // (if the winner never shows up on screen the next match still comes)
-            const before = Math.ceil(winner.left);
-            winner.left -= dt;
-            const left = Math.max(0, Math.ceil(winner.left));
-            if (left !== before || !this.countdown.textContent) {
-                this.countdown.textContent = this.localization.translate("watch-next-match-in").replace(
-                    "{0}",
-                    `${left}`,
-                );
-            }
-            if (winner.left < 0.4 && !watchWipe.closed) {
-                watchWipe.close();
-                watchWipe.title(this.localization.translate("watch-next-match"));
-            }
-            if (winner.left <= 0) {
-                this.winner = { ...winner, left: Infinity };
-                this.actions.next();
-            }
+        this.updateEnd(dt, star, playerBarn);
+    }
+
+    /** the match is won: the winner, then all of it once more on the map, then the next match */
+    private updateEnd(dt: number, star: Player, playerBarn: PlayerBarn) {
+        const { winner, actions } = this;
+        if (!winner || winner.stage === "done") return;
+        const replay = winner.stage === "winner" && actions.hasReplay();
+        const player = playerBarn.getPlayerById(winner.id);
+        if (!winner.shown && player && player === star) {
+            winner.shown = true;
+            // (the replay counts down by itself)
+            this.root.classList.toggle("over", !replay);
+            actions.won(player);
         }
+        // (if the winner never shows up on screen it still goes on)
+        winner.left = winner.stage === "replay" ? actions.replayLeft() : winner.left - dt;
+        const text = this.localization.translate("watch-next-match-in")
+            .replace("{0}", `${Math.max(0, Math.ceil(winner.left))}`);
+        if (this.countdown.textContent !== text) this.countdown.textContent = text;
+        if (winner.left < COVER && !watchWipe.closed) {
+            watchWipe.close();
+            watchWipe.title(this.localization.translate(replay ? "replay-title" : "watch-next-match"));
+        }
+        if (winner.left > 0) return;
+        if (replay && actions.replay()) {
+            winner.stage = "replay";
+            winner.left = actions.replayLeft();
+            requestAnimationFrame(() => watchWipe.open());
+            return;
+        }
+        winner.stage = "done";
+        actions.next();
     }
 
     private killsText(kills: number) {

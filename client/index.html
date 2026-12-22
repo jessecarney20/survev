@@ -825,6 +825,43 @@
                         <div id="nitro-died-mrec-mobile" data-fuse="died_mrec_mobile" style="min-height: 200px"></div>
                     </div>
                 </div>
+                <div id="ui-replay">
+                    <a id="ui-replay-open" class="btn-darken" data-l10n="replay-title">Match replay</a>
+                    <div id="ui-replay-panel">
+                        <div id="ui-replay-head">
+                            <span id="ui-replay-title" data-l10n="replay-title">Match replay</span>
+                            <a id="ui-replay-rest" data-l10n="replay-rest">See how it ended</a>
+                            <a id="ui-replay-next"></a>
+                            <a id="ui-replay-save" data-l10n="replay-save">Save video</a>
+                            <a id="ui-replay-grow">
+                                <svg viewBox="0 0 20 20">
+                                    <path class="grow" d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" />
+                                    <path class="shrink" d="M5 5l10 10M15 5L5 15" />
+                                </svg>
+                            </a>
+                        </div>
+                        <div id="ui-replay-body">
+                            <canvas id="ui-replay-canvas"></canvas>
+                            <div id="ui-replay-side">
+                                <div id="ui-replay-side-title" data-l10n="replay-standings">Standings</div>
+                                <div id="ui-replay-list"></div>
+                            </div>
+                        </div>
+                        <div id="ui-replay-bar">
+                            <a id="ui-replay-play">
+                                <svg viewBox="0 0 20 20">
+                                    <path class="play" d="M6 3.5v13l10.5-6.5z" />
+                                    <path class="pause" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z" />
+                                    <path
+                                        class="again"
+                                        d="M10 3.2V.6L5.6 4.4 10 8.2V5.6a4.9 4.9 0 1 1-4.9 4.9H2.7A7.3 7.3 0 1 0 10 3.2z"
+                                    />
+                                </svg>
+                            </a>
+                            <canvas id="ui-replay-line"></canvas>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div id="ui-editor" style="display: none">
                 <div id="ui-editor-top-center">

@@ -42,6 +42,7 @@ import { KillStreak } from "./killStreak.ts";
 import type { SoundHandle } from "./lib/createJS.ts";
 import { Map } from "./map.ts";
 import { MatchEvents } from "./matchEvents.ts";
+import { MatchReplay, type ReplayScene } from "./matchReplay.ts";
 import { AirdropBarn } from "./objects/airdrop.ts";
 import { BulletBarn, createBullet } from "./objects/bullet.ts";
 import { DeadBodyBarn } from "./objects/deadBody.ts";
@@ -102,6 +103,8 @@ export class Game {
     m_killStreak!: KillStreak;
     m_announcer!: Announcer;
     m_matchEvents!: MatchEvents;
+    /** the whole match on the map, next to the results */
+    m_replay!: MatchReplay;
     m_deathFx!: DeathFx;
     m_blizzard!: Blizzard;
     m_aurora!: Aurora;
@@ -276,6 +279,7 @@ export class Game {
         this.m_announcer = new Announcer();
         this.m_killStreak = new KillStreak(this.m_audioManager, this.m_announcer);
         this.m_matchEvents = new MatchEvents(this.m_audioManager, this.m_announcer);
+        this.m_replay = new MatchReplay(this.m_localization);
         this.m_deathFx = new DeathFx(
             this.m_pixi.stage,
             this.m_audioManager,
@@ -515,11 +519,26 @@ export class Game {
                         forceStart: true,
                     });
                 },
+                hasReplay: () => this.m_replay.whole,
+                replay: () => this.openReplay({ me: 0, mates: [], delay: 0, place: "tv" }),
+                replayLeft: () => this.m_replay.left,
                 // (between two frames: this runs while the match is being drawn)
                 next: () => setTimeout(() => this.m_watch && this.onWatchNext(), 0),
                 leave: () => this.m_uiManager.quitGame(),
             },
         );
+    }
+
+    /** the whole match again, on the map (matchReplay.ts) */
+    private openReplay(who: Pick<ReplayScene, "me" | "mates" | "delay" | "place">) {
+        return this.m_replay.open({
+            ...who,
+            map: this.m_map,
+            renderer: this.m_pixi.renderer,
+            canvasMode: this.m_canvasMode,
+            nameOf: (id) => this.m_playerBarn.getPlayerName(id, this.m_localId, false),
+            visible: () => this.initialized && (!!this.m_watch || this.m_uiManager.displayingStats),
+        });
     }
 
     free() {
@@ -553,6 +572,7 @@ export class Game {
             this.m_killStreak.reset();
             this.m_announcer.clear();
             this.m_matchEvents.reset();
+            this.m_replay.free();
             this.m_blizzard.reset();
             this.m_aurora.reset();
             this.m_dayCycle.reset();
@@ -1705,6 +1725,12 @@ export class Game {
                 this.m_dropSleigh.receive(msg);
                 break;
             }
+            case net.MsgType.Replay: {
+                const msg = new net.ReplayMsg();
+                msg.deserialize(stream);
+                this.m_replay.receive(msg);
+                break;
+            }
             case net.MsgType.Kill: {
                 const msg = new net.KillMsg();
                 msg.deserialize(stream);
@@ -1994,6 +2020,17 @@ export class Game {
                     this.m_map,
                     this.m_ui2Manager,
                 );
+                if (this.m_uiManager.displayingStats) {
+                    // next to the results, once they show
+                    this.openReplay({
+                        me: this.m_localId,
+                        mates: Object.values(this.m_playerBarn.playerInfo)
+                            .filter((p) => p.teamId === localTeamId && p.playerId !== this.m_localId)
+                            .map((p) => p.playerId),
+                        delay: localTeamId == msg.winningTeamId ? 1.75 : 2.5,
+                        place: msg.playerStats.length < 3 ? "aside" : "button",
+                    });
+                }
                 if (localTeamId == msg.winningTeamId) {
                     this.m_matchEvents.victory(this.teamMode > 1);
                     this.victoryCamTime = 0;
