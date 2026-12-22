@@ -101,23 +101,17 @@ test("nobody walks through the leaf of an open vault door", () => {
     expect(nav.canStand(v2.mul(v2.add(min, max), 0.5), 0)).toBe(false);
 });
 
-test("geysers are short cuts, but only the way they point", () => {
-    const game = createGame(TeamMode.Solo, "prismfall");
-    const { geysers } = game.map;
-    expect(geysers.length).toBeGreaterThan(0);
-    let used = 0;
-    for (const { colliders, dir } of geysers) {
-        const { min, max } = collider.toAabb(colliders[0]);
-        const at = v2.mul(v2.add(min, max), 0.5);
-        const { nav } = game.botBarn;
-        // over it the way it points, and back again
-        const [before, after] = [v2.sub(at, v2.mul(dir, 12)), v2.add(at, v2.mul(dir, 45))];
-        if (!nav.canStand(before, 0) || !nav.canStand(after, 0)) continue;
-        const jumps = (path: ReturnType<typeof way>) => path.path!.filter((p) => p.jump).length;
-        if (jumps(way(game, before, after))) used++;
-        expect(jumps(way(game, after, before))).toBe(0);
-    }
-    expect(used).toBeGreaterThan(0);
+test.each([0, 1, 2, 3])("a geyser is a short cut, but only the way it points (turned %i times)", (ori) => {
+    const game = setup();
+    game.map.genBuilding("prism_geyser", AT, 0, ori);
+    const [{ colliders, dir }] = game.map.geysers;
+    const { min, max } = collider.toAabb(colliders[0]);
+    const at = v2.mul(v2.add(min, max), 0.5);
+    // over it the way it points, and back again
+    const [before, after] = [v2.sub(at, v2.mul(dir, 14)), v2.add(at, v2.mul(dir, 45))];
+    const jumps = (from: Vec2, to: Vec2) => way(game, from, to).path!.filter((p) => p.jump).length;
+    expect(jumps(before, after)).toBe(1);
+    expect(jumps(after, before)).toBe(0);
 });
 
 test("bots only want what they can use", () => {
