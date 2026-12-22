@@ -58,6 +58,10 @@ let shots = 0;
 let hits = 0;
 /** people run over by snowmobiles */
 let rammed = 0;
+/** what the Snowcats' cannons did */
+let catHits = 0;
+let catHealth = 0;
+let catKills = 0;
 /** --watch: what the camera of a watched match shows (director.ts) */
 let show = {
     cuts: 0,
@@ -97,7 +101,13 @@ Player.prototype.damage = function(this: Player, params: DamageParams) {
     }
     const before = this.health;
     const riding = !!this.vehicle;
+    const wasDead = this.dead;
     origDamage.call(this, params);
+    if (params.gameSourceType === "snowcat_ball" && !wasDead && (this.dead || this.health < before)) {
+        catHits++;
+        catHealth += before - this.health;
+        if (this.dead) catKills++;
+    }
     if (params.source === this && this.health < before) {
         const def = params.gameSourceType ? GameObjectDefs.typeToDefSafe(params.gameSourceType) : undefined;
         const how = params.mapSourceType
@@ -177,6 +187,9 @@ function runMatch(run: number) {
     shots = 0;
     hits = 0;
     rammed = 0;
+    catHits = 0;
+    catHealth = 0;
+    catKills = 0;
     fights = new Set();
     fatalFights = 0;
     ownFault = new Map();
@@ -317,6 +330,16 @@ function runMatch(run: number) {
             `   legendary drop: landed ${at}, ${
                 legendOpened >= 0 ? `unlocked ${Math.round(legendOpened - legendLanded)} s later` : "never unlocked"
             }`,
+        );
+    }
+    const cats = sleds.filter((s) => s.def.turret);
+    if (cats.length) {
+        console.log(
+            `   snowcats: driven by ${sum("cannon")} bots, ${sum("deck")} on the deck, ${
+                sum("shots")
+            } shots, ${catHits} hits (${catHealth.toFixed(0)} health), ${catKills} kills, ${
+                cats.filter((s) => s.dead).length
+            } of ${cats.length} blown up`,
         );
     }
     if (sleds.length) {

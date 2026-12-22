@@ -2,9 +2,9 @@ import { math } from "../../../shared/utils/math.ts";
 import type { Vehicle } from "../objects/vehicle.ts";
 
 //
-// The dial you get while riding a snowmobile: speed as an arc and a number, and
-// under it how much the sled can still take. It sits left of the ammo counter
-// (index.html, game.css).
+// The dial you get while riding: speed as an arc and a number, and under it how much
+// the sled can still take. The Snowcat has a second bar that fills while its cannon
+// loads. It sits left of the ammo counter (index.html, game.css).
 //
 
 /** what a unit a second reads as */
@@ -17,9 +17,10 @@ export class Speedometer {
     private arc = document.getElementById("ui-sled-arc");
     private number = document.getElementById("ui-sled-speed");
     private health = document.getElementById("ui-sled-health-bar");
+    private load = document.getElementById("ui-sled-load-bar");
     private shown = false;
     private speed = 0;
-    private last = { speed: -1, health: -1, color: -1 };
+    private last = { speed: -1, health: -1, color: -1, load: -1 };
 
     update(dt: number, vehicle: Vehicle | null) {
         if (!this.root || !this.arc || !this.number || !this.health) return;
@@ -50,10 +51,19 @@ export class Speedometer {
             this.health.style.width = `${health}%`;
             this.root.classList.toggle("low", health < 35);
         }
+        const gun = vehicle.def.turret;
+        const load = gun ? Math.round((1 - math.clamp(vehicle.reload / gun.reload, 0, 1)) * 100) : -1;
+        if (load !== this.last.load && this.load) {
+            this.last.load = load;
+            this.load.style.width = `${Math.max(0, load)}%`;
+            this.root.classList.toggle("cannon", !!gun);
+            this.root.classList.toggle("loaded", load === 100);
+        }
     }
 
     free() {
         this.shown = false;
-        this.root?.classList.remove("on", "low");
+        this.root?.classList.remove("on", "low", "cannon", "loaded");
+        this.last.load = -1;
     }
 }

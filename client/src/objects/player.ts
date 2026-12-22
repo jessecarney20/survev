@@ -46,7 +46,7 @@ import type { Obstacle } from "./obstacle.ts";
 import type { Emitter, EmitterOptions, ParticleBarn } from "./particles.ts";
 import { halloweenSpriteMap } from "./projectile.ts";
 import { createCasingParticle } from "./shot.ts";
-import { type Vehicle, Z_IN_THE_AIR } from "./vehicle.ts";
+import { type Vehicle, Z_IN_THE_AIR, Z_IN_THE_HATCH } from "./vehicle.ts";
 
 const submergeMaskScaleFactor = 0.1;
 
@@ -345,11 +345,15 @@ export class Player implements AbstractObject {
     m_posOld = v2.create(0, 0);
     footprintDist = 0;
     iceSprayDist = 0;
+    /** the way someone was sliding on a pond a moment ago */
+    iceDir = v2.create(0, 0);
     /** a Frost Geyser's jump: seconds left in the air (just a look; the server moves them) */
     geyserJump = 0;
     onGeyser = false;
-    /** the snowmobile under them, set each frame before the players (vehicle.ts) */
+    /** what they ride on, set each frame before the players (vehicle.ts) */
     vehicle: Vehicle | null = null;
+    /** in the Snowcat's hatch: behind armour, with both hands on the cannon */
+    atCannon = false;
     /** on the way down from the sleigh: seconds into falling or hanging under the parachute,
         and before that where their seat is, set each frame before the players (sleighFlight.ts) */
     dropTime = 0;
@@ -369,6 +373,8 @@ export class Player implements AbstractObject {
     dirInterpolationTicker = 0;
     layer = 0;
     isLoadoutAvatar = false;
+    /** round and with a shadow, whatever the map (on the Loadout screen's winter camp) */
+    alwaysShaded = false;
     playActionStartSfx = true;
 
     isNew!: boolean;
@@ -874,8 +880,13 @@ export class Player implements AbstractObject {
             this.m_visualPos = v2.copy(this.m_pos);
             this.m_visualDir = v2.copy(this.m_dir);
         }
-        // sitting on a snowmobile: exactly on its seat, bumps and all
-        if (this.vehicle) this.m_visualPos = this.vehicle.seat;
+        // riding: exactly on the seat, bumps and all
+        if (this.vehicle) this.m_visualPos = this.vehicle.seatOf(this.__id);
+        const atCannon = !!this.vehicle?.mannedBy(this.__id);
+        if (atCannon !== this.atCannon) {
+            this.atCannon = atCannon;
+            this.visualsDirty = true;
+        }
         if (this.aloft) {
             this.dropTime += dt;
             if (this.dropSeatPos) this.m_visualPos = v2.copy(this.dropSeatPos);
@@ -1132,20 +1143,39 @@ export class Player implements AbstractObject {
             }
             this.onGeyser = onGeyser;
 
-            // On a frozen pond, sliding kicks up a little spray of ice
+            // On a frozen pond the boots scratch two lines into the ice, and the harder
+            // someone turns or brakes, the more fine ice flies on the way they were going
             if (this.surface.type == "ice" && !perfMode.enabled && this.layer == 0) {
                 const step = v2.sub(this.m_pos, this.m_posOld);
                 const stepLen = v2.length(step);
                 this.iceSprayDist += stepLen;
                 if (this.iceSprayDist > 0.9 && stepLen > 0.0001) {
+                    const dir = v2.normalize(step);
+                    const behind = v2.sub(this.m_pos, v2.mul(dir, math.min(this.iceSprayDist, 1.2) / 2));
+                    for (const side of [-0.34, 0.34]) {
+                        particleBarn.addParticle(
+                            "skateMark",
+                            this.layer,
+                            v2.add(behind, v2.mul(v2.perp(dir), side)),
+                            v2.create(0, 0),
+                            1,
+                            -Math.atan2(dir.y, dir.x),
+                        );
+                    }
+                    const turn = 1 - v2.dot(dir, this.iceDir);
+                    for (let i = 0; i < 1 + math.min(6, Math.round(turn * 18)); i++) {
+                        particleBarn.addParticle(
+                            "iceGrit",
+                            this.layer,
+                            v2.add(this.m_pos, v2.mul(v2.randomUnit(), 0.5)),
+                            v2.add(
+                                v2.mul(this.iceDir, util.random(1, 3) + turn * 9),
+                                v2.mul(v2.randomUnit(), util.random(0.6, 2.4)),
+                            ),
+                        );
+                    }
                     this.iceSprayDist = 0;
-                    const back = v2.mul(v2.normalize(step), -util.random(1.5, 3));
-                    particleBarn.addParticle(
-                        "snowPuff",
-                        this.layer,
-                        v2.add(this.m_pos, v2.mul(v2.randomUnit(), 0.4)),
-                        v2.add(back, v2.mul(v2.randomUnit(), 0.8)),
-                    );
+                    this.iceDir = dir;
                 }
             }
 
@@ -1489,7 +1519,7 @@ export class Player implements AbstractObject {
         this.updateRenderLayer(isActivePlayer, activePlayer, map);
 
         // Prismfall: round bodies shaded like spheres, with a shadow on the ground
-        const shaded = !!map.getMapDef().biome.playerShading && !perfMode.enabled;
+        const shaded = (this.alwaysShaded || !!map.getMapDef().biome.playerShading) && !perfMode.enabled;
         this.shadeSprite.visible = shaded;
         this.dropShadowSprite.visible = shaded && !this.bodySubmergeSprite.visible && !this.vehicle && !this.aloft;
 
@@ -1654,6 +1684,7 @@ export class Player implements AbstractObject {
 
         // thrown by a Frost Geyser, over the trees
         if (this.geyserJump > 0 || (this.vehicle && this.vehicle.air > 0)) renderZOrd = Z_IN_THE_AIR + 1;
+        if (this.atCannon) renderZOrd = Z_IN_THE_HATCH;
         if (this.aloft) {
             renderLayer = SKY_LAYER;
             renderZOrd = depthInTheAir(this);
@@ -1946,8 +1977,8 @@ export class Player implements AbstractObject {
             this.objectRSprite.visible = false;
         }
 
-        // Hide weapons when reviving or downed
-        if (this.downed || this.currentAnim() == Anim.Revive) {
+        // Hide weapons when reviving or downed, or aiming the Snowcat's cannon
+        if (this.downed || this.atCannon || this.currentAnim() == Anim.Revive) {
             this.gunLSprites.setVisible(false);
             this.gunRSprites.setVisible(false);
             this.meleeSprite.visible = false;
@@ -2112,9 +2143,12 @@ export class Player implements AbstractObject {
                 this.m_visualDir.x,
             );
         }
-        // nothing in their hands: both on the handlebars, facing the way the sled does
-        if (
-            this.vehicle && activeWeapDef.type === "melee" && !activeWeapDef.worldImg
+        if (this.atCannon) {
+            // both hands on the rim of the hatch, facing the way the cannon points
+            this.bodyContainer.rotation = -this.vehicle!.visualTurret;
+        } else if (
+            // nothing in their hands: both on the handlebars, facing the way the sled does
+            this.vehicle?.driverId === this.__id && activeWeapDef.type === "melee" && !activeWeapDef.worldImg
             && this.currentAnim() === Anim.None
         ) {
             this.bodyContainer.rotation = -this.vehicle.visualHeading;
@@ -2334,6 +2368,8 @@ export class Player implements AbstractObject {
 
         if (this.downed) {
             idlePose = "downed";
+        } else if (this.atCannon) {
+            idlePose = "fists";
         } else if (this.m_netData.m_dropState === DropState.Falling) {
             idlePose = "skydive";
         } else if (this.m_netData.m_dropState === DropState.Chute) {

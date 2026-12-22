@@ -98,6 +98,7 @@ const LANDMARKS: Array<[string, string]> = [
     ["prism_greenhouse_02", "The greenhouse"],
     ["prism_camp_01", "A woodland camp (campfire)"],
     ["prism_sled_stop", "A snowmobile stop"],
+    ["prism_snowcat_pad", "The Snowcat"],
     ["prism_sleigh", "Santa's sleigh"],
     ["prism_pirate_chest", "The pirate chest"],
     ["prism_hedgehog_01", "An anti-tank hedgehog"],
@@ -367,6 +368,7 @@ class OwnerMenu {
                 <button id="om-heal">Heal me</button>
                 <button data-ride="snowmobile">Snowmobile</button>
                 <button data-ride="snowmobile_turbo">Turbo snowmobile</button>
+                <button data-ride="snowcat" class="gold">Snowcat</button>
             </div>
             <div class="row"><select id="om-role"><option value="">Remove role</option>${
             roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")

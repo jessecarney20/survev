@@ -1389,6 +1389,39 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/sled_crash_02.mp3",
             volume: 0.9,
         },
+        // the Snowcat (client/src/objects/snowcat.ts)
+        cat_engine_01: {
+            path: "audio/sfx/cat_engine_01.wav",
+            volume: 0.75,
+        },
+        cat_tread_01: {
+            path: "audio/sfx/cat_tread_01.wav",
+            volume: 0.6,
+        },
+        cat_turret_01: {
+            path: "audio/sfx/cat_turret_01.wav",
+            volume: 0.35,
+        },
+        cat_start_01: {
+            path: "audio/sfx/cat_start_01.mp3",
+            volume: 0.9,
+        },
+        cat_fire_01: {
+            path: "audio/sfx/cat_fire_01.mp3",
+            volume: 1,
+        },
+        cat_load_01: {
+            path: "audio/sfx/cat_load_01.mp3",
+            volume: 0.7,
+        },
+        cat_ball_01: {
+            path: "audio/sfx/cat_ball_01.mp3",
+            volume: 1,
+        },
+        cat_boom_01: {
+            path: "audio/sfx/cat_boom_01.mp3",
+            volume: 1,
+        },
         // a Frost Geyser throwing someone (client/src/objects/player.ts)
         geyser_whoosh_01: {
             path: "audio/sfx/geyser_whoosh_01.mp3",
@@ -2200,6 +2233,8 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/ambient/menu_music_xmas.mp3",
             volume: 0.8,
             loadPriority: 2,
+            // (the snow maps have their own music now: soundtrack.ts)
+            preload: false,
         },
     },
 };

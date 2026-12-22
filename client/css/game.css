@@ -2835,6 +2835,43 @@ body.watching #ui-bottom-center-1 {
     animation: sled-low 0.5s ease-in-out infinite alternate;
 }
 
+/* the Snowcat's cannon loading */
+#ui-sled-load {
+    display: none;
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 6px;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.2);
+    overflow: hidden;
+}
+
+#ui-sled-dial.cannon #ui-sled-load {
+    display: block;
+}
+
+#ui-sled-dial.cannon #ui-sled-health {
+    bottom: 14px;
+}
+
+#ui-sled-dial.cannon {
+    height: 84px;
+}
+
+#ui-sled-load-bar {
+    width: 0;
+    height: 100%;
+    border-radius: 3px;
+    background: #7fb8cc;
+}
+
+#ui-sled-dial.loaded #ui-sled-load-bar {
+    background: #7ff0ff;
+    box-shadow: 0 0 6px #7ff0ff;
+}
+
 @keyframes sled-low {
     from {
         opacity: 1;

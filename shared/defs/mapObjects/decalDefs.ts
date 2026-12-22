@@ -161,6 +161,22 @@ export const DecalDefs: Record<string, DecalDef> = {
             zIdx: 10,
         },
     },
+    // where a ball from the Snowcat's cannon burst
+    decal_snowcat_ball: {
+        type: "decal",
+        collision: collider.createCircle(v2.create(0, 0), 3),
+        height: 0,
+        lifetime: 20,
+        fadeChance: 1,
+        img: {
+            sprite: "prismfall3d-cat-crater.img",
+            scale: 0.5,
+            alpha: 1,
+            tint: 0xffffff,
+            // (under everyone's feet and under anything that stands there)
+            zIdx: 7,
+        },
+    },
     decal_snowball_explosion: {
         type: "decal",
         collision: collider.createCircle(v2.create(0, 0), 1),

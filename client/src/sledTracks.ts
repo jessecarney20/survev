@@ -5,9 +5,10 @@ import type { Renderer } from "./renderer.ts";
 
 //
 // The marks a snowmobile leaves in the snow: a thin groove under each ski and the
-// wide ladder of its track. One mesh for each sled, a strip for each of the three,
-// with a new cross-section every so often. The grooves are lit like the rest of the
-// map: from the top-left, so one wall is in shade and the other catches the light.
+// wide ladder of its track. The Snowcat leaves two ladders and the flat lane of its
+// plough between them. One mesh for each of them, a strip for each of the three, with
+// a new cross-section every so often. The grooves are lit like the rest of the map:
+// from the top-left, so one wall is in shade and the other catches the light.
 //
 
 /** cross-sections kept for each sled */
@@ -19,13 +20,26 @@ const LIFE = 15;
 /** over the ground and paths, under the footprints */
 const Z_ORDER = 8;
 
-/** what touches the snow: how far forward, how far to the left, half its width */
-const RUNNERS = [
-    { x: 1.9, y: 1.32, half: 0.15 },
-    { x: -1.4, y: 0, half: 0.6 },
-    { x: 1.9, y: -1.32, half: 0.15 },
+/** what touches the snow: how far forward, how far to the left, half its width, how deep */
+interface Runner {
+    x: number;
+    y: number;
+    half: number;
+    depth: number;
+}
+const STRIPS = 3;
+const SLED: Runner[] = [
+    { x: 1.9, y: 1.32, half: 0.15, depth: 1 },
+    { x: -1.4, y: 0, half: 0.6, depth: 1 },
+    { x: 1.9, y: -1.32, half: 0.15, depth: 1 },
 ];
-const VERTS = RUNNERS.length * 2;
+const SNOWCAT: Runner[] = [
+    // (the lane goes down first, the belts run over it)
+    { x: -3, y: 0, half: 3.2, depth: 0.42 },
+    { x: -3.4, y: 2.2, half: 0.62, depth: 1 },
+    { x: -3.4, y: -2.2, half: 0.62, depth: 1 },
+];
+const VERTS = STRIPS * 2;
 /** x, y, across (-1 to 1), along, half width, born, strength, and which way the side faces the light */
 const FLOATS = 8;
 
@@ -56,13 +70,15 @@ varying vec2 vLook;
 void main() {
     float across = vStrip.x;
     float off = abs(across);
-    float inside = 1.0 - smoothstep(0.7, 1.0, off);
+    // the plough's lane is many times wider than a belt, its walls just as narrow
+    float lane = step(2.0, vStrip.z);
+    float inside = 1.0 - smoothstep(mix(0.7, 0.94, lane), 1.0, off);
     // the walls: one faces the light, the other is in shade
-    float wall = smoothstep(0.4, 0.8, off) * sign(across) * vLook.y;
+    float wall = smoothstep(mix(0.4, 0.9, lane), mix(0.8, 0.96, lane), off) * sign(across) * vLook.y;
     // the track's lugs press a ladder into the snow
-    float belt = step(0.3, vStrip.z);
+    float belt = step(0.3, vStrip.z) * (1.0 - lane);
     float rung = belt * smoothstep(0.12, 0.3, abs(fract(vStrip.y / 0.62) - 0.5)) * (1.0 - smoothstep(0.62, 0.8, off));
-    float dark = inside * (0.26 + 0.2 * rung + 0.34 * max(-wall, 0.0));
+    float dark = inside * (mix(0.26, 0.2, lane) + 0.2 * rung + 0.34 * max(-wall, 0.0));
     float light = inside * 0.75 * max(wall, 0.0);
     float a = clamp(dark + light, 0.0, 1.0) * vLook.x;
     vec3 color = mix(vec3(0.42, 0.52, 0.68), vec3(1.0), light / max(dark + light, 0.001));
@@ -72,10 +88,10 @@ void main() {
 let indices: Uint16Array | null = null;
 function getIndices() {
     if (!indices) {
-        indices = new Uint16Array((POINTS - 1) * RUNNERS.length * 6);
+        indices = new Uint16Array((POINTS - 1) * STRIPS * 6);
         let n = 0;
         for (let p = 0; p < POINTS - 1; p++) {
-            for (let r = 0; r < RUNNERS.length; r++) {
+            for (let r = 0; r < STRIPS; r++) {
                 const a = p * VERTS + r * 2;
                 const b = a + VERTS;
                 indices.set([a, a + 1, b, a + 1, b + 1, b], n);
@@ -91,6 +107,7 @@ export class SledTracks {
     readonly mesh: PIXI.Mesh<PIXI.Shader>;
     /** the vehicle that is making them */
     owner = 0;
+    runners = SLED;
     private data = new Float32Array(POINTS * VERTS * FLOATS);
     private buffer: PIXI.Buffer;
     /** finished cross-sections; the one after them moves with the sled */
@@ -134,7 +151,7 @@ export class SledTracks {
         const lit = -sin * 0.8 - cos * 0.6;
         let o = at * VERTS * FLOATS;
         const d = this.data;
-        for (const r of RUNNERS) {
+        for (const r of this.runners) {
             for (let side = 1; side >= -1; side -= 2) {
                 const y = r.y + side * r.half;
                 d[o] = pos.x + cos * r.x - sin * y;
@@ -143,7 +160,7 @@ export class SledTracks {
                 d[o + 3] = this.along;
                 d[o + 4] = r.half;
                 d[o + 5] = time;
-                d[o + 6] = strength;
+                d[o + 6] = strength * r.depth;
                 d[o + 7] = lit;
                 o += FLOATS;
             }
@@ -176,7 +193,7 @@ export class SledTracks {
         this.write(this.count, pos, heading, time, strength);
         this.along = live;
         if (strength > 0) this.newest = time;
-        this.mesh.size = this.count * RUNNERS.length * 6;
+        this.mesh.size = this.count * STRIPS * 6;
         this.buffer.update();
     }
 
@@ -213,7 +230,8 @@ export class SledTrackBarn {
     /** `off`: performance mode or the canvas renderer, which cannot draw them */
     constructor(private off: boolean) {}
 
-    add(owner: number, pos: Vec2, heading: number, strength: number) {
+    /** `belts`: the Snowcat's marks */
+    add(owner: number, pos: Vec2, heading: number, strength: number, belts = false) {
         if (this.off) return;
         let tracks = this.all.find((t) => t.owner === owner);
         if (!tracks) {
@@ -222,6 +240,7 @@ export class SledTrackBarn {
             tracks = this.spare.pop() ?? new SledTracks(this.shader);
             tracks.clear();
             tracks.owner = owner;
+            tracks.runners = belts ? SNOWCAT : SLED;
             this.all.push(tracks);
         }
         tracks.add(pos, heading, this.time, strength);

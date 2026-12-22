@@ -10,9 +10,15 @@
 #   bash client/art/prismfall3d/regenerate.sh guns             # the six new guns
 #   bash client/art/prismfall3d/regenerate.sh vehicles         # the snowmobiles and their parking deck
 #   bash client/art/prismfall3d/regenerate.sh vehicles sled-stop   # chosen parts
+#   bash client/art/prismfall3d/regenerate.sh snowcat          # the Snowcat: body, turret, wreck, ball, its pad
 #   bash client/art/prismfall3d/regenerate.sh drop             # the sleigh, its reindeer and the parachutes
 #   bash client/art/prismfall3d/regenerate.sh icewall          # the Ice Wall: its blocks, cracks and core
 #   bash client/art/prismfall3d/regenerate.sh dragon           # the Ice Dragon: body, head, eight wing pictures
+#   bash client/art/prismfall3d/regenerate.sh camp             # the winter camp behind the Loadout screen
+#   bash client/art/prismfall3d/regenerate.sh blast            # the explosions' fireball and the burning meteors
+#
+# The camp is one big picture at dusk and needs the OpenImageDenoise denoiser, which Ubuntu's own
+# Blender lacks: point PRISMFALL_BPY at a Python that has the official "bpy" module (pip install bpy).
 #
 # Renders go to $PRISMFALL_RENDER_DIR (default /tmp/prismfall3d-renders); the
 # finished sprites go straight into client/public/img and the band heights into
@@ -61,6 +67,11 @@ vehicles() {
     python3 "$HERE/finish_vehicles.py" "$OUT/vehicles"
 }
 
+snowcat() {
+    blend "$HERE/snowcat.py" -- "$OUT/snowcat" "$@"
+    python3 "$HERE/finish_snowcat.py" "$OUT/snowcat"
+}
+
 drop() {
     blend "$HERE/drop.py" -- "$OUT/drop" "$@"
     python3 "$HERE/finish_drop.py" "$OUT/drop"
@@ -82,27 +93,44 @@ dragon() {
     python3 "$HERE/finish_dragon.py" "$OUT/dragon"
 }
 
+blast() {
+    "${PRISMFALL_BPY:-python3}" "$HERE/blast.py" "$OUT/blast"
+    python3 "$HERE/finish_blast.py" "$OUT/blast"
+}
+
+camp() {
+    blend "$HERE/camp.py" -- "$OUT/camp"
+    "${PRISMFALL_BPY:-python3}" "$HERE/render_camp.py" "$OUT/camp" 100
+    python3 "$HERE/finish_camp.py" "$OUT/camp"
+}
+
 case "$WHAT" in
     players) players "$@" ;;
     map) map "$@" ;;
     ground) ground ;;
     guns) guns ;;
     vehicles) vehicles "$@" ;;
+    snowcat) snowcat "$@" ;;
     drop) drop "$@" ;;
     icewall) icewall ;;
     dragon) dragon "$@" ;;
+    camp) camp ;;
+    blast) blast ;;
     all)
         ground
         players
         map
         guns
         vehicles
+        snowcat
         drop
         icewall_core
         dragon
+        camp
+        blast
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|drop [names...]|icewall|dragon [names...]]" >&2
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast]" >&2
         exit 1
         ;;
 esac

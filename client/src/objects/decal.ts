@@ -13,12 +13,22 @@ import type { DebugRendererOpts } from "../config.ts";
 import type { Ctx } from "../game.ts";
 import type { Map } from "../map.ts";
 import type { Renderer } from "../renderer.ts";
+import { getScorch } from "./blast.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
 
 function lerpColor(t: number, a: number, b: number) {
     // util.lerpColor is relatively expensive; avoid if it possible
     return t == 0.0 ? a : t == 1.0 ? b : util.lerpColor(t, a, b);
 }
+
+/** in snow, explosions leave a real crater (blast.ts) and not a black star: how large, in units from side to side */
+const CRATERS: Record<string, number | undefined> = {
+    decal_barrel_explosion: 11,
+    decal_frag_explosion: 10,
+    decal_frag_small_explosion: 6,
+    decal_rounds_explosion: 2.2,
+    decal_bomb_iron_explosion: 12,
+};
 
 class Decal implements AbstractObject {
     __id!: number;
@@ -176,14 +186,22 @@ class DecalRender {
         this.zOrd = decal.__id;
 
         const imgDef = def.img;
-        this.sprite.texture = PIXI.Texture.from(imgDef.sprite);
+        // (snow counts as grass; on floors, roads and ice it stays the black star)
+        const wide = CRATERS[decal.type];
+        const inSnow = wide && (this.layer & 1) === 0
+            && map.getGroundSurface(decal.pos, decal.layer).type === "grass"
+            && !!map.getMapDef().biome.particles.camera?.includes("snow");
+        const crater = inSnow ? getScorch(decal.__id) : null;
+        // (it is lit from the top left)
+        if (crater) this.rot = 0;
+        this.sprite.texture = crater ?? PIXI.Texture.from(imgDef.sprite);
         this.sprite.alpha = 1;
         this.sprite.visible = true;
 
-        this.imgScale = def.img.scale;
-        this.spriteAlpha = imgDef.alpha;
-        this.valueAdjust = imgDef.ignoreAdjust ? 1 : map.getMapDef().biome.valueAdjust;
-        this.setTint(imgDef.tint);
+        this.imgScale = crater && wide ? (wide * 16) / crater.width : def.img.scale;
+        this.spriteAlpha = crater ? 1 : imgDef.alpha;
+        this.valueAdjust = imgDef.ignoreAdjust || crater ? 1 : map.getMapDef().biome.valueAdjust;
+        this.setTint(crater ? 0xffffff : imgDef.tint);
 
         this.inWater = false;
         if (def.height < 0.25) {

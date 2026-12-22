@@ -513,6 +513,35 @@ export const PrismfallBuildingDefs: Record<string, BuildingDef> = {
             { type: { snowmobile: 5, snowmobile_turbo: 1 }, pos: v2.create(3, 0.3), rot: -Math.PI / 2 },
         ],
     },
+    // A concrete pad kept clear of snow, with a Snowcat on it. Painted in Blender with its
+    // shadow (snowcat.py), so it does not turn: the way out is to the right.
+    prism_snowcat_pad: {
+        type: "building",
+        ori: 0,
+        terrain: { grass: true, beach: false },
+        map: {
+            display: true,
+            shapes: [
+                { collider: collider.createAabbExtents(v2.create(0, 0), v2.create(8.5, 5.5)), color: 0xf0a81e },
+                { collider: collider.createAabbExtents(v2.create(0, 0), v2.create(7.4, 4.4)), color: 0x7e8692 },
+            ],
+        },
+        mapObstacleBounds: [
+            collider.createAabbExtents(v2.create(0, 0), v2.create(11, 8)),
+            // the way out
+            collider.createAabbExtents(v2.create(16, 0), v2.create(6, 6)),
+        ],
+        floor: {
+            surfaces: [{
+                type: "container",
+                collision: [collider.createAabbExtents(v2.create(0, 0), v2.create(8.5, 5.5))],
+            }],
+            imgs: [{ sprite: "prismfall3d-cat-pad-0.img", scale: 0.5, alpha: 1, tint: 0xffffff }],
+        },
+        ceiling: { zoomRegions: [], imgs: [] },
+        mapObjects: [],
+        vehicleSpawns: [{ type: "snowcat", pos: v2.create(-0.4, 0), rot: 0 }],
+    },
 };
 
 /**

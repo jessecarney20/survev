@@ -560,38 +560,44 @@ def wanted(name):
     return not ONLY or any(name.startswith(o) for o in ONLY)
 
 
-for variant in ("red", "turbo"):
-    if not wanted(f"sled-{variant}"):
-        continue
-    scene(CANVAS)
-    sled(variant)
-    bpy.context.view_layer.update()
-    if not PREVIEW:
-        S.save_blend(os.path.join(HERE, "blend", f"sled-{variant}.blend"))
-    shots = (1, 14) if PREVIEW else range(HEADINGS)
-    at = 0.0
-    for k in range(HEADINGS):
-        if k not in shots:
+def main():
+    for variant in ("red", "turbo"):
+        if not wanted(f"sled-{variant}"):
             continue
-        a = k * math.tau / HEADINGS
-        turn(a - at)
-        at = a
-        shoot(os.path.join(OUT, f"sled-{variant}-{k:02d}.png"))
+        scene(CANVAS)
+        sled(variant)
+        bpy.context.view_layer.update()
+        if not PREVIEW:
+            S.save_blend(os.path.join(HERE, "blend", f"sled-{variant}.blend"))
+        shots = (1, 14) if PREVIEW else range(HEADINGS)
+        at = 0.0
+        for k in range(HEADINGS):
+            if k not in shots:
+                continue
+            a = k * math.tau / HEADINGS
+            turn(a - at)
+            at = a
+            shoot(os.path.join(OUT, f"sled-{variant}-{k:02d}.png"))
 
-if wanted("sled-ski"):
-    scene((3.4, 1.0), ppu=64)
-    ski()
-    shoot(os.path.join(OUT, "sled-ski.png"))
-if wanted("sled-wreck"):
-    scene(CANVAS)
-    wreck()
-    shoot(os.path.join(OUT, "sled-wreck.png"))
-if wanted("sled-stop"):
-    scene((15.0, 11.0), samples=40)
-    stop()
-    if not PREVIEW:
-        S.save_blend(os.path.join(HERE, "blend", "sled-stop.blend"))
-    # with its own shadow on the snow, like every floor
-    bpy.context.view_layer.update()
-    L.render_bands(os.path.join(OUT, "sled-stop"), [-10, 99])
-    print("RENDERED sled-stop", flush=True)
+    if wanted("sled-ski"):
+        scene((3.4, 1.0), ppu=64)
+        ski()
+        shoot(os.path.join(OUT, "sled-ski.png"))
+    if wanted("sled-wreck"):
+        scene(CANVAS)
+        wreck()
+        shoot(os.path.join(OUT, "sled-wreck.png"))
+    if wanted("sled-stop"):
+        scene((15.0, 11.0), samples=40)
+        stop()
+        if not PREVIEW:
+            S.save_blend(os.path.join(HERE, "blend", "sled-stop.blend"))
+        # with its own shadow on the snow, like every floor
+        bpy.context.view_layer.update()
+        L.render_bands(os.path.join(OUT, "sled-stop"), [-10, 99])
+        print("RENDERED sled-stop", flush=True)
+
+
+# (snowcat.py borrows the shapes above)
+if __name__ == "__main__":
+    main()

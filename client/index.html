@@ -588,6 +588,9 @@
                         <div id="ui-sled-health">
                             <div id="ui-sled-health-bar"></div>
                         </div>
+                        <div id="ui-sled-load">
+                            <div id="ui-sled-load-bar"></div>
+                        </div>
                     </div>
                 </div>
                 <div id="ui-bottom-center-0" class="click-through js-ui-map-hidden js-ui-hud-show">
@@ -1018,6 +1021,310 @@
                     </div>
                 </div>
                 <!-- Accounts Mobile -->
+                <!-- behind "How to Play" (ui/guide.ts) -->
+                <div id="modal-guide" class="modal">
+                    <div id="guide" class="modal-close">
+                        <div id="guide-head">
+                            <h2 data-l10n="index-how-to-play">How to Play</h2>
+                            <div id="guide-tabs" role="tablist">
+                                <button type="button" role="tab" data-tab="basics" data-l10n="guide-basics">
+                                    The Basics
+                                </button>
+                                <button type="button" role="tab" data-tab="controls" data-l10n="index-controls">
+                                    Controls
+                                </button>
+                                <button type="button" role="tab" data-tab="island" data-l10n="guide-island">
+                                    The Island
+                                </button>
+                            </div>
+                            <button type="button" id="guide-close" class="close" aria-label="Close"></button>
+                        </div>
+                        <div id="guide-body">
+                            <section data-tab="basics" class="guide-cards big">
+                                <div class="guide-card">
+                                    <img data-src="img/guide/jump.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-jump">Jump!</strong>
+                                    <p data-l10n="guide-jump-desc">
+                                        Every Prismfall match begins aboard Santa's sleigh. Pick your moment, press <kbd
+                                        >F</kbd> and steer your parachute to where you want to land.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/loot.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="index-tips-3">Loot and Kill</strong>
+                                    <p data-l10n="index-tips-3-desc">
+                                        You'll begin the game with no items other than a simple backpack. Move around
+                                        the map to find loot: weapons, ammo, scopes, and medical items. Eliminate other
+                                        players and you can take their loot!
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/zone.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="index-tips-4">Red = Bad!</strong>
+                                    <p data-l10n="index-tips-4-desc">
+                                        Players aren't the only thing that can hurt you. The deadly red zone will move
+                                        in from the sides of the map and deal increasingly greater damage if you stand
+                                        in it. Keep an eye on the map and stay safe.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/win.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-last">Be the Last One Standing</strong>
+                                    <p data-l10n="index-tips-1-desc">
+                                        The goal of survev.io is to be the last player standing. You only live once per
+                                        game - there is no respawn!
+                                    </p>
+                                </div>
+                            </section>
+                            <section data-tab="controls" hidden>
+                                <div id="guide-keys">
+                                    <div id="guide-keyboard"></div>
+                                    <div id="guide-mouse">
+                                        <i id="guide-mouse-left"></i><i id="guide-mouse-right"></i><i
+                                            id="guide-mouse-wheel"
+                                            class="weapon"
+                                        ></i>
+                                    </div>
+                                </div>
+                                <div id="guide-legend">
+                                    <span class="move" data-l10n="index-movement">Movement</span>
+                                    <span class="fire" data-l10n="index-shoot">Shoot</span>
+                                    <span class="use" data-l10n="guide-use">Pick up, ride, revive</span>
+                                    <span class="reload" data-l10n="index-reload">Reload</span>
+                                    <span class="weapon" data-l10n="index-change-weapons">Change Weapons</span>
+                                    <span class="heal" data-l10n="index-use-medical">Use Medical Item</span>
+                                    <span class="map" data-l10n="index-view-map">View Map</span>
+                                    <span class="talk" data-l10n="guide-talk">Emotes and pings</span>
+                                    <span class="cancel" data-l10n="index-cancel-action">Cancel Action</span>
+                                </div>
+                                <div id="guide-phone">
+                                    <img data-src="img/guide/phone.webp" alt="" width="1296" height="541">
+                                </div>
+                                <div class="guide-rows">
+                                    <p>
+                                        <span class="help-action" data-n="1"><span data-l10n="index-movement"
+                                            >Movement</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-movement-ctrl"
+                                        >W, A, S, D</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="2"><span data-l10n="index-aim"
+                                            >Aim</span></span><span class="help-control" data-l10n="index-aim-ctrl"
+                                        >Mouse</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="2"><span data-l10n="index-shoot"
+                                            >Shoot</span></span><span class="help-control" data-l10n="index-shoot-ctrl"
+                                        >Left-Click</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="3"><span data-l10n="index-pickup"
+                                            >Pickup</span><b>/</b><span data-l10n="index-loot">Loot</span><b>/</b><span
+                                                data-l10n="index-revive"
+                                            >Revive</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-pickup-ctrl"
+                                        >F</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="4"><span data-l10n="index-change-weapons"
+                                            >Change Weapons</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-change-weapons-ctrl"
+                                        >1 through 4 or Scroll Wheel</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="5"><span data-l10n="index-reload"
+                                            >Reload</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-reload-ctrl"
+                                        >R</span>
+                                    </p>
+                                    <p class="hide-on-touch">
+                                        <span class="help-action"><span data-l10n="index-swap-weapons"
+                                            >Swap to Previous Weapon</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-swap-weapons-ctrl"
+                                        >Q</span>
+                                    </p>
+                                    <p class="hide-on-touch">
+                                        <span class="help-action"><span data-l10n="index-swap-weapon-slots"
+                                            >Switch Gun Slots</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-swap-weapon-slots-ctrl"
+                                        >T or drag gun to other slot</span>
+                                    </p>
+                                    <p class="hide-on-touch">
+                                        <span class="help-action"><span data-l10n="index-stow-weapons"
+                                            >Stow Weapons (Melee Mode)</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-stow-weapons-ctrl"
+                                        >3 or E</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="6"><span data-l10n="index-use-medical"
+                                            >Use Medical Item</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-use-medical-ctrl"
+                                        >Left-Click on Item or 7 through 0</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="7"><span data-l10n="index-scope-zoom"
+                                            >Scope Zoom</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-scope-zoom-ctrl"
+                                        >Left-Click on Zoom</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action"><span data-l10n="index-drop-item"
+                                            >Drop Item</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-drop-item-ctrl"
+                                        >Right-Click on Item</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="3"><span data-l10n="index-cancel-action"
+                                            >Cancel Action</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-cancel-action-ctrl"
+                                        >X</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="8"><span data-l10n="index-view-map"
+                                            >View Map</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-view-map-ctrl"
+                                        >M or G</span>
+                                    </p>
+                                    <p class="hide-on-touch">
+                                        <span class="help-action"><span data-l10n="index-toggle-minimap"
+                                            >Toggle Minimap</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-toggle-minimap-ctrl"
+                                        >V</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="8"><span data-l10n="index-use-ping"
+                                            >Use Team Ping Wheel</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-use-ping-ctrl"
+                                        >Hold C, then hold Right-Click and drag mouse, then release Right-Click</span>
+                                    </p>
+                                    <p>
+                                        <span class="help-action" data-n="9"><span data-l10n="index-use-emote"
+                                            >Use Emote Wheel</span></span><span
+                                            class="help-control"
+                                            data-l10n="index-use-emote-ctrl"
+                                        >Hold Right-Click and drag mouse, then release Right-Click</span>
+                                    </p>
+                                </div>
+                                <p id="guide-own" data-l10n="guide-your-keys">
+                                    These are your own keys: change them any time with the keyboard button in the
+                                    corner.
+                                </p>
+                            </section>
+                            <section data-tab="island" class="guide-cards" hidden>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/snowcat.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-snowcat">The Snowcat</strong>
+                                    <p data-l10n="guide-snowcat-desc">
+                                        Two of these are parked on every island, and everyone's map shows where. The
+                                        driver fires the snow cannon from behind steel; three more fit on the deck.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/ride.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-ride">Snowmobiles</strong>
+                                    <p data-l10n="guide-ride-desc">
+                                        Hop on and off with <kbd>F</kbd>. Turn hard to drift, and drive into people to
+                                        send them flying. One that smokes is about to blow up.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/dragon.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-dragon">The Ice Dragon</strong>
+                                    <p data-l10n="guide-dragon-desc">
+                                        It comes in from the sea late in the match. Get off the strip it marks, or under
+                                        a roof, and shoot it down together: it leaves the best loot there is.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/golem.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-golem">The Frost Golem</strong>
+                                    <p data-l10n="guide-golem-desc">
+                                        It wakes in the first circle, marked on everyone's map. Its slam freezes the
+                                        ground around it, bullets hardly scratch it, and it guards a great gun.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/legendary.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-legendary">The Legendary Drop</strong>
+                                    <p data-l10n="guide-legendary-desc">
+                                        A golden crate falls in the second circle, and everybody sees where. The best
+                                        guns are inside, and so is trouble.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/geyser.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-geyser">Frost Geysers</strong>
+                                    <p data-l10n="guide-geyser-desc">
+                                        Step onto one and it throws you the way its arrows point, over fences and rocks.
+                                        A fast way into a fight, or out of one.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/wall.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-wall">Ice Walls</strong>
+                                    <p data-l10n="guide-wall-desc">
+                                        Throw one for instant cover. It stops people, bullets and snowmobiles until it
+                                        is shot to pieces or melts, after 20 seconds.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/cryo.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-cryo">Cryo Grenades</strong>
+                                    <p data-l10n="guide-cryo-desc">
+                                        They hardly hurt, but everyone in the blast is frozen stiff for two and a half
+                                        seconds. You know what to do.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/meteors.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-meteors">Meteor Showers</strong>
+                                    <p data-l10n="guide-meteors-desc">
+                                        Twice a match the sky falls on one part of the island. The map marks where: get
+                                        out of there, and quickly.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/pond.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-pond">Frozen Ponds</strong>
+                                    <p data-l10n="guide-pond-desc">
+                                        On ice you are slow to start and slow to stop. Build up speed, let go, and shoot
+                                        while you glide.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/night.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-night">Nightfall</strong>
+                                    <p data-l10n="guide-night-desc">
+                                        The last circles are fought in the dark. Lamps, fires and muzzle flashes give
+                                        everyone away, and walls throw real shadows.
+                                    </p>
+                                </div>
+                                <div class="guide-card">
+                                    <img data-src="img/guide/watch.webp" alt="" width="720" height="450">
+                                    <strong data-l10n="guide-watch">Watch and Replay</strong>
+                                    <p data-l10n="guide-watch-desc">
+                                        Every match ends with a replay of your best moments, ready to save as a video.
+                                        And from the start screen you can simply watch a match.
+                                    </p>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </div>
                 <div id="modal-mobile-account" class="modal">
                     <div class="modal-content modal-close">
                         <div class="modal-header">
@@ -1327,137 +1634,6 @@
                                 <div id="btn-help" class="menu-option btn-darken" data-l10n="index-how-to-play">
                                     How to Play
                                 </div>
-                                <div id="start-help">
-                                    <h1 data-l10n="index-controls">Controls</h1>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-movement"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-movement-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-aim"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-aim-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-punch"></span>/<span
-                                            class="help-action"
-                                            data-l10n="index-shoot"
-                                        ></span>: <span class="help-control" data-l10n="index-shoot-ctrl"></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-change-weapons"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-change-weapons-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p class="hide-on-mobile">
-                                        <span class="help-action" data-l10n="index-stow-weapons"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-stow-weapons-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p class="hide-on-mobile">
-                                        <span class="help-action" data-l10n="index-swap-weapons"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-swap-weapons-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p class="hide-on-mobile">
-                                        <span class="help-action" data-l10n="index-swap-weapon-slots"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-swap-weapon-slots-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-reload"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-reload-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-scope-zoom"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-scope-zoom-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-pickup"></span>/<span
-                                            class="help-action"
-                                            data-l10n="index-loot"
-                                        ></span>/<span class="help-action" data-l10n="index-revive"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-pickup-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-use-medical"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-use-medical-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-drop-item"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-drop-item-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-cancel-action"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-cancel-action-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-view-map"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-view-map-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p class="hide-on-mobile">
-                                        <span class="help-action" data-l10n="index-toggle-minimap"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-toggle-minimap-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-use-ping"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-use-ping-ctrl"
-                                        ></span>
-                                    </p>
-                                    <p>
-                                        <span class="help-action" data-l10n="index-use-emote"></span>: <span
-                                            class="help-control"
-                                            data-l10n="index-use-emote-ctrl"
-                                        ></span>
-                                    </p>
-                                    <h1 data-l10n="index-how-to-play">How to Play</h1>
-                                    <p data-l10n="index-tips-1-desc">
-                                        The goal of survev.io is to be the last player standing. You only live once per
-                                        game - there is no respawn!
-                                    </p>
-                                    <h1 data-l10n="index-tips-2">2D PUBG</h1>
-                                    <p data-l10n="index-tips-2-desc">
-                                        If you've played other battle royale games like PUBG, Fortnite or H1Z1, then
-                                        you're already halfway there! Think of survev.io as 2D PUBG (with slightly less
-                                        desync and more chicken).
-                                    </p>
-                                    <h1 data-l10n="index-tips-3">Loot and Kill</h1>
-                                    <p data-l10n="index-tips-3-desc">
-                                        You'll begin the game with no items other than a simple backpack. Move around
-                                        the map to find loot: weapons, ammo, scopes, and medical items. Eliminate other
-                                        players and you can take their loot!
-                                    </p>
-                                    <h1 data-l10n="index-tips-4">Red = Bad!</h1>
-                                    <p data-l10n="index-tips-4-desc">
-                                        Players aren't the only thing that can hurt you. The deadly red zone will move
-                                        in from the sides of the map and deal increasingly greater damage if you stand
-                                        in it. Keep an eye on the map and stay safe.
-                                    </p>
-                                </div>
                             </div>
                         </div>
                         <div id="team-menu" class="menu-column menu-block">
@@ -1695,6 +1871,35 @@
                                     <div id="news">
                                         <h3 class="news-header">What's New!</h3>
                                         <div id="news-current" data-date="2026-12-22">
+                                            <small class="news-date">December 22nd, 2026</small>
+                                            <p class="news-paragraph"><strong>The Snowcat</strong></p>
+                                            <p class="news-paragraph">
+                                                Two armoured <span class="highlight">Snowcats</span> are parked on every
+                                                Prismfall map, and everyone's map shows where. Drive one and you stand
+                                                behind steel with a cannon that lobs snowballs the size of a snowman.
+                                            </p>
+                                            <p class="news-paragraph">
+                                                Three teammates fit on the <span class="highlight"
+                                                >deck on its back</span>
+                                                and shoot from there. It crawls over crates and trees, but it is slow
+                                                and loud: get behind it, or bring grenades.
+                                            </p>
+                                            <p class="news-paragraph">
+                                                Grenades, barrels and falling meteors now go up in <span
+                                                    class="highlight"
+                                                >real fire and smoke</span>, and leave craters in the snow. Your
+                                                character waits by a campfire on the Loadout screen. And if anything
+                                                here is new to you, it is all in <span class="highlight"
+                                                >How to Play</span>.
+                                            </p>
+                                            <p class="news-paragraph">
+                                                Turn your sound on: Prismfall has its own <span class="highlight"
+                                                >soundtrack</span> now, and it follows the match. The drums come in when
+                                                you jump, the dragon brings its own theme, and when ten are left a clock
+                                                begins to tick.
+                                            </p>
+                                        </div>
+                                        <div data-date="2026-12-22">
                                             <small class="news-date">December 22nd, 2026</small>
                                             <p class="news-paragraph"><strong>The Ice Dragon</strong></p>
                                             <p class="news-paragraph">

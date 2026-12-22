@@ -1,7 +1,7 @@
 {
   "$schema": "https://www.schemastore.org/tsconfig.json",
   "extends": "../tsconfig.base.json",
-  "include": ["./src/", "../shared/"],
+  "include": ["./src/", "../shared/", "../client/global.d.ts"],
   "compilerOptions": {
     "types": ["node"]
   }

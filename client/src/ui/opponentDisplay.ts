@@ -25,6 +25,7 @@ import { ParticleBarn } from "../objects/particles.ts";
 import { type Player, PlayerBarn } from "../objects/player.ts";
 import { SmokeBarn } from "../objects/smoke.ts";
 import { Renderer } from "../renderer.ts";
+import { DUSK, LoadoutScene } from "./loadoutScene.ts";
 import type { UiManager2 } from "./ui2.ts";
 
 export class LoadoutDisplay {
@@ -41,6 +42,8 @@ export class LoadoutDisplay {
     smokeBarn!: SmokeBarn;
     objectCreator!: Creator;
     debugDisplay!: PIXI.Graphics;
+    /** the winter camp behind the character (holiday theme) */
+    scene: LoadoutScene | null = null;
 
     loadout!: Loadout;
     view!: string;
@@ -100,14 +103,16 @@ export class LoadoutDisplay {
 
         // Render ordering
         this.debugDisplay = new PIXI.Graphics();
+        this.scene = document.body.classList.contains("theme-holiday") ? new LoadoutScene() : null;
 
         const pixiContainers = [
-            this.map.display.ground,
+            this.scene ? this.scene.ground : this.map.display.ground,
             this.renderer.layers[0],
             this.renderer.ground,
             this.renderer.layers[1],
             this.renderer.layers[2],
             this.renderer.layers[3],
+            this.scene?.air,
             this.debugDisplay,
         ];
         for (let i = 0; i < pixiContainers.length; i++) {
@@ -189,6 +194,7 @@ export class LoadoutDisplay {
 
         this.activePlayer.layer = this.activePlayer.m_netData.m_layer;
         this.activePlayer.isLoadoutAvatar = true;
+        this.activePlayer.alwaysShaded = !!this.scene;
         this.renderer.setActiveLayer(this.activePlayer.layer);
         this.audioManager.activeLayer = this.activePlayer.layer;
 
@@ -212,6 +218,8 @@ export class LoadoutDisplay {
 
     free() {
         if (this.initialized) {
+            this.scene?.free();
+            this.scene = null;
             this.map.m_free();
             this.particleBarn.m_free();
             this.renderer.m_free();
@@ -363,6 +371,12 @@ export class LoadoutDisplay {
         const screenPos = v2.add(screenAabb.min, screenExt);
         const modalOffset = v2.sub(modalPos, screenPos);
         const viewWidth = screenExt.x - modalOffset.x - modalExt.x;
+        const below = modalAabb.min.y - screenAabb.min.y;
+        if (viewWidth < 4 && below > 4) {
+            // phones held upright: no room beside the window, so the character stands below it
+            this.camera.m_zoom = zoomPrev;
+            return v2.create(0, screenAabb.min.y + below * 0.5 - screenPos.y);
+        }
         const offsetX = math.clamp(viewWidth * 0.5, 2.5, 6);
         const offsetY = 0.33;
         const offset = v2.create(
@@ -496,6 +510,7 @@ export class LoadoutDisplay {
         this.decalBarn.m_update(dt, this.camera, this.renderer);
         this.renderer.m_update(dt, this.camera, this.map, false);
         this.activePlayer.playActionStartSfx = false;
+        this.scene?.update(dt, this.camera, this.activePlayer.m_pos);
 
         this.render(dt, debug);
     }
@@ -505,7 +520,7 @@ export class LoadoutDisplay {
             ? this.map.getMapDef().biome.colors.grass
             : 0x80af49;
 
-        this.pixi.renderer.background.color = grassColor;
+        this.pixi.renderer.background.color = this.scene ? DUSK : grassColor;
 
         // Module rendering
         this.playerBarn.m_render(this.camera, debug);

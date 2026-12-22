@@ -71,6 +71,8 @@ export interface ObjectsPartialData {
         pos: Vec2;
         /** the way the nose points, in radians */
         heading: number;
+        /** the way its cannon points, if it has one */
+        turret: number | null;
     };
 }
 
@@ -201,6 +203,10 @@ export interface ObjectsFullData {
         hitSeq: number;
         /** the player riding it, or 0 */
         driverId: number;
+        /** who stands on its deck: a place each, 0 for a free one */
+        deckIds: number[];
+        /** counts up with every shot of its cannon */
+        shotSeq: number;
     };
 }
 
@@ -701,12 +707,14 @@ export const ObjectSerializeFns: {
         },
     },
     [ObjectType.Vehicle]: {
-        serializedPartialSize: 6,
-        serializedFullSize: 6,
+        serializedPartialSize: 8,
+        serializedFullSize: 13,
         /* STRIP_FROM_PROD_CLIENT:START */
         serializePart: (s, data) => {
             s.writeMapPos(data.pos);
             s.writeFloat(data.heading, -Math.PI, Math.PI, 12);
+            s.writeBoolean(data.turret !== null);
+            if (data.turret !== null) s.writeFloat(data.turret, -Math.PI, Math.PI, 12);
         },
         serializeFull: (s, data) => {
             s.writeGameType(data.type);
@@ -715,12 +723,16 @@ export const ObjectSerializeFns: {
             s.writeBoolean(data.dead);
             s.writeBits(data.hitSeq, 3);
             s.writeUint16(data.driverId);
+            s.writeBits(data.deckIds.length, 2);
+            for (const id of data.deckIds) s.writeUint16(id);
+            s.writeBits(data.shotSeq, 3);
         },
         /* STRIP_FROM_PROD_CLIENT:END */
 
         deserializePart: (s, data) => {
             data.pos = s.readMapPos();
             data.heading = s.readFloat(-Math.PI, Math.PI, 12);
+            data.turret = s.readBoolean() ? s.readFloat(-Math.PI, Math.PI, 12) : null;
         },
         deserializeFull: (s, data) => {
             data.type = s.readGameType();
@@ -729,6 +741,10 @@ export const ObjectSerializeFns: {
             data.dead = s.readBoolean();
             data.hitSeq = s.readBits(3);
             data.driverId = s.readUint16();
+            const places = s.readBits(2);
+            data.deckIds = [];
+            for (let i = 0; i < places; i++) data.deckIds.push(s.readUint16());
+            data.shotSeq = s.readBits(3);
         },
     },
     // * to please ts

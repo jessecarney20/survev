@@ -17,14 +17,19 @@ export type ExplosionDef =
         healAmount?: number;
         /** never hurts whoever set it off (the Frost Golem's slam) */
         sparesSource?: boolean;
+        /** throws people back, this fast in the middle of it (units per second) */
+        knockback?: number;
     }
     & (
         | {
             freezeDuration: number; // how long to slow down player on hit
+            /** only those this close to the middle (everyone it hits if not given) */
+            freezeRad?: number;
             frozenSprites: string[];
         }
         | {
             freezeDuration?: undefined;
+            freezeRad?: undefined;
             frozenSprites?: undefined;
         }
     );
@@ -79,6 +84,32 @@ export const ExplosionDefs: Record<string, ExplosionDef> = {
         shrapnelType: "shrapnel_barrel",
         explosionEffectType: "barrel",
         decalType: "decal_barrel_explosion",
+    },
+    // the Snowcat blowing up, and one of the snowballs from its cannon
+    explosion_snowcat: {
+        type: "explosion",
+        damage: 120,
+        obstacleDamage: 2.5,
+        rad: { min: 5, max: 13 },
+        shrapnelCount: 18,
+        shrapnelType: "shrapnel_barrel",
+        explosionEffectType: "snowcat",
+        decalType: "decal_barrel_explosion",
+        knockback: 26,
+    },
+    explosion_snowcat_ball: {
+        type: "explosion",
+        damage: 50,
+        obstacleDamage: 2.4,
+        rad: { min: 2.6, max: 7.5 },
+        shrapnelCount: 0,
+        shrapnelType: "",
+        explosionEffectType: "snowcat_ball",
+        decalType: "decal_snowcat_ball",
+        knockback: 20,
+        freezeDuration: 0.6,
+        freezeRad: 4,
+        frozenSprites: ["player-snow-01.img", "player-snow-02.img", "player-snow-03.img"],
     },
     explosion_stove: {
         type: "explosion",

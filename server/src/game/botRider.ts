@@ -1,3 +1,4 @@
+import { ballFlight, turretPos } from "../../../shared/defs/gameObjects/vehicleDefs.ts";
 import { MapObjectDefs } from "../../../shared/defs/register.ts";
 import { GameConfig } from "../../../shared/gameConfig.ts";
 import * as net from "../../../shared/net/net.ts";
@@ -17,15 +18,24 @@ import type { Vehicle } from "./objects/vehicle.ts";
 // it can't break, and gets off when it arrives, when a fight is better on foot, or
 // when the sled is about to blow. The pushy ones run people over.
 //
+// The Snowcat they take whenever they get the chance, and stay in it: it goes for
+// whoever they see, firing its cannon. When a teammate drives one, they hop on the deck.
+//
 
 /** the nearest something has to be for a ride to be worth it */
 const FAR = 55;
-/** how far a bot walks for a sled */
+/** how far a bot walks for a sled, and for a Snowcat */
 const WALK = 32;
+const WALK_FOR_CANNON = 50;
+/** ...and for a place on a teammate's deck */
+const WALK_TO_DECK = 20;
 /** headings to try, fanning out from where it wants to go */
 const FAN = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8, 10, -10, 12].map((i) => (i * Math.PI) / 12);
-/** the sled and a bit of air on each side */
+/** the sled and a bit of air on each side; the Snowcat with its plough */
 const CLEAR_RAD = 1.75;
+const CLEAR_RAD_TRACKED = 3.4;
+/** how far a Snowcat stays from whoever it shells */
+const CANNON_DISTANCE = 25;
 
 type Trip = { pos: Vec2; why: "gas" | "legendary" | "roam" };
 
@@ -55,8 +65,16 @@ export class BotRider {
     private lastPos = v2.create(0, 0);
     private escape: { dir: Vec2; until: number } | null = null;
 
+    /** at the cannon: how far off it aims, and until when */
+    private slip = v2.create(0, 0);
+    private slipTicker = 0;
+    /** how long until it pulls the trigger, once the cannon is loaded */
+    private trigger = 0;
+    /** on the deck: how long nobody has been driving */
+    private driverless = 0;
+
     /** what it got up to, for the match simulator */
-    stats = { rides: 0, time: 0, dist: 0, stuck: 0, bailed: 0 };
+    stats = { rides: 0, time: 0, dist: 0, stuck: 0, bailed: 0, cannon: 0, shots: 0, deck: 0 };
 
     constructor(readonly bot: AiBot) {}
 
@@ -68,7 +86,7 @@ export class BotRider {
         const p = bot.player;
         const sled = this.sled;
         if (sled) {
-            if (sled.dead || sled.driver || bot.clock > this.giveUp || bot.target || p.layer !== 0) {
+            if (sled.placeFor(p) < 0 || bot.clock > this.giveUp || bot.target || p.layer !== 0) {
                 this.skip.set(sled.__id, bot.clock + 15);
                 this.sled = null;
             }
@@ -78,17 +96,28 @@ export class BotRider {
         this.nextLook = bot.clock + util.random(0.7, 1.4);
 
         let best: Vehicle | null = null;
-        let bestDist = WALK;
+        let bestDist = Infinity;
         for (const vehicle of bot.game.vehicleBarn.vehicles) {
-            if (vehicle.dead || vehicle.driver || vehicle.healthT < 0.4) continue;
+            const place = vehicle.placeFor(p);
+            if (place < 0 || vehicle.healthT < 0.4) continue;
             if ((this.skip.get(vehicle.__id) ?? 0) > bot.clock) continue;
             const dist = v2.distance(vehicle.pos, p.pos);
-            if (dist < bestDist) {
-                best = vehicle;
-                bestDist = dist;
-            }
+            const walk = place > 0 ? WALK_TO_DECK : vehicle.def.turret ? WALK_FOR_CANNON : WALK;
+            // (a cannon is worth the longer walk)
+            const cost = vehicle.def.turret ? dist * 0.5 : dist;
+            if (dist > walk || (place > 0 && vehicle.speed > 9) || cost >= bestDist) continue;
+            best = vehicle;
+            bestDist = cost;
         }
         if (!best) return;
+        if (best.def.turret) {
+            // no question about that one
+            if (bot.guns().length === 0 && best.driver) return;
+            this.trip = null;
+            this.sled = best;
+            this.giveUp = bot.clock + 6 + v2.distance(best.pos, p.pos) / 5;
+            return;
+        }
         const trip = this.plan();
         if (!trip || v2.distance(trip.pos, p.pos) < bestDist * 1.5) return;
         this.trip = trip;
@@ -104,6 +133,9 @@ export class BotRider {
         if (this.bot.game.vehicleBarn.rideableBy(p)?.mount(p)) {
             this.sled = null;
             this.stats.rides++;
+            if (p.shielded) this.stats.cannon++;
+            else if (p.vehicle!.driver !== p) this.stats.deck++;
+            this.driverless = 0;
             this.prey = null;
             this.leaving = 0;
             this.escape = null;
@@ -165,14 +197,68 @@ export class BotRider {
     /** every tick on the sled: which way to steer (nothing at all lets it run out) */
     drive(dt: number, msg: net.InputMsg, away: Vec2 | null): Vec2 {
         const sled = this.bot.player.vehicle!;
+        if (sled.driver !== this.bot.player) {
+            this.rideAlong(dt, msg, sled);
+            return v2.create(0, 0);
+        }
         const dir = this.choose(dt, msg, away);
         return this.dodge(sled) ?? dir;
+    }
+
+    /** on a teammate's deck: nothing to do but shoot, and get off in time */
+    private rideAlong(dt: number, msg: net.InputMsg, sled: Vehicle) {
+        this.stats.time += dt;
+        this.driverless = sled.driver ? 0 : this.driverless + dt;
+        if (sled.healthT > 0.18 && this.driverless < 1.5) return;
+        this.skip.set(sled.__id, this.bot.clock + 25);
+        msg.addInput(GameConfig.Input.Interact);
+    }
+
+    /** in the Snowcat: where the cannon points, and when it fires */
+    aimCannon(dt: number, msg: net.InputMsg) {
+        const { bot } = this;
+        const p = bot.player;
+        const sled = p.vehicle!;
+        const gun = sled.def.turret!;
+        const pivot = turretPos(sled.def, sled.pos, sled.heading);
+        msg.shootStart = false;
+        msg.shootHold = false;
+        const foe = bot.target && !bot.target.dead && bot.visible ? bot.target : null;
+        let aim: Vec2;
+        if (foe) {
+            // ahead of them, and off by a little that changes with every shot
+            this.slipTicker -= dt;
+            if (this.slipTicker <= 0) {
+                this.slipTicker = util.random(0.8, 1.6);
+                this.slip = v2.randomUnit(util.random(0, 1) * math.lerp(bot.skill, 5.5, 1.2));
+            }
+            const dist = v2.distance(foe.pos, pivot);
+            const lead = v2.mul(foe.moveVel, (ballFlight(dist) + 0.15) * (0.3 + bot.skill * 0.7));
+            aim = v2.add(v2.add(foe.pos, lead), this.slip);
+            const to = v2.sub(aim, pivot);
+            const off = Math.abs(math.angleDiff(sled.turret!, Math.atan2(to.y, to.x)));
+            const close = math.clamp(2 / v2.length(to), 0.07, 0.25);
+            if (sled.reload > 0) {
+                // (nobody fires the very moment it is loaded, every time)
+                this.trigger = util.random(0.1, 0.9) * (1.7 - bot.skill);
+            } else if (off < close && v2.length(to) < gun.range.max + 3 && (this.trigger -= dt) <= 0) {
+                msg.shootStart = true;
+                this.stats.shots++;
+            }
+        } else {
+            // (it swings about a bit: someone is in there, looking)
+            const look = sled.heading + Math.sin(bot.clock * 0.6 + p.__id) * 0.7;
+            aim = v2.add(pivot, v2.mul(v2.create(Math.cos(look), Math.sin(look)), 22));
+        }
+        const from = v2.sub(aim, p.pos);
+        msg.toMouseDir = v2.normalizeSafe(from, sled.dir);
+        msg.toMouseLen = math.clamp(v2.length(from), 1, net.Constants.MouseMaxDist);
     }
 
     /** a barrel right ahead: hard round the short way (steering that far from the nose brakes, too) */
     private dodge(sled: Vehicle): Vec2 | null {
         const { pos, speed, heading } = sled;
-        if (speed < 7 || sled.airborne > 0) return null;
+        if (speed < 7 || sled.airborne > 0 || sled.def.tracked) return null;
         const way = v2.normalizeSafe(sled.vel, sled.dir);
         const far = 3 + speed * 0.75;
         let nearest = far;
@@ -202,6 +288,7 @@ export class BotRider {
         this.stats.dist += sled.speed * dt;
 
         // it is going to blow
+        const { tracked } = sled.def;
         if (sled.healthT < 0.2) {
             this.stats.bailed++;
             this.skip.set(sled.__id, bot.clock + 99);
@@ -240,7 +327,7 @@ export class BotRider {
             goal = this.trip.pos;
             if (v2.distance(goal, sled.pos) < 5 + sled.speed * 0.75) {
                 // there: get off, or carry on if it is only out for a ride
-                if (this.trip.why === "roam" && this.stats.time < 60 && Math.random() < 0.6) {
+                if (tracked || (this.trip.why === "roam" && this.stats.time < 60 && Math.random() < 0.6)) {
                     this.trip = { pos: this.roamTo(), why: "roam" };
                 } else {
                     this.trip = null;
@@ -252,7 +339,9 @@ export class BotRider {
 
         // nose against a wall: come round to wherever there is room
         this.stuckTicker += dt;
-        if (this.stuckTicker > 0.8) {
+        // (belts turning on the spot are not stuck, and take their time with what they push over)
+        if (tracked && Math.abs(sled.turnVel) > 0.5) this.stuckTicker = 0;
+        if (this.stuckTicker > (tracked ? 1.7 : 0.8)) {
             this.stuckTicker = 0;
             if (v2.distance(sled.pos, this.lastPos) < 1.5) {
                 this.stats.stuck++;
@@ -261,7 +350,7 @@ export class BotRider {
                     this.skip.set(sled.__id, bot.clock + 40);
                     this.leaving = 1.4;
                 }
-                this.escape = { dir: this.wayOut(sled), until: bot.clock + 1.1 };
+                this.escape = { dir: this.wayOut(sled), until: bot.clock + (tracked ? 2.4 : 1.1) };
             } else if (this.stuckCount > 0 && v2.distance(sled.pos, this.lastPos) > 6) {
                 this.stuckCount--;
             }
@@ -295,6 +384,14 @@ export class BotRider {
         this.judged = { id: foe.__id, at: bot.clock };
 
         const dist = v2.distance(foe.pos, sled.pos);
+        if (sled.def.turret) {
+            // after them, cannon and all
+            if (foe.layer !== 0 || dist > 60) return;
+            this.prey = foe;
+            this.preySeen = bot.clock;
+            this.preyUntil = bot.clock + util.random(12, 20);
+            return;
+        }
         const bold = bot.aggression > (foe.vehicle ? 0.75 : 0.5) && sled.healthT > 0.45 && foe.bossScale <= 0;
         if (bold && foe.layer === 0 && dist < 38) {
             this.prey = foe;
@@ -310,6 +407,12 @@ export class BotRider {
         const to = v2.sub(prey.pos, sled.pos);
         const dist = v2.length(to);
         const off = Math.abs(math.angleDiff(sled.heading, Math.atan2(to.y, to.x)));
+        if (sled.def.tracked) {
+            // the cannon does the work: round them at a distance, over those who come too close
+            if (dist < 12 && off < 0.8) return v2.add(prey.pos, v2.mul(v2.normalizeSafe(to), 5));
+            const round = v2.rotate(v2.normalizeSafe(v2.neg(to), v2.neg(sled.dir)), sled.__id % 2 ? 0.7 : -0.7);
+            return v2.add(prey.pos, v2.mul(round, CANNON_DISTANCE));
+        }
         // too close to turn in on them: straight on, and come back round
         if (dist < 9 && off > 0.9 && sled.speed > 10) return v2.add(sled.pos, v2.mul(sled.dir, 14));
         const time = math.clamp(dist / Math.max(sled.speed, 14), 0, 1.3);
@@ -333,7 +436,7 @@ export class BotRider {
             const dir = v2.create(Math.cos(base + turn), Math.sin(base + turn));
             const score = v2.dot(dir, want) * 2 + v2.dot(dir, nose) * 0.8 + v2.dot(dir, this.dir) * 0.3;
             if (score <= bestScore) continue;
-            const room = this.room(solids, sled.pos, dir, reach);
+            const room = this.room(solids, sled, dir, reach);
             const total = score - (1 - room / reach) * 6;
             if (total > bestScore) {
                 bestScore = total;
@@ -352,7 +455,7 @@ export class BotRider {
         for (let i = 0; i < 12; i++) {
             const a = from + (i / 12) * Math.PI * 2;
             const dir = v2.create(Math.cos(a), Math.sin(a));
-            const room = this.room(solids, sled.pos, dir, 10);
+            const room = this.room(solids, sled, dir, 10);
             if (room > bestRoom) {
                 bestRoom = room;
                 best = dir;
@@ -362,10 +465,11 @@ export class BotRider {
     }
 
     /** how far it could go that way before it hits something */
-    private room(solids: Collider[], from: Vec2, dir: Vec2, far: number) {
-        const circle = collider.createCircle(from, CLEAR_RAD);
-        for (let d = 2.4; d < far; d += 2.2) {
-            circle.pos = v2.add(from, v2.mul(dir, d));
+    private room(solids: Collider[], sled: Vehicle, dir: Vec2, far: number) {
+        const { tracked } = sled.def;
+        const circle = collider.createCircle(sled.pos, tracked ? CLEAR_RAD_TRACKED : CLEAR_RAD);
+        for (let d = tracked ? 3.4 : 2.4; d < far; d += 2.2) {
+            circle.pos = v2.add(sled.pos, v2.mul(dir, d));
             for (const solid of solids) {
                 if (coldet.test(circle, solid)) return d;
             }
@@ -376,21 +480,23 @@ export class BotRider {
     /** everything near it that a sled does not go through */
     private solids(sled: Vehicle, far: number): Collider[] {
         const out: Collider[] = [];
-        const area = collider.createCircle(sled.pos, far + 3);
+        const { tracked, smash } = sled.def;
+        const area = collider.createCircle(sled.pos, far + (tracked ? 5 : 3));
         for (const obj of this.bot.game.grid.intersectCollider(area)) {
             if (obj.__type === ObjectType.Obstacle) {
                 if (obj.dead || !obj.collidable || obj.isSkin || !util.sameLayer(obj.layer, 0)) continue;
                 if (MapObjectDefs.typeToDef(obj.type, "obstacle").explosion) {
                     // it blows up: a wide berth
-                    out.push(collider.createCircle(obj.pos, 3.2));
+                    out.push(collider.createCircle(obj.pos, tracked ? 2 : 3.2));
                     continue;
                 }
-                // at speed a crate is only a bump
+                // at speed a crate is only a bump, and to the Snowcat most things are
+                if (obj.destructible && tracked && obj.health < 12 * smash.damage) continue;
                 if (obj.destructible && sled.speed > 13 && obj.health < sled.speed * 5) continue;
                 out.push(obj.collider);
             } else if (obj.__type === ObjectType.Vehicle) {
                 if (obj !== sled && !obj.dead && obj !== this.prey?.vehicle) {
-                    out.push(...obj.circles().map((c) => collider.createCircle(c, 1)));
+                    out.push(...obj.circles().map((c) => collider.createCircle(c.pos, c.rad)));
                 }
             } else if (obj.__type === ObjectType.Structure) {
                 for (const stair of obj.stairs) if (!stair.lootOnly) out.push(stair.collision);

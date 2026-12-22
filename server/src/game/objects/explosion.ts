@@ -197,7 +197,7 @@ export class ExplosionBarn {
         }
     }
 
-    /** snowmobiles: hurt by how close the blast is, unless something solid stands between */
+    /** vehicles: hurt by how close the blast is, unless something solid stands between */
     private damageVehicles(explosion: Explosion, near: Array<Player | Obstacle | Loot>) {
         const def = GameObjectDefs.typeToDef(explosion.type, "explosion");
         if (!def.damage) return;
@@ -234,6 +234,8 @@ export class ExplosionBarn {
 
         // the Frost Golem's slam never hurts the golem (frostGolem.ts)
         if (def.sparesSource && obj === explosion.damageParams.source) return;
+        // the Snowcat takes it for whoever drives it (damageVehicles)
+        if (obj.__type === ObjectType.Player && obj.shielded) return;
 
         let damage = def.damage;
         const coll = collider.createCircle(explosion.pos, def.rad.min);
@@ -262,7 +264,7 @@ export class ExplosionBarn {
                 return;
             }
             if (!isSourceTeammate) {
-                if (def.freezeDuration) {
+                if (def.freezeDuration && dist <= (def.freezeRad ?? Infinity)) {
                     const playerRot = Math.atan2(obj.dir.y, obj.dir.x);
                     const collRot = -Math.atan2(collision.dir.y, collision.dir.x);
 
@@ -292,6 +294,10 @@ export class ExplosionBarn {
             // a snowmobile takes the worst of it for its rider, and someone it just threw
             // off is already flying away
             damage *= RIDER_BLAST;
+        } else if (def.knockback && obj.bossScale <= 0 && !obj.dead) {
+            const share = math.clamp(1 - dist / def.rad.max, 0.25, 1);
+            obj.launchVel = v2.add(obj.launchVel, v2.mul(collision.dir, def.knockback * share));
+            obj.launchCooldown = Math.max(obj.launchCooldown, 0.3);
         }
 
         obj.damage({

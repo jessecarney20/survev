@@ -425,7 +425,8 @@ export class IceDragon {
     ) {
         const reach = DragonBreath.reach * Math.min(1, this.breathTime / 0.18);
         for (const p of [...this.game.playerBarn.livingPlayers]) {
-            if (p.dead || p.aloft || p.layer !== 0 || p.roofed) continue;
+            // (the Snowcat's cab keeps the frost out)
+            if (p.dead || p.aloft || p.layer !== 0 || p.roofed || p.shielded) continue;
             if ((this.frosted.get(p) ?? -Infinity) > this.clock - FROST.every) continue;
             if (!inDragonBreath(p.pos, p.rad, mouth.pos, strike.dir, reach)) continue;
             this.frosted.set(p, this.clock);
@@ -647,7 +648,8 @@ export class IceDragon {
                         dir: v2.copy(dir),
                     });
                 } else if (obj.__type === ObjectType.Player) {
-                    if (obj.dead || obj.aloft || obj.layer !== 0 || obj.roofed || this.crushed.has(obj.__id)) continue;
+                    if (obj.dead || obj.aloft || obj.layer !== 0 || obj.roofed || obj.shielded) continue;
+                    if (this.crushed.has(obj.__id)) continue;
                     if (v2.distance(obj.pos, c.pos) > c.rad + obj.rad) continue;
                     this.crushed.add(obj.__id);
                     const away = v2.normalizeSafe(v2.sub(obj.pos, c.pos), v2.perp(dir));

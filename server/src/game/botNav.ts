@@ -635,9 +635,11 @@ export class BotPath {
             const dist = v2.length(to);
             const side = v2.perp(way);
             const off = v2.dot(to, side);
-            if (dist > 5.5 || v2.dot(to, way) < 0 || Math.abs(off) > 2.8) continue;
+            // (a Snowcat is a good deal bigger)
+            const more = sled.def.tracked ? 2.4 : 0;
+            if (dist > 5.5 + more || v2.dot(to, way) < 0 || Math.abs(off) > 2.8 + more) continue;
             const past = v2.mul(side, off > 0 ? -1 : 1);
-            return v2.normalizeSafe(v2.add(past, v2.mul(way, Math.max(0.1, (dist - 2.8) / 2.5))), way);
+            return v2.normalizeSafe(v2.add(past, v2.mul(way, Math.max(0.1, (dist - 2.8 - more) / 2.5))), way);
         }
         return way;
     }

@@ -11,6 +11,8 @@ import { debugLines } from "../debug/debugLines.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
 import { perfMode } from "../perfMode.ts";
+import type { Renderer } from "../renderer.ts";
+import { BlastBarn } from "./blast.ts";
 import type { Particle, ParticleBarn } from "./particles.ts";
 import type { PlayerBarn } from "./player.ts";
 
@@ -162,20 +164,21 @@ class Explosion {
                     renderVisuals = false;
                 }
             }
-            if (
-                renderVisuals
-                && (def.burst.particle
-                    && particleBarn.addParticle(
-                        def.burst.particle,
-                        this.layer,
-                        this.pos,
-                        v2.create(0, 0),
-                        def.burst.scale,
-                        0,
-                        null,
-                    ),
-                    def.scatter)
-            ) {
+            // the fireball that was modelled in 3D (blast.ts), or a flash until its pictures are there
+            const filmed = renderVisuals && !!def.blast
+                && explosionBarn.blasts.add(this.pos, this.layer, def.blast, particleBarn, def.tint);
+            if (renderVisuals && !filmed && def.burst.particle) {
+                particleBarn.addParticle(
+                    def.burst.particle,
+                    this.layer,
+                    this.pos,
+                    v2.create(0, 0),
+                    def.burst.scale,
+                    0,
+                    null,
+                );
+            }
+            if (renderVisuals && def.scatter) {
                 for (let i = 0; i < def.scatter.count; i++) {
                     const particle = particleBarn.addParticle(
                         def.scatter.particle,
@@ -194,7 +197,56 @@ class Explosion {
             }
             // a shockwave ring racing out from real blasts (not smoke or flashes)
             // a blast lights up the night around it (daylight.ts); the Cryo Grenade's is ice-blue
-            const cryo = this.type === "explosion_cryo" || this.type === "explosion_golem_slam";
+            const ball = this.type === "explosion_snowcat_ball";
+            const cryo = ball || this.type === "explosion_cryo" || this.type === "explosion_golem_slam";
+            const surface = map.getGroundSurface(this.pos, this.layer);
+            // (every real blast throws the snow it goes off in)
+            const deep = this.layer === 0 && surface.type === "grass"
+                && !!map.getMapDef().biome.particles.camera?.includes("snow");
+            const heap = def.snow ?? (deep && def.blast && def.blast > 3 ? def.blast * 1.7 : 0);
+            const snow = renderVisuals ? heap / (perfMode.enabled ? 3 : 1) : 0;
+            for (let i = 0; i < snow; i++) {
+                // heaps of it, thrown outward: first the puffs (shaded, so they show on snow), then lumps
+                const way = v2.randomUnit();
+                const puff = i % 5 < 3;
+                particleBarn.addParticle(
+                    puff ? "blastSnow" : "snowLump",
+                    this.layer,
+                    v2.add(this.pos, v2.mul(way, util.random(0, 1.3))),
+                    v2.mul(way, puff ? util.random(2, 21) : util.random(8, 25)),
+                    puff ? util.random(0.8, 1.35) : util.random(0.8, 1.3),
+                );
+            }
+            // and a crown of it bursting up all the way round
+            const jets = snow ? Math.round(snow / 3) : 0;
+            const turn = Math.random() * Math.PI * 2;
+            for (let i = 0; i < jets; i++) {
+                const a = turn + ((i + util.random(-0.35, 0.35)) / jets) * Math.PI * 2;
+                const way = v2.create(Math.cos(a), Math.sin(a));
+                particleBarn.addParticle(
+                    "snowJet",
+                    this.layer,
+                    v2.add(this.pos, v2.mul(way, 0.9)),
+                    v2.mul(way, util.random(20, 34)),
+                    util.random(0.85, 1.25),
+                    // (screens turn the other way round)
+                    -a,
+                );
+            }
+            if (def.fire && renderVisuals) {
+                for (let i = 0; i < def.fire / (perfMode.enabled ? 3 : 1); i++) {
+                    const way = v2.randomUnit();
+                    const kind = ["sledFire", "sledSmoke", "sledEmber"][i % 3];
+                    particleBarn.addParticle(
+                        kind,
+                        this.layer,
+                        v2.add(this.pos, v2.mul(way, util.random(0, 2.6))),
+                        v2.mul(way, kind === "sledEmber" ? util.random(6, 19) : util.random(1, 8)),
+                        kind === "sledEmber" ? 1.6 : 2,
+                        kind === "sledFire" ? util.random(-0.3, 0.4) : undefined,
+                    );
+                }
+            }
             if (def.shakeStr > 0) {
                 lights.flash(
                     this.pos,
@@ -205,7 +257,7 @@ class Explosion {
                     cryo ? 0.8 : 0.5,
                 );
             }
-            if (cryo && renderVisuals && !perfMode.enabled) {
+            if (cryo && !ball && renderVisuals && !perfMode.enabled) {
                 for (let i = 0; i < 9; i++) {
                     particleBarn.addParticle(
                         "cryoMist",
@@ -226,7 +278,6 @@ class Explosion {
                     null,
                 );
             }
-            const surface = map.getGroundSurface(this.pos, this.layer);
             const sound = surface.type == "water" ? def.burst.sound.water : def.burst.sound.grass;
 
             let detune = 0;
@@ -293,10 +344,13 @@ class Explosion {
 export class ExplosionBarn {
     explosions: Explosion[];
     physicsParticles: PhysicsParticle[];
+    /** the fireballs */
+    blasts: BlastBarn;
 
-    constructor() {
+    constructor(renderer: Renderer) {
         this.explosions = [];
         this.physicsParticles = [];
+        this.blasts = new BlastBarn(renderer);
     }
 
     addExplosion(type: string, pos: Vec2, layer: number) {
@@ -354,6 +408,7 @@ export class ExplosionBarn {
                 }
             }
         }
+        this.blasts.m_update(dt, camera, particleBarn);
         for (let i = 0; i < this.physicsParticles.length; i++) {
             const p = this.physicsParticles[i];
             if (p.active) {
@@ -382,6 +437,13 @@ export interface ExplotionDef {
             max: number;
         };
     };
+    /** a real fireball (blast.ts), this far across from its middle, in units */
+    blast?: number;
+    tint?: number;
+    /** how much snow it throws up (on snow every fireball throws some) */
+    snow?: number;
+    /** and how much fire, smoke and embers */
+    fire?: number;
     rippleCount: number;
     shakeStr: number;
     shakeDur: number;
@@ -389,6 +451,45 @@ export interface ExplotionDef {
 }
 
 const ExplosionEffectDefs: Record<string, ExplotionDef> = {
+    // a ball from the Snowcat's cannon (snowcat.ts)
+    snowcat_ball: {
+        burst: {
+            particle: "cryoBurst",
+            scale: 0.9,
+            sound: {
+                grass: "cat_ball_01",
+                water: "explosion_02",
+            },
+        },
+        snow: 46,
+        rippleCount: 10,
+        shakeStr: 0.24,
+        shakeDur: 0.35,
+        lifetime: 2,
+    },
+    // and the machine itself, blowing up
+    snowcat: {
+        burst: {
+            particle: "explosionBurst",
+            scale: 1.7,
+            sound: {
+                grass: "cat_boom_01",
+                water: "cat_boom_01",
+            },
+        },
+        blast: 10.5,
+        scatter: {
+            particle: "barrelChip",
+            count: 26,
+            speed: { min: 14, max: 34 },
+        },
+        snow: 24,
+        fire: 24,
+        rippleCount: 12,
+        shakeStr: 0.5,
+        shakeDur: 0.7,
+        lifetime: 3,
+    },
     frag: {
         burst: {
             particle: "explosionBurst",
@@ -398,6 +499,7 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 water: "explosion_02",
             },
         },
+        blast: 7.6,
         rippleCount: 10,
         shakeStr: 0.2,
         shakeDur: 0.35,
@@ -426,6 +528,7 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 water: "explosion_02",
             },
         },
+        blast: 1.8,
         rippleCount: 3,
         shakeStr: 0,
         shakeDur: 0,
@@ -440,6 +543,7 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 water: "explosion_02",
             },
         },
+        blast: 8,
         rippleCount: 10,
         shakeStr: 0.2,
         shakeDur: 0.35,
@@ -454,6 +558,7 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 water: "explosion_02",
             },
         },
+        blast: 4.4,
         rippleCount: 10,
         shakeStr: 0.12,
         shakeDur: 0.25,
@@ -470,6 +575,7 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 volume: 0.5,
             },
         },
+        blast: 1.25,
         rippleCount: 1,
         shakeStr: 0,
         shakeDur: 0,
@@ -486,6 +592,7 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 volume: 0.2,
             },
         },
+        blast: 1.1,
         rippleCount: 1,
         shakeStr: 0,
         shakeDur: 0,
@@ -500,6 +607,8 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 water: "explosion_02",
             },
         },
+        blast: 7.6,
+        tint: 0xffb7a4,
         rippleCount: 10,
         shakeStr: 0.2,
         shakeDur: 0.35,
@@ -514,6 +623,8 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 water: "explosion_02",
             },
         },
+        blast: 5.2,
+        tint: 0xffb7a4,
         rippleCount: 3,
         shakeStr: 0.1,
         shakeDur: 0.2,
@@ -528,6 +639,7 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 water: "explosion_02",
             },
         },
+        blast: 6,
         rippleCount: 3,
         shakeStr: 0.1,
         shakeDur: 0.2,
@@ -769,6 +881,7 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
                 water: "explosion_02",
             },
         },
+        blast: 9.5,
         rippleCount: 12,
         shakeStr: 0.25,
         shakeDur: 0.4,

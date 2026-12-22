@@ -28,6 +28,7 @@ import { proxy } from "./proxy.ts";
 import { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
 import { SiteInfo } from "./siteInfo.ts";
+import { Soundtrack } from "./soundtrack.ts";
 import { LoadoutMenu } from "./ui/loadoutMenu.ts";
 import { Localization } from "./ui/localization.ts";
 import Menu from "./ui/menu.ts";
@@ -75,6 +76,7 @@ export class Application {
     pingTest = new PingTest();
     audioManager = new AudioManager();
     ambience = new Ambiance();
+    soundtrack = new Soundtrack(this.audioManager);
 
     siteInfo!: SiteInfo;
     teamMenu!: TeamMenu;
@@ -378,6 +380,7 @@ export class Application {
                 this.onResize();
                 this.findGameAttempts = 0;
                 this.ambience.onGameStart();
+                this.soundtrack.reset();
                 watchWipe.open();
             };
             const onQuit = (errMsg?: GameWsDisconnectReason, toNextMatch = false) => {
@@ -389,6 +392,7 @@ export class Application {
                 this.errorMessage = errMsg ? this.getErrorString(errMsg, "host_closed") : "";
                 this.teamMenu.onGameComplete(this.errorMessage);
                 this.ambience.onGameComplete(this.audioManager);
+                this.soundtrack.reset();
                 this.ambience.setMap(this.siteInfo?.info?.clientTheme || "main", this.audioManager);
                 this.setAppActive(true);
                 this.setPlayLockout(false);
@@ -416,6 +420,7 @@ export class Application {
                 this.inputBinds,
                 this.inputBindUi,
                 this.ambience,
+                this.soundtrack,
                 this.resourceManager,
                 onJoin,
                 onQuit,
@@ -444,7 +449,7 @@ export class Application {
             this.loadoutMenu.loadoutDisplay = this.loadoutDisplay;
             this.onResize();
             this.tryJoinTeam(false);
-            Menu.setupModals(this.inputBinds, this.inputBindUi);
+            Menu.setupModals(this.inputBinds, this.inputBindUi, this.localization);
             this.onConfigModified();
             this.config.addModifiedListener(this.onConfigModified.bind(this));
             loadStaticDomImages();
@@ -989,6 +994,8 @@ export class Application {
         this.resourceManager!.update(dt);
         this.audioManager.update(dt);
         this.ambience.update(dt, this.audioManager, !this.active);
+        this.soundtrack.enabled = this.ambience.scored;
+        this.soundtrack.update(dt, this.game?.initialized ? this.game.m_mood() : null);
 
         // Game update
         if (this.game?.initialized && this.game.m_playing) {

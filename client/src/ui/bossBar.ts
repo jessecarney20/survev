@@ -52,6 +52,10 @@ export class BossBar {
     private left: HTMLElement | null = null;
     private lost: HTMLElement | null = null;
     private showing = "";
+    /** seconds since it was last hurt */
+    private sinceHit = Infinity;
+    /** for the music: 0 there is none, 0.5 one is around, 1 it is close or being shot at */
+    presence = 0;
     private lostT = 1;
     private hold = 0;
     private last = { left: -1, lost: -1 };
@@ -75,6 +79,7 @@ export class BossBar {
 
     private hit() {
         this.hold = 0.45;
+        this.sinceHit = 0;
         const { el } = this;
         if (!el || el.classList.contains("hit")) return;
         el.classList.add("hit");
@@ -133,6 +138,8 @@ export class BossBar {
             document.body.classList.toggle("boss-near", !!id);
         }
         const boss = this.bosses.get(id);
+        this.sinceHit += dt;
+        this.presence = !boss ? 0 : nearest < 32 || this.sinceHit < 8 ? 1 : 0.5;
         if (!boss) return;
         this.hold -= dt;
         if (this.hold <= 0) this.lostT = Math.max(boss.healthT, this.lostT - dt * 0.35);
@@ -156,6 +163,7 @@ export class BossBar {
         this.el = null;
         document.body.classList.remove("boss-near");
         this.showing = "";
+        this.presence = 0;
         this.last = { left: -1, lost: -1 };
     }
 }

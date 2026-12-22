@@ -834,8 +834,8 @@ export class UiManager2 {
                 interactionUsable = false;
             }
 
-            // Snowmobiles: hop on when there is nothing else to pick up or open. Riding, the
-            // same key always means hop off, so that is all it offers, and only when slow.
+            // Snowmobiles and the Snowcat: hop on when there is nothing else to pick up or open.
+            // Riding, the same key always means hop off, so that is all it offers, and only when slow.
             const riding = activePlayer.vehicle;
             if (riding) {
                 const slow = state.touch || riding.speed < riding.def.topSpeed * 0.35;
@@ -943,8 +943,9 @@ export class UiManager2 {
         }
         state.ammo.current = currentAmmo;
         state.ammo.remaining = remainingWeaponAmmo;
-        state.ammo.displayCurrent = weaponDef.type != "melee";
-        state.ammo.displayRemaining = remainingWeaponAmmo > 0;
+        // (at the Snowcat's cannon the gun is put away, and the dial shows the loading)
+        state.ammo.displayCurrent = weaponDef.type != "melee" && !activePlayer.atCannon;
+        state.ammo.displayRemaining = remainingWeaponAmmo > 0 && !activePlayer.atCannon;
 
         for (let scopeIndex = 0; scopeIndex < state.scopes.length; scopeIndex++) {
             const scopeState = state.scopes[scopeIndex];
@@ -1713,8 +1714,11 @@ export class UiManager2 {
             }
             case InteractionType.Vehicle: {
                 if (object == player.vehicle) return this.localization.translate("game-hop-off");
-                const name = this.localization.translate(`game-${(object as Vehicle).type}`);
-                return `${this.localization.translate("game-hop-on")} ${name}`;
+                const { type, driverId, def } = object as Vehicle;
+                // somebody drives it already: there is room on the back
+                if (driverId) return this.localization.translate("game-hop-on-deck");
+                const name = this.localization.translate(`game-${type}`);
+                return `${this.localization.translate(def.turret ? "game-drive" : "game-hop-on")} ${name}`;
             }
             case InteractionType.Jump:
                 return this.localization.translate("game-sleigh-jump");

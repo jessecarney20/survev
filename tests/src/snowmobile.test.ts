@@ -29,7 +29,7 @@ describe("snowmobile", () => {
         const { rider, sled } = ride(game);
         expect(sled.speed).toBeGreaterThan(15);
         const health = rider.health;
-        sled.dismount();
+        sled.dismount(rider);
         // right in its way
         rider.pos = v2.add(sled.pos, v2.mul(sled.dir, 4));
         rider.launchVel = v2.create(0, 0);
@@ -45,7 +45,7 @@ describe("snowmobile", () => {
             const { rider, sled } = ride(game);
             const other = game.playerBarn.addTestPlayer({ pos: v2.add(sled.pos, v2.mul(sled.dir, 6)) });
             const health = other.health;
-            if (riderless) sled.dismount();
+            if (riderless) sled.dismount(rider);
             game.step(0.6);
             expect(other.health).toBeLessThan(health);
             expect(rider.health).toBe(100);

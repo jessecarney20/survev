@@ -2,6 +2,8 @@ import $ from "jquery";
 import { device } from "../device.ts";
 import { helpers } from "../helpers.ts";
 import type { InputBinds, InputBindUi } from "../inputBinds.ts";
+import { setupGuide } from "./guide.ts";
+import type { Localization } from "./localization.ts";
 import { MenuModal } from "./menuModal.ts";
 
 function createToast(
@@ -35,21 +37,9 @@ function createToast(
         },
     );
 }
-function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi) {
+function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi, localization: Localization) {
     const startMenuWrapper = $("#start-menu");
-    $("#btn-help").on("click", () => {
-        const e = $("#start-help");
-        startMenuWrapper.addClass("display-help");
-        const height = startMenuWrapper.css("height");
-        e.css("display", "block");
-        startMenuWrapper.animate(
-            {
-                scrollTop: height,
-            },
-            1000,
-        );
-        return false;
-    });
+    setupGuide(inputBinds, localization);
     const teamMobileLink = $("#team-mobile-link");
     const teamMobileLinkDesc = $("#team-mobile-link-desc");
     const teamMobileLinkWarning = $("#team-mobile-link-warning");

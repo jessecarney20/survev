@@ -73,19 +73,25 @@ export class MatchEvents {
         this.audioManager.playSound("streak_03", { channel: "ui", volumeScale: 0.8 });
     }
 
-    /** the watched player's team won */
-    victory(team: boolean) {
-        this.celebrate("VICTORY", team ? "YOUR TEAM IS THE LAST STANDING" : "LAST ONE STANDING");
+    /** the watched player's team won. fanfare: the music does not have one of its own */
+    victory(team: boolean, fanfare: boolean) {
+        // (fades as the results come in: ui.ts, RESULTS_DELAY)
+        this.celebrate("VICTORY", team ? "YOUR TEAM IS THE LAST STANDING" : "LAST ONE STANDING", 4.1, fanfare);
     }
 
     /** watch mode: someone won the match */
-    winner(name: string, kills: number) {
-        this.celebrate(name.toUpperCase(), `WINS THE MATCH WITH ${kills} ${kills === 1 ? "KILL" : "KILLS"}`);
+    winner(name: string, kills: number, fanfare: boolean) {
+        this.celebrate(
+            name.toUpperCase(),
+            `WINS THE MATCH WITH ${kills} ${kills === 1 ? "KILL" : "KILLS"}`,
+            5,
+            fanfare,
+        );
     }
 
-    private celebrate(text: string, sub: string) {
-        this.announcer.show({ text, from: "#fff7d6", to: "#ffb02e", sub, big: true, duration: 5, priority: WINNER });
-        this.audioManager.playSound("victory_fanfare_01", { channel: "ui", volumeScale: 0.9 });
+    private celebrate(text: string, sub: string, duration: number, fanfare: boolean) {
+        this.announcer.show({ text, from: "#fff7d6", to: "#ffb02e", sub, big: true, duration, priority: WINNER });
+        if (fanfare) this.audioManager.playSound("victory_fanfare_01", { channel: "ui", volumeScale: 0.9 });
         this.fireworks?.stop();
         this.fireworks = new Fireworks(this.audioManager, 6.5);
     }

@@ -200,6 +200,8 @@ export class Director {
         const sled = player.vehicle;
         if (sled) {
             score += 2 + Math.min(1, sled.speed / 25) * 4 + (bot?.rider.prey ? 8 : 0);
+            // (a Snowcat with its cannon going)
+            if (player.shielded) score += sled.reload > 0 ? 8 : 3;
             // it has been a while since the last ride
             score += math.clamp((this.clock - this.rideShown) / 5, 0, 9);
         }

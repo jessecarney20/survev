@@ -1,6 +1,5 @@
 import * as PIXI from "pixi.js-legacy";
 
-import { VEHICLE_RAD } from "../../../shared/defs/gameObjects/vehicleDefs.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../../shared/defs/register.ts";
 import { GameConfig } from "../../../shared/gameConfig.ts";
 import type { Bullet } from "../../../shared/net/updateMsg.ts";
@@ -352,16 +351,16 @@ export class BulletBarn {
                         }
                     }
                 }
-                // Snowmobiles; your own does not stop your bullets
+                // Snowmobiles and Snowcats; what you ride does not stop your bullets
                 const vehicles = vehicleBarn.vehiclePool.m_getPool();
                 for (let j = 0; j < vehicles.length; j++) {
                     const vehicle = vehicles[j];
                     if (
                         !vehicle.active || vehicle.dead || !util.sameLayer(vehicle.layer, b.layer)
-                        || (vehicle.driverId !== 0 && vehicle.driverId === b.playerId)
+                        || vehicle.carries(b.playerId)
                     ) continue;
-                    for (const at of vehicle.circles()) {
-                        const res = coldet.intersectSegmentCircle(posOld, b.pos, at, VEHICLE_RAD);
+                    for (const at of vehicle.bulletCircles()) {
+                        const res = coldet.intersectSegmentCircle(posOld, b.pos, at.pos, at.rad);
                         if (!res) continue;
                         colObjs.push({
                             type: "vehicle",
@@ -382,6 +381,7 @@ export class BulletBarn {
                     if (
                         player.active
                         && !player.m_netData.m_dead
+                        && !player.atCannon
                         && (util.sameLayer(player.m_netData.m_layer, b.layer)
                             || player.m_netData.m_layer & 2)
                         && (player.__id != b.playerId || b.damageSelf)

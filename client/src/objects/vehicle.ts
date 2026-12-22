@@ -1,10 +1,10 @@
 import * as PIXI from "pixi.js-legacy";
 import {
-    VEHICLE_RAD,
+    turretPos,
     VEHICLE_REACH_TO_RIDE,
-    VEHICLE_SEAT,
     vehicleCircles,
     type VehicleDef,
+    vehicleDistance,
 } from "../../../shared/defs/gameObjects/vehicleDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import type { ObjectData, ObjectType } from "../../../shared/net/objectSerializeFns.ts";
@@ -24,25 +24,24 @@ import { SledTrackBarn } from "../sledTracks.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
 import type { ParticleBarn } from "./particles.ts";
 import type { Player, PlayerBarn } from "./player.ts";
+import { type Outline, SnowcatLook } from "./snowcat.ts";
+import { ART_SCALE, getLampGlow, PPU, showHeading, sprite } from "./vehicleArt.ts";
 
 //
-// Snowmobiles as you see and hear them. The driving is on the server
-// (server/src/game/objects/vehicle.ts). The light on this island never moves, so
-// a sled is sixteen pictures, each lit from the top-left; the two nearest to its
-// heading are turned the rest of the way and blended. The skis are their own
-// picture, so they steer.
+// Things you ride as you see and hear them: what they all share, and the snowmobiles
+// (the Snowcat's belts, turret and engine are in snowcat.ts). The driving is on the
+// server (server/src/game/objects/vehicle.ts). A sled's skis are their own picture, so
+// they steer.
 //
 
-const FRAMES = 16;
-const STEP = (Math.PI * 2) / FRAMES;
-/** the pictures have 32 pixels to the unit, the world 16 */
-const ART_SCALE = 0.5;
-const PPU = 16;
 /** where the skis turn */
 const SKI = { x: 1.92, y: 1.32 };
 const MAX_STEER = 0.6;
 /** under the people (18), over loot and crates */
 const Z_ORDER = 17;
+/** the Snowcat's turret: over the people on the deck, under its driver (player.ts) */
+const Z_TURRET = 19;
+export const Z_IN_THE_HATCH = 20;
 /** thrown by a Frost Geyser: over the treetops (a rider goes one higher, player.ts) */
 export const Z_IN_THE_AIR = 810;
 const Z_WRECK = 10;
@@ -53,39 +52,6 @@ const BURNING = 0.15;
 const WRECK_SMOKE_TIME = 25;
 /** how long a wreck burns, dying down */
 const WRECK_FIRE_TIME = 13;
-
-let lampTexture: PIXI.Texture | null = null;
-/** the glow round a lamp */
-function getLampGlow() {
-    if (!lampTexture) {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 64;
-        const g = canvas.getContext("2d")!;
-        const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-        grad.addColorStop(0, "rgba(255,255,255,1)");
-        grad.addColorStop(0.25, "rgba(255,255,255,0.5)");
-        grad.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 64, 64);
-        lampTexture = PIXI.Texture.from(canvas);
-    }
-    return lampTexture;
-}
-
-const frameCache: Record<string, PIXI.Texture[]> = {};
-function framesOf(def: VehicleDef) {
-    return (frameCache[def.frames] ??= Array.from(
-        { length: FRAMES },
-        (_, k) => PIXI.Texture.from(`${def.frames}-${String(k).padStart(2, "0")}.img`),
-    ));
-}
-
-function sprite(texture = PIXI.Texture.EMPTY) {
-    const s = new PIXI.Sprite(texture);
-    s.anchor.set(0.5, 0.5);
-    s.scale.set(ART_SCALE, ART_SCALE);
-    return s;
-}
 
 export class Vehicle implements AbstractObject {
     __id!: number;
@@ -100,6 +66,18 @@ export class Vehicle implements AbstractObject {
     hitSeq = 0;
     /** 0: nobody on it */
     driverId = 0;
+    /** who stands on its deck, a place each (0: nobody) */
+    deckIds: number[] = [];
+
+    // the cannon
+    private turret = 0;
+    private turretOld = 0;
+    visualTurret = 0;
+    private shotSeq = 0;
+    /** since the last frame */
+    fired = false;
+    /** seconds until it is loaded, as far as one can tell from here */
+    reload = 0;
 
     /** where the server last put it */
     pos = v2.create(0, 0);
@@ -143,6 +121,8 @@ export class Vehicle implements AbstractObject {
     private power = 0;
     private rate = 0.6;
     private speedOld = 0;
+    /** made for the first Snowcat this object is */
+    private cat: SnowcatLook | null = null;
 
     private sprayDist = 0;
     private rippleDist = 0;
@@ -150,6 +130,8 @@ export class Vehicle implements AbstractObject {
     private smokeTicker = 0;
 
     container = new PIXI.Container();
+    /** everything that is only a snowmobile's */
+    private sled = new PIXI.Container();
     private shadow = sprite();
     private skis = [sprite(), sprite()];
     private bodyA = sprite();
@@ -157,7 +139,8 @@ export class Vehicle implements AbstractObject {
     private lamps = [sprite(), sprite()];
 
     constructor() {
-        this.container.addChild(this.shadow, ...this.skis, this.bodyA, this.bodyB, ...this.lamps);
+        this.sled.addChild(this.shadow, ...this.skis, this.bodyA, this.bodyB, ...this.lamps);
+        this.container.addChild(this.sled);
         this.container.visible = false;
         for (const lamp of this.lamps) lamp.blendMode = PIXI.BLEND_MODES.ADD;
     }
@@ -166,6 +149,9 @@ export class Vehicle implements AbstractObject {
         this.isNew = true;
         this.dead = false;
         this.driverId = 0;
+        this.deckIds = [];
+        this.fired = false;
+        this.reload = 0;
         this.vel = v2.create(0, 0);
         this.turnVel = 0;
         this.moved = { pos: v2.create(0, 0), turn: 0, updates: 0, ago: 0 };
@@ -200,6 +186,7 @@ export class Vehicle implements AbstractObject {
         this.engine = null;
         this.hiss = null;
         this.power = 0;
+        this.cat?.silence();
     }
 
     m_updateData(
@@ -225,6 +212,9 @@ export class Vehicle implements AbstractObject {
         this.moved.pos = v2.add(this.moved.pos, v2.sub(this.pos, this.posOld));
         this.moved.turn += math.angleDiff(this.headingOld, this.heading);
         this.moved.updates++;
+        this.turretOld = isNew ? data.turret ?? 0 : this.turret;
+        this.turret = data.turret ?? 0;
+        if (isNew) this.visualTurret = this.turret;
         if (!fullUpdate) return;
 
         this.type = data.type;
@@ -242,6 +232,29 @@ export class Vehicle implements AbstractObject {
         this.hitSeq = data.hitSeq;
         this.dead = data.dead;
         this.driverId = data.driverId;
+        this.deckIds = data.deckIds;
+        if (this.def.turret && data.shotSeq !== this.shotSeq && !isNew) {
+            this.fired = true;
+            this.reload = this.def.turret.reload;
+        }
+        this.shotSeq = data.shotSeq;
+        if (isNew && this.def.tracked) {
+            if (!this.cat) {
+                this.cat = new SnowcatLook();
+                this.container.addChild(this.cat.base);
+            }
+            this.cat.reset(this.driverId !== 0, this.turret);
+        }
+    }
+
+    /** on it, driving or not */
+    carries(id: number) {
+        return id !== 0 && (this.driverId === id || this.deckIds.includes(id));
+    }
+
+    /** at its cannon */
+    mannedBy(id: number) {
+        return !!this.def?.turret && id !== 0 && this.driverId === id;
     }
 
     /** from the sled's own axes (forward, left) to the world */
@@ -254,8 +267,23 @@ export class Vehicle implements AbstractObject {
         );
     }
 
-    get seat() {
-        return this.at(VEHICLE_SEAT.x, VEHICLE_SEAT.y);
+    /** where this one sits or stands */
+    seatOf(id: number) {
+        const { deck, turret, seat } = this.def;
+        const place = this.deckIds.indexOf(id);
+        if (place >= 0 && this.driverId !== id) return this.at(deck[place].x, deck[place].y);
+        if (!turret) return this.at(seat.x, seat.y);
+        const back = turret.hatch + (this.cat?.kick ?? 0) * 0.5;
+        const ring = this.at(turret.x, 0);
+        return v2.create(
+            ring.x - Math.cos(this.visualTurret) * back,
+            ring.y - Math.sin(this.visualTurret) * back,
+        );
+    }
+
+    /** the engine's shaking and the bumps in the snow, right now */
+    get shaking() {
+        return this.bump;
     }
 
     get speed() {
@@ -267,18 +295,36 @@ export class Vehicle implements AbstractObject {
         return this.air > 0 ? 1 + 0.42 * Math.sin(Math.PI * (1 - this.air / AIR_TIME)) : 1;
     }
 
-    /** what stops a bullet, as on the server: over the middle there is only the rider */
-    circles() {
-        return vehicleCircles(this.pos, this.heading, this.driverId !== 0);
+    /** what stops a bullet, as on the server: where somebody is in the open there is only them */
+    bulletCircles() {
+        const open = this.def.turret ? this.deckIds.some((id) => id !== 0) : this.driverId !== 0;
+        return vehicleCircles(this.def, this.pos, this.heading, open ? this.def.open : -1);
     }
 
-    /** from a point to the sled's side */
+    /** its shape where it is drawn */
+    visualCircles() {
+        return vehicleCircles(this.def, this.visualPos, this.visualHeading);
+    }
+
+    /** where its turret turns */
+    get turretRing() {
+        return turretPos(this.def, this.visualPos, this.visualHeading);
+    }
+
+    /** how scorched it is: when it is nearly done for it is nearly black */
+    get soot() {
+        const soot = math.clamp((SMOKING - this.healthT) / SMOKING, 0, 1);
+        return util.lerpColor(soot * 0.75, 0xffffff, 0x4a4440);
+    }
+
+    /** how bright its beacons are right now (daylight.ts) */
+    get beacon() {
+        return this.cat && this.driverId ? 0.35 + 0.65 * this.cat.blink(0) : 0;
+    }
+
+    /** from a point to its side */
     distanceTo(pos: Vec2) {
-        let best = Infinity;
-        for (const c of vehicleCircles(this.pos, this.heading)) {
-            best = Math.min(best, v2.distance(c, pos) - VEHICLE_RAD);
-        }
-        return Math.max(0, best);
+        return vehicleDistance(this.def, this.pos, this.heading, pos);
     }
 
     update(
@@ -300,6 +346,8 @@ export class Vehicle implements AbstractObject {
         }
         this.visualPos = v2.lerp(t, this.posOld, this.pos);
         this.visualHeading = this.headingOld + math.angleDiff(this.headingOld, this.heading) * t;
+        this.visualTurret = this.turretOld + math.angleDiff(this.turretOld, this.turret) * t;
+        const { tracked } = this.def;
         // and how fast it goes: from the server's steps, which are even however uneven the frames are
         const moved = this.moved;
         moved.ago += dt;
@@ -316,7 +364,7 @@ export class Vehicle implements AbstractObject {
         const dir = v2.create(Math.cos(this.visualHeading), Math.sin(this.visualHeading));
         const left = v2.perp(dir);
         const speed = this.speed;
-        const speedT = this.def ? math.clamp(speed / this.def.topSpeed, 0, 1.25) : 0;
+        const speedT = math.clamp(speed / this.def.topSpeed, 0, 1.25);
         this.slide = v2.dot(this.vel, left);
         const riding = this.driverId !== 0 && !this.dead;
 
@@ -335,7 +383,7 @@ export class Vehicle implements AbstractObject {
         const wasInAir = this.air > 0;
         this.air = Math.max(0, this.air - dt);
         const onGeyser = surface.type === "geyser";
-        if (onGeyser && !this.onGeyser && !this.dead && this.air <= 0 && !this.isNew) {
+        if (onGeyser && !this.onGeyser && !this.dead && this.air <= 0 && !this.isNew && !tracked) {
             this.air = AIR_TIME;
             audioManager.playSound("geyser_whoosh_01", {
                 channel: "sfx",
@@ -365,7 +413,7 @@ export class Vehicle implements AbstractObject {
 
         // the engine shakes the sled, and rough snow more
         if (riding && !flying) {
-            const shake = 0.012 + 0.03 * speedT;
+            const shake = tracked ? 0.008 + 0.018 * speedT : 0.012 + 0.03 * speedT;
             this.bump = v2.lerp(math.clamp(dt * 30, 0, 1), this.bump, v2.mul(v2.randomUnit(), shake));
         } else {
             this.bump = v2.create(0, 0);
@@ -394,7 +442,10 @@ export class Vehicle implements AbstractObject {
             }
         }
 
-        if (!this.dead) {
+        if (tracked) {
+            const soft = onSnow || onIce || inWater;
+            this.cat?.update(dt, this, { camera, particleBarn, audioManager, soft, riding, mine });
+        } else if (!this.dead) {
             if (!flying) this.throwSnow(dt, particleBarn, dir, left, speed, onSnow, onIce, inWater, surface.data);
             if (riding && !perfMode.enabled) {
                 // a puff from the exhaust now and then, more when it is standing
@@ -409,10 +460,14 @@ export class Vehicle implements AbstractObject {
                     );
                 }
             }
-            // its marks: deep in snow, a scratch on ice
-            const strength = flying ? 0 : onSnow ? 1 : onIce ? 0.35 : 0;
-            if (riding || speed > 0.5) tracks.add(this.__id, this.visualPos, this.visualHeading, strength);
         }
+        // its marks: deep in snow, a scratch on ice
+        if (!this.dead && (riding || speed > 0.5)) {
+            const strength = flying ? 0 : onSnow ? 1 : onIce ? 0.35 : 0;
+            tracks.add(this.__id, this.visualPos, this.visualHeading, strength, tracked);
+        }
+        if (this.reload > 0) this.reload -= dt;
+        this.fired = false;
 
         // hurt: smoke, then fire; a wreck smoulders for a while
         this.wreckTime += dt;
@@ -421,20 +476,24 @@ export class Vehicle implements AbstractObject {
             : this.healthT < BURNING
             ? 0.7
             : 0;
+        // (where: under the bonnet, or all over the wreck)
+        const size = tracked ? 1.55 : 1;
+        const hot = tracked
+            ? (this.dead ? { from: -3.6, to: 3.6, wide: 1.7 } : { from: 2.5, to: 4, wide: 1.3 })
+            : this.dead
+            ? { from: -1.9, to: 2.1, wide: 0.6 }
+            : { from: 0.7, to: 2.2, wide: 0.6 };
         if (this.heat > 0) {
             this.fireTicker -= dt;
             for (let i = 0; this.fireTicker <= 0 && i < 4; i++) {
-                this.fireTicker += (perfMode.enabled ? 0.1 : 0.028) / (0.3 + this.heat * 0.7);
-                const foot = this.at(
-                    this.dead ? util.random(-1.9, 2.1) : util.random(0.7, 2.2),
-                    util.random(-0.6, 0.6),
-                );
+                this.fireTicker += (perfMode.enabled ? 0.1 : 0.028) / (0.3 + this.heat * 0.7) / size;
+                const foot = this.at(util.random(hot.from, hot.to), util.random(-hot.wide, hot.wide));
                 particleBarn.addParticle(
                     "sledFire",
                     0,
                     foot,
                     v2.add(v2.mul(this.vel, 0.7), v2.create(util.random(-0.2, 0.9), util.random(1.6, 4))),
-                    0.55 + this.heat * 0.6,
+                    (0.55 + this.heat * 0.6) * size,
                     util.random(-0.25, 0.4),
                 );
                 if (Math.random() < 0.2) {
@@ -455,17 +514,23 @@ export class Vehicle implements AbstractObject {
                 const burning = this.heat > 0;
                 this.smokeTicker = burning ? 0.07 : this.dead ? 0.22 : 0.12;
                 if (perfMode.enabled) this.smokeTicker *= 3;
-                const from = this.at(this.dead ? util.random(-1.4, 1.6) : util.random(1, 2), util.random(-0.45, 0.45));
+                const from = this.at(
+                    math.lerp(util.random(0.15, 0.85), hot.from, hot.to),
+                    util.random(-hot.wide, hot.wide) * 0.75,
+                );
                 particleBarn.addParticle(
                     "sledSmoke",
                     0,
                     from,
                     v2.add(v2.mul(this.vel, 0.25), v2.create(util.random(0.6, 1.8), util.random(0.8, 2))),
+                    size,
                 );
             }
         }
 
-        this.sound(dt, audioManager, riding, mine, speed, speedT, flying, onSnow || onIce || inWater);
+        if (!tracked) {
+            this.sound(dt, audioManager, riding, mine, speed, speedT, flying, onSnow || onIce || inWater);
+        }
         this.isNew = false;
     }
 
@@ -619,6 +684,7 @@ export class Vehicle implements AbstractObject {
             this.dead ? Z_WRECK : this.air > 0 ? Z_IN_THE_AIR : Z_ORDER,
             this.__id,
         );
+        if (this.cat && this.def.tracked) renderer.addPIXIObj(this.cat.top, layer, Z_TURRET, this.__id);
     }
 
     render(camera: Camera) {
@@ -629,6 +695,12 @@ export class Vehicle implements AbstractObject {
         const scale = camera.m_pixels(1) * lift;
         this.container.position.set(p.x, p.y);
         this.container.scale.set(scale, scale);
+        this.sled.visible = !this.def.tracked;
+        if (this.cat) this.cat.base.visible = this.def.tracked;
+        if (this.def.tracked) {
+            this.cat?.render(this, camera);
+            return;
+        }
 
         const h = this.visualHeading;
         const cos = Math.cos(h);
@@ -659,18 +731,8 @@ export class Vehicle implements AbstractObject {
             ski.rotation = -(h + this.steer);
         }
 
-        const frames = framesOf(this.def);
-        const f = (((h / STEP) % FRAMES) + FRAMES) % FRAMES;
-        const a = Math.floor(f) % FRAMES;
-        const part = f - Math.floor(f);
-        this.bodyA.texture = frames[a];
-        this.bodyA.rotation = -part * STEP;
-        this.bodyB.texture = frames[(a + 1) % FRAMES];
-        this.bodyB.rotation = (1 - part) * STEP;
-        this.bodyB.alpha = part;
-        // scorched when it is nearly done for
-        const soot = math.clamp((SMOKING - this.healthT) / SMOKING, 0, 1);
-        this.bodyA.tint = this.bodyB.tint = util.lerpColor(soot * 0.75, 0xffffff, 0x4a4440);
+        showHeading(this.bodyA, this.bodyB, this.def.frames, h);
+        this.bodyA.tint = this.bodyB.tint = this.soot;
 
         const lit = this.driverId !== 0;
         for (let i = 0; i < 2; i++) {
@@ -679,15 +741,20 @@ export class Vehicle implements AbstractObject {
             lamp.visible = lit;
             lamp.texture = getLampGlow();
             lamp.tint = 0xffe9b0;
-            lamp.alpha = 0.8;
+            // (by day a lit lamp is only a glint)
+            lamp.alpha = 0.8 * math.lerp(lights.dusk, 0.5, 1);
             lamp.scale.set(0.42, 0.42);
             lamp.position.set((cos * 2.9 - sin * y) * PPU, -(sin * 2.9 + cos * y) * PPU);
         }
     }
 
-    /** the picture on top, for its shadow at sunset (sunShadows.ts) */
-    get outline() {
-        return this.dead || !this.def ? null : { texture: this.bodyA.texture, rotation: this.bodyA.rotation };
+    /** its pictures from the ground up, for its shadow at sunset (sunShadows.ts) */
+    outlines(): Outline[] {
+        if (this.dead || !this.def) return [];
+        if (this.def.tracked) return this.cat?.outlines(this) ?? [];
+        // (about as high as a crate)
+        const { texture, rotation } = this.bodyA;
+        return [{ texture, rotation, at: this.visualPos, from: 0, to: 1.25 }];
     }
 }
 
@@ -697,6 +764,7 @@ export class VehicleBarn {
     /** ids seen last frame: the ones that are gone let go of their tracks */
     private seen = new Set<number>();
     private netStep = 0.03;
+    private playerBarn: PlayerBarn | null = null;
 
     constructor(canvasMode: boolean) {
         this.tracks = new SledTrackBarn(canvasMode || perfMode.enabled);
@@ -718,6 +786,7 @@ export class VehicleBarn {
     ) {
         // each update's own gap jumps about; over a second or two it is steady
         this.netStep = math.lerp(0.03, this.netStep, math.clamp(camera.m_interpInterval || 0.03, 0.01, 0.1));
+        this.playerBarn = playerBarn;
         for (const player of playerBarn.playerPool.m_getPool()) player.vehicle = null;
         this.tracks.update(dt);
         const now = new Set<number>();
@@ -731,15 +800,16 @@ export class VehicleBarn {
                 particleBarn,
                 audioManager,
                 this.tracks,
-                vehicle.driverId !== 0 && vehicle.driverId === activeId,
+                vehicle.carries(activeId),
                 this.netStep,
             );
-            if (vehicle.driverId && !vehicle.dead) {
-                const rider = playerBarn.getPlayerById(vehicle.driverId);
-                if (rider) rider.vehicle = vehicle;
-            } else if (vehicle.speed < 0.5) {
-                this.tracks.release(vehicle.__id);
+            if (!vehicle.dead) {
+                for (const id of [vehicle.driverId, ...vehicle.deckIds]) {
+                    const rider = id ? playerBarn.getPlayerById(id) : null;
+                    if (rider) rider.vehicle = vehicle;
+                }
             }
+            if ((vehicle.dead || !vehicle.driverId) && vehicle.speed < 0.5) this.tracks.release(vehicle.__id);
         }
         for (const id of this.seen) if (!now.has(id)) this.tracks.release(id);
         this.seen = now;
@@ -754,13 +824,24 @@ export class VehicleBarn {
         }
     }
 
-    /** the sled this player would hop on with F (the server's rule) */
+    /** where this player could get on (the server's rule): 0 drives, 1 and up on the deck, -1 nowhere */
+    placeFor(vehicle: Vehicle, player: Player) {
+        if (vehicle.dead) return -1;
+        const team = (id: number) => this.playerBarn?.getPlayerInfo(id).teamId;
+        const aboard = [vehicle.driverId, ...vehicle.deckIds].filter((id) => id !== 0);
+        if (aboard.some((id) => team(id) !== team(player.__id))) return -1;
+        if (!vehicle.driverId) return 0;
+        const free = vehicle.deckIds.indexOf(0);
+        return free < vehicle.def.deck.length ? free + 1 || -1 : -1;
+    }
+
+    /** what this player would hop on with F */
     rideableBy(player: Player): Vehicle | null {
         if (player.vehicle || player.layer !== 0 || player.m_netData.m_downed || player.m_netData.m_dead) return null;
         let best: Vehicle | null = null;
         let bestDist = player.m_rad + VEHICLE_REACH_TO_RIDE;
         for (const vehicle of this.vehiclePool.m_getPool()) {
-            if (!vehicle.active || vehicle.dead || vehicle.driverId) continue;
+            if (!vehicle.active || this.placeFor(vehicle, player) < 0) continue;
             const dist = vehicle.distanceTo(player.m_pos);
             if (dist < bestDist) {
                 best = vehicle;

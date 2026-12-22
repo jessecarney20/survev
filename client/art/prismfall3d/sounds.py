@@ -14,6 +14,9 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/sfx/golem_{roar,step}_01.mp3  the Frost Golem waking and walking (python3 sounds.py golem)
   audio/sfx/sled_*                    the snowmobiles: engine, snow, starting, crashing
                                       (python3 sounds.py sled)
+  audio/sfx/cat_*                     the Snowcat: diesel, belts, turret, cannon, loading, the
+                                      snowball bursting, the machine blowing up
+                                      (python3 sounds.py cat)
 
     python3 client/art/prismfall3d/sounds.py      (needs numpy and ffmpeg)
 """
@@ -742,6 +745,135 @@ def sled_crash(variant):
     return reverb(y, 0.5, 0.12)[: len(tt)]
 
 
+def clank(freq, dur, decay, modes=(1, 2.41, 3.87, 5.2)):
+    """steel on steel"""
+    tt = t(dur)
+    return sum(np.sin(2 * np.pi * freq * m * tt + m) / (k + 1) for k, m in enumerate(modes)) * np.exp(-tt * decay)
+
+
+def diesel(f, seed=5, knock=1.0):
+    """A big six-cylinder diesel following a curve of firing frequencies: a chug low in the chest, and its knock."""
+    r = np.random.default_rng(seed)
+    phase = np.cumsum(f) / SR
+    # no two cylinders fire alike
+    six = r.uniform(0.72, 1.18, 6)
+    nth = np.floor(phase).astype(int)
+    part = phase - nth
+    strong = six[nth % 6]
+    y = np.zeros(len(f))
+    for h in range(1, 26):
+        at = f * h
+        amp = np.exp(-(((at - 85) / 55) ** 2)) + 0.6 * np.exp(-(((at - 240) / 110) ** 2)) + 0.16 * np.exp(-(((at - 620) / 260) ** 2))
+        y += amp * np.sin(2 * np.pi * h * phase + h * 1.3)
+    y = np.tanh(1.7 * y / np.abs(y).max()) * (0.75 + 0.25 * strong)
+    rattle = fft_filter(r.standard_normal(len(f)), 700, 4200)
+    return y + knock * rattle * np.exp(-part * 11) * strong * 0.42
+
+
+def cat_engine():
+    """The Snowcat's diesel, a little above idling; the game winds it up and down."""
+    s = 3.0
+    tt = t(s)
+    # (a whole number of all six cylinders, so the end meets the start)
+    f = np.full(len(tt), 6 * round(33 * s / 6) / s)
+    y = diesel(f)
+    whine = np.sin(2 * np.pi * round(1870 * s) / s * tt) * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * tt / s))
+    return y + 0.028 * whine + loop_noise(s, 60, 300, 0.16)
+
+
+def cat_tread():
+    """Belts of steel bars going round: each bar bites the snow, some of them squeal."""
+    s = 2.4
+    y = loop_noise(s, 180, 1500, 0.12)
+    n = 26
+    for k in range(n):
+        at = (k + 0.18 * (k % 2)) * s / n
+        d = t(0.11)
+        crunch = fft_filter(rng.standard_normal(len(d)), 220, 2600) * np.exp(-d * 48)
+        hit = clank(rng.uniform(330, 520), 0.11, 55, (1, 1.83, 2.9, 4.4)) * rng.uniform(0.18, 0.34)
+        place_round(y, crunch * 0.95 + hit, at)
+        if k % 9 == 4:
+            q = t(0.16)
+            squeal = np.sin(2 * np.pi * np.cumsum(np.interp(q, [0, 0.08, 0.16], [980, 1240, 1080])) / SR)
+            place_round(y, squeal * np.sin(np.pi * q / 0.16) ** 2 * 0.07, at)
+    return y
+
+
+def cat_turret():
+    """The turret's motor coming round."""
+    s = 1.2
+    tt = t(s)
+    f0 = round(172 * s) / s
+    y = sum(np.sin(2 * np.pi * f0 * h * tt + h) / h ** 1.15 for h in range(1, 12))
+    mesh = np.sin(2 * np.pi * round(1390 * s) / s * tt) * (0.6 + 0.4 * np.sin(2 * np.pi * round(43 * s) / s * tt))
+    return y * 0.5 + mesh * 0.3 + loop_noise(s, 900, 5200, 0.12)
+
+
+def cat_start():
+    """The starter turns it over three times, it catches, and settles down."""
+    dur = 2.1
+    tt = t(dur)
+    crank = fft_filter(rng.standard_normal(len(tt)), 500, 3200) * 0.4 + np.sign(np.sin(2 * np.pi * 95 * tt)) * 0.16
+    crank *= 0.35 + 0.65 * np.clip(np.sin(2 * np.pi * 6.4 * tt - 0.6), 0, 1)
+    crank *= np.clip(tt / 0.02, 0, 1) * np.clip((0.56 - tt) / 0.06, 0, 1)
+    f = np.interp(tt, [0, 0.45, 0.62, 0.85, 1.4, dur], [12, 14, 30, 58, 38, 34])
+    run = diesel(f, 9, 1.25) * np.interp(tt, [0, 0.46, 0.56, 1.0, 1.5, dur], [0, 0, 0.9, 1, 0.65, 0])
+    return reverb(fft_filter(crank, 60, 4000) + run, 0.6, 0.1)[: len(tt)]
+
+
+def cat_fire():
+    """The cannon: air let go behind a snowball the size of a person, down a steel tube."""
+    dur = 1.25
+    tt = t(dur)
+    thump = np.sin(2 * np.pi * np.cumsum(120 * np.exp(-tt * 17) + 44) / SR) * np.exp(-tt * 6.5) * 1.5
+    air = fft_filter(rng.standard_normal(len(tt)), 140, 1900) * np.clip(tt / 0.004, 0, 1) * np.exp(-tt * 15) * 1.5
+    tube = clank(176, dur, 13, (1, 2.02, 3.05, 4.1)) * 0.5 * np.clip(tt / 0.006, 0, 1)
+    hiss = fft_filter(rng.standard_normal(len(tt)), 2300, 9500) * np.exp(-tt * 7) * np.clip(tt / 0.03, 0, 1) * 0.2
+    return reverb(np.tanh(1.7 * (thump + air + tube)) + hiss, 1.3, 0.2)[: len(tt)] * np.clip((dur - tt) / 0.3, 0, 1)
+
+
+def cat_load():
+    """The next one rolls in: a breath of air, a heavy catch, a click."""
+    dur = 0.62
+    tt = t(dur)
+    y = fft_filter(rng.standard_normal(len(tt)), 1800, 7000) * np.interp(tt, [0, 0.03, 0.12, 0.2], [0, 0.4, 0.22, 0])
+    roll = fft_filter(rng.standard_normal(len(tt)), 120, 700) * np.interp(tt, [0.04, 0.12, 0.25, 0.28], [0, 0.6, 0.8, 0])
+    y = y + roll
+    place(y, clank(236, 0.3, 27) * 0.75 + np.sin(2 * np.pi * 84 * t(0.3)) * np.exp(-t(0.3) * 30) * 0.9, 0.27)
+    place(y, clank(940, 0.1, 85) * 0.35, 0.44)
+    return reverb(y, 0.4, 0.1)[: len(tt)]
+
+
+def cat_ball():
+    """The snowball coming down: a heavy whump, and packed snow flying everywhere."""
+    dur = 1.3
+    tt = t(dur)
+    y = np.sin(2 * np.pi * np.cumsum(80 * np.exp(-tt * 14) + 40) / SR) * np.exp(-tt * 8) * 1.4
+    y += fft_filter(rng.standard_normal(len(tt)), 260, 3600) * np.exp(-tt * 13) * 1.1
+    for k in range(90):
+        n = int(rng.uniform(0.006, 0.03) * SR)
+        grain = fft_filter(rng.standard_normal(n * 4), 700, 6200)[:n] * np.exp(-np.arange(n) / (n / 4))
+        at = rng.beta(1.1, 3) * 0.9
+        place(y, grain * rng.uniform(0.12, 0.55) * np.exp(-at * 2.2), at)
+    for k in range(9):
+        place(y, bell(rng.uniform(2600, 5600), 0.3, 0.045), rng.uniform(0.02, 0.5))
+    return reverb(np.tanh(1.3 * y), 0.9, 0.16)[: len(tt)] * np.clip((dur - tt) / 0.3, 0, 1)
+
+
+def cat_boom():
+    """The Snowcat blowing up: the tank, then plates and bars coming down one after another."""
+    dur = 3.4
+    tt = t(dur)
+    y = np.sin(2 * np.pi * np.cumsum(66 * np.exp(-tt * 5) + 25) / SR) * np.exp(-tt * 2.4) * 1.6
+    y += fft_filter(rng.standard_normal(len(tt)), 90, 3000) * (np.exp(-tt * 7) * 1.5 + 0.3 * np.exp(-tt * 1.7))
+    y += fft_filter(rng.standard_normal(len(tt)), 2500, 9000) * np.exp(-tt * 22) * 0.8
+    y = np.tanh(1.6 * y)
+    for k in range(17):
+        at = 0.35 + rng.beta(1.2, 2) * 2.2
+        place(y, clank(rng.uniform(190, 900), 0.5, rng.uniform(9, 24)) * rng.uniform(0.07, 0.24), at)
+    return reverb(y, 2.2, 0.26)[: len(tt)] * np.clip((dur - tt) / 0.6, 0, 1)
+
+
 def bunker_loop():
     s = 6.0
     tt = t(s)
@@ -772,6 +904,18 @@ if __name__ == "__main__":
         write_mp3(sled_start(), os.path.join(AUDIO, "sfx", "sled_start_01.mp3"), "96k")
         for v in (0, 1):
             write_mp3(sled_crash(v), os.path.join(AUDIO, "sfx", f"sled_crash_0{v + 1}.mp3"), "96k")
+        sys.exit()
+    if sys.argv[1:] == ["cat"]:
+        for name, sound in (("engine", cat_engine()), ("tread", cat_tread()), ("turret", cat_turret())):
+            write_loop(sound, os.path.join(AUDIO, "sfx", f"cat_{name}_01.wav"))
+        for name, sound in (
+            ("start", cat_start()),
+            ("fire", cat_fire()),
+            ("load", cat_load()),
+            ("ball", cat_ball()),
+            ("boom", cat_boom()),
+        ):
+            write_mp3(sound, os.path.join(AUDIO, "sfx", f"cat_{name}_01.mp3"), "96k")
         sys.exit()
     if sys.argv[1:] == ["golem"]:
         write_mp3(golem_roar(), os.path.join(AUDIO, "sfx", "golem_roar_01.mp3"), "96k")

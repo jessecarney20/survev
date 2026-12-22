@@ -140,7 +140,7 @@ export class IceDragon {
     }
 
     free() {
-        lights.glows = [];
+        for (let id = 0; id < 3; id++) lights.glows.delete(id);
         this.container.parent?.removeChild(this.container);
         this.shadow.parent?.removeChild(this.shadow);
         this.strip.parent?.removeChild(this.strip);
@@ -295,7 +295,7 @@ export class IceDragon {
             this.breathSound = null;
             this.breath = 0;
             this.spine = [];
-            lights.glows = [];
+            for (let id = 0; id < 3; id++) lights.glows.delete(id);
             return;
         }
         const phaseTimeOld = this.phaseTime;
@@ -324,13 +324,14 @@ export class IceDragon {
         const seen = near && above;
 
         // it shines a cold light of its own at night
-        lights.glows = [[-3, 13], [8, 15], [20, 9]].map(([behind, rad], id) => ({
-            id,
-            pos: dragonAt(this.spine, behind, scale).pos,
-            rad,
-            color: 0xa6e6ff,
-            intensity: 0.72 + 0.2 * this.breath,
-        }));
+        for (const [id, [behind, rad]] of [[-3, 13], [8, 15], [20, 9]].entries()) {
+            lights.glows.set(id, {
+                pos: dragonAt(this.spine, behind, scale).pos,
+                rad,
+                color: 0xa6e6ff,
+                intensity: 0.72 + 0.2 * this.breath,
+            });
+        }
         this.beat(dt, camera, seen);
         this.drawStrip(dt, camera, renderer, activePlayer);
         if (seen && this.build()) {

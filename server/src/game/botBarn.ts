@@ -47,6 +47,8 @@ function blastRad(type: string) {
 
 // how far bots notice enemies and loot (in world units, the screen is about 50 wide)
 const SIGHT_RANGE = 42;
+/** how far away someone at a Snowcat's cannon starts fights */
+const CANNON_RANGE = 46;
 const LOOT_RANGE = 45;
 const PROBE_RAD = 1.1;
 /** how near is too near to shoot at something that blows up when it breaks */
@@ -307,7 +309,7 @@ export class AiBot {
             } else if (obj.__type === ObjectType.Vehicle) {
                 if (obj.dead || obj.healthT > SHOT_UP || layer !== 0) continue;
                 explosion = obj.def.explosion;
-                size = 2.4;
+                size = obj.def.reach * 0.75;
             }
             if (!explosion) continue;
             const to = v2.sub(obj.pos, pos);
@@ -479,8 +481,9 @@ export class AiBot {
             if (other === p || other.dead || other.aloft || other.teamId === p.teamId) continue;
             if (!util.sameLayer(other.layer, p.layer)) continue;
             const dist = v2.distance(other.pos, p.pos);
-            // whoever is shooting at us gets noticed from a bit further
-            if (dist < (other === attacker ? SIGHT_RANGE * 1.3 : SIGHT_RANGE)) near.push([dist, other]);
+            // whoever is shooting at us gets noticed from a bit further, and so is everyone
+            // from the hatch of a Snowcat
+            if (dist < (other === attacker || p.shielded ? SIGHT_RANGE * 1.3 : SIGHT_RANGE)) near.push([dist, other]);
         }
         near.sort((a, b) => a[0] - b[0]);
         const seen: Array<[number, Player]> = [];
@@ -497,11 +500,18 @@ export class AiBot {
     }
 
     hasGun(other: Player): boolean {
+        if (other.shielded) return true;
         for (const slot of [GameConfig.WeaponSlot.Primary, GameConfig.WeaponSlot.Secondary]) {
             const type = other.weapons[slot].type;
             if (type && GameObjectDefs.typeToDef(type).type === "gun") return true;
         }
         return false;
+    }
+
+    /** someone in a Snowcat, and we are not the kind to stand there and shoot at its armour */
+    private outgunnedBy(other: Player): boolean {
+        if (!other.shielded || this.player.shielded) return false;
+        return other.vehicle!.healthT > 0.4 && this.aggression < 0.5;
     }
 
     guns(): GunInfo[] {
@@ -637,14 +647,15 @@ export class AiBot {
         const p = this.player;
         if (p.vehicle || p.layer !== 0) return null;
         for (const sled of this.game.vehicleBarn.vehicles) {
-            if (sled.dead || sled.airborne > 0 || sled.speed < 9) continue;
+            const { tracked } = sled.def;
+            if (sled.dead || sled.airborne > 0 || sled.speed < (tracked ? 4 : 9)) continue;
             if (sled.driver && sled.driver.teamId === p.teamId) continue;
             const to = v2.sub(p.pos, sled.pos);
-            if (v2.length(to) > 7 + sled.speed * 0.6) continue;
+            if (v2.length(to) > (tracked ? 11 : 7) + sled.speed * 0.6) continue;
             const dir = v2.normalizeSafe(sled.vel);
             const side = v2.perp(dir);
             const off = v2.dot(to, side);
-            if (v2.dot(to, dir) < 0 || Math.abs(off) > 3.8) continue;
+            if (v2.dot(to, dir) < 0 || Math.abs(off) > (tracked ? 5.2 : 3.8)) continue;
             // out of its way on the side we are already on
             return v2.mul(side, off >= 0 ? 1 : -1);
         }
@@ -773,7 +784,13 @@ export class AiBot {
                     : v2.add(v2.mul(dir, -1), v2.mul(v2.perp(dir), this.strafeDir * 0.8));
             } else {
                 // where to stand: shotguns close in, rifles keep their distance
-                const ideal = !gun ? 0 : gun.shotgun ? 6 : gun.longRange ? 26 : 13 + this.aggression * 6;
+                // (and nobody walks up to a Snowcat)
+                const ideal = !gun
+                    ? 0
+                    : Math.max(
+                        gun.shotgun ? 6 : gun.longRange ? 26 : 13 + this.aggression * 6,
+                        target.shielded ? 18 : 0,
+                    );
                 const approach = !gun
                     ? 1
                     : dist > ideal + 3
@@ -846,7 +863,8 @@ export class AiBot {
             wantFire = holdingGun && !reloading && p.actionType === GameConfig.Action.None
                 && this.pull(dt, gun!.auto);
         } else if (this.avoidPos && this.clock - this.avoidTime < 2.5) {
-            // no gun and someone armed is around: get away, behind something if we can
+            // no gun and someone armed is around (or one with a cannon): get away, behind
+            // something if we can
             desired = this.cover ? toCover() : v2.sub(p.pos, this.avoidPos);
             if (this.lootTarget && !this.lootTarget.destroyed && v2.distance(this.lootTarget.pos, p.pos) < 5) {
                 desired = this.goTo(this.lootTarget.pos, 1.6);
@@ -937,7 +955,8 @@ export class AiBot {
             const safe = nadeType === "mirv" ? 18 : (blast?.type === "explosion" ? blast.rad.max : 8) + 3;
             if (
                 d > safe && d < 21 && this.lineOfSight(p.pos, nadeAt)
-                && Math.random() < 0.35 + this.aggression * 0.3
+                // (blasts are what a Snowcat's armour does not stop)
+                && Math.random() < 0.35 + this.aggression * 0.3 + (target?.shielded ? 0.4 : 0)
             ) {
                 this.nade = { phase: 0, t: 0, cook: util.random(0.4, 1.3) };
             } else {
@@ -1122,6 +1141,7 @@ export class AiBot {
         }
         msg.toMouseDir = v2.create(Math.cos(this.aimAngle), Math.sin(this.aimAngle));
         msg.toMouseLen = Math.min(aimDist, net.Constants.MouseMaxDist);
+        if (p.shielded) rider.aimCannon(dt, msg);
 
         p.handleInput(msg);
     }
@@ -1185,7 +1205,8 @@ export class AiBot {
         const p = this.player;
         const rider = this.rider;
         const guns = this.guns();
-        const armed = guns.length > 0;
+        const gunner = p.shielded;
+        const armed = guns.length > 0 || gunner;
         const attacker = this.attacker && !this.attacker.dead && this.clock - this.hurtTime < 5
             ? this.attacker
             : null;
@@ -1199,6 +1220,10 @@ export class AiBot {
         let fight: Player | null = null;
         let avoid: Player | null = null;
         for (const [dist, other] of seen) {
+            if (this.outgunnedBy(other)) {
+                avoid ??= other;
+                continue;
+            }
             const fightingBack = other === attacker;
             // (people always get a real match, however it is going)
             const keen = other.client.isAiBot ? pace : 1;
@@ -1207,6 +1232,8 @@ export class AiBot {
                 // someone with fists isn't worth the time); geared up, anything our guns reach
                 const range = fightingBack
                     ? Infinity
+                    : gunner
+                    ? CANNON_RANGE * Math.min(1, keen)
                     : ready
                     ? this.fightRange(guns) * Math.min(1, keen)
                     : this.hasGun(other)
@@ -1217,7 +1244,7 @@ export class AiBot {
                 if (!fightingBack && dist > 12 && other !== this.target) {
                     const until = this.passOn.get(other.__id);
                     if (until === undefined || this.clock > until + 4) {
-                        const engage = Math.random() < (0.15 + this.aggression * 0.35) * keen ** 3;
+                        const engage = gunner || Math.random() < (0.15 + this.aggression * 0.35) * keen ** 3;
                         this.passOn.set(other.__id, engage ? -99 : this.clock + util.random(6, 12));
                         if (!engage) continue;
                     } else if (this.clock < until) {
@@ -1239,7 +1266,7 @@ export class AiBot {
         }
         // whoever is shooting at us comes first
         if (attacker && seen.some(([, o]) => o === attacker)) {
-            if (armed || !this.hasGun(attacker)) {
+            if (armed ? !this.outgunnedBy(attacker) : !this.hasGun(attacker)) {
                 fight = attacker;
                 avoid = null;
             } else {
@@ -1278,11 +1305,11 @@ export class AiBot {
         const reloading = p.actionType === GameConfig.Action.Reload;
         // before the bot is ready it gives up on a fight sooner, like someone who'd rather loot
         const enough = (ready ? 45 : 60) + (1 - Math.min(1, pace)) * 45;
-        const losing = p.health < enough && (!target || target.health > p.health + 10 || !armed);
+        const losing = !gunner && p.health < enough && (!target || target.health > p.health + 10 || !armed);
         const heard = target && v2.distance(target.pos, p.pos) < 25 ? target.pos : this.lastSeenPos;
         const threatPos = target && (losing || reloading)
             ? heard
-            : !armed && this.avoidPos && this.clock - this.avoidTime < 2.5
+            : (!armed || avoid?.shielded) && this.avoidPos && this.clock - this.avoidTime < 2.5
             ? this.avoidPos
             : null;
         this.retreating = !!threatPos;

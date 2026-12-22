@@ -403,7 +403,7 @@ export class PlayerBarn {
         }
 
         this.deletedPlayers.push(player.__id);
-        player.vehicle?.dismount();
+        player.vehicle?.dismount(player);
         this.game.sleigh.release(player);
         player.destroy();
         if (player.team) {
@@ -706,8 +706,12 @@ export class Player extends BaseGameObject {
 
     speed: number = 0;
     moveVel = v2.create(0, 0);
-    /** the snowmobile the player is riding (vehicle.ts) */
+    /** what the player is riding (vehicle.ts) */
     vehicle: Vehicle | null = null;
+    /** in the Snowcat's hatch, behind its armour, with the cannon in hand */
+    get shielded() {
+        return this.vehicle !== null && this.vehicle.shields(this);
+    }
 
     /** on the way down from the sleigh (sleighDrop.ts) */
     dropState = DropState.None;
@@ -1987,7 +1991,7 @@ export class Player extends BaseGameObject {
         const vehicle = this.vehicle;
         const movement = vehicle ? v2.create(0, 0) : this.moveInput();
         if (vehicle) {
-            v2.set(this.pos, vehicle.seat);
+            v2.set(this.pos, vehicle.seatOf(this));
             this.vel = v2.create(0, 0);
             this.launchVel = v2.create(0, 0);
             this.offIceTicker = 0;
@@ -2214,7 +2218,10 @@ export class Player extends BaseGameObject {
         let finalZoom = this.scopeZoomRadius[this.scope];
         const lowestZoom = this.scopeZoomRadius["1xscope"];
         // riding you see further ahead, further still at speed
-        if (vehicle) finalZoom += Math.round(4 + 6 * math.clamp(vehicle.speed / 26, 0, 1));
+        if (vehicle) {
+            const { view } = vehicle.def;
+            finalZoom += view ? (this.shielded ? view : 7) : Math.round(4 + 6 * math.clamp(vehicle.speed / 26, 0, 1));
+        }
         // and with the Ice Dragon about, everyone gets to see it coming (and going down)
         finalZoom = math.max(finalZoom, lowestZoom + this.game.iceDragon.view(this.pos));
         finalZoom -= this.viewDistModifier;
@@ -2700,7 +2707,7 @@ export class Player extends BaseGameObject {
     downedBy: Player | undefined;
     /** downs a player */
     down(params: DamageParams): void {
-        this.vehicle?.dismount();
+        this.vehicle?.dismount(this);
         this.downed = true;
         this.downedCount++;
         this.downedDamageTicker = GameConfig.player.downedDamageBuffer;
@@ -2760,7 +2767,7 @@ export class Player extends BaseGameObject {
     kill(params: DamageParams): void {
         if (this.dead) return;
         if (this.downed) this.downed = false;
-        this.vehicle?.dismount();
+        this.vehicle?.dismount(this);
         this.game.sleigh.release(this);
         this.dead = true;
         this.killedIndex = this.game.playerBarn.nextKilledNumber++;
@@ -3595,7 +3602,7 @@ export class Player extends BaseGameObject {
                     break;
                 case GameConfig.Input.Interact: {
                     if (this.vehicle) {
-                        this.vehicle.dismount();
+                        this.vehicle.dismount(this);
                         break;
                     }
                     const loot = this.getClosestLoot();
@@ -3645,7 +3652,7 @@ export class Player extends BaseGameObject {
                 }
                 case GameConfig.Input.Use: {
                     if (this.vehicle) {
-                        this.vehicle.dismount();
+                        this.vehicle.dismount(this);
                         break;
                     }
                     const obstacles = this.getInteractableObstacles();
@@ -4670,7 +4677,7 @@ export class Player extends BaseGameObject {
                 const target = this.game.map.buildings.find((b) => b.type === buildingType)
                     ?? this.game.map.obstacles.find((o) => o.type === buildingType && !o.dead);
                 if (target) {
-                    this.vehicle?.dismount();
+                    this.vehicle?.dismount(this);
                     this.game.sleigh.release(this);
                     // land just south of the landmark centre, on the ground layer
                     // (or in front of the door or the bunker stairs)
@@ -4703,6 +4710,7 @@ export class Player extends BaseGameObject {
                         prism_outpost: v2.create(0, 11.5),
                         // between the two snowmobiles
                         prism_sled_stop: v2.create(0, 0),
+                        prism_snowcat_pad: v2.create(0, -4.5),
                         np_plaza: v2.create(0, -15),
                         np_post: v2.create(0, -12),
                         np_stable: v2.create(0, -10),
@@ -4719,7 +4727,7 @@ export class Player extends BaseGameObject {
                 const others = this.game.playerBarn.livingPlayers.filter((p) => p !== this && !p.dead && !p.aloft);
                 const other = others[Math.floor(Math.random() * others.length)];
                 if (other) {
-                    this.vehicle?.dismount();
+                    this.vehicle?.dismount(this);
                     this.game.sleigh.release(this);
                     v2.set(this.pos, v2.add(other.pos, v2.randomUnit(4)));
                     this.layer = other.layer;
@@ -4766,7 +4774,7 @@ export class Player extends BaseGameObject {
                 // side on, just ahead
                 this.game.vehicleBarn.addVehicle(
                     msg.spawnLootType,
-                    v2.add(this.pos, v2.mul(this.dir, 4)),
+                    v2.add(this.pos, v2.mul(this.dir, def.reach + 0.8)),
                     Math.atan2(this.dir.y, this.dir.x) + Math.PI / 2,
                 );
             } else if (def && "lootImg" in def) {

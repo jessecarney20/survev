@@ -518,56 +518,6 @@ a:active {
     }
 }
 
-.display-help {
-    overflow-y: auto;
-}
-
-#start-help {
-    display: none;
-}
-
-#start-help > h1 {
-    margin-top: 30px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #start-help > h1 {
-        margin-top: 12px;
-    }
-}
-
-#start-help > p {
-    margin: 6px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #start-help > p {
-        margin: 2px;
-        font-size: 11px;
-        line-height: 16px;
-    }
-}
-
-#start-help span.help-action {
-    font-weight: 400;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #start-help span.help-action {
-        font-size: 11px;
-    }
-}
-
-#start-help span.help-control {
-    font-weight: 700;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #start-help span.help-control {
-        font-size: 11px;
-    }
-}
-
 .ad-block-header {
     position: absolute;
     top: var(--side-pad);
@@ -7388,10 +7338,11 @@ input [type="image"]:focus {
 .theme-holiday #start-row-header::before {
     content: "";
     position: absolute;
-    top: 10px;
+    /* (on the frame, clear of the letters) */
+    top: 1px;
     left: 50%;
     width: 404px;
-    height: 34px;
+    height: 31px;
     transform: translateX(-50%);
     background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'><path d='M0 14 Q14 2 30 10 Q46 0 64 9 Q80 2 96 12 Q112 1 132 10 Q150 3 166 11 Q184 0 204 10 Q222 2 238 12 Q256 1 274 9 Q292 3 308 12 Q326 0 344 10 Q362 2 380 11 Q392 5 400 12 L400 22 Q384 34 372 22 Q360 36 346 24 Q334 38 318 24 Q300 32 288 22 Q272 38 256 24 Q240 30 228 22 Q212 36 196 23 Q180 30 168 21 Q150 38 136 24 Q120 32 108 22 Q92 36 78 23 Q64 30 52 22 Q36 38 22 24 Q10 32 0 22 Z' fill='white'/><path d='M0 14 Q14 2 30 10 Q46 0 64 9 Q80 2 96 12 Q112 1 132 10 Q150 3 166 11 Q184 0 204 10 Q222 2 238 12 Q256 1 274 9 Q292 3 308 12 Q326 0 344 10 Q362 2 380 11 Q392 5 400 12' fill='none' stroke='%23dfe9f3' stroke-width='2'/></svg>")
         center / 100% 100% no-repeat;
@@ -7505,8 +7456,8 @@ input [type="image"]:focus {
     }
     .theme-holiday #start-row-header::before {
         width: 224px;
-        height: 20px;
-        top: 6px;
+        height: 17px;
+        top: 0;
     }
     .theme-holiday #start-row-header::after {
         width: 48px;
@@ -7663,11 +7614,6 @@ input [type="image"]:focus {
     max-height: none;
 }
 
-/* (with the help open it scrolls down to it) */
-#start-menu.display-help {
-    max-height: 383px;
-}
-
 /* Phones held sideways: more buttons than the screen is high, so they stand side by side */
 @media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
     #start-main-center {
@@ -7685,8 +7631,8 @@ input [type="image"]:focus {
 
     .theme-holiday #start-row-header::before {
         width: 174px;
-        height: 16px;
-        top: 2px;
+        height: 13px;
+        top: -4px;
     }
 
     .theme-holiday #start-row-header::after {
@@ -7951,4 +7897,785 @@ input [type="image"]:focus {
     #left-column {
         display: none;
     }
+}
+
+/* How to Play (ui/guide.ts) */
+#modal-guide {
+    /* (over the corner buttons too, which lie on top of the other windows) */
+    z-index: 102;
+    background: rgba(4, 9, 22, 0.72);
+    overflow: hidden;
+}
+
+#guide {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    width: min(1080px, calc(100% - 40px));
+    height: min(760px, calc(100% - 40px));
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 2px solid rgba(242, 201, 76, 0.55);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #17305c, #0d1c39 45%, #0a152b);
+    box-shadow: 0 0 34px rgba(255, 210, 120, 0.14), 0 18px 50px rgba(0, 0, 0, 0.6);
+    color: #ffffff;
+}
+
+#guide-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 26px;
+    padding: 12px 16px 12px 24px;
+    background: rgba(5, 12, 28, 0.45);
+    border-bottom: 1px solid rgba(242, 201, 76, 0.3);
+}
+
+#guide-head h2 {
+    margin: 0;
+    font-size: 27px;
+    line-height: 32px;
+    white-space: nowrap;
+    color: #ffd86b;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+#guide-tabs {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+}
+
+#guide-tabs button {
+    height: 38px;
+    margin: 0;
+    padding: 0 20px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 19px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #dbe6f8;
+    font: inherit;
+    font-size: 17px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+#guide-tabs button:hover {
+    background: rgba(255, 255, 255, 0.17);
+}
+
+#guide-tabs button.on {
+    border-color: #ffd86b;
+    background: #ffd86b;
+    color: #1b2440;
+    font-weight: 700;
+}
+
+#guide button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+#guide-close {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+}
+
+#guide-close:hover {
+    background: #c8323c;
+}
+
+#guide-close::before, #guide-close::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 17.5px;
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    background: #ffffff;
+    transform: rotate(45deg);
+}
+
+#guide-close::after {
+    transform: rotate(-45deg);
+}
+
+#guide-body {
+    flex: 1;
+    min-height: 0;
+    padding: 20px 22px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 216, 107, 0.5) transparent;
+}
+
+#guide-body section[hidden] {
+    display: none;
+}
+
+.guide-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.guide-cards.big {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.guide-card {
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.guide-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    background: #22406f;
+}
+
+.guide-cards.big .guide-card img {
+    aspect-ratio: 16 / 7.6;
+}
+
+.guide-card strong {
+    display: block;
+    margin: 12px 15px 4px;
+    font-size: 19px;
+    line-height: 23px;
+    color: #ffd86b;
+}
+
+.guide-card p {
+    margin: 0 15px 15px;
+    font-size: 15px;
+    line-height: 20px;
+    color: #e3ebf9;
+}
+
+#guide kbd {
+    display: inline-block;
+    min-width: 9px;
+    padding: 1px 8px 2px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-bottom-width: 3px;
+    border-radius: 6px;
+    background: rgba(8, 16, 36, 0.75);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.94em;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+}
+
+/* the keyboard and the mouse, with a colour for everything they do */
+#guide {
+    --move: #ffc93d;
+    --fire: #ff6257;
+    --use: #57d98a;
+    --reload: #ff9d4a;
+    --weapon: #58b7ff;
+    --heal: #ff8fbe;
+    --map: #b795ff;
+    --talk: #6fe6e0;
+    --cancel: #b9c4d6;
+}
+
+#guide-keys {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 46px;
+    margin: 4px 0 18px;
+}
+
+#guide-keyboard {
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    background: rgba(4, 10, 24, 0.55);
+}
+
+#guide-keyboard > div {
+    display: flex;
+    gap: 6px;
+}
+
+#guide-keyboard > div + div {
+    margin-top: 6px;
+}
+
+#guide-keyboard > div:nth-child(2) {
+    margin-left: 22px;
+}
+
+#guide-keyboard > div:nth-child(3) {
+    margin-left: 34px;
+}
+
+#guide-keyboard > div:nth-child(4) {
+    margin-left: 56px;
+}
+
+#guide-keyboard i {
+    width: 44px;
+    height: 42px;
+    border-radius: 8px;
+    background: #253a63;
+    box-shadow: inset 0 -4px rgba(0, 0, 0, 0.32);
+    color: rgba(255, 255, 255, 0.34);
+    font-size: 18px;
+    font-style: normal;
+    line-height: 38px;
+    text-align: center;
+}
+
+#guide-keyboard i[class]:not([class=""]) {
+    color: #14203c;
+    font-weight: 700;
+}
+
+#guide-mouse {
+    position: relative;
+    width: 122px;
+    height: 186px;
+    overflow: hidden;
+    border: 4px solid #3b5587;
+    border-radius: 62px 62px 58px 58px;
+    background: #1d3057;
+    box-shadow: inset 0 -12px 22px rgba(0, 0, 0, 0.35);
+}
+
+#guide-mouse-left, #guide-mouse-right {
+    position: absolute;
+    top: 0;
+    width: calc(50% - 2px);
+    height: 78px;
+    background: #2a426f;
+}
+
+#guide-mouse-left {
+    left: 0;
+}
+
+#guide-mouse-right {
+    right: 0;
+}
+
+#guide-mouse-wheel {
+    position: absolute;
+    left: calc(50% - 10px);
+    top: 24px;
+    width: 14px;
+    height: 34px;
+    border: 3px solid #1d3057;
+    border-radius: 11px;
+}
+
+#guide .move {
+    --own: var(--move);
+}
+
+#guide .fire {
+    --own: var(--fire);
+}
+
+#guide .use {
+    --own: var(--use);
+}
+
+#guide .reload {
+    --own: var(--reload);
+}
+
+#guide .weapon {
+    --own: var(--weapon);
+}
+
+#guide .heal {
+    --own: var(--heal);
+}
+
+#guide .map {
+    --own: var(--map);
+}
+
+#guide .talk {
+    --own: var(--talk);
+}
+
+#guide .cancel {
+    --own: var(--cancel);
+}
+
+#guide-keyboard i[class]:not([class=""]), #guide-mouse i[class]:not([class=""]) {
+    background: var(--own);
+}
+
+#guide-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 22px;
+    margin-bottom: 20px;
+}
+
+#guide-legend span {
+    font-size: 15px;
+    line-height: 20px;
+    white-space: nowrap;
+}
+
+#guide-legend span::before {
+    content: "";
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    margin-right: 7px;
+    border-radius: 4px;
+    background: var(--own);
+    vertical-align: -1.5px;
+}
+
+#guide-phone {
+    display: none;
+}
+
+.guide-rows {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 34px;
+}
+
+.guide-rows p {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    min-height: 40px;
+    margin: 0;
+    padding: 4px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 16px;
+    line-height: 20px;
+}
+
+.guide-rows .help-action b {
+    margin: 0 4px;
+    font-weight: 400;
+    opacity: 0.5;
+}
+
+.guide-rows .help-control {
+    flex: none;
+    max-width: 60%;
+    text-align: right;
+}
+
+.guide-rows kbd + kbd {
+    margin-left: 4px;
+}
+
+#guide-own {
+    margin: 16px 0 0;
+    font-size: 14px;
+    line-height: 18px;
+    text-align: center;
+    color: #a9bada;
+}
+
+/* with fingers: a picture of the screen in place of the keyboard */
+.touch #guide-keys, .touch #guide-legend, .touch #guide-own, .touch .hide-on-touch {
+    display: none;
+}
+
+.touch #guide-phone {
+    display: block;
+    margin-bottom: 14px;
+}
+
+.touch .guide-rows .help-action {
+    position: relative;
+    padding-left: 28px;
+}
+
+/* (the numbers are on it) */
+.touch .guide-rows .help-action[data-n]::before {
+    content: attr(data-n);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffd86b;
+    color: #14203c;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+}
+
+#guide-phone img {
+    display: block;
+    width: 100%;
+    max-width: 760px;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 10px;
+}
+
+@media (max-width: 980px) {
+    #guide-head {
+        gap: 16px;
+        padding-left: 16px;
+    }
+
+    #guide-tabs button {
+        padding: 0 14px;
+    }
+
+    .guide-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    #guide-keys {
+        gap: 24px;
+    }
+}
+
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    #guide {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        border-radius: 0;
+    }
+
+    #guide-head {
+        gap: 12px;
+        padding: 6px 10px 6px max(12px, env(safe-area-inset-left));
+    }
+
+    #guide-head h2 {
+        font-size: 19px;
+        line-height: 24px;
+    }
+
+    #guide-tabs {
+        gap: 6px;
+    }
+
+    #guide-tabs button {
+        height: 32px;
+        padding: 0 12px;
+        font-size: 14px;
+    }
+
+    #guide-close {
+        width: 34px;
+        height: 34px;
+    }
+
+    #guide-close::before, #guide-close::after {
+        left: 8px;
+        top: 15.5px;
+    }
+
+    #guide-body {
+        padding: 12px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left));
+    }
+
+    .guide-cards, .guide-cards.big {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .guide-card strong {
+        margin: 8px 10px 3px;
+        font-size: 15px;
+        line-height: 18px;
+    }
+
+    .guide-card p {
+        margin: 0 10px 10px;
+        font-size: 12.5px;
+        line-height: 16px;
+    }
+
+    .guide-rows {
+        gap: 0 22px;
+    }
+
+    .guide-rows p {
+        min-height: 32px;
+        font-size: 13px;
+        line-height: 16px;
+    }
+
+    #guide-keys, #guide-legend {
+        display: none;
+    }
+}
+
+/* upright: the pictures stand beside the words, and the tabs under the title */
+@media (max-width: 850px) and (orientation: portrait) {
+    #guide-head {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px 12px;
+    }
+
+    #guide-tabs {
+        order: 3;
+        flex: 1 0 100%;
+    }
+
+    #guide-tabs button {
+        flex: 1;
+        padding: 0 6px;
+    }
+
+    .guide-cards, .guide-cards.big {
+        grid-template-columns: 1fr;
+    }
+
+    .guide-card {
+        display: grid;
+        grid-template-columns: 38% 1fr;
+        grid-template-rows: auto 1fr;
+    }
+
+    .guide-card img, .guide-cards.big .guide-card img {
+        grid-row: 1 / 3;
+        height: 100%;
+        min-height: 118px;
+        aspect-ratio: auto;
+    }
+
+    .guide-rows {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* The windows of the holiday theme: night blue with a gold edge, like How to Play.
+   Only colours and edges change, their sizes and places stay as they are. */
+.theme-holiday {
+    --pane: linear-gradient(180deg, #17305c, #0d1c39 45%, #0a152b);
+    --pane-shadow:
+        0 0 0 2px rgba(242, 201, 76, 0.55),
+        0 0 34px rgba(255, 210, 120, 0.14),
+        0 18px 50px rgba(0, 0, 0, 0.6);
+    --pane-bar: rgba(5, 12, 28, 0.45);
+    --gold: #ffd86b;
+}
+
+.theme-holiday #modal-content-left,
+.theme-holiday .modal-content-right,
+.theme-holiday .ui-modal-keybind-content,
+.theme-holiday #modal-settings .modal-content,
+.theme-holiday #modal-hamburger .modal-content,
+.theme-holiday .modal-account > .modal-content {
+    border-radius: 12px;
+    background: var(--pane) border-box;
+    box-shadow: var(--pane-shadow);
+}
+
+.theme-holiday .modal-content-right {
+    border-color: transparent;
+}
+
+.theme-holiday #modal-customize-header,
+.theme-holiday #ui-modal-keybind-header,
+.theme-holiday #modal-settings .modal-header,
+.theme-holiday #modal-hamburger .modal-header,
+.theme-holiday .modal-account .modal-header {
+    border-radius: 12px 12px 0 0;
+    background: var(--pane-bar);
+}
+
+.theme-holiday #modal-customize-body,
+.theme-holiday #ui-modal-keybind-body,
+.theme-holiday #modal-settings-body,
+.theme-holiday #modal-hamburger-body,
+.theme-holiday .modal-account .modal-body {
+    background: none;
+    color: #e3ebf9;
+}
+
+.theme-holiday #modal-customize-footer,
+.theme-holiday #ui-modal-keybind-footer,
+.theme-holiday #modal-settings .modal-footer,
+.theme-holiday .modal-account .modal-footer {
+    border-radius: 0 0 12px 12px;
+    background: var(--pane-bar);
+}
+
+.theme-holiday #modal-customize-cat-title,
+.theme-holiday #ui-modal-keybind-header > h2,
+.theme-holiday #modal-settings .modal-header > h2,
+.theme-holiday .modal-account .modal-header > h2 {
+    color: var(--gold);
+    font-weight: 700;
+}
+
+/* the Loadout's tabs and its list */
+.theme-holiday .modal-customize-cat {
+    border-radius: 9px 9px 0 0;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-holiday .modal-customize-cat:hover {
+    background: rgba(255, 255, 255, 0.17);
+}
+
+.theme-holiday .modal-customize-cat-selected {
+    background: var(--gold) !important;
+}
+
+.theme-holiday .modal-customize-cat-image-selected {
+    filter: brightness(0);
+    opacity: 0.82;
+}
+
+.theme-holiday .modal-customize-cat-connect {
+    background: var(--gold);
+}
+
+.theme-holiday #modal-customize-cat-standalone::before {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.theme-holiday #modal-customize-list,
+.theme-holiday #ui-modal-keybind-list,
+.theme-holiday #ui-modal-keybind-share,
+.theme-holiday #modal-account-avatar-list {
+    border-radius: 9px;
+    background: rgba(4, 10, 24, 0.5);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 216, 107, 0.5) transparent;
+}
+
+.theme-holiday .customize-list-item {
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.theme-holiday .customize-list-item-unlocked {
+    opacity: 0.92;
+}
+
+.theme-holiday .customize-list-item:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.theme-holiday .customize-list-item-selected {
+    border: 4px solid var(--gold);
+    background-color: rgba(255, 216, 107, 0.2);
+}
+
+.theme-holiday #modal-customize-item-source {
+    color: var(--gold);
+}
+
+.theme-holiday #modal-customize-item-lore {
+    color: #b9cdf0;
+}
+
+.theme-holiday #customize-crosshair-selected {
+    border-radius: 9px;
+}
+
+.theme-holiday #color-picker-hex {
+    border-color: rgba(242, 201, 76, 0.7);
+}
+
+/* the keys, and the settings */
+.theme-holiday #ui-modal-keybind-list .btn-game-menu,
+.theme-holiday #ui-modal-keybind-footer > .btn-game-menu,
+.theme-holiday #btn-keybind-code-load {
+    border-bottom-color: #14284d;
+    border-radius: 6px;
+    background: #2a4a80;
+    box-shadow: inset 0 -2px #14284d;
+}
+
+.theme-holiday #ui-modal-keybind-list .btn-keybind-display {
+    font-weight: 700;
+}
+
+.theme-holiday #modal-settings-body input[type="checkbox"] {
+    accent-color: var(--gold);
+}
+
+.theme-holiday #modal-settings-body .slider {
+    background: #3b5587;
+    opacity: 1;
+}
+
+.theme-holiday #modal-settings-body .slider::-webkit-slider-thumb {
+    background: var(--gold);
+}
+
+.theme-holiday #modal-settings-body .slider::-moz-range-thumb {
+    border: 0;
+    background: var(--gold);
+}
+
+.theme-holiday #settings-links > .footer-after::after {
+    color: var(--gold) !important;
+}
+
+/* phones held upright: all the tabs in one row */
+@media (max-width: 850px) and (orientation: portrait) {
+    .modal-customize-cat {
+        width: 46px;
+        margin-left: 3px;
+    }
+
+    .modal-customize-cat-image {
+        width: 40px;
+        background-size: 40px;
+    }
+
+    .modal-customize-cat-connect {
+        width: 100%;
+    }
+
+    #modal-customize-cat-standalone {
+        margin-left: 18px;
+    }
+
+    #modal-customize-cat-standalone::before {
+        width: 3px;
+        margin-left: -12px;
+    }
+}
+
+/* (the string of lights hangs behind what can be read and pressed) */
+.theme-holiday #start-top-left, .theme-holiday #start-top-right {
+    z-index: 4;
 }

@@ -306,6 +306,12 @@ export class WatchMode {
         } else if (star.vehicle) {
             offset = v2.mul(star.vehicle.vel, 0.3);
             zoom = SHOT.riding;
+            // at the cannon: more of where it points
+            if (star.atCannon) {
+                const { visualTurret } = star.vehicle;
+                offset = v2.add(offset, v2.create(Math.cos(visualTurret) * 8, Math.sin(visualTurret) * 5));
+                zoom = SHOT.widest;
+            }
         } else if (this.clock < 7) {
             zoom = SHOT.opening;
         }

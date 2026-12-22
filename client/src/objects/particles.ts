@@ -283,6 +283,102 @@ function ensureSoftSmoke() {
         }
         PIXI.Texture.addToCache(PIXI.Texture.from(puff), `part-snowpuff-0${v}.img`);
     }
+    // a jet of snow thrown outward: it points to the right, dense at the foot, torn at the tip
+    // (its shade runs along both edges, so it may be turned any way)
+    for (let v = 1; v <= 2; v++) {
+        const jet = document.createElement("canvas");
+        jet.width = 256;
+        jet.height = 96;
+        const jg = jet.getContext("2d")!;
+        let seed = 977 * v;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return seed / 2147483647;
+        };
+        const lumps = Array.from({ length: 34 }, (_, i) => {
+            const t = i / 33;
+            const wide = 25 * (1 - t) ** 0.8 + 2;
+            return { x: 24 + t * 216, y: 48 + (rand() - 0.5) * wide * 1.5, r: wide * (0.55 + rand() * 0.4) + 3 };
+        });
+        for (const [grow, colour, strength] of [[1.5, "118,150,206", 0.42], [1, "255,255,255", 0.85]] as const) {
+            for (const { x, y, r } of lumps) {
+                const rad = r * grow;
+                const grad = jg.createRadialGradient(x, y, 0, x, y, rad);
+                grad.addColorStop(0, `rgba(${colour},${strength})`);
+                grad.addColorStop(0.5, `rgba(${colour},${strength * 0.6})`);
+                grad.addColorStop(1, `rgba(${colour},0)`);
+                jg.fillStyle = grad;
+                jg.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+            }
+        }
+        PIXI.Texture.addToCache(PIXI.Texture.from(jet), `part-snowjet-0${v}.img`);
+    }
+    // and a lump of it: a small ball with a lit and a shaded side
+    const lump = document.createElement("canvas");
+    lump.width = lump.height = 64;
+    const lg = lump.getContext("2d")!;
+    const ball = lg.createRadialGradient(23, 21, 1, 32, 32, 28);
+    ball.addColorStop(0, "rgb(255,255,255)");
+    ball.addColorStop(0.45, "rgb(232,241,252)");
+    ball.addColorStop(0.85, "rgb(140,168,216)");
+    ball.addColorStop(1, "rgb(118,146,198)");
+    lg.fillStyle = ball;
+    lg.beginPath();
+    lg.arc(32, 32, 28, 0, Math.PI * 2);
+    lg.fill();
+    PIXI.Texture.addToCache(PIXI.Texture.from(lump), "part-snowlump.img");
+    // a boot's scratch in the ice: a thin bright line with a dark lower edge, fading at both ends
+    const skate = document.createElement("canvas");
+    skate.width = 96;
+    skate.height = 12;
+    const kg = skate.getContext("2d")!;
+    for (
+        const [y, wide, colour, strength] of [[7.2, 3.4, "18,70,118", 0.5], [5.6, 2.6, "255,255,255", 0.95]] as const
+    ) {
+        const line = kg.createLinearGradient(0, 0, 96, 0);
+        for (const [at, a] of [[0, 0], [0.22, 1], [0.5, 0.8], [0.78, 1], [1, 0]]) {
+            line.addColorStop(at, `rgba(${colour},${a * strength})`);
+        }
+        kg.fillStyle = line;
+        kg.fillRect(0, y - wide / 2, 96, wide);
+    }
+    PIXI.Texture.addToCache(PIXI.Texture.from(skate), "part-skate-01.img");
+    // a spark: a white-hot head on a thin orange tail, pointing right
+    const spark = document.createElement("canvas");
+    spark.width = 96;
+    spark.height = 16;
+    const hg = spark.getContext("2d")!;
+    for (
+        const [tall, colour, from] of [[6.5, "255,122,24", 0], [4, "255,190,70", 0.25], [
+            2,
+            "255,250,225",
+            0.55,
+        ]] as const
+    ) {
+        const line = hg.createLinearGradient(96 * from, 0, 96, 0);
+        line.addColorStop(0, `rgba(${colour},0)`);
+        line.addColorStop(0.75, `rgba(${colour},0.95)`);
+        line.addColorStop(1, `rgba(${colour},0.95)`);
+        hg.fillStyle = line;
+        hg.beginPath();
+        hg.moveTo(96 * from, 8);
+        hg.quadraticCurveTo(70, 8 - tall, 90, 8 - tall * 0.8);
+        hg.arc(89, 8, tall * 0.8, -Math.PI / 2, Math.PI / 2);
+        hg.quadraticCurveTo(70, 8 + tall, 96 * from, 8);
+        hg.fill();
+    }
+    PIXI.Texture.addToCache(PIXI.Texture.from(spark), "part-spark-hot-01.img");
+    // firelight on the ground
+    const glow = document.createElement("canvas");
+    glow.width = glow.height = 128;
+    const gg = glow.getContext("2d")!;
+    const warm = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [at, a] of [[0, 0.95], [0.3, 0.62], [0.6, 0.24], [0.85, 0.05], [1, 0]]) {
+        warm.addColorStop(at, `rgba(255,255,255,${a})`);
+    }
+    gg.fillStyle = warm;
+    gg.fillRect(0, 0, 128, 128);
+    PIXI.Texture.addToCache(PIXI.Texture.from(glow), "part-glow-01.img");
     // the shockwave ring of an explosion: a bright band that fades in and out
     const size = 256;
     const canvas = document.createElement("canvas");
@@ -447,7 +543,7 @@ export class ParticleBarn {
             this.particles.push(particle);
         }
         scale = scale !== undefined ? scale : 1;
-        rot = rot !== undefined ? rot : Math.random() * Math.PI * 2;
+        rot = ParticleDefs[type].upright ? 0 : rot !== undefined ? rot : Math.random() * Math.PI * 2;
         zOrd = zOrd !== undefined ? zOrd : ParticleDefs[type].zOrd || 20;
 
         particle.init(
@@ -463,6 +559,18 @@ export class ParticleBarn {
             this.valueAdjust,
         );
         return particle;
+    }
+
+    /** a blast clears the air around it: what hangs there (`light` in its def) is swept outward and gone */
+    blowAway(pos: Vec2, rad: number) {
+        for (const p of this.particles) {
+            if (!p.active || !p.def.light) continue;
+            const away = v2.sub(p.pos, pos);
+            const dist = v2.length(away);
+            if (dist > rad) continue;
+            p.vel = v2.mul(v2.normalizeSafe(away, v2.create(0, 1)), (rad - dist) * 5 + 4);
+            p.life = Math.min(p.life, p.ticker + 0.12);
+        }
     }
 
     addRippleParticle(pos: Vec2, layer: number, color: number) {
@@ -3046,17 +3154,41 @@ const ParticleDefs: Record<string, ParticleDef> = {
         ignoreValueAdjust: true,
     },
     snowPuff: {
-        image: ["part-snow-01.img", "part-smoke-02.img"],
+        image: SOFT_SMOKE,
         life: new Range(0.4, 0.8),
         drag: new Range(3, 6),
         rotVel: new Range(Math.PI * 0.5, Math.PI),
         scale: {
-            start: new Range(0.08, 0.16),
-            end: new Range(0.16, 0.26),
+            start: new Range(0.06, 0.1),
+            end: new Range(0.15, 0.24),
             lerp: new Range(0, 1),
         },
         alpha: { start: 0.9, end: 0, lerp: new Range(0, 1) },
         color: 0xf2f6fa,
+    },
+    // sliding over a frozen pond (player.ts): the boots' scratches, and fine ice flying off them
+    skateMark: {
+        image: ["part-skate-01.img"],
+        zOrd: 9,
+        life: new Range(3.6, 4.6),
+        drag: 0,
+        rotVel: 0,
+        scale: { start: 0.21, end: 0.21, lerp: new Range(0, 1) },
+        alpha: { start: 0.62, end: 0, lerp: new Range(0.4, 1) },
+        color: 0xffffff,
+        ignoreValueAdjust: true,
+    },
+    iceGrit: {
+        image: ["part-snowlump.img"],
+        upright: true,
+        zOrd: 17,
+        life: new Range(0.3, 0.6),
+        drag: new Range(2.2, 3.6),
+        rotVel: 0,
+        scale: { start: new Range(0.03, 0.075), end: new Range(0.01, 0.02), lerp: new Range(0.2, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.7, 1) },
+        color: 0xffffff,
+        ignoreValueAdjust: true,
     },
     // a meteor's burning trail (projectile.ts)
     meteorFlame: {
@@ -3189,6 +3321,7 @@ const ParticleDefs: Record<string, ParticleDef> = {
     // snow thrown up by the ton where it comes down (its light must not turn: no rotation)
     dragonDust: {
         image: ["part-snowpuff-01.img", "part-snowpuff-02.img"],
+        upright: true,
         zOrd: 21,
         life: new Range(0.9, 1.7),
         drag: new Range(2.2, 3.4),
@@ -3209,6 +3342,85 @@ const ParticleDefs: Record<string, ParticleDef> = {
         color: function() {
             return [0xe6f9ff, 0xa8e2ff, 0x6fc4f7, 0x3f8fd8, 0x2b63ab][Math.floor(Math.random() * 5)];
         },
+        ignoreValueAdjust: true,
+    },
+    // the Snowcat (snowcat.ts): the wave at its plough, what the cannon blows out, its two stacks,
+    // and the heap of snow one of its balls throws up (explosion.ts). All shaded, so never turned.
+    catWave: {
+        image: ["part-snowpuff-01.img", "part-snowpuff-02.img"],
+        upright: true,
+        zOrd: 17,
+        life: new Range(0.45, 0.8),
+        drag: new Range(2.4, 3.6),
+        rotVel: 0,
+        scale: { start: new Range(0.1, 0.16), end: new Range(0.2, 0.32), lerp: new Range(0, 1) },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.35, 1) },
+        color: 0xffffff,
+        ignoreValueAdjust: true,
+    },
+    catBlast: {
+        image: ["part-snowpuff-01.img", "part-snowpuff-02.img"],
+        upright: true,
+        zOrd: 22,
+        life: new Range(0.35, 0.8),
+        drag: new Range(4, 7),
+        rotVel: 0,
+        scale: { start: new Range(0.08, 0.13), end: new Range(0.28, 0.5), lerp: new Range(0, 1) },
+        alpha: { start: 0.95, end: 0, lerp: new Range(0.2, 1) },
+        color: function() {
+            return [0xffffff, 0xeafaff, 0xc9efff][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    catExhaust: {
+        image: SOFT_SMOKE,
+        zOrd: 21,
+        life: new Range(0.8, 1.4),
+        drag: new Range(0.6, 1.2),
+        rotVel: new Range(-Math.PI * 0.4, Math.PI * 0.4),
+        scale: { start: new Range(0.05, 0.08), end: new Range(0.2, 0.32), lerp: new Range(0, 1) },
+        alpha: { start: 0.42, end: 0, lerp: new Range(0.05, 1) },
+        color: function() {
+            return [0x5a606c, 0x474c57, 0x70767f][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    blastSnow: {
+        image: ["part-snowpuff-01.img", "part-snowpuff-02.img"],
+        upright: true,
+        zOrd: 21,
+        life: new Range(0.5, 1.15),
+        drag: new Range(3, 5),
+        rotVel: 0,
+        scale: { start: new Range(0.1, 0.18), end: new Range(0.3, 0.55), lerp: new Range(0, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.3, 1) },
+        color: function() {
+            return [0xffffff, 0xf0f8ff, 0xd6ecfb][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    snowJet: {
+        image: ["part-snowjet-01.img", "part-snowjet-02.img"],
+        zOrd: 22,
+        life: new Range(0.4, 0.62),
+        drag: new Range(6, 8),
+        rotVel: 0,
+        scale: { start: new Range(0.1, 0.16), end: new Range(0.3, 0.46), lerp: new Range(0, 0.7) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.35, 1) },
+        color: 0xffffff,
+        ignoreValueAdjust: true,
+    },
+    snowLump: {
+        image: ["part-snowlump.img"],
+        upright: true,
+        zOrd: 23,
+        life: new Range(0.45, 0.85),
+        drag: new Range(1.6, 2.8),
+        rotVel: 0,
+        // (they fly up, towards the eye, and come down again small)
+        scale: { start: new Range(0.16, 0.38), end: new Range(0.05, 0.12), lerp: new Range(0.35, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.85, 1) },
+        color: 0xffffff,
         ignoreValueAdjust: true,
     },
     // the Legendary Drop's flare: gold smoke, and sparks of gold rising off the crate
@@ -3329,6 +3541,70 @@ const ParticleDefs: Record<string, ParticleDef> = {
         alpha: { start: 1, end: 0, lerp: new Range(0.7, 1) },
         color: function() {
             return [0xffe9a0, 0xffc04a, 0xff8a2a][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    // a modelled explosion's extras (blast.ts): sparks racing out, burning bits with smoke behind
+    // them, and the light of the fire on the ground
+    blastSpark: {
+        image: ["part-spark-hot-01.img"],
+        zOrd: 23,
+        life: new Range(0.22, 0.55),
+        drag: new Range(3, 6),
+        rotVel: 0,
+        scale: { start: new Range(0.16, 0.34), end: 0.04, lerp: new Range(0.1, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.6, 1) },
+        color: 0xffffff,
+        ignoreValueAdjust: true,
+    },
+    blastTrail: {
+        image: SOFT_SMOKE,
+        zOrd: 22,
+        life: new Range(0.45, 0.85),
+        drag: 1,
+        rotVel: new Range(-Math.PI * 0.4, Math.PI * 0.4),
+        scale: { start: new Range(0.07, 0.1), end: new Range(0.16, 0.24), lerp: new Range(0, 1) },
+        alpha: { start: 0.42, end: 0, lerp: new Range(0.1, 1) },
+        color: function() {
+            return [0x5a5658, 0x6d696c, 0x4a4749][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
+    blastFlame: {
+        image: ["part-flame-01.img", "part-flame-02.img", "part-flame-03.img"],
+        zOrd: 23,
+        life: new Range(0.1, 0.2),
+        drag: 1,
+        rotVel: new Range(0, 2),
+        scale: { start: new Range(0.13, 0.2), end: 0.03, lerp: new Range(0, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.4, 1) },
+        color: 0xffffff,
+        ignoreValueAdjust: true,
+    },
+    blastGlow: {
+        image: ["part-glow-01.img"],
+        zOrd: 9,
+        life: 0.55,
+        drag: 0,
+        rotVel: 0,
+        // (128 pixels: 8 units across at scale 1)
+        scale: { start: 0.2, end: 0.34, lerp: new Range(0, 0.3) },
+        alpha: { start: 0.85, end: 0, lerp: new Range(0.15, 1) },
+        color: 0xff8a2a,
+        ignoreValueAdjust: true,
+    },
+    // the smoke a meteor leaves across the sky (projectile.ts)
+    meteorSmoke: {
+        image: SOFT_SMOKE,
+        light: true,
+        zOrd: 1000,
+        life: new Range(0.7, 1.2),
+        drag: 0,
+        rotVel: new Range(-Math.PI * 0.3, Math.PI * 0.3),
+        scale: { start: new Range(0.12, 0.18), end: new Range(0.32, 0.48), lerp: new Range(0, 1) },
+        alpha: { start: 0.26, end: 0, lerp: new Range(0, 1) },
+        color: function() {
+            return [0x7d797c, 0x959195, 0x68656a][Math.floor(Math.random() * 3)];
         },
         ignoreValueAdjust: true,
     },
@@ -4276,6 +4552,17 @@ const EmitterDefs: Record<string, EmitterDef> = {
         maxCount: Number.MAX_VALUE,
         zOrd: 998,
     },
+    // the same without the flames, behind the modelled one
+    meteor_smoke: {
+        particle: "meteorSmoke",
+        rate: new Range(0.012, 0.018),
+        radius: 0.25,
+        speed: new Range(0.5, 1.5),
+        angle: Math.PI,
+        rot: new Range(0, Math.PI * 2),
+        maxCount: Number.MAX_VALUE,
+        zOrd: 998,
+    },
     // the flare by a landed supply crate (airdrop.ts)
     geyser_steam: {
         particle: "geyserSteam",
@@ -4575,6 +4862,10 @@ export interface ParticleDef {
     };
     color?: number | (() => number);
     ignoreValueAdjust?: boolean;
+    /** a picture lit from the top-left like the map: it is never turned */
+    upright?: boolean;
+    /** hangs in the air: a blast sweeps it away (ParticleBarn.blowAway) */
+    light?: boolean;
 }
 type RangeNumber = Range | number;
 

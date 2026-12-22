@@ -1,5 +1,4 @@
 import { PerkProperties } from "../../../../shared/defs/gameObjects/perkDefs.ts";
-import { VEHICLE_RAD } from "../../../../shared/defs/gameObjects/vehicleDefs.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../../../shared/defs/register.ts";
 import { type DamageType, GameConfig } from "../../../../shared/gameConfig.ts";
 import { Constants } from "../../../../shared/net/net.ts";
@@ -447,9 +446,9 @@ export class Bullet {
                 }
             } else if (obj.__type === ObjectType.Vehicle) {
                 // your own ride does not stop your bullets
-                if (obj.dead || obj.driverId === this.playerId || !util.sameLayer(obj.layer, this.layer)) continue;
-                for (const pos of obj.circles(obj.driverId !== 0)) {
-                    const res = coldet.intersectSegmentCircle(posOld, this.pos, pos, VEHICLE_RAD);
+                if (obj.dead || obj.carries(this.playerId) || !util.sameLayer(obj.layer, this.layer)) continue;
+                for (const c of obj.bulletCircles()) {
+                    const res = coldet.intersectSegmentCircle(posOld, this.pos, c.pos, c.rad);
                     if (!res) continue;
                     collisions.push({
                         type: "vehicle",
@@ -465,6 +464,7 @@ export class Bullet {
                     !(
                         !obj.dead
                         && (util.sameLayer(obj.layer, this.layer) || 2 & obj.layer)
+                        && !obj.shielded
                         && (obj.__id !== this.playerId || this.damageSelf)
                         && obj.__id !== this.reflectObjId
                     )

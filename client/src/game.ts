@@ -4,7 +4,7 @@ import { GameConfig, Input, TeamMode, WeaponSlot } from "../../shared/gameConfig
 import * as net from "../../shared/net/net.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
 import { math } from "../../shared/utils/math.ts";
-import { DropConfig } from "../../shared/utils/sleighDrop.ts";
+import { DropConfig, DropState } from "../../shared/utils/sleighDrop.ts";
 import { util } from "../../shared/utils/util.ts";
 import { v2 } from "../../shared/utils/v2.ts";
 import type { Ambiance } from "./ambiance.ts";
@@ -25,6 +25,7 @@ import type { GameWsDisconnectReason } from "../../shared/types/api.ts";
 import { Announcer } from "./announcer.ts";
 import { Aurora } from "./aurora.ts";
 import { Blizzard } from "./blizzard.ts";
+import { CannonAim } from "./cannonAim.ts";
 import { CinematicOverlay } from "./cinematic.ts";
 import { DamageFeedback } from "./damageFeedback.ts";
 import { DayCycle, muzzleFlash } from "./daylight.ts";
@@ -64,12 +65,13 @@ import { Renderer } from "./renderer.ts";
 import type { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
 import { SleighFlight } from "./sleighFlight.ts";
+import type { Mood, Soundtrack } from "./soundtrack.ts";
 import { BossBar } from "./ui/bossBar.ts";
 import type { Localization } from "./ui/localization.ts";
 import { ownerMenu } from "./ui/ownerMenu.ts";
 import { Speedometer } from "./ui/speedometer.ts";
 import { Touch } from "./ui/touch.ts";
-import { UiManager } from "./ui/ui.ts";
+import { RESULTS_DELAY, UiManager } from "./ui/ui.ts";
 import { UiManager2 } from "./ui/ui2.ts";
 import { WatchMode } from "./watchMode.ts";
 
@@ -124,6 +126,10 @@ export class Game {
     m_bossBar = new BossBar();
     /** where an Ice Wall would stand if it were thrown now, and which way one points */
     m_iceWallAim!: IceWallAim;
+    m_cannonAim!: CannonAim;
+    /** on a phone: the finger let go of the cannon, so it fires as soon as it is loaded */
+    private cannonDue = 0;
+    private cannonPulled = false;
     m_aimDir = v2.create(1, 0);
     m_aimLen = 0;
     m_smokeBarn!: SmokeBarn;
@@ -186,6 +192,7 @@ export class Game {
         public m_inputBinds: InputBinds,
         public m_inputBindUi: InputBindUi,
         public m_ambience: Ambiance,
+        public m_soundtrack: Soundtrack,
         public m_resourceManager: ResourceManager,
         public onJoin: () => void,
         public onQuit: (err?: GameWsDisconnectReason) => void,
@@ -321,7 +328,7 @@ export class Game {
         };
         this.m_flareBarn = new FlareBarn();
         this.m_projectileBarn = new ProjectileBarn();
-        this.m_explosionBarn = new ExplosionBarn();
+        this.m_explosionBarn = new ExplosionBarn(this.m_renderer);
         this.m_planeBarn = new PlaneBarn(this.m_audioManager);
         // an airstrike zone marked: a meteor shower on the snow maps
         this.m_planeBarn.onAirstrike = (zone) => {
@@ -345,6 +352,7 @@ export class Game {
         this.m_airdropBarn = new AirdropBarn();
         this.m_vehicleBarn = new VehicleBarn(this.m_canvasMode);
         this.m_iceWallAim = new IceWallAim();
+        this.m_cannonAim = new CannonAim();
         this.m_smokeBarn = new SmokeBarn();
         this.m_deadBodyBarn = new DeadBodyBarn();
         this.m_lootBarn = new LootBarn();
@@ -524,12 +532,8 @@ export class Game {
             {
                 won: (player) => {
                     const kills = this.m_watch!.killsOf(player.__id);
-                    this.m_matchEvents.winner(this.m_playerBarn.getPlayerName(player.__id, 0, false), kills);
-                    this.victoryMusic = this.m_audioManager.playSound(this.m_map.getMapDef().biome.ambience.music, {
-                        channel: "music",
-                        delay: 1300,
-                        forceStart: true,
-                    });
+                    const name = this.m_playerBarn.getPlayerName(player.__id, 0, false);
+                    this.m_matchEvents.winner(name, kills, !this.playVictoryMusic());
                 },
                 hasReplay: () => this.m_replay.whole,
                 replay: () => this.openReplay({ me: 0, mates: [], delay: 0, place: "tv" }),
@@ -539,6 +543,31 @@ export class Game {
                 leave: () => this.m_uiManager.quitGame(),
             },
         );
+    }
+
+    /** false: only a fanfare is called for, the music has one of its own */
+    private playVictoryMusic() {
+        if (this.m_soundtrack.enabled) return this.m_soundtrack.end(true);
+        this.victoryMusic = this.m_audioManager.playSound(this.m_map.getMapDef().biome.ambience.music, {
+            channel: "music",
+            delay: 1300,
+            forceStart: true,
+        });
+        return false;
+    }
+
+    /** what is going on, for the music (soundtrack.ts) */
+    m_mood(): Mood {
+        const player = this.m_activePlayer;
+        const drop = this.m_playing ? player?.m_netData.m_dropState ?? DropState.None : DropState.None;
+        return {
+            flight: drop === DropState.None ? "" : drop === DropState.Aboard ? "ride" : "fall",
+            boss: this.m_bossBar.presence,
+            alive: this.m_uiManager.m_alive,
+            shots: this.m_bulletBarn.bullets.some((b) => b.alive),
+            below: !!player && (player.layer & 1) === 1,
+            results: this.m_uiManager.displayingStats,
+        };
     }
 
     /** the whole match again, on the map (matchReplay.ts) */
@@ -575,6 +604,7 @@ export class Game {
             this.m_iceDragon.free();
             this.m_bossBar.free();
             this.m_iceWallAim.free();
+            this.m_cannonAim.free();
             this.m_watch?.free();
             this.m_watch = null;
             this.m_planeBarn.m_free();
@@ -761,6 +791,7 @@ export class Game {
         // Input
         const inputMsg = new net.InputMsg();
         inputMsg.seq = this.seq;
+        const cannon = this.m_activePlayer.atCannon ? this.m_activePlayer.vehicle!.def.turret : undefined;
         if (!this.m_spectating) {
             if (device.touch) {
                 const touchPlayerMovement = this.m_touch.getTouchMovement(this.m_camera);
@@ -770,7 +801,8 @@ export class Game {
                 );
                 let aimDir = v2.copy(touchAimMovement.aimMovement.toAimDir);
                 this.m_touch.turnDirTicker -= dt;
-                if (this.m_touch.moveDetected && !touchAimMovement.touched) {
+                // (the Snowcat's turret stays where one left it)
+                if (this.m_touch.moveDetected && !touchAimMovement.touched && !cannon) {
                     // Keep looking in the old aimDir while waiting for the ticker
                     const touchDir = v2.normalizeSafe(
                         touchPlayerMovement.toMoveDir,
@@ -802,6 +834,10 @@ export class Game {
                     * GameConfig.player.throwableMaxMouseDist;
                 inputMsg.toMouseLen = toTouchLenAdjusted;
                 inputMsg.toMouseDir = aimDir;
+                if (cannon) {
+                    const pull = math.clamp(aimLen / this.m_touch.padPosRange, 0, 1);
+                    inputMsg.toMouseLen = math.lerp(pull, cannon.range.min, cannon.range.max);
+                }
             } else {
                 // Only use arrow keys if they are unbound
                 inputMsg.moveLeft = this.m_inputBinds.isBindDown(Input.MoveLeft)
@@ -866,6 +902,18 @@ export class Game {
             }
             inputMsg.shootStart = this.m_inputBinds.isBindPressed(Input.Fire) || this.m_touch.shotDetected;
             inputMsg.shootHold = this.m_inputBinds.isBindDown(Input.Fire) || this.m_touch.shotDetected;
+            // the cannon on a phone: pull to where the ball should land, let go to fire
+            if (device.touch && cannon) {
+                const { touchingAim, aimMovement } = this.m_touch;
+                const pulled = touchingAim && aimMovement.toAimLen > 0;
+                if (this.cannonPulled && !touchingAim) this.cannonDue = cannon.reload;
+                this.cannonPulled = pulled;
+                this.cannonDue = pulled ? 0 : Math.max(0, this.cannonDue - dt);
+                const fire = this.cannonDue > 0 && this.m_activePlayer.vehicle!.reload <= 0.1;
+                if (fire) this.cannonDue = 0;
+                inputMsg.shootStart = fire;
+                inputMsg.shootHold = false;
+            }
             inputMsg.portrait = this.m_camera.m_screenWidth < this.m_camera.m_screenHeight;
             const checkInputs = [
                 Input.Reload,
@@ -1141,15 +1189,17 @@ export class Game {
             this.m_renderer,
         );
         this.m_aurora.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
-        this.m_iceWallAim.update(
-            dt,
-            this.m_spectating || this.m_watch ? null : this.m_activePlayer,
-            this.m_aimDir,
-            this.m_aimLen,
-            this.m_map,
-            this.m_camera,
-            this.m_renderer,
-        );
+        for (const aim of [this.m_iceWallAim, this.m_cannonAim]) {
+            aim.update(
+                dt,
+                this.m_spectating || this.m_watch ? null : this.m_activePlayer,
+                this.m_aimDir,
+                this.m_aimLen,
+                this.m_map,
+                this.m_camera,
+                this.m_renderer,
+            );
+        }
         this.m_projectileBarn.m_update(
             dt,
             this.m_particleBarn,
@@ -2075,18 +2125,15 @@ export class Game {
                         mates: Object.values(this.m_playerBarn.playerInfo)
                             .filter((p) => p.teamId === localTeamId && p.playerId !== this.m_localId)
                             .map((p) => p.playerId),
-                        delay: localTeamId == msg.winningTeamId ? 1.75 : 2.5,
+                        delay: localTeamId == msg.winningTeamId ? RESULTS_DELAY.victory : RESULTS_DELAY.defeat,
                         place: msg.playerStats.length < 3 ? "aside" : "button",
                     });
                 }
                 if (localTeamId == msg.winningTeamId) {
-                    this.m_matchEvents.victory(this.teamMode > 1);
+                    this.m_matchEvents.victory(this.teamMode > 1, !this.playVictoryMusic());
                     this.victoryCamTime = 0;
-                    this.victoryMusic = this.m_audioManager.playSound(this.m_map.getMapDef().biome.ambience.music, {
-                        channel: "music",
-                        delay: 1300,
-                        forceStart: true,
-                    });
+                } else if (this.m_uiManager.displayingStats) {
+                    this.m_soundtrack.end(false);
                 }
                 this.m_touch.hideAll();
                 break;

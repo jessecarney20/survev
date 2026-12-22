@@ -15,6 +15,7 @@ bash client/art/prismfall3d/regenerate.sh                 # everything (about 2 
 bash client/art/prismfall3d/regenerate.sh players         # player bodies and fists (under a minute)
 bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
 bash client/art/prismfall3d/regenerate.sh ground          # snow ground, Heart crack glow, player shading
+bash client/art/prismfall3d/regenerate.sh vehicles|snowcat|drop|icewall|dragon|camp|blast   # everything made since
 ```
 
 You need Blender 4 (on Ubuntu: `sudo apt install blender`) and Python 3 with
@@ -22,7 +23,9 @@ Pillow and numpy. Renders go to `$PRISMFALL_RENDER_DIR` (default
 `/tmp/prismfall3d-renders`); the finished sprites go straight into
 `client/public/img`. Add `--check` after asset names to build the scenes in
 seconds without rendering, and `PREVIEW_PERCENT=25` in front of a `map` command
-for a quick small preview (do not finish previews into the game).
+for a quick small preview (do not finish previews into the game). The `camp` is
+a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
+`pip install bpy` into any Python and name it in `$PRISMFALL_BPY`.
 
 ## Files
 
@@ -50,6 +53,15 @@ for a quick small preview (do not finish previews into the game).
 | `guns.py`, `finish_guns.py` | The six new guns: a side view for the loot icon and a top view held in the hands |
 | `player_shading.py` | The world-fixed sphere shading and soft shadow drawn on players |
 | `snow_tile.py` | The seamless snow ground (`client/public/img/prismfall/snow-tile.png`, 32 px per unit) |
+| `vehicles.py`, `finish_vehicles.py` | The two snowmobiles (body, skis, track, wreck) and their parking deck |
+| `snowcat.py`, `finish_snowcat.py` | The Snowcat: its body lit from sixteen directions, tracks, plough, cannon turret, wreck, snowball, crater and parking pad |
+| `drop.py`, `finish_drop.py` | The sleigh everyone jumps from, its reindeer and the parachutes |
+| `icewall.py`, `finish_icewall.py` | The Ice Wall's core, cracks and shards (its blocks are map assets) |
+| `dragon.py`, `finish_dragon.py` | The Ice Dragon: body, head, tail and eight wing pictures |
+| `camp.py`, `camp_rug.py`, `render_camp.py`, `finish_camp.py` | The winter camp behind the Loadout screen: cabin, fire, snowmobile, husky, trees and lights at dusk, the knitted rug you stand on, and the list of lamps the game lets twinkle |
+| `blast.py`, `finish_blast.py` | The explosions' fireball and the burning meteors, picture by picture, on one sheet (needs `$PRISMFALL_BPY` too) |
+| `sounds.py` | Makes the newer sounds from scratch (`python3 sounds.py <name>`) |
+| `orchestra.py`, `music.py` | The original Prismfall music, played by an orchestra made of numpy. `python3 music.py menu` (or `flight`, `boss`, `final`, `victory`, `defeat`) writes a piece of the game's own soundtrack to `client/public/audio/music/` (loops that go round without a seam, in up to two layers; `client/src/soundtrack.ts` plays them), `python3 music.py trailer OUT.wav` the trailer's |
 | `regenerate.sh` | The one command that runs all of the above |
 
 ## The style

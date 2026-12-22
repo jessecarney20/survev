@@ -264,29 +264,31 @@ export class SunShadows {
             }
         }
 
-        // snowmobiles: their outline, about as high as a crate
+        // what one rides: its outlines, from the ground up
         for (const v of vehicleBarn.vehiclePool.m_getPool()) {
-            const top = v.active ? v.outline : null;
-            if (!top) continue;
-            const at = camera.m_pointToScreen(v.visualPos);
-            if (!visible(at.x, at.y, 120) || inRoom(v.visualPos.x, v.visualPos.y)) continue;
-            const outline = this.silhouettes.get(top.texture);
-            // the pictures are drawn at half size (vehicle.ts)
+            if (!v.active || inRoom(v.visualPos.x, v.visualPos.y)) continue;
+            // the pictures are drawn at half size (vehicleArt.ts)
             const size = (camera.m_pixels(0.5) * scale) / this.silhouettes.scale;
             const lift = (v.lift - 1) * 9;
-            const steps = Math.max(2, Math.ceil((1.25 * length) / 0.7));
-            for (let n = 0; n <= steps; n++) {
-                const d = (lift + (1.25 * n) / steps) * length * z;
-                this.add(
-                    outline,
-                    at.x * scale + DIR.x * d,
-                    at.y * scale + DIR.y * d,
-                    size,
-                    size,
-                    top.rotation,
-                    tint,
-                    1,
-                );
+            for (const part of v.outlines()) {
+                const at = camera.m_pointToScreen(part.at);
+                if (!visible(at.x, at.y, 200)) break;
+                const outline = this.silhouettes.get(part.texture);
+                const tall = part.to - part.from;
+                const steps = Math.max(2, Math.ceil((tall * length) / 0.7));
+                for (let n = 0; n <= steps; n++) {
+                    const d = (lift + part.from + (tall * n) / steps) * length * z;
+                    this.add(
+                        outline,
+                        at.x * scale + DIR.x * d,
+                        at.y * scale + DIR.y * d,
+                        size,
+                        size,
+                        part.rotation,
+                        tint,
+                        1,
+                    );
+                }
             }
         }
 
@@ -297,12 +299,14 @@ export class SunShadows {
             if (!p.active || p.m_netData.m_dead || p.aloft || p.layer !== 0) continue;
             const at = camera.m_pointToScreen(p.m_visualPos);
             if (!visible(at.x, at.y, 60) || inRoom(p.m_visualPos.x, p.m_visualPos.y)) continue;
+            // (on the Snowcat they stand as high as its deck)
+            const foot = p.vehicle?.def.tracked ? 1.6 : 0;
             const tall = 1.7 * p.m_rad;
             const steps = Math.max(3, Math.ceil((tall * length) / 0.7));
             for (let n = 1; n <= steps; n++) {
                 const t = n / steps;
                 const rad = p.m_rad * (t < 0.72 ? 0.85 : 0.6);
-                const d = tall * t * length * z;
+                const d = (foot + tall * t) * length * z;
                 const size = (rad * z) / 30;
                 this.add(getDisc(), at.x * scale + DIR.x * d, at.y * scale + DIR.y * d, size, size, 0, tint, 1);
             }

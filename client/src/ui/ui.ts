@@ -73,6 +73,9 @@ interface ContainerWithMask extends PIXI.Container {
 }
 
 type PrevStatus = Pick<ClientPlayerStatus, "downed" | "dead" | "disconnected" | "role">;
+/** seconds until the results come in: a victory is enjoyed first, and its banner has to fade */
+export const RESULTS_DELAY = { victory: 3.8, defeat: 2.5 };
+
 export class UiManager {
     m_pieTimer = new PieTimer();
     gameElem = $("#ui-game");
@@ -119,6 +122,10 @@ export class UiManager {
     leaderboardAlive = $("#ui-leaderboard-alive");
     playersAlive = $(".js-ui-players-alive");
     playersAliveCounter = 0;
+    /** everyone who is still in the match */
+    get m_alive() {
+        return this.playersAliveCounter + this.playersAliveRedCounter + this.playersAliveBlueCounter;
+    }
     leaderboardAliveFaction = $("#ui-leaderboard-alive-faction");
     playersAliveRed = $(".js-ui-players-alive-red");
     playersAliveBlue = $(".js-ui-players-alive-blue");
@@ -1405,7 +1412,7 @@ export class UiManager {
             });
 
             const victory = localTeamId == winningTeamId;
-            const statsDelay = victory ? 1750 : 2500;
+            const statsDelay = (victory ? RESULTS_DELAY.victory : RESULTS_DELAY.defeat) * 1000;
 
             this.setBannerAd(statsDelay, ui2);
 
@@ -1531,7 +1538,7 @@ export class UiManager {
                 });
             });
             this.statsOptions.append(restartButton);
-            const alive = this.playersAliveCounter + this.playersAliveRedCounter + this.playersAliveBlueCounter;
+            const alive = this.m_alive;
             if (gameOver || alive === 0) {
                 restartButton.css({
                     width: device.uiLayout != device.UiLayout.Sm || device.tablet

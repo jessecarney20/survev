@@ -7,6 +7,8 @@ import SoundDefs from "./soundDefs.ts";
 
 export class Ambiance {
     introMusic = true;
+    /** the snow maps, and the menu in their theme, have music of their own (soundtrack.ts) */
+    scored = false;
     soundUpdateThrottle = 0;
     tracks: Array<{
         name: string;
@@ -56,12 +58,17 @@ export class Ambiance {
     }
 
     setMap(mapName: MapDefKey, audioManager: AudioManager) {
-        const ambience = MapDefs[mapName].biome.ambience;
+        const { ambience, particles } = MapDefs[mapName].biome;
+        this.scored = !!particles.camera?.includes("snow");
 
         const tracks = Object.keys(ambience) as (keyof typeof ambience)[];
         for (const track of tracks) {
             const sound = ambience[track];
             this.getTrack(track).sound = sound;
+            if (track === "music" && this.scored) {
+                this.getTrack(track).sound = "";
+                continue;
+            }
 
             const channel = SoundDefs.Sounds["ambient"][sound] ? "ambient" : "music";
             const soundDef = SoundDefs.Sounds[channel][sound];
@@ -177,7 +184,10 @@ export class Ambiance {
 
             // Fade in wind after the music finishes playing
             const wind = this.getTrack("wind");
-            if (music.inst && !audioManager.isSoundPlaying(music.inst)) {
+            if (this.scored) {
+                // (a little of it below the menu's own music)
+                wind.weight = math.min(wind.weight + dt * 0.2, 0.5);
+            } else if (music.inst && !audioManager.isSoundPlaying(music.inst)) {
                 wind.weight = math.min(wind.weight + dt, 1);
             }
         }

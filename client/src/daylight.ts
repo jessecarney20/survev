@@ -1,5 +1,4 @@
 import * as PIXI from "pixi.js-legacy";
-import { VEHICLE_RAD, vehicleCircles } from "../../shared/defs/gameObjects/vehicleDefs.ts";
 import type { ObstacleDef } from "../../shared/defs/mapObjects/obstacles/obstacleDefs.ts";
 import { MapObjectDefs } from "../../shared/defs/register.ts";
 import type { AABB } from "../../shared/utils/coldet.ts";
@@ -148,12 +147,21 @@ function getLampTexture() {
     return lampTexture ??= makeGlow([[0, 0.95], [0.3, 0.78], [0.6, 0.42], [0.85, 0.12], [1, 0]]);
 }
 
-/** short-lived lights anything can add: muzzle flashes, explosions, meteors */
+interface Glow {
+    pos: Vec2;
+    rad: number;
+    color: number;
+    intensity: number;
+}
+
+/** short-lived lights anything can add: muzzle flashes, explosions */
 export const lights = {
     flashes: [] as Flash[],
-    /** lights that stay for as long as whoever put them there keeps them up (the Ice Dragon, high over the roofs) */
-    glows: [] as Array<{ id: number; pos: Vec2; rad: number; color: number; intensity: number }>,
+    /** lights high over the roofs that stay until whoever put them there takes them away: the Ice Dragon's, by 0 to 2, and falling meteors', by 100 + their id */
+    glows: new Map<number, Glow>(),
     nextId: 1,
+    /** how much lamps are needed: 0 by day, a little at the golden hour, 1 at night */
+    dusk: 0,
     flash(pos: Vec2, layer: number, rad: number, color: number, intensity: number, life: number) {
         if (this.flashes.length >= 96) return;
         const id = this.nextId++;
@@ -320,6 +328,7 @@ export class DayCycle {
         this.sun.length = math.lerp(turn, this.sun.length, sun.length);
         this.sun.strength = math.lerp(turn, this.sun.strength, sun.strength);
         const a = this.ambient;
+        lights.dusk = math.clamp((1 - a.g) * 4, 0, 1);
         const isDay = a.r > 0.995 && a.g > 0.995 && a.b > 0.995;
         const w = camera.m_screenWidth;
         const h = camera.m_screenHeight;
@@ -412,12 +421,12 @@ export class DayCycle {
         }
         for (const v of vehicleBarn.vehiclePool.m_getPool()) {
             if (!v.active || v.dead) continue;
-            for (const c of vehicleCircles(v.visualPos, v.visualHeading)) {
-                // it counts as part of its rider: neither blocks the other's lights
+            for (const c of v.visualCircles()) {
+                // it counts as part of whoever drives it: neither blocks the other's lights
                 const b = add(v.driverId || v.__id, v.layer);
-                b.x = c.x;
-                b.y = c.y;
-                b.rad = b.cover = VEHICLE_RAD * 0.72;
+                b.x = c.pos.x;
+                b.y = c.pos.y;
+                b.rad = b.cover = c.rad * 0.72;
             }
         }
 
@@ -465,7 +474,12 @@ export class DayCycle {
         const lh = Math.max(1, Math.ceil(h * scale));
         if (!this.lightMap || this.lightMap.width !== lw || this.lightMap.height !== lh) {
             this.lightMap?.destroy(true);
-            this.lightMap = PIXI.RenderTexture.create({ width: lw, height: lh });
+            // (smoothed: the borders of the shadows are sharp lines)
+            this.lightMap = PIXI.RenderTexture.create({
+                width: lw,
+                height: lh,
+                multisample: PIXI.MSAA_QUALITY.MEDIUM,
+            });
             this.lightMapSprite.texture = this.lightMap;
         }
         const ambientTint = toTint(a);
@@ -559,9 +573,11 @@ export class DayCycle {
                 add(p.__id, p.__id, p.m_visualPos, p.layer, 14, 0xa4f0ff, 0.85);
                 continue;
             }
-            add(p.__id, p.__id, p.m_visualPos, p.layer, mine ? 15 : 9.5, 0xffeccc, mine ? 0.84 : 0.66);
+            // (somebody riding along shines over the machine, not through it)
+            const owner = p.vehicle ? p.vehicle.driverId || p.vehicle.__id : p.__id;
+            add(p.__id, owner, p.m_visualPos, p.layer, mine ? 15 : 9.5, 0xffeccc, mine ? 0.84 : 0.66);
         }
-        // snowmobiles: headlights far ahead and a red tail light; a parked one glows a little
+        // what one rides: headlights far ahead and a red tail light; a parked one glows a little
         for (const v of vehicleBarn.vehiclePool.m_getPool()) {
             if (!v.active) continue;
             const owner = v.driverId || v.__id;
@@ -579,8 +595,11 @@ export class DayCycle {
             }
             if (v.dead) continue;
             if (v.driverId) {
-                add(2e6 + v.__id, owner, v.at(2.4, 0), v.layer, 34, 0xfff3d8, 1, getBeamTexture(), v.visualHeading);
-                add(3e6 + v.__id, owner, v.at(-3.1, 0), v.layer, 5, 0xff5a4a, 0.7);
+                const [front, back, far] = v.def.tracked ? [4.2, -4.6, 42] : [2.4, -3.1, 34];
+                add(2e6 + v.__id, owner, v.at(front, 0), v.layer, far, 0xfff3d8, 1, getBeamTexture(), v.visualHeading);
+                add(3e6 + v.__id, owner, v.at(back, 0), v.layer, 5, 0xff5a4a, 0.7);
+                // the Snowcat's beacons sweep amber over the snow
+                if (v.beacon) add(6e6 + v.__id, owner, v.visualPos, v.layer, 13, 0xffa52e, 0.75 * v.beacon);
             } else {
                 add(2e6 + v.__id, owner, v.visualPos, v.layer, 6, util.lerpColor(0.45, v.def.color, 0xffffff), 0.6);
             }
@@ -616,10 +635,10 @@ export class DayCycle {
             }
         }
         // from high up: no roof in the way, and nothing to throw a shadow
-        for (const g of lights.glows) {
-            add(5e6 + g.id, 0, g.pos, 0, g.rad, g.color, g.intensity, getLightTexture(), 0, true);
+        for (const [id, g] of lights.glows) {
+            add(5e6 + id, 0, g.pos, 0, g.rad, g.color, g.intensity, getLightTexture(), 0, true);
         }
-        // muzzle flashes, explosions, meteors
+        // muzzle flashes, explosions
         for (const f of lights.flashes) {
             const k = 1 - f.t / f.life;
             add(1e8 + f.id, 0, f.pos, f.layer, f.rad, f.color, f.intensity * k);
@@ -660,7 +679,7 @@ export class DayCycle {
         }
         for (let i = roofs; i < this.roofSprites.length; i++) this.roofSprites[i].visible = false;
 
-        this.renderer.render(this.lightStage, { renderTexture: this.lightMap, clear: true });
+        this.renderer.render(this.lightStage, { renderTexture: this.lightMap, clear: true, blit: true });
         this.lightMapSprite.visible = true;
         this.lightMapSprite.width = w;
         this.lightMapSprite.height = h;
@@ -674,6 +693,7 @@ export class DayCycle {
         this.sunShadows.hide();
         this.sunShadows.free();
         lights.flashes.length = 0;
+        lights.glows.clear();
         this.lamps.clear();
     }
 }

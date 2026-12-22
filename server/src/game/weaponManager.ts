@@ -2,7 +2,6 @@ import type { GunDef } from "../../../shared/defs/gameObjects/gunDefs.ts";
 import type { MeleeDef } from "../../../shared/defs/gameObjects/meleeDefs.ts";
 import { PerkProperties } from "../../../shared/defs/gameObjects/perkDefs.ts";
 import { type ThrowableDef, ThrowableDefs } from "../../../shared/defs/gameObjects/throwableDefs.ts";
-import { VEHICLE_RAD } from "../../../shared/defs/gameObjects/vehicleDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { GameConfig, type InventoryItem, WeaponSlot } from "../../../shared/gameConfig.ts";
 import * as net from "../../../shared/net/net.ts";
@@ -311,6 +310,13 @@ export class WeaponManager {
         for (let i = 0; i < this.weapons.length; i++) {
             this.weapons[i].cooldown -= dt;
             this.weapons[i].recoilTime -= dt;
+        }
+
+        // at the Snowcat's cannon (vehicle.ts): the guns stay on the driver's back
+        if (player.shielded && !this.cookingThrowable) {
+            player.shootStart = false;
+            this.scheduledReload = false;
+            return;
         }
 
         // owner menu "OP rapid fire": every weapon is automatic and nearly cooldown-free
@@ -1122,10 +1128,10 @@ export class WeaponManager {
             if (vehicle.__type !== ObjectType.Vehicle) continue;
             if (vehicle.dead || vehicle === this.player.vehicle) continue;
             if (!util.sameLayer(vehicle.layer, this.player.layer)) continue;
-            for (const pos of vehicle.circles(vehicle.driver !== null)) {
-                const res = coldet.intersectCircleCircle(pos, VEHICLE_RAD, meleeCol.pos, meleeCol.rad);
+            for (const c of vehicle.bulletCircles()) {
+                const res = coldet.intersectCircleCircle(c.pos, c.rad, meleeCol.pos, meleeCol.rad);
                 if (!res) continue;
-                hits.push({ obj: vehicle, pen: res.pen, prio: 1, pos, dir: res.dir });
+                hits.push({ obj: vehicle, pen: res.pen, prio: 1, pos: c.pos, dir: res.dir });
                 break;
             }
         }
@@ -1134,7 +1140,7 @@ export class WeaponManager {
         for (let i = 0; i < objs.length; i++) {
             const playerCol = objs[i];
             if (playerCol.__type !== ObjectType.Player) continue;
-            if (playerCol.__id === this.player.__id || playerCol.dead) continue;
+            if (playerCol.__id === this.player.__id || playerCol.dead || playerCol.shielded) continue;
             if (!util.sameLayer(playerCol.layer, this.player.layer)) continue;
 
             const res = coldet.intersectCircleCircle(
