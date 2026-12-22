@@ -1847,6 +1847,11 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/ui/callout_01.mp3",
             volume: 1,
         },
+        // watch mode: the picture jumps (watchMode.ts)
+        watch_wipe_01: {
+            path: "audio/ui/watch_wipe_01.mp3",
+            volume: 1,
+        },
         victory_fanfare_01: {
             path: "audio/ui/victory_fanfare_01.mp3",
             volume: 1,

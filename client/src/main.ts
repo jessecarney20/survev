@@ -36,6 +36,10 @@ import { Pass } from "./ui/pass.ts";
 import { ProfileUi } from "./ui/profileUi.ts";
 import { TeamMenu } from "./ui/teamMenu.ts";
 import { loadStaticDomImages } from "./ui/ui2.ts";
+import { watchWipe } from "./watchMode.ts";
+
+/** stands in for a game mode's number: watch a match between bots instead of playing */
+const WATCH_MODE = 100;
 
 export class Application {
     nameInput = $("#player-name-input-solo");
@@ -44,6 +48,7 @@ export class Application {
     playMode1Btn = $("#btn-start-mode-1");
     playMode2Btn = $("#btn-start-mode-2");
     playMode3Btn = $("#btn-start-mode-3");
+    watchBtn = $("#btn-watch");
     muteBtns = $(".btn-sound-toggle");
     aimLineBtn = $("#btn-game-aim-line");
     masterSliders = $<HTMLInputElement>(".sl-master-volume");
@@ -185,6 +190,9 @@ export class Application {
                 SDK.requestMidGameAd(() => {
                     this.tryQuickStartGame(3);
                 });
+            });
+            this.watchBtn.on("click", () => {
+                this.tryQuickStartGame(WATCH_MODE);
             });
 
             this.serverSelect.on("change", () => {
@@ -360,8 +368,9 @@ export class Application {
                 this.onResize();
                 this.findGameAttempts = 0;
                 this.ambience.onGameStart();
+                watchWipe.open();
             };
-            const onQuit = (errMsg?: GameWsDisconnectReason) => {
+            const onQuit = (errMsg?: GameWsDisconnectReason, toNextMatch = false) => {
                 if (this.game!.m_updatePass) {
                     this.pass.scheduleUpdatePass(this.game!.m_updatePassDelay);
                 }
@@ -372,7 +381,8 @@ export class Application {
                 this.ambience.setMap(this.siteInfo?.info?.clientTheme || "main", this.audioManager);
                 this.setAppActive(true);
                 this.setPlayLockout(false);
-                perfMode.onMatchEnd();
+                // (may ask something, which has to wait until the menu is really back)
+                if (!toNextMatch) perfMode.onMatchEnd();
 
                 if (errMsg == "invalid_protocol") {
                     this.showInvalidProtocolModal();
@@ -398,6 +408,11 @@ export class Application {
                 this.resourceManager,
                 onJoin,
                 onQuit,
+                () => {
+                    // the wipe covers the menu until the next match is on screen
+                    onQuit(undefined, true);
+                    this.tryQuickStartGame(WATCH_MODE);
+                },
             );
             this.loadoutDisplay = new LoadoutDisplay(
                 this.pixi,
@@ -502,6 +517,7 @@ export class Application {
 
     onTeamMenuJoinGame(data: FindGameMatchData) {
         this.waitOnAccount(() => {
+            if (this.game) this.game.m_watchNext = false;
             this.joinGame(data);
         });
     }
@@ -631,6 +647,7 @@ export class Application {
         updateButton(this.playMode1Btn, 1);
         updateButton(this.playMode2Btn, 2);
         updateButton(this.playMode3Btn, 3);
+        updateButton(this.watchBtn, WATCH_MODE);
     }
 
     waitOnAccount(cb: () => void) {
@@ -716,7 +733,8 @@ export class Application {
                 zones,
                 playerCount: 1,
                 autoFill: true,
-                gameModeIdx,
+                gameModeIdx: gameModeIdx === WATCH_MODE ? 0 : gameModeIdx,
+                watch: gameModeIdx === WATCH_MODE,
             };
 
             const tryQuickStartGameImpl = () => {
@@ -726,6 +744,7 @@ export class Application {
                             this.onJoinGameError(err);
                         },
                         success: (data) => {
+                            if (this.game) this.game.m_watchNext = !!matchArgs.watch;
                             this.joinGame(data);
                         },
                         ban: (ban) => {
@@ -835,6 +854,8 @@ export class Application {
 
     tryJoinGameFromParam() {
         const params = new URLSearchParams(window.location.search);
+        // a link straight to watch mode: /?watch
+        if (params.has("watch")) this.tryQuickStartGame(WATCH_MODE);
         if (params.has("u") && params.has("jt")) {
             try {
                 const urls = atob(params.get("u")!).split(",");
@@ -894,6 +915,7 @@ export class Application {
 
         this.errorMessage = this.getErrorString(err, "full");
         this.quickPlayPendingModeIdx = -1;
+        watchWipe.open();
         this.teamMenu.leave("join_game_failed");
         this.refreshUi();
     }
@@ -964,7 +986,12 @@ export class Application {
                 this.setPlayLockout(true);
             }
             perfMode.trackFrame(this.pixi!.ticker.elapsedMS);
-            this.game.update(dt);
+            try {
+                this.game.update(dt);
+            } catch (err) {
+                // pixi stops its ticker for good on an error: one broken frame must not freeze the game
+                console.error(err);
+            }
         }
 
         // LoadoutDisplay update

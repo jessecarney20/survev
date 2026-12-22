@@ -133,6 +133,8 @@ export class GameModeManager {
     }
 
     isGameStarted(): boolean {
+        // bots do not leave: a match to watch starts with its first viewer
+        if (this.game.config.watch) return this.game.director.ready && this.aliveCount() > 1;
         return this.cantDespawnAliveCount() > 1;
     }
 

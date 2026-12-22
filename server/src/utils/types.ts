@@ -31,6 +31,8 @@ export interface SaveGameBody {
 export interface ServerGameConfig {
     readonly mapName: MapDefKey;
     readonly teamMode: TeamMode;
+    /** a match between bots, for people to watch (director.ts) */
+    readonly watch?: boolean;
 }
 
 export const zFindGamePrivateBody = z.object({
@@ -39,6 +41,7 @@ export const zFindGamePrivateBody = z.object({
     autoFill: z.boolean(),
     mapName: z.string(),
     teamMode: z.number(),
+    watch: z.boolean().optional(),
     playerData: z.array(
         z.object({
             joinToken: z.string(),

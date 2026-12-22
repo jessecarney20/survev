@@ -49,6 +49,15 @@
         </div>
         <div id="fb-root"></div>
         <canvas tabindex="1" id="cvs"></canvas>
+        <!-- watch mode: sweeps over the screen when the picture jumps (watchMode.ts) -->
+        <div id="watch-wipe" aria-hidden="true">
+            <div id="watch-wipe-pane"></div>
+            <div id="watch-wipe-words">
+                <div id="watch-wipe-title"></div>
+                <div id="watch-wipe-sub"></div>
+                <div id="watch-wipe-dots"><i></i><i></i><i></i></div>
+            </div>
+        </div>
         <div id="game-area-wrapper" style="display: none" oncontextmenu="return false">
             <div id="game-touch-area"></div>
             <!-- Class Select -->
@@ -697,6 +706,70 @@
                         </div>
                     </div>
                 </div>
+                <!-- watch mode: a bot match shown like a broadcast (watchMode.ts) -->
+                <div id="ui-watch" class="click-through js-ui-map-hidden js-ui-hud-show">
+                    <div id="ui-watch-corner">
+                        <div id="ui-watch-live"><i></i><span data-l10n="watch-live">Live</span></div>
+                        <div id="ui-watch-table">
+                            <div id="ui-watch-table-title" data-l10n="watch-most-kills">Most kills</div>
+                            <a class="ui-watch-row" id="ui-watch-row-0"><b>1</b><span
+                                    class="ui-watch-row-name"
+                                ></span><span class="ui-watch-row-kills"></span></a>
+                            <a class="ui-watch-row" id="ui-watch-row-1"><b>2</b><span
+                                    class="ui-watch-row-name"
+                                ></span><span class="ui-watch-row-kills"></span></a>
+                            <a class="ui-watch-row" id="ui-watch-row-2"><b>3</b><span
+                                    class="ui-watch-row-name"
+                                ></span><span class="ui-watch-row-kills"></span></a>
+                            <a class="ui-watch-row" id="ui-watch-row-3"><b>4</b><span
+                                    class="ui-watch-row-name"
+                                ></span><span class="ui-watch-row-kills"></span></a>
+                            <a class="ui-watch-row" id="ui-watch-row-4"><b>5</b><span
+                                    class="ui-watch-row-name"
+                                ></span><span class="ui-watch-row-kills"></span></a>
+                        </div>
+                    </div>
+                    <div id="ui-watch-card">
+                        <div class="ui-watch-fighter" id="ui-watch-star">
+                            <div class="ui-watch-icon"></div>
+                            <div class="ui-watch-body">
+                                <div class="ui-watch-line">
+                                    <span class="ui-watch-name"></span><span class="ui-watch-kills"></span>
+                                </div>
+                                <div class="ui-watch-bar">
+                                    <div class="ui-watch-bar-lost"></div>
+                                    <div class="ui-watch-bar-left"></div>
+                                    <span class="ui-watch-health"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="ui-watch-vs">VS</div>
+                        <div class="ui-watch-fighter" id="ui-watch-foe">
+                            <div class="ui-watch-icon"></div>
+                            <div class="ui-watch-body">
+                                <div class="ui-watch-line">
+                                    <span class="ui-watch-name"></span><span class="ui-watch-kills"></span>
+                                </div>
+                                <div class="ui-watch-bar">
+                                    <div class="ui-watch-bar-lost"></div>
+                                    <div class="ui-watch-bar-left"></div>
+                                    <span class="ui-watch-health"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="ui-watch-next-match"></div>
+                    <div id="ui-watch-controls">
+                        <a id="btn-watch-prev" aria-label="Previous player"><svg viewBox="0 0 24 24">
+                                <path d="M15 5l-7 7 7 7" />
+                            </svg></a>
+                        <a id="btn-watch-auto" data-l10n="watch-auto-camera">Auto camera</a>
+                        <a id="btn-watch-next" aria-label="Next player"><svg viewBox="0 0 24 24">
+                                <path d="M9 5l7 7-7 7" />
+                            </svg></a>
+                        <a id="btn-watch-quit" data-l10n="watch-leave">Leave</a>
+                    </div>
+                </div>
                 <div id="ui-spectate-options-wrapper">
                     <div id="ui-spectate-options" class="ui-spectate-mode js-ui-hud-show click-through">
                         <div id="ui-spectate-buttons" class="ui-bg-standard">
@@ -1145,6 +1218,12 @@
                                     data-l10n="index-play-solo"
                                     style="display: none"
                                 >Play Solo</a>
+                                <a
+                                    class="btn-darken menu-option"
+                                    id="btn-watch"
+                                    data-l10n="index-watch-match"
+                                    style="display: none"
+                                >Watch a Match</a>
                                 <div class="btns-double-row">
                                     <a
                                         class="btn-darken menu-option btn-team-option"

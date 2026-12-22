@@ -8,6 +8,8 @@ export interface GameData {
     teamMode: TeamMode;
     mapName: MapDefKey;
     canJoin: boolean;
+    /** a bot match people can still tune in to */
+    canWatch: boolean;
     aliveCount: number;
     startedTime: number;
     stopped: boolean;
@@ -27,6 +29,7 @@ export enum ProcessMsgType {
     UpdateData,
     AddJoinToken,
     AddSpectateToken,
+    AddWatchTokens,
 }
 
 export interface CreateGameMsg {
@@ -55,9 +58,15 @@ export interface AddSpectateTokenMsg {
     data: SpectateTokenData;
 }
 
+export interface AddWatchTokensMsg {
+    type: ProcessMsgType.AddWatchTokens;
+    tokens: string[];
+}
+
 export type ProcessMsg =
     | CreateGameMsg
     | KeepAliveMsg
     | UpdateDataMsg
     | AddJoinTokenMsg
-    | AddSpectateTokenMsg;
+    | AddSpectateTokenMsg
+    | AddWatchTokensMsg;

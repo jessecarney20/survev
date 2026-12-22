@@ -7,6 +7,7 @@ import { ServerLogger } from "../utils/logger.ts";
 import { type FindGamePrivateBody, type ServerGameConfig } from "../utils/types.ts";
 import { BotBarn } from "./botBarn.ts";
 import { ClientBarn } from "./client.ts";
+import { Director } from "./director.ts";
 import { FrostGolem } from "./frostGolem.ts";
 import { GameModeManager } from "./gameModeManager.ts";
 import { Grid } from "./grid.ts";
@@ -53,6 +54,9 @@ type JoinToken = {
     type: "spectate";
     expiresAt: number;
     data: SpectateTokenData;
+} | {
+    type: "watch";
+    expiresAt: number;
 };
 
 export class Game {
@@ -111,6 +115,8 @@ export class Game {
     explosionBarn: ExplosionBarn;
     planeBarn: PlaneBarn;
     mapIndicatorBarn: MapIndicatorBarn;
+    /** watch mode's camera (director.ts) */
+    director: Director;
 
     logger: ServerLogger;
 
@@ -153,6 +159,7 @@ export class Game {
         this.gas = new Gas(this);
 
         this.modeManager = new GameModeManager(this);
+        this.director = new Director(this);
 
         if (this.map.factionMode) {
             for (let i = 1; i <= this.map.mapDef.gameMode.factions!; i++) {
@@ -189,6 +196,13 @@ export class Game {
                 this.stop();
                 return;
             }
+        }
+
+        if (this.config.watch && !this.director.hasAudience(dt)) {
+            // everyone stopped watching
+            this.over = true;
+            this.stop();
+            return;
         }
 
         if (!this.started && !this.preventStart) {
@@ -238,6 +252,7 @@ export class Game {
         this.profiler.endSample();
 
         this.profiler.addSample("clients");
+        this.director.update(dt);
         this.clientBarn.update(dt);
         this.profiler.endSample();
 
@@ -367,8 +382,13 @@ export class Game {
         return (
             this.aliveCount < this.map.mapDef.gameMode.maxPlayers
             && !this.over
+            && !this.config.watch
             && this.startedTime < 60
         );
+    }
+
+    get canWatch(): boolean {
+        return !!this.config.watch && !this.over && this.startedTime < 240;
     }
 
     checkGameOver() {
@@ -381,8 +401,8 @@ export class Game {
 
             // send win emoji after 1 second
             this.playerBarn.sendWinEmoteTicker = 1;
-            // stop game after 1.8s
-            this.stopTicker = 1.8;
+            // stop game after 1.8s (the viewers of a bot match get to see the winner)
+            this.stopTicker = this.config.watch ? 7 : 1.8;
 
             const mvp = this.modeManager.getFactionMvp();
             this.playerBarn.factionsMvp = mvp;
@@ -425,6 +445,12 @@ export class Game {
             expiresAt: Date.now() + 60000,
             data,
         });
+    }
+
+    addWatchTokens(tokens: string[]) {
+        for (const token of tokens) {
+            this.joinTokens.set(token, { type: "watch", expiresAt: Date.now() + 10000 });
+        }
     }
 
     stop() {

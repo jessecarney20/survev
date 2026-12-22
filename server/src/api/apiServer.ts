@@ -2,6 +2,7 @@ import type { Hono } from "hono";
 import type { UpgradeWebSocket } from "hono/ws";
 import type { SiteInfoRes } from "../../../shared/types/api.ts";
 import { Config } from "../config.ts";
+import { readBotSettings } from "../game/botSettings.ts";
 import { TeamMenu } from "../teamMenu.ts";
 import { GIT_VERSION } from "../utils/gitRevision.ts";
 import { defaultLogger, ServerLogger } from "../utils/logger.ts";
@@ -75,6 +76,12 @@ export class ApiServer {
         this.teamMenu.init(app, upgradeWebSocket);
     }
 
+    /** watch mode needs bots */
+    get watchMode() {
+        const bots = readBotSettings();
+        return bots.enabled && bots.botCount > 1;
+    }
+
     getSiteInfo(): SiteInfoRes {
         const data: SiteInfoRes = {
             modes: this.modes,
@@ -84,6 +91,7 @@ export class ApiServer {
             country: "US",
             gitRevision: GIT_VERSION,
             captchaEnabled: this.captchaEnabled,
+            watchMode: this.watchMode,
             clientTheme: this.clientTheme,
         };
 

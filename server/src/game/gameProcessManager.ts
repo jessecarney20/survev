@@ -35,6 +35,7 @@ export class GameProcess {
         teamMode: 0 as TeamMode,
         mapName: "" as MapDefKey,
         canJoin: false,
+        canWatch: false,
         aliveCount: 0,
         startedTime: 0,
         stopped: false,
@@ -43,6 +44,9 @@ export class GameProcess {
     };
 
     state = ProcState.Idle;
+
+    /** a match between bots, for people to watch */
+    watch = false;
 
     createdTime = Date.now();
 
@@ -85,7 +89,7 @@ export class GameProcess {
 
         switch (msg.type) {
             case ProcessMsgType.UpdateData:
-                if (this.state === ProcState.CreatingGame && msg.canJoin) {
+                if (this.state === ProcState.CreatingGame && (msg.canJoin || msg.canWatch)) {
                     this.state = ProcState.Running;
                     for (const cb of this.onCreatedCbs) {
                         cb(this);
@@ -127,6 +131,7 @@ export class GameProcess {
         this.gameData.teamMode = config.teamMode;
         this.gameData.mapName = config.mapName;
         this.gameData.stopped = false;
+        this.watch = !!config.watch;
         this.state = ProcState.CreatingGame;
 
         const mapDef = MapDefs[this.gameData.mapName as MapDefKey];
@@ -142,6 +147,13 @@ export class GameProcess {
             tokens,
         });
         this.avaliableSlots--;
+    }
+
+    addWatchTokens(tokens: string[]) {
+        this.send({
+            type: ProcessMsgType.AddWatchTokens,
+            tokens,
+        });
     }
 
     addSpectateToken(token: string, data: SpectateTokenData) {
@@ -284,8 +296,9 @@ export class GameProcessManager {
         let proc: GameProcess | undefined = this.processes
             .filter((proc) => {
                 const game = proc.gameData;
+                if (proc.watch !== !!body.watch) return false;
                 return (
-                    (game.canJoin || proc.state === ProcState.CreatingGame)
+                    ((body.watch ? game.canWatch : game.canJoin) || proc.state === ProcState.CreatingGame)
                     && proc.avaliableSlots > 0
                     && game.teamMode === body.teamMode
                     && game.mapName === body.mapName
@@ -299,6 +312,7 @@ export class GameProcessManager {
             proc = this.newGame({
                 teamMode: body.teamMode,
                 mapName: body.mapName as MapDefKey,
+                watch: body.watch,
             });
         }
 
@@ -306,18 +320,23 @@ export class GameProcessManager {
             return undefined;
         }
 
+        const addTokens = (proc: GameProcess) => {
+            if (body.watch) proc.addWatchTokens(body.playerData.map((p) => p.joinToken));
+            else proc.addJoinTokens(body.playerData, body.autoFill);
+        };
+
         // if the game has not finished creating
         // wait for it to be created to send the find game response
         if (proc.state !== ProcState.Running) {
             return await new Promise((resolve) => {
                 proc.onCreatedCbs.push((proc) => {
-                    proc.addJoinTokens(body.playerData, body.autoFill);
+                    addTokens(proc);
                     resolve(proc);
                 });
             });
         }
 
-        proc.addJoinTokens(body.playerData, body.autoFill);
+        addTokens(proc);
 
         return proc;
     }

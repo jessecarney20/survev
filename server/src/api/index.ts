@@ -161,6 +161,10 @@ app.post("/api/find_game_v2", validateParams(zFindGameBody), async (c) => {
         }
     }
 
+    if (body.watch && !server.watchMode) {
+        return c.json<FindGameResponse>({ type: "error", error: "mode_disabled" });
+    }
+
     const playerData = await getFindGamePlayerData([
         {
             joinToken,
@@ -175,6 +179,7 @@ app.post("/api/find_game_v2", validateParams(zFindGameBody), async (c) => {
         mapName: mode.mapName,
         teamMode: mode.teamMode,
         autoFill: true,
+        watch: body.watch,
         playerData,
     });
 

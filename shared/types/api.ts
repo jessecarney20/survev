@@ -10,6 +10,8 @@ export const zFindGameBody = z.object({
     autoFill: z.boolean(),
     gameModeIdx: z.number(),
     turnstileToken: z.string().optional(),
+    /** watch a match between bots instead of playing */
+    watch: z.boolean().optional(),
 });
 
 export type FindGameBody = z.infer<typeof zFindGameBody>;
@@ -86,6 +88,8 @@ export interface SiteInfoRes {
     country: string;
     gitRevision: string;
     captchaEnabled: boolean;
+    /** there are bots here to watch */
+    watchMode: boolean;
     modes: Array<{
         mapName: string;
         teamMode: TeamMode;

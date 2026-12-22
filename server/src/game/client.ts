@@ -12,12 +12,16 @@ import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2 } from "../../../shared/utils/v2.ts";
 import { Config } from "../config.ts";
+import { Viewer } from "./director.ts";
 
 import type { Game, JoinTokenData, SpectateTokenData } from "./game.ts";
 import type { GameObject } from "./objects/gameObject.ts";
 import type { MapIndicator } from "./objects/mapIndicator.ts";
 import type { Player } from "./objects/player.ts";
 import type { ClientSocket } from "./socket.ts";
+
+/** how far around the player on screen a viewer of a bot match gets to see */
+const WATCH_VIEW = 60;
 
 export class ClientBarn {
     clients: Client[] = [];
@@ -90,6 +94,16 @@ export class ClientBarn {
         client.noSpecCooldown = specData.noSpecCooldown;
         client.spectating = player;
 
+        return client;
+    }
+
+    /** someone watching a match between bots (director.ts) */
+    addWatcherClient(socket: ClientSocket<Client>) {
+        const client = new Client(this.game, socket, null, "");
+        this.clients.push(client);
+        client.viewer = new Viewer(client);
+        client.specAnon = true;
+        client.noSpecCooldown = true;
         return client;
     }
 
@@ -223,6 +237,9 @@ export class ClientBarn {
                 if (joinData.type === "join") {
                     client = this.game.clientBarn.addClientWithPlayer(socket, joinData.data, joinMsg);
                     this.game.joinTokens.delete(joinMsg.joinToken);
+                } else if (joinData.type === "watch") {
+                    client = this.game.clientBarn.addWatcherClient(socket);
+                    this.game.joinTokens.delete(joinMsg.joinToken);
                 } else {
                     client = this.game.clientBarn.addSpectatorClient(socket, joinData.data);
                 }
@@ -330,6 +347,9 @@ export class Client {
     specAnon = false;
     noSpecCooldown = false;
 
+    /** watch mode: not playing, only looking on */
+    viewer?: Viewer;
+
     spectateNewPlayerTicker = 0;
 
     private _firstUpdate = true;
@@ -381,6 +401,13 @@ export class Client {
     }
 
     update(dt: number) {
+        const viewer = this.viewer;
+        // the winner is for everybody
+        if (viewer && this.game.over) viewer.auto = true;
+        if (viewer?.auto) {
+            const star = this.game.director.star;
+            if (star && !star.destroyed) this.spectating = star;
+        }
         if (this.spectating) {
             let newPlayerToSpectate: Player | undefined = undefined;
 
@@ -392,7 +419,10 @@ export class Client {
             const noAutoSwitch = ourTeam && spectatingTeam && ourTeam.id === spectatingTeam.id
                 && ourTeam.allDeadOrDisconnected;
 
-            if (this.spectating.dead && !noAutoSwitch && !this.game.over) {
+            if (viewer?.auto) {
+                // (up to the director)
+                this.spectateNewPlayerTicker = 0;
+            } else if (this.spectating.dead && !noAutoSwitch && !this.game.over) {
                 this.spectateNewPlayerTicker += dt;
                 if (this.spectateNewPlayerTicker > 2) {
                     newPlayerToSpectate = this.getNewPlayerToSpectate();
@@ -417,14 +447,17 @@ export class Client {
                 // since it cant be abused to know players positions
                 this._specCooldown = this.getSpectateCooldown();
                 this._specAction = SpectateAction.None;
+                if (viewer) viewer.auto = false;
             }
 
             if (newPlayerToSpectate) {
                 this.spectating = newPlayerToSpectate;
             }
         }
+        viewer?.update(dt, this.spectating);
 
-        const targetZoom = this.spectating?.zoom ?? this.player?.zoom ?? 1;
+        // (a viewer's camera wanders off the player it follows, client/src/watchMode.ts)
+        const targetZoom = viewer ? WATCH_VIEW : this.spectating?.zoom ?? this.player?.zoom ?? 1;
 
         // lerp towards the target zoom
         if (math.eqAbs(this._cullingZoom, targetZoom, 0.1)) {
@@ -700,6 +733,7 @@ export class Client {
         }
 
         msgStream.serializeMsg(net.MsgType.Update, updateMsg);
+        if (this.viewer) msgStream.serializeMsg(net.MsgType.Watch, this.viewer.message());
 
         for (let i = 0; i < this.msgsToSend.length; i++) {
             const msg = this.msgsToSend[i];
@@ -835,6 +869,16 @@ export class Client {
             case SpectateAction.Prev:
                 this._specAction = spectateMsg.action;
                 break;
+            case SpectateAction.Auto:
+                if (this.viewer) this.viewer.auto = true;
+                break;
+            case SpectateAction.Follow: {
+                const player = this.game.objectRegister.getById(spectateMsg.playerId);
+                if (!this.viewer || player?.__type !== ObjectType.Player || player.dead) break;
+                this.viewer.auto = false;
+                this.spectating = player;
+                break;
+            }
         }
     }
 }

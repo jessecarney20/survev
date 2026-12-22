@@ -65,6 +65,7 @@ import { Speedometer } from "./ui/speedometer.ts";
 import { Touch } from "./ui/touch.ts";
 import { UiManager } from "./ui/ui.ts";
 import { UiManager2 } from "./ui/ui2.ts";
+import { WatchMode } from "./watchMode.ts";
 
 export interface Ctx {
     audioManager: AudioManager;
@@ -142,6 +143,10 @@ export class Game {
     m_targetZoom!: number;
     /** seconds since we won (the victory camera), or -1 */
     victoryCamTime = -1;
+    /** the next match joined is one between bots, to watch (main.ts) */
+    m_watchNext = false;
+    /** set while watching a match between bots */
+    m_watch: WatchMode | null = null;
     m_debugZoom!: number;
     m_useDebugZoom!: boolean;
 
@@ -168,6 +173,8 @@ export class Game {
         public m_resourceManager: ResourceManager,
         public onJoin: () => void,
         public onQuit: (err?: GameWsDisconnectReason) => void,
+        /** watch mode: this match is over, on to the next */
+        public onWatchNext: () => void,
     ) {
         if (IS_DEV) {
             this.editor = new Editor(this.m_config);
@@ -250,7 +257,10 @@ export class Game {
         this.m_map = new Map(this.m_decalBarn);
         this.m_playerBarn = new PlayerBarn();
         this.m_bulletBarn = new BulletBarn();
-        this.m_hitMarkers = new HitMarkers(this.m_audioManager, () => (device.touch ? null : this.m_input.mousePos));
+        this.m_hitMarkers = new HitMarkers(
+            this.m_audioManager,
+            () => (device.touch || this.m_watch ? null : this.m_input.mousePos),
+        );
         this.m_bulletBarn.onLocalHit = (pos) => this.m_hitMarkers.hit(pos);
         this.m_damageFeedback = new DamageFeedback(this.m_audioManager);
         this.m_bulletBarn.onLocalHurt = (dir) => this.m_damageFeedback.hurt(dir);
@@ -378,6 +388,10 @@ export class Game {
                 );
             }
         }
+        this.m_watch = this.m_watchNext ? this.startWatching() : null;
+        // (somebody else's reload, in the middle of the screen)
+        this.m_uiManager.m_pieTimer.container.renderable = !this.m_watch;
+
         // Render ordering
         this.m_debugDisplay = new PIXI.Graphics();
         this.cinematic = new CinematicOverlay();
@@ -398,6 +412,7 @@ export class Game {
             // the blizzard's white-out: over the world, under the HUD and the minimap
             this.m_blizzard.container,
             this.cinematic.container,
+            this.m_watch?.container,
             this.m_touch.container,
             this.m_emoteBarn.container,
             this.m_uiManager.container,
@@ -455,6 +470,34 @@ export class Game {
         this.initialized = true;
     }
 
+    /** a match between bots: no character, only a camera (watchMode.ts) */
+    private startWatching() {
+        return new WatchMode(
+            this.m_audioManager,
+            this.m_localization,
+            (action, playerId = 0) => {
+                const msg = new net.SpectateMsg();
+                msg.action = action;
+                msg.playerId = playerId;
+                this.m_sendMessage(net.MsgType.Spectate, msg, 128);
+            },
+            {
+                won: (player) => {
+                    const kills = this.m_watch!.killsOf(player.__id);
+                    this.m_matchEvents.winner(this.m_playerBarn.getPlayerName(player.__id, 0, false), kills);
+                    this.victoryMusic = this.m_audioManager.playSound(this.m_map.getMapDef().biome.ambience.music, {
+                        channel: "music",
+                        delay: 1300,
+                        forceStart: true,
+                    });
+                },
+                // (between two frames: this runs while the match is being drawn)
+                next: () => setTimeout(() => this.m_watch && this.onWatchNext(), 0),
+                leave: () => this.m_uiManager.quitGame(),
+            },
+        );
+    }
+
     free() {
         if (this.m_connection) {
             this.m_connection.resetAndClose();
@@ -473,6 +516,8 @@ export class Game {
             this.m_airdropBarn.m_free();
             this.m_vehicleBarn.m_free();
             this.m_speedometer.free();
+            this.m_watch?.free();
+            this.m_watch = null;
             this.m_planeBarn.m_free();
             this.m_map.m_free();
             this.m_particleBarn.m_free();
@@ -563,10 +608,12 @@ export class Game {
         // riding, you see more of what you are heading for
         const ride = this.m_activePlayer.vehicle;
         this.m_camera.m_updateLead(dt, ride ? v2.mul(ride.vel, 0.17) : v2.create(0, 0));
-        this.m_camera.m_pos = v2.add(this.m_activePlayer.m_visualPos, this.m_camera.m_lead);
+        this.m_camera.m_pos = this.m_watch
+            ? this.m_watch.updateCamera(dt, this.m_camera, this.m_activePlayer, this.m_playerBarn)
+            : v2.add(this.m_activePlayer.m_visualPos, this.m_camera.m_lead);
         this.m_camera.m_updateKick(dt);
         this.m_camera.m_applyShake();
-        const zoom = this.m_activePlayer.m_getZoom();
+        const zoom = this.m_watch?.zoom ?? this.m_activePlayer.m_getZoom();
 
         const minDim = math.min(
             this.m_camera.m_screenWidth,
@@ -586,6 +633,11 @@ export class Game {
             // and a drift up, so the winner settles under the stats panel instead of behind it
             const halfHeight = this.m_camera.m_screenHeight / 2 / (this.m_camera.m_zoom * this.m_camera.m_ppu);
             this.m_camera.m_pos = v2.add(this.m_camera.m_pos, v2.create(0, push * halfHeight * 0.45));
+        }
+        if (this.m_watch?.takeSnap()) {
+            this.m_camera.m_zoom = this.m_camera.m_targetZoom;
+            // (it was about someone who is no longer on screen)
+            this.m_ui2Manager.hideKillMessage();
         }
         const zoomLerpIn = this.m_activePlayer.zoomFast ? 3 : 2;
         const zoomLerpOut = this.m_activePlayer.zoomFast ? 3 : 1.4;
@@ -1001,7 +1053,11 @@ export class Game {
         );
         this.m_flareBarn.m_update(dt, this.m_map, this.m_activePlayer, this.m_renderer);
         this.m_hitMarkers.update(dt, this.m_camera);
-        this.m_damageFeedback.update(dt, this.m_camera, this.m_activePlayer);
+        if (this.m_watch) {
+            this.m_watch.update(dt, this.m_camera, this.m_activePlayer, this.m_playerBarn, this.m_map);
+        } else {
+            this.m_damageFeedback.update(dt, this.m_camera, this.m_activePlayer);
+        }
         this.m_deathFx.update(dt, this.m_activePlayer, !this.m_spectating && this.m_activeId === this.m_localId);
         this.m_blizzard.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
         this.m_dayCycle.update(
@@ -1579,9 +1635,18 @@ export class Game {
                 this.m_processGameUpdate(msg);
                 break;
             }
+            case net.MsgType.Watch: {
+                const msg = new net.WatchMsg();
+                msg.deserialize(stream);
+                this.m_watch?.receive(msg, this.m_playerBarn);
+                // (the connection closes a few seconds later: nothing went wrong)
+                if (msg.winnerId) this.m_gameOver = true;
+                break;
+            }
             case net.MsgType.Kill: {
                 const msg = new net.KillMsg();
                 msg.deserialize(stream);
+                if (msg.killed && msg.killCreditId) this.m_watch?.countKill(msg.killCreditId, msg.killerKills);
                 const sourceType = msg.itemSourceType || msg.mapSourceType;
                 const activeTeamId = this.m_playerBarn.getPlayerInfo(
                     this.m_activeId,
@@ -1721,7 +1786,7 @@ export class Game {
                             duration: 3.6,
                             priority: 3,
                         });
-                        this.m_audioManager.playSound("golem_roar_01", { channel: "ui", volumeScale: 0.9 });
+                        this.m_audioManager.playSound("golem_roar_01", { channel: "sfx", volumeScale: 0.9 });
                     } else if (msg.killed) {
                         this.m_announcer.show({
                             text: "THE GOLEM HAS FALLEN",
@@ -1835,6 +1900,8 @@ export class Game {
             case net.MsgType.GameOver: {
                 const msg = new net.GameOverMsg();
                 msg.deserialize(stream);
+                // whoever is on screen died or won: watch mode has its own way of telling
+                if (this.m_watch) break;
                 this.m_gameOver = msg.gameOver;
                 const localTeamId = this.m_playerBarn.getPlayerInfo(
                     this.m_localId,

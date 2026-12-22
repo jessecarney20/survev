@@ -98,6 +98,7 @@ export class SiteInfo {
 
                 btn.toggle(style.enabled);
             }
+            $("#btn-watch").toggle(!!this.info.watchMode);
             const supportsTeam = this.info.modes.some((s) => s.enabled && s.teamMode > 1);
             $("#btn-join-team, #btn-create-team").toggle(supportsTeam);
 

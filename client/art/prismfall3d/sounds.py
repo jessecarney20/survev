@@ -359,6 +359,26 @@ def geyser_whoosh():
     return reverb(y * env * 0.8 + pop, 0.6, 0.15)[: len(tt)]
 
 
+def watch_wipe():
+    """Watch mode's picture jumping: a soft rush of air going past, with a glint of bells."""
+    dur = 0.75
+    tt = t(dur)
+    noise = rng.standard_normal(len(tt))
+    y = np.zeros(len(tt))
+    chunk = int(0.04 * SR)
+    for i in range(0, len(tt) - chunk, chunk // 2):
+        c = (i + chunk / 2) / SR
+        # up as it comes, down as it goes
+        lo = 350 + 2600 * np.exp(-((c - 0.3) / 0.13) ** 2)
+        y[i:i + chunk] += fft_filter(noise[i:i + chunk] * np.hanning(chunk), lo, lo * 2.4)
+    env = np.exp(-((tt - 0.3) / 0.14) ** 2)
+    glint = sum(
+        np.sin(2 * np.pi * f * tt) * np.exp(-np.clip(tt - s, 0, None) * 9) * (tt > s) * a
+        for f, s, a in ((2093, 0.26, 0.07), (2637, 0.32, 0.06), (3136, 0.38, 0.05))
+    )
+    return reverb(y * env + glint, 0.5, 0.16)[: len(tt)]
+
+
 def golem_roar():
     """The Frost Golem waking: a deep grinding roar with ice cracking through it."""
     dur = 2.4
@@ -473,6 +493,9 @@ def bunker_loop():
 if __name__ == "__main__":
     import sys
 
+    if sys.argv[1:] == ["watch"]:
+        write_mp3(watch_wipe(), os.path.join(AUDIO, "ui", "watch_wipe_01.mp3"), "96k")
+        sys.exit()
     if sys.argv[1:] == ["sled"]:
         write_loop(sled_engine(), os.path.join(AUDIO, "sfx", "sled_engine_01.wav"))
         write_loop(sled_slide(), os.path.join(AUDIO, "sfx", "sled_slide_01.wav"))

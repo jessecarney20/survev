@@ -67,6 +67,7 @@ class GameServer {
             autoFill: body.autoFill,
             mapName: body.mapName,
             teamMode: body.teamMode,
+            watch: body.watch,
             playerData: body.playerData,
         });
         if (!game) {

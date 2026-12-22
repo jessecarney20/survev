@@ -75,15 +75,16 @@ export class MatchEvents {
 
     /** the watched player's team won */
     victory(team: boolean) {
-        this.announcer.show({
-            text: "VICTORY",
-            from: "#fff7d6",
-            to: "#ffb02e",
-            sub: team ? "YOUR TEAM IS THE LAST STANDING" : "LAST ONE STANDING",
-            big: true,
-            duration: 5,
-            priority: 9,
-        });
+        this.celebrate("VICTORY", team ? "YOUR TEAM IS THE LAST STANDING" : "LAST ONE STANDING");
+    }
+
+    /** watch mode: someone won the match */
+    winner(name: string, kills: number) {
+        this.celebrate(name.toUpperCase(), `WINS THE MATCH WITH ${kills} ${kills === 1 ? "KILL" : "KILLS"}`);
+    }
+
+    private celebrate(text: string, sub: string) {
+        this.announcer.show({ text, from: "#fff7d6", to: "#ffb02e", sub, big: true, duration: 5, priority: 9 });
         this.audioManager.playSound("victory_fanfare_01", { channel: "ui", volumeScale: 0.9 });
         this.fireworks?.stop();
         this.fireworks = new Fireworks(this.audioManager, 6.5);

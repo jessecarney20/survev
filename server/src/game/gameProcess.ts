@@ -126,6 +126,7 @@ class ServerGame extends Game {
             teamMode: this.teamMode,
             mapName: this.mapName,
             canJoin: this.canJoin,
+            canWatch: this.canWatch,
             aliveCount: this.aliveCount,
             startedTime: this.startedTime,
             stopped: this.stopped,
@@ -145,8 +146,8 @@ class ServerGame extends Game {
     }
 
     override _saveGameToDatabase() {
-        // don't save games that never started
-        if (!this.started) return;
+        // don't save games that never started, or that nobody played in
+        if (!this.started || this.config.watch) return;
 
         const players = this.modeManager.getPlayersSortedByRank();
         /**
@@ -220,6 +221,9 @@ process.on("message", (msg: ProcessMsg) => {
             break;
         case ProcessMsgType.AddSpectateToken:
             game.addSpectateToken(msg.token, msg.data);
+            break;
+        case ProcessMsgType.AddWatchTokens:
+            game.addWatchTokens(msg.tokens);
             break;
     }
 });

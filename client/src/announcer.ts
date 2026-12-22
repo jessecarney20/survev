@@ -37,8 +37,12 @@ text-shadow:0 1px 2px rgba(0,0,0,.8)}
 17%{transform:translateX(-50%) scale(1)}
 80%{opacity:1;transform:translateX(-50%) translateY(0)}
 100%{opacity:0;transform:translateX(-50%) translateY(-14px)}}
-@media (max-width:700px){#announcer{padding:6px 40px 8px}#announcer .an-name{font-size:32px}
-#announcer.an-big .an-name{font-size:54px}#announcer .an-sub{font-size:12px}}
+/* on lower screens: above the red zone messages (#ui-announcement), which come at the same moments */
+@media (max-height:860px){#announcer,#announcer.an-big{top:auto;bottom:calc(100% - 174px)}
+#announcer.an-big .an-name{font-size:76px}}
+@media (max-width:850px),(max-height:480px){#announcer,#announcer.an-big{padding:6px 40px 8px}
+#announcer .an-name{font-size:32px}#announcer.an-big .an-name{font-size:46px}#announcer .an-sub{font-size:12px}}
+@media (max-height:480px){#announcer,#announcer.an-big{bottom:calc(100% - 82px)}}
 `;
 
 export class Announcer {

@@ -4,7 +4,8 @@
 // killed everyone. Used to tune how bots fight.
 //
 //   cd server && pnpm botSim --map prismfall --bots 50 --runs 3 --difficulty normal
-//   (--verbose lists every death, --why explains each kill after the first 100 seconds)
+//   (--verbose lists every death, --why explains each kill after the first 100 seconds,
+//   --watch makes it a watched match and reports what its camera shows)
 //
 
 import { parseArgs } from "node:util";
@@ -14,10 +15,12 @@ import { DamageType, GameConfig, TeamMode } from "../../shared/gameConfig.ts";
 import type { BotDifficulty } from "../../shared/net/editMsg.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
 import { Config } from "./config.ts";
+import { WIPE_DISTANCE } from "./game/director.ts";
 import { Game } from "./game/game.ts";
 import { BulletBarn, type BulletParams } from "./game/objects/bullet.ts";
 import type { DamageParams } from "./game/objects/gameObject.ts";
 import { Player } from "./game/objects/player.ts";
+import { NoOpSocket } from "./game/socket.ts";
 
 const { values: args } = parseArgs({
     options: {
@@ -28,6 +31,7 @@ const { values: args } = parseArgs({
         difficulty: { type: "string" },
         verbose: { type: "boolean", default: false },
         why: { type: "boolean", default: false },
+        watch: { type: "boolean", default: false },
     },
 });
 
@@ -53,6 +57,19 @@ let shots = 0;
 let hits = 0;
 /** people run over by snowmobiles */
 let rammed = 0;
+/** --watch: what the camera of a watched match shows (director.ts) */
+let show = {
+    cuts: 0,
+    wipes: 0,
+    fight: 0,
+    anywhere: 0,
+    time: 0,
+    riding: 0,
+    alone: 0,
+    kills: 0,
+    killsSeen: 0,
+    shots: [] as number[],
+};
 /** every attacker -> victim pair that traded damage, and the ones that ended in a kill */
 let fights = new Set<string>();
 let fatalFights = 0;
@@ -103,6 +120,24 @@ Player.prototype.kill = function(this: Player, params: DamageParams) {
                 );
             }
         }
+        if (args.why && params.source === this) {
+            const { damageType, amount, gameSourceType, mapSourceType, weaponSourceType } = params;
+            const stack = (new Error().stack ?? "").split("\n").slice(2)
+                .map((l) => l.match(/at (\S+) .*?(\w+\.ts):(\d+)/)).filter((m) => !!m)
+                .map((m) => `${m[1]} ${m[2]}:${m[3]}`).slice(0, 7);
+            console.log(
+                `     self-kill ${currentGame.startedTime.toFixed(0)}s "${this.name}" health was ${this.health}`,
+                JSON.stringify({ damageType, amount, gameSourceType, mapSourceType, weaponSourceType }),
+                `holding ${this.activeWeapon}, riding ${!!this.vehicle}, airborne ${this.airborne.toFixed(1)}\n       ${
+                    stack.join(" < ")
+                }`,
+            );
+        }
+        const star = currentGame.director.star;
+        if (star) {
+            show.kills++;
+            if (star === this || Math.hypot(star.pos.x - this.pos.x, star.pos.y - this.pos.y) < 28) show.killsSeen++;
+        }
         const armed = [GameConfig.WeaponSlot.Primary, GameConfig.WeaponSlot.Secondary].some(
             (slot) => !!this.weapons[slot].type,
         );
@@ -129,8 +164,27 @@ function runMatch(run: number) {
     rammed = 0;
     fights = new Set();
     fatalFights = 0;
-    const game = new Game(`sim${run}`, { mapName: args.map as MapDefKey, teamMode: TeamMode.Solo });
+    const game = new Game(`sim${run}`, {
+        mapName: args.map as MapDefKey,
+        teamMode: TeamMode.Solo,
+        watch: args.watch,
+    });
     currentGame = game;
+    const viewer = args.watch ? game.clientBarn.addWatcherClient(new NoOpSocket()).viewer : undefined;
+    show = {
+        cuts: 0,
+        wipes: 0,
+        fight: 0,
+        anywhere: 0,
+        time: 0,
+        riding: 0,
+        alone: 0,
+        kills: 0,
+        killsSeen: 0,
+        shots: [],
+    };
+    let star: Player | undefined;
+    let starSince = 0;
     if (args.difficulty) game.botBarn.setDifficulty(args.difficulty as BotDifficulty);
     const total = Number(args.bots) + 1;
     for (let i = 0; i < total; i++) game.botBarn.addBot(i);
@@ -146,6 +200,29 @@ function runMatch(run: number) {
     while (!game.over && !game.stopped && game.startedTime < Number(args.time)) {
         game.update(DT);
         if (++ticks % 2 === 0) game.netSync();
+        if (args.watch && game.started && game.director.star) {
+            const now = game.director.star;
+            if (now !== star) {
+                if (star) {
+                    show.cuts++;
+                    show.shots.push(game.startedTime - starSince);
+                    if (Math.hypot(star.pos.x - now.pos.x, star.pos.y - now.pos.y) > WIPE_DISTANCE) show.wipes++;
+                }
+                star = now;
+                starSince = game.startedTime;
+            }
+            show.time += DT;
+            const foe = (viewer as unknown as { foe?: Player } | undefined)?.foe;
+            if (foe) show.fight += DT;
+            if (game.botBarn.bots.some((b) => b.target && !b.target.dead && b.visible && !b.player.dead)) {
+                show.anywhere += DT;
+            }
+            if (now.vehicle) show.riding += DT;
+            const near = game.playerBarn.livingPlayers.some((p) =>
+                p !== now && Math.hypot(p.pos.x - now.pos.x, p.pos.y - now.pos.y) < 28
+            );
+            if (!foe && !now.vehicle && !near) show.alone += DT;
+        }
         if (game.frostGolem.player && golemWoke < 0) golemWoke = game.startedTime;
         if (game.frostGolem.player?.dead && golemFell < 0) golemFell = game.startedTime;
         const legend = game.map.legendaryCrate;
@@ -200,6 +277,20 @@ function runMatch(run: number) {
             } times, ${rammed} people hit, bailed out ${sum("bailed")} times, ${
                 sleds.filter((s) => s.dead).length
             } of ${sleds.length} blown up`,
+        );
+    }
+
+    if (args.watch) {
+        const lengths = [...show.shots].sort((a, b) => a - b);
+        const share = (n: number) => `${((n / Math.max(0.1, show.time)) * 100).toFixed(0)}%`;
+        console.log(
+            `   camera: ${show.cuts} cuts (${show.wipes} with a wipe), shots of ${
+                (show.time / Math.max(1, show.cuts + 1)).toFixed(1)
+            } s on average (${lengths[0]?.toFixed(1)} to ${lengths.at(-1)?.toFixed(1)}), a fight on screen ${
+                share(show.fight)
+            } of the time (somewhere on the map ${share(show.anywhere)}), a ride ${
+                share(show.riding)
+            }, nobody else around ${share(show.alone)}, ${show.killsSeen} of ${show.kills} kills seen`,
         );
     }
 

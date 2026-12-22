@@ -1556,6 +1556,512 @@ img {
     color: white;
 }
 
+/* *
+ * watch mode: a bot match shown like a broadcast (watchMode.ts)
+ */
+#ui-watch {
+    position: absolute;
+    inset: 0;
+    color: #ffffff;
+    font-family: "Roboto Condensed", Arial, sans-serif;
+}
+
+body:not(.watching) #ui-watch > * {
+    display: none;
+}
+
+/* what only makes sense while playing */
+body.watching #ui-bottom-center-0,
+body.watching #ui-bottom-center-left,
+body.watching #ui-bottom-center-right,
+body.watching #ui-bottom-right,
+body.watching #ui-right-center,
+body.watching #ui-equipped-ammo-wrapper,
+body.watching #ui-top-center-scopes-wrapper,
+body.watching #ui-spectate-text,
+body.watching #ui-spectate-options-wrapper,
+body.watching #ui-lower-center,
+body.watching #ui-announcement,
+body.watching #ui-spec-counter,
+body.watching #ui-sled {
+    display: none !important;
+}
+
+#ui-watch-corner {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 200px;
+}
+
+#ui-watch-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 10px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #ff4757, #c9152b);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+#ui-watch-live i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ffffff;
+    animation: watch-live 1.4s ease-in-out infinite;
+}
+
+@keyframes watch-live {
+    50% {
+        opacity: 0.2;
+    }
+}
+
+#ui-watch-table {
+    margin-top: 8px;
+    padding: 7px 6px 6px;
+    border-radius: 6px;
+    background: rgba(10, 20, 36, 0.66);
+}
+
+#ui-watch-table-title {
+    padding: 0 6px 5px;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #a9c6dc;
+}
+
+#ui-watch a {
+    pointer-events: all;
+    cursor: pointer;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.ui-watch-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 20px;
+}
+
+.ui-watch-row b {
+    width: 12px;
+    color: #ffcf4a;
+}
+
+.ui-watch-row-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-watch-row-kills {
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-watch-row:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.ui-watch-row.on {
+    background: rgba(79, 195, 247, 0.34);
+}
+
+#ui-watch .ui-watch-row.dead {
+    cursor: default;
+    opacity: 0.45;
+}
+
+.ui-watch-row.dead .ui-watch-row-name {
+    text-decoration: line-through;
+}
+
+/* the two sides of the fight */
+#ui-watch-card {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+#ui-watch-card.on {
+    opacity: 1;
+}
+
+.ui-watch-fighter {
+    --side: #8fe3ff;
+    --side-deep: #2d8fd6;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 330px;
+    padding: 8px 14px 9px 10px;
+    border-radius: 8px;
+    border-left: 5px solid var(--side);
+    background: linear-gradient(90deg, rgba(10, 20, 36, 0.86), rgba(10, 20, 36, 0.66));
+}
+
+#ui-watch-foe {
+    --side: #ff8c97;
+    --side-deep: #e5283c;
+    flex-direction: row-reverse;
+    padding: 8px 10px 9px 14px;
+    border-left: 0;
+    border-right: 5px solid var(--side);
+    background: linear-gradient(270deg, rgba(10, 20, 36, 0.86), rgba(10, 20, 36, 0.66));
+}
+
+/* the other side slides in when there is one */
+#ui-watch-foe, #ui-watch-vs {
+    max-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    border-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-width 0.28s ease-out, opacity 0.2s;
+}
+
+#ui-watch-card.versus #ui-watch-foe {
+    max-width: 330px;
+    padding: 8px 10px 9px 14px;
+    border-right-width: 5px;
+    opacity: 1;
+}
+
+#ui-watch-vs {
+    text-align: center;
+    font-size: 30px;
+    font-weight: 700;
+    font-style: italic;
+    color: #ffffff;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 14px rgba(255, 71, 87, 0.9);
+}
+
+#ui-watch-card.versus #ui-watch-vs {
+    width: 60px;
+    max-width: 60px;
+    opacity: 1;
+}
+
+.ui-watch-icon {
+    flex: none;
+    width: 62px;
+    height: 44px;
+    background: center / contain no-repeat;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+
+.ui-watch-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.ui-watch-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+#ui-watch-foe .ui-watch-line {
+    flex-direction: row-reverse;
+}
+
+.ui-watch-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 26px;
+}
+
+.ui-watch-kills {
+    flex: none;
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffcf4a;
+}
+
+.ui-watch-bar {
+    position: relative;
+    height: 15px;
+    margin-top: 3px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.ui-watch-bar-left, .ui-watch-bar-lost {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+}
+
+#ui-watch-foe .ui-watch-bar-left, #ui-watch-foe .ui-watch-bar-lost {
+    left: auto;
+    right: 0;
+}
+
+.ui-watch-bar-left {
+    background: linear-gradient(180deg, var(--side), var(--side-deep));
+}
+
+/* what a hit took off stays on for a moment */
+.ui-watch-bar-lost {
+    background: #ffffff;
+    transition: width 0.45s ease-in 0.35s;
+}
+
+.ui-watch-fighter.low .ui-watch-bar-left {
+    animation: watch-low 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes watch-low {
+    to {
+        filter: brightness(1.6);
+    }
+}
+
+.ui-watch-health {
+    position: absolute;
+    right: 6px;
+    top: -1px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 17px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+#ui-watch-foe .ui-watch-health {
+    right: auto;
+    left: 6px;
+}
+
+#ui-watch-controls {
+    position: absolute;
+    right: 12px;
+    bottom: 20px;
+    display: flex;
+    gap: 6px;
+}
+
+#ui-watch-controls a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 6px;
+    background: rgba(10, 20, 36, 0.72);
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+#ui-watch-controls a:hover {
+    background: rgba(40, 74, 110, 0.9);
+}
+
+#ui-watch-controls svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#ui-watch-controls #btn-watch-auto.on {
+    background: linear-gradient(180deg, #3fb0ea, #1f78b8);
+}
+
+#ui-watch-next-match {
+    position: absolute;
+    left: 50%;
+    bottom: 104px;
+    transform: translateX(-50%);
+    padding: 6px 18px;
+    border-radius: 20px;
+    background: rgba(10, 20, 36, 0.72);
+    font-size: 18px;
+    font-weight: 700;
+    opacity: 0;
+}
+
+#ui-watch.over #ui-watch-next-match {
+    opacity: 1;
+}
+
+@media (max-height: 768px), (max-width: 1200px) {
+    #ui-watch-corner {
+        transform: scale(0.85);
+        transform-origin: top left;
+    }
+    #ui-watch-card {
+        transform: translateX(-50%) scale(0.85);
+        transform-origin: bottom;
+        bottom: 14px;
+    }
+    #ui-watch-controls {
+        transform: scale(0.85);
+        transform-origin: bottom right;
+        bottom: 14px;
+    }
+    #ui-watch-next-match {
+        bottom: 86px;
+    }
+}
+
+@media (max-width: 900px) {
+    #ui-watch-table {
+        display: none;
+    }
+    #ui-watch-card {
+        transform: translateX(-50%) scale(0.62);
+    }
+    #ui-watch-controls {
+        top: 60px;
+        bottom: auto;
+        transform-origin: top right;
+    }
+}
+
+/* the kill message sits above the card */
+body.watching #ui-bottom-center-1 {
+    bottom: 128px;
+}
+
+#watch-wipe {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    overflow: hidden;
+    pointer-events: none;
+    visibility: hidden;
+    font-family: "Roboto Condensed", Arial, sans-serif;
+}
+
+#watch-wipe.in, #watch-wipe.out {
+    visibility: visible;
+}
+
+#watch-wipe-pane {
+    position: absolute;
+    top: -5%;
+    bottom: -5%;
+    left: -30%;
+    right: -30%;
+    transform: translateX(-135%) skewX(-14deg);
+    background: linear-gradient(90deg, #0b1930, #1c4a78 50%, #0b1930);
+    box-shadow:
+        -14px 0 0 #eaf8ff,
+        -34px 0 0 #ff4757,
+        -48px 0 0 #ffcf4a,
+        14px 0 0 #eaf8ff,
+        34px 0 0 #ff4757,
+        48px 0 0 #ffcf4a;
+}
+
+#watch-wipe.in #watch-wipe-pane {
+    transform: translateX(0) skewX(-14deg);
+    transition: transform 0.28s cubic-bezier(0.5, 0, 0.75, 0.6);
+}
+
+#watch-wipe.out #watch-wipe-pane {
+    transform: translateX(135%) skewX(-14deg);
+    transition: transform 0.5s cubic-bezier(0.25, 0.4, 0.4, 1);
+}
+
+#watch-wipe.now #watch-wipe-pane {
+    transition: none;
+}
+
+#watch-wipe-words {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    text-align: center;
+    color: #ffffff;
+    opacity: 0;
+}
+
+#watch-wipe.in.titled #watch-wipe-words {
+    opacity: 1;
+    transition: opacity 0.25s 0.2s;
+}
+
+#watch-wipe-title {
+    font-size: 64px;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+#watch-wipe-sub {
+    margin-top: 4px;
+    font-size: 20px;
+    color: #a9d8f5;
+}
+
+#watch-wipe-dots {
+    margin-top: 18px;
+}
+
+#watch-wipe-dots i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin: 0 5px;
+    border-radius: 50%;
+    background: #ff4757;
+    animation: watch-dots 0.9s ease-in-out infinite alternate;
+}
+
+#watch-wipe-dots i:nth-child(2) {
+    background: #ffcf4a;
+    animation-delay: 0.3s;
+}
+
+#watch-wipe-dots i:nth-child(3) {
+    background: #3ddc84;
+    animation-delay: 0.6s;
+}
+
+@keyframes watch-dots {
+    from {
+        transform: scale(0.6);
+        opacity: 0.5;
+    }
+}
+
 #ui-leaderboard-wrapper {
     position: absolute;
     color: #ffffff;
