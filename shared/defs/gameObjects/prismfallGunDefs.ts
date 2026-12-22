@@ -1,3 +1,4 @@
+import { v2, type Vec2 } from "../../utils/v2.ts";
 import { type BulletDef, BulletDefs } from "./bulletDefs.ts";
 import { type GunDef, GunDefs } from "./gunDefs.ts";
 
@@ -8,13 +9,20 @@ import { type GunDef, GunDefs } from "./gunDefs.ts";
 // held in the hands: img/guns/gun-3d-<id>-top.png.
 //
 
-function gun(id: string, base: string, name: string, overrides: Partial<GunDef>): GunDef {
+function gun(
+    id: string,
+    base: string,
+    name: string,
+    // where the left hand holds it (it should not cover the best part of the picture)
+    leftHandOffset: Vec2,
+    overrides: Partial<GunDef>,
+): GunDef {
     const def = GunDefs[base];
     return {
         ...def,
         ...overrides,
         name,
-        lootImg: { ...def.lootImg, sprite: `loot-weapon-3d-${id}.img` },
+        lootImg: { ...def.lootImg, sprite: `loot-weapon-3d-${id}.img`, scale: 0.2 },
         // a shot synthesized for this gun (client/art/prismfall3d/sounds.py)
         sound: { ...def.sound, shoot: `${id}_01` },
         worldImg: {
@@ -22,6 +30,7 @@ function gun(id: string, base: string, name: string, overrides: Partial<GunDef>)
             sprite: `gun-3d-${id}-top.img`,
             scale: { x: 0.5, y: 0.5 },
             tint: 0xffffff,
+            leftHandOffset,
             magImg: undefined,
         },
     };
@@ -57,8 +66,8 @@ export const PrismfallBulletDefs: Record<string, BulletDef> = {
 };
 
 export const PrismfallGunDefs: Record<string, GunDef> = {
-    // fast and steady 9mm SMG with a curled candy-cane stock
-    candycane_smg: gun("candycane_smg", "mp5", "Candy Cane SMG", {
+    // fast and steady 9mm SMG fed from a candy cane, with gumdrops to aim along
+    candycane_smg: gun("candycane_smg", "mp5", "Candy Cane SMG", v2.create(4, 1.5), {
         quality: 1,
         fireDelay: 0.075,
         maxClip: 36,
@@ -69,29 +78,29 @@ export const PrismfallGunDefs: Record<string, GunDef> = {
         shotSpread: 2.5,
         bulletType: "bullet_candycane",
     }),
-    // a pump shotgun in a toy soldier's red and gold, with a tighter spread
-    nutcracker: gun("nutcracker", "m870", "Nutcracker", {
+    // a pump shotgun with a toy soldier lying on it, and a tighter spread
+    nutcracker: gun("nutcracker", "m870", "Nutcracker", v2.create(14, 1), {
         quality: 1,
         shotSpread: 8,
         bulletType: "bullet_nutcracker",
     }),
-    // bolt-action sniper with an ice-crystal stock and scope rings
-    frostbite_rifle: gun("frostbite_rifle", "mosin", "Frostbite", {
+    // bolt-action sniper that ice has grown over
+    frostbite_rifle: gun("frostbite_rifle", "mosin", "Frostbite", v2.create(7, 0.5), {
         quality: 1,
         bulletType: "bullet_frostbite",
     }),
-    // a light machine gun fed from a drum of sleigh bells
-    sleighbell: gun("sleighbell", "m249", "Sleighbell", {
+    // a light machine gun fed from a gift box; its muzzle is a golden bell
+    sleighbell: gun("sleighbell", "m249", "Sleighbell", v2.create(11, 1), {
         bulletType: "bullet_sleighbell",
     }),
-    // a 5.56 rifle with a glowing crystal core; purple tracers
-    prism_blaster: gun("prism_blaster", "m4a1", "Prism Blaster", {
+    // a 5.56 rifle, a white shell round a glowing crystal; purple tracers
+    prism_blaster: gun("prism_blaster", "m4a1", "Prism Blaster", v2.create(5, 1), {
         quality: 1,
         fireDelay: 0.08,
         bulletType: "bullet_prism",
     }),
-    // a marksman rifle with an icicle bayonet
-    icicle_dmr: gun("icicle_dmr", "mk12", "Icicle", {
+    // a marksman rifle whose barrel is one long icicle
+    icicle_dmr: gun("icicle_dmr", "mk12", "Icicle", v2.create(-1, 1), {
         quality: 1,
         bulletType: "bullet_icicle",
     }),

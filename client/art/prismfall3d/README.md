@@ -50,7 +50,7 @@ a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
 | `northpole.py` | Every object of the North Pole map, and the gingerbread houses also used in the village |
 | `render_all.py` | Renders everything (or the names you give it) with Cycles and saves the `.blend` sources |
 | `finish.py` | Halves the renders into game sprites in `client/public/img/map/prismfall3d-*.png` and writes the band heights to `shared/defs/mapObjects/obstacles/prismfall3dBands.ts` |
-| `guns.py`, `finish_guns.py` | The six new guns: a side view for the loot icon and a top view held in the hands |
+| `guns.py`, `finish_guns.py` | The six holiday guns: from the side for the icon, and from above, held in the hands. Its parts (tubes, lathes, crystals, bows, bells) are what the other guns are built from too |
 | `player_shading.py` | The world-fixed sphere shading and soft shadow drawn on players |
 | `snow_tile.py` | The seamless snow ground (`client/public/img/prismfall/snow-tile.png`, 32 px per unit) |
 | `vehicles.py`, `finish_vehicles.py` | The two snowmobiles (body, skis, track, wreck) and their parking deck |
