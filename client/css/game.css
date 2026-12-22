@@ -1587,6 +1587,31 @@ body.watching #ui-sled {
     display: none !important;
 }
 
+/* the flight in (sleighFlight.ts): nothing to shoot with or to heal yet, so the view is clear */
+#ui-bottom-center-0,
+#ui-bottom-center-left,
+#ui-bottom-center-right,
+#ui-bottom-right,
+#ui-right-center,
+#ui-equipped-ammo-wrapper,
+#ui-top-center-scopes-wrapper {
+    transition: opacity 0.5s;
+}
+
+body.in-the-air #ui-bottom-center-0,
+body.in-the-air #ui-bottom-center-left,
+body.in-the-air #ui-bottom-center-right,
+body.in-the-air #ui-bottom-right,
+body.in-the-air #ui-right-center,
+body.in-the-air #ui-equipped-ammo-wrapper,
+body.in-the-air #ui-top-center-scopes-wrapper {
+    opacity: 0;
+}
+
+body.in-the-air #ui-waiting-text, body.in-the-air #ui-announcement {
+    visibility: hidden;
+}
+
 #ui-watch-corner {
     position: absolute;
     top: 12px;

@@ -194,6 +194,8 @@ export interface MapDef {
         };
         /** Prismfall's boss: when it wakes (server/src/game/frostGolem.ts) */
         frostGolem?: { circleIdx: number; wait: number };
+        /** everyone arrives on one big sleigh and jumps off it (server/src/game/sleighDrop.ts) */
+        sleighDrop?: boolean;
         roles?: {
             timings: Array<{
                 role: string | (() => string);

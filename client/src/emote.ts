@@ -197,6 +197,8 @@ export class EmoteBarn {
         baseScale: number;
         sprite: PIXI.Sprite;
         posOffset: Vec2;
+        /** over somebody on the sleigh, between fifty others: small */
+        crowded?: boolean;
         isNew: boolean;
         type: string;
         playerId: number;
@@ -1057,6 +1059,7 @@ export class EmoteBarn {
                     targetPos = v2.copy(targetPlayer.m_visualPos);
                     targetLayer = targetPlayer.layer;
                     hasTarget = true;
+                    emote.crowded = targetPlayer.aloft;
                 }
 
                 if (!hasTarget) {
@@ -1307,7 +1310,8 @@ export class EmoteBarn {
                     v2.mul(emote.posOffset, 1 / math.clamp(camera.m_zoom, 0.75, 1)),
                 );
                 const screenPos = camera.m_pointToScreen(pos);
-                const screenScale = scale * emote.baseScale * math.clamp(camera.m_zoom, 0.9, 1.75);
+                const smallest = emote.crowded ? 0.55 : 0.9;
+                const screenScale = scale * emote.baseScale * math.clamp(camera.m_zoom, smallest, 1.75);
 
                 emote.container.position.set(screenPos.x, screenPos.y);
                 emote.container.scale.set(screenScale, screenScale);

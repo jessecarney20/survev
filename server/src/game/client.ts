@@ -9,6 +9,7 @@ import type { GameWsDisconnectReason } from "../../../shared/types/api.ts";
 import { coldet } from "../../../shared/utils/coldet.ts";
 import { collider } from "../../../shared/utils/collider.ts";
 import { math } from "../../../shared/utils/math.ts";
+import { DropConfig } from "../../../shared/utils/sleighDrop.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2 } from "../../../shared/utils/v2.ts";
 import { Config } from "../config.ts";
@@ -457,10 +458,13 @@ export class Client {
         viewer?.update(dt, this.spectating);
 
         // (a viewer's camera wanders off the player it follows, client/src/watchMode.ts)
-        const targetZoom = viewer ? WATCH_VIEW : this.spectating?.zoom ?? this.player?.zoom ?? 1;
+        let targetZoom = viewer ? WATCH_VIEW : this.spectating?.zoom ?? this.player?.zoom ?? 1;
+        // from up on the sleigh one sees a lot, and less and less on the way down
+        const height = (this.spectating ?? this.player)?.dropHeight ?? 0;
+        if (height > 0) targetZoom = Math.max(targetZoom, math.lerp(height, targetZoom, DropConfig.zoom));
 
         // lerp towards the target zoom
-        if (math.eqAbs(this._cullingZoom, targetZoom, 0.1)) {
+        if (math.eqAbs(this._cullingZoom, targetZoom, 0.1) || (this._firstUpdate && height > 0)) {
             this._cullingZoom = targetZoom;
         } else {
             this._cullingZoom = math.lerp(dt * 4, this._cullingZoom, targetZoom);
@@ -533,6 +537,10 @@ export class Client {
         // client crashes if active player is not visible
         // so make sure its always added to visible objects
         newVisibleObjects.add(player);
+        // whoever is in the air is not on the grid
+        for (const flyer of game.sleigh.flyers) {
+            if (coldet.testCircleAabb(flyer.pos, 6, rect.min, rect.max)) newVisibleObjects.add(flyer);
+        }
 
         for (const obj of this.visibleObjects) {
             if (!newVisibleObjects.has(obj)) {
@@ -734,6 +742,7 @@ export class Client {
 
         msgStream.serializeMsg(net.MsgType.Update, updateMsg);
         if (this.viewer) msgStream.serializeMsg(net.MsgType.Watch, this.viewer.message());
+        if (game.sleigh.news) msgStream.serializeMsg(net.MsgType.Sleigh, game.sleigh.message());
 
         for (let i = 0; i < this.msgsToSend.length; i++) {
             const msg = this.msgsToSend[i];

@@ -3,6 +3,7 @@ import { SpectateAction } from "../../shared/net/spectateMsg.ts";
 import type { WatchMsg } from "../../shared/net/watchMsg.ts";
 import { collider } from "../../shared/utils/collider.ts";
 import { math } from "../../shared/utils/math.ts";
+import { DropConfig, DropState } from "../../shared/utils/sleighDrop.ts";
 import { util } from "../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../shared/utils/v2.ts";
 import type { AudioManager } from "./audioManager.ts";
@@ -32,6 +33,7 @@ const SHOT = {
     closest: 25,
     widest: 42,
     winner: 17,
+    sleigh: 68,
 };
 /** how far the middle of the picture gets from who it follows (the server only sends
     what is within WATCH_VIEW of them) */
@@ -296,9 +298,13 @@ export class WatchMode {
         }
         offset.x = math.clamp(offset.x, -REACH.x, REACH.x);
         offset.y = math.clamp(offset.y, -REACH.y, REACH.y);
+        // the flight in: the whole sleigh, then closer and closer to whoever jumped
+        const height = star.dropHeight;
+        const widest = math.lerp(height, 47, DropConfig.zoom);
+        if (height > 0) zoom = Math.max(SHOT.normal, math.lerp(height, SHOT.normal, SHOT.sleigh));
 
         this.offset = this.snap ? offset : v2.lerp(1 - Math.exp(-dt * 2.6), this.offset, offset);
-        this.zoom = Math.min(zoom * (this.winner ? 1 : this.wheel), 47);
+        this.zoom = Math.min(zoom * (this.winner ? 1 : this.wheel), widest);
         return v2.add(at, this.offset);
     }
 
@@ -414,7 +420,10 @@ export class WatchMode {
                 plate.check = 0.2;
                 plate.covered = map.insideBuildingCeiling(collider.createCircle(player.m_pos, 0.1), true);
             }
-            const target = !util.sameLayer(player.layer, star.layer) ? 0 : plate.covered ? 0.45 : 1;
+            // (fifty names on one sleigh are too many)
+            const hidden = !util.sameLayer(player.layer, star.layer)
+                || (player.m_netData.m_dropState === DropState.Aboard && player !== star);
+            const target = hidden ? 0 : plate.covered ? 0.45 : 1;
             plate.alpha += (target - plate.alpha) * math.clamp(dt * 8, 0, 1);
             const at = camera.m_pointToScreen(player.m_visualPos);
             plate.container.position.set(at.x, at.y - camera.m_scaleToScreen(player.m_rad + 1.1));

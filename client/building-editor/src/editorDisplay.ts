@@ -7,6 +7,7 @@ import { type ObjectData, ObjectType } from "../../../shared/net/objectSerialize
 import type { LocalDataWithDirty } from "./../../../shared/net/updateMsg.ts";
 import { collider } from "../../../shared/utils/collider.ts";
 import { math } from "../../../shared/utils/math.ts";
+import { DropState } from "../../../shared/utils/sleighDrop.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import type { Ambiance } from "../../src/ambiance.ts";
@@ -227,6 +228,9 @@ export class EditorDisplay {
             scale: 1,
             role: "",
             perks: [],
+            dropState: DropState.None,
+            dropSeat: 0,
+            dropTime: 0,
             pos: pos,
             dir: v2.create(0, -1),
         };

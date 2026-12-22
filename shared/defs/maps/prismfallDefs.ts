@@ -378,4 +378,5 @@ Prismfall.gameConfig.planes.timings = [
 
 // The Frost Golem wakes 30 s into circle 1 (server/src/game/frostGolem.ts)
 Prismfall.gameConfig.frostGolem = { circleIdx: 1, wait: 30 };
+Prismfall.gameConfig.sleighDrop = true;
 /* STRIP_FROM_PROD_CLIENT:END */

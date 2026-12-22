@@ -277,6 +277,8 @@ export class Gas {
         this.radNew = stage.rad * this.mapSize;
         this.duration = stage.duration;
         this.damage = stage.damage;
+        // the first red zone waits until people are on the ground
+        if (this.stage === 1) this.duration += this.game.sleigh.delay;
 
         const circleIdxOld = this.circleIdx;
 

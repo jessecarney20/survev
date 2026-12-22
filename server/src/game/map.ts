@@ -2262,6 +2262,7 @@ export class GameMap {
                     const player = this.game.playerBarn.livingPlayers[i];
                     if (group && player.groupId === group.id) continue;
                     if (team && player.teamId === team.id) continue;
+                    if (player.aloft) continue;
 
                     if (v2.distance(player.pos, pos) < GameConfig.player.minSpawnRad) {
                         return false;
@@ -2298,10 +2299,10 @@ export class GameMap {
         return pos;
     }
 
-    canPlayerSpawn(pos: Vec2) {
+    canPlayerSpawn(pos: Vec2, wet = false) {
         const circle = collider.createCircle(pos, GameConfig.player.radius);
 
-        if (this.isOnWater(pos, 0)) {
+        if (!wet && this.isOnWater(pos, 0)) {
             return false;
         }
 

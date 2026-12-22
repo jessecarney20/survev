@@ -1,6 +1,7 @@
 import { ObjectType } from "../../../shared/net/objectSerializeFns.ts";
 import { WatchMsg } from "../../../shared/net/watchMsg.ts";
 import { math } from "../../../shared/utils/math.ts";
+import { DropState } from "../../../shared/utils/sleighDrop.ts";
 import { v2 } from "../../../shared/utils/v2.ts";
 import type { AiBot } from "./botBarn.ts";
 import type { Client } from "./client.ts";
@@ -34,6 +35,8 @@ export const WIPE_DISTANCE = 42;
 const WIPE_TIME = 0.3;
 /** with nobody watching the match is stopped after this long */
 const EMPTY_TIME = 20;
+/** how far the sleigh is into the part where people jump when the camera jumps along */
+const SLEIGH_SHOT = 140;
 
 interface Memo {
     dealt: number;
@@ -60,6 +63,7 @@ export class Director {
     private emptyFor = 0;
     /** when there was last a ride on screen */
     private rideShown = -30;
+    private landing = false;
     private memos = new Map<number, Memo>();
     private bots = new Map<Player, AiBot>();
 
@@ -84,6 +88,9 @@ export class Director {
         this.ticker -= dt;
         if (this.star?.dead) this.deadFor += dt;
         if (this.star?.vehicle && this.since > 3) this.rideShown = this.clock;
+        // just down from the sleigh: a new scene
+        if (this.landing && !this.star?.aloft) this.since = 0;
+        this.landing = !!this.star?.aloft;
 
         if (this.next) {
             this.cutIn -= dt;
@@ -176,6 +183,7 @@ export class Director {
         memo.dealt = player.damageDealt;
         memo.taken = player.damageTaken;
         memo.kills = player.kills;
+        if (player.aloft) return this.interestAloft(player);
 
         let score = Math.min(memo.heat, 14) + Math.min(player.kills, 6) * 0.4;
         const bot = this.bots.get(player);
@@ -206,7 +214,7 @@ export class Director {
         let near = 0;
         let nearest = 45;
         for (const other of game.playerBarn.livingPlayers) {
-            if (other === player) continue;
+            if (other === player || other.aloft) continue;
             const dist = v2.distance(other.pos, player.pos);
             if (dist < 30) near++;
             nearest = Math.min(nearest, dist);
@@ -219,6 +227,17 @@ export class Director {
         // someone else for a change
         if (this.clock - memo.shown < 12) score -= 4;
         return score;
+    }
+
+    /** the way in (sleighDrop.ts): the sleigh first, with somebody who jumps before long,
+        and later whoever is on the way down */
+    private interestAloft(player: Player) {
+        const { sleigh } = this.game;
+        if (player.dropState !== DropState.Aboard) return player.dropState === DropState.Falling ? 11 : 9.5;
+        const shot = sleigh.jumpFrom + SLEIGH_SHOT;
+        if (sleigh.along > shot) return player === this.star ? 12 : 1;
+        const jumpAt = this.bots.get(player)?.drop?.jumpAt ?? Infinity;
+        return 12 - Math.min(Math.abs(jumpAt - shot) / 20, 6);
     }
 
     /** when the last two take each other out, whoever went down last wins */

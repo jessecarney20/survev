@@ -20,6 +20,7 @@ import { coldet } from "../../../shared/utils/coldet.ts";
 import { collider } from "../../../shared/utils/collider.ts";
 import { collisionHelpers } from "../../../shared/utils/collisionHelpers.ts";
 import { math } from "../../../shared/utils/math.ts";
+import { dropHeight, DropState } from "../../../shared/utils/sleighDrop.ts";
 import { assert, util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import { Animations, Bones, IdlePoses, Pose } from "../animData.ts";
@@ -38,6 +39,7 @@ import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
+import { depthInTheAir, sizeInTheAir, SKY_LAYER } from "../sleighFlight.ts";
 import type { UiManager2 } from "../ui/ui2.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
 import type { Obstacle } from "./obstacle.ts";
@@ -317,6 +319,8 @@ export class Player implements AbstractObject {
             type: string;
             droppable: boolean;
         }>;
+        m_dropState: DropState;
+        m_dropSeat: number;
     };
 
     m_localData!: {
@@ -346,6 +350,10 @@ export class Player implements AbstractObject {
     onGeyser = false;
     /** the snowmobile under them, set each frame before the players (vehicle.ts) */
     vehicle: Vehicle | null = null;
+    /** on the way down from the sleigh: seconds into falling or hanging under the parachute,
+        and before that where their seat is, set each frame before the players (sleighFlight.ts) */
+    dropTime = 0;
+    dropSeatPos: Vec2 | null = null;
     /** the Frost Golem's frost and footsteps */
     golemTicker = 0;
     golemStepDist = 0;
@@ -489,7 +497,11 @@ export class Player implements AbstractObject {
             m_scale: 1,
             m_role: "",
             m_perks: [],
+            m_dropState: DropState.None,
+            m_dropSeat: 0,
         };
+        this.dropTime = 0;
+        this.dropSeatPos = null;
 
         this.m_localData = {
             m_health: GameConfig.player.health,
@@ -577,6 +589,12 @@ export class Player implements AbstractObject {
             }
 
             this.m_netData.m_perks = data.perks;
+            // (the clock runs on between the updates)
+            if (data.dropState !== this.m_netData.m_dropState || Math.abs(data.dropTime - this.dropTime) > 0.3) {
+                this.dropTime = data.dropTime;
+            }
+            this.m_netData.m_dropState = data.dropState;
+            this.m_netData.m_dropSeat = data.dropSeat;
             if (data.animSeq != this.anim.seq) {
                 this.playAnim(data.animType, data.animSeq);
             }
@@ -730,7 +748,17 @@ export class Player implements AbstractObject {
     }
 
     canInteract(map: Map) {
-        return !this.m_netData.m_dead && (!map.perkMode || this.m_netData.m_role);
+        return !this.m_netData.m_dead && !this.aloft && (!map.perkMode || this.m_netData.m_role);
+    }
+
+    /** on the sleigh, falling or under a parachute */
+    get aloft() {
+        return this.m_netData.m_dropState !== DropState.None;
+    }
+
+    /** how high up that is: 1 is where the sleigh flies */
+    get dropHeight() {
+        return dropHeight(this.m_netData.m_dropState, this.dropTime);
     }
 
     m_updatePerks(
@@ -848,6 +876,12 @@ export class Player implements AbstractObject {
         }
         // sitting on a snowmobile: exactly on its seat, bumps and all
         if (this.vehicle) this.m_visualPos = this.vehicle.seat;
+        if (this.aloft) {
+            this.dropTime += dt;
+            if (this.dropSeatPos) this.m_visualPos = v2.copy(this.dropSeatPos);
+            // no looking under the roofs down there
+            this.noCeilingRevealTicker = 0.3;
+        }
 
         // Ease radius transitions
         if (!math.eqAbs(this.m_rad, this.m_bodyRad)) {
@@ -895,6 +929,7 @@ export class Player implements AbstractObject {
                 obstacle.active
                 && !obstacle.dead
                 && obstacle.layer == this.m_netData.m_layer
+                && !this.aloft
             ) {
                 if (obstacle.isBush) {
                     const rad = this.m_rad * 0.25;
@@ -986,19 +1021,19 @@ export class Player implements AbstractObject {
         this.surface = map.getGroundSurface(this.m_pos, this.layer);
         // SOUND
 
-        const inWater = this.surface.type == "water" && !this.vehicle;
+        const inWater = this.surface.type == "water" && !this.vehicle && !this.aloft;
         this.updateSubmersion(dt, map);
         this.updateFrozenState(dt);
 
         // riding: the sled makes the noise and the marks, not their feet
-        if (this.vehicle) {
+        if (this.vehicle || this.aloft) {
             this.stepDistance = 0;
             this.wasInWater = false;
             this.geyserJump = 0;
             this.onGeyser = false;
         }
         // Play a footstep if we've moved enough
-        if (!this.m_netData.m_dead && !this.vehicle) {
+        if (!this.m_netData.m_dead && !this.vehicle && !this.aloft) {
             this.stepDistance += v2.length(v2.sub(this.m_posOld, this.m_pos));
             if ((this.stepDistance > 5 && inWater) || (inWater && !this.wasInWater)) {
                 this.stepDistance = 0;
@@ -1456,7 +1491,7 @@ export class Player implements AbstractObject {
         // Prismfall: round bodies shaded like spheres, with a shadow on the ground
         const shaded = !!map.getMapDef().biome.playerShading && !perfMode.enabled;
         this.shadeSprite.visible = shaded;
-        this.dropShadowSprite.visible = shaded && !this.bodySubmergeSprite.visible && !this.vehicle;
+        this.dropShadowSprite.visible = shaded && !this.bodySubmergeSprite.visible && !this.vehicle && !this.aloft;
 
         renderer.addPIXIObj(
             this.auraContainer,
@@ -1491,6 +1526,7 @@ export class Player implements AbstractObject {
             screenScale *= 1 + 0.45 * Math.sin(Math.PI * (1 - this.geyserJump / 0.6));
         }
         if (this.vehicle) screenScale *= this.vehicle.lift;
+        if (this.aloft) screenScale *= sizeInTheAir(this);
         this.container.position.set(screenPos.x, screenPos.y);
         this.container.scale.set(screenScale, screenScale);
         this.container.visible = !this.m_netData.m_dead;
@@ -1618,6 +1654,10 @@ export class Player implements AbstractObject {
 
         // thrown by a Frost Geyser, over the trees
         if (this.geyserJump > 0 || (this.vehicle && this.vehicle.air > 0)) renderZOrd = Z_IN_THE_AIR + 1;
+        if (this.aloft) {
+            renderLayer = SKY_LAYER;
+            renderZOrd = depthInTheAir(this);
+        }
 
         this.renderLayer = renderLayer;
         this.renderZOrd = renderZOrd;
@@ -1714,8 +1754,9 @@ export class Player implements AbstractObject {
         const footTint = outfitDef.ghillie
             ? map.getMapDef().biome.colors.playerGhillie
             : outfitImg.footTint;
-        setFootSprite(this.footLSprite, outfitImg.footSprite, footTint, this.downed);
-        setFootSprite(this.footRSprite, outfitImg.footSprite, footTint, this.downed);
+        const showFeet = this.downed || this.m_netData.m_dropState === DropState.Falling;
+        setFootSprite(this.footLSprite, outfitImg.footSprite, footTint, showFeet);
+        setFootSprite(this.footRSprite, outfitImg.footSprite, footTint, showFeet);
 
         // Flak Jacket
         if (this.m_hasPerk("flak_jacket") && !outfitDef.ghillie) {
@@ -2293,6 +2334,10 @@ export class Player implements AbstractObject {
 
         if (this.downed) {
             idlePose = "downed";
+        } else if (this.m_netData.m_dropState === DropState.Falling) {
+            idlePose = "skydive";
+        } else if (this.m_netData.m_dropState === DropState.Chute) {
+            idlePose = "parachute";
         } else if ("anim" in curWeapDef && curWeapDef.anim.idlePose) {
             idlePose = curWeapDef.anim.idlePose;
         } else if (curWeapDef.type == "gun") {
@@ -2708,7 +2753,7 @@ export class Player implements AbstractObject {
     }
 
     updateSubmersion(dt: number, map: Map) {
-        const inWater = this.surface?.type == "water" && !this.vehicle;
+        const inWater = this.surface?.type == "water" && !this.vehicle && !this.aloft;
 
         // Compute submersion
         let submersionAmount = 0;

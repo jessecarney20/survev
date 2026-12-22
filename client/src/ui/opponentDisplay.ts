@@ -8,6 +8,7 @@ import { type ObjectData, ObjectType } from "../../../shared/net/objectSerialize
 import { collider } from "../../../shared/utils/collider.ts";
 import { type Loadout, loadout as loadouts } from "../../../shared/utils/loadout.ts";
 import { math } from "../../../shared/utils/math.ts";
+import { DropState } from "../../../shared/utils/sleighDrop.ts";
 import { v2 } from "../../../shared/utils/v2.ts";
 import type { Account } from "../account.ts";
 import type { AudioManager } from "../audioManager.ts";
@@ -301,6 +302,9 @@ export class LoadoutDisplay {
             scale: 1,
             role: "",
             perks: [],
+            dropState: DropState.None,
+            dropSeat: 0,
+            dropTime: 0,
             pos: v2.create(50, 50),
             dir: v2.create(0, -1),
         };

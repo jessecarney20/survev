@@ -8,6 +8,7 @@ import { collider } from "../../../shared/utils/collider.ts";
 import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
+import { BotDrop } from "./botDrop.ts";
 import { botLoadout, shuffledNames } from "./botLooks.ts";
 import { BotRider } from "./botRider.ts";
 import { type BotSettings, readBotSettings } from "./botSettings.ts";
@@ -102,6 +103,10 @@ export class AiBot {
     /** enemies we decided to let go for now (player id -> until when) */
     passOn = new Map<number, number>();
 
+    /** on the way down from the sleigh (botDrop.ts) */
+    drop: BotDrop | null = null;
+
+    /** seconds since they landed */
     clock = 0;
     lootTarget: Loot | null = null;
     lootTicker = 0;
@@ -250,7 +255,7 @@ export class AiBot {
         const p = this.player;
         const near: Array<[number, Player]> = [];
         for (const other of this.game.playerBarn.livingPlayers) {
-            if (other === p || other.dead || other.teamId === p.teamId) continue;
+            if (other === p || other.dead || other.aloft || other.teamId === p.teamId) continue;
             if (!util.sameLayer(other.layer, p.layer)) continue;
             const dist = v2.distance(other.pos, p.pos);
             // whoever is shooting at us gets noticed from a bit further
@@ -439,6 +444,17 @@ export class AiBot {
     update(dt: number) {
         const p = this.player;
         if (p.dead) return;
+        if (this.drop) {
+            if (p.aloft) {
+                this.drop.update(dt);
+                return;
+            }
+            // down: look round from here
+            this.drop = null;
+            this.wanderPos = v2.copy(p.pos);
+            this.lastPos = v2.copy(p.pos);
+            this.aimAngle = Math.atan2(p.dir.y, p.dir.x);
+        }
         this.clock += dt;
 
         // a kill: sometimes a quick emote a moment later, like a player would
@@ -1118,7 +1134,10 @@ export class BotBarn {
         client.player = player;
         player.setLoadout(botLoadout(name));
         playerBarn.activatePlayer(player, group, team);
+        game.sleigh.welcome(player);
 
-        this.bots.push(new AiBot(game, player, this.settings.difficulty));
+        const bot = new AiBot(game, player, this.settings.difficulty);
+        if (player.aloft) bot.drop = new BotDrop(bot);
+        this.bots.push(bot);
     }
 }

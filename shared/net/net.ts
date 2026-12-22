@@ -297,6 +297,8 @@ export enum MsgType {
     PerkModeRoleSelect,
     /** for people watching a bot match */
     Watch,
+    /** the sleigh everyone arrives on */
+    Sleigh,
 }
 
 export enum PickupMsgType {
@@ -328,6 +330,7 @@ export { PerkModeRoleSelectMsg } from "./perkModeRoleSelectMsg.ts";
 export { PickupMsg } from "./pickupMsg.ts";
 export { PlayerStatsMsg } from "./playerStatsMsg.ts";
 export { RoleAnnouncementMsg } from "./roleAnnouncementMsg.ts";
+export { SleighMsg } from "./sleighMsg.ts";
 export { SpectateMsg } from "./spectateMsg.ts";
 export { getPlayerStatusUpdateRate, UpdateMsg } from "./updateMsg.ts";
 export { WatchMsg } from "./watchMsg.ts";

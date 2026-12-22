@@ -303,7 +303,7 @@ export class Building extends BaseGameObject {
             for (let i = 0; i < players.length; i++) {
                 const player = players[i];
                 if (player.__type !== ObjectType.Player) continue;
-                if (player.dead) continue;
+                if (player.dead || player.aloft) continue;
                 if (!util.sameLayer(player.layer, this.layer)) continue;
                 for (let j = 0; j < this.zoomRegions.length; j++) {
                     const region = this.zoomRegions[j];

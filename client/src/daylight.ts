@@ -400,7 +400,7 @@ export class DayCycle {
         const players = playerBarn.playerPool.m_getPool();
         for (let i = 0; i < players.length; i++) {
             const p = players[i];
-            if (!p.active || p.m_netData.m_dead) continue;
+            if (!p.active || p.m_netData.m_dead || p.aloft) continue;
             const b = add(p.__id, p.layer);
             b.x = p.m_visualPos.x;
             b.y = p.m_visualPos.y;

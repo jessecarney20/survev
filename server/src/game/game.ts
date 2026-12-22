@@ -27,6 +27,7 @@ import { ProjectileBarn } from "./objects/projectile.ts";
 import { SmokeBarn } from "./objects/smoke.ts";
 import { VehicleBarn } from "./objects/vehicle.ts";
 import { Profiler } from "./profiler.ts";
+import { SleighDrop } from "./sleighDrop.ts";
 
 export interface JoinTokenData {
     userId: string | null;
@@ -117,6 +118,8 @@ export class Game {
     mapIndicatorBarn: MapIndicatorBarn;
     /** watch mode's camera (director.ts) */
     director: Director;
+    /** how everyone arrives on the snow maps (sleighDrop.ts) */
+    sleigh: SleighDrop;
 
     logger: ServerLogger;
 
@@ -160,6 +163,7 @@ export class Game {
 
         this.modeManager = new GameModeManager(this);
         this.director = new Director(this);
+        this.sleigh = new SleighDrop(this);
 
         if (this.map.factionMode) {
             for (let i = 1; i <= this.map.mapDef.gameMode.factions!; i++) {
@@ -170,6 +174,7 @@ export class Game {
         // the same map every time, for screenshots and art reviews: SURVEV_MAP_SEED=1234 pnpm play
         const fixedSeed = Number(process.env.SURVEV_MAP_SEED);
         this.map.init(Number.isInteger(fixedSeed) && fixedSeed > 0 ? fixedSeed : undefined);
+        this.sleigh.init();
 
         this.logger.info(`Created in ${Date.now() - start} ms`);
 
@@ -236,6 +241,9 @@ export class Game {
         this.profiler.addSample("gas");
         this.gas.update(dt);
         this.profiler.endSample();
+
+        // before the bots and the players: the passengers go where the sleigh goes
+        this.sleigh.update(dt);
 
         this.profiler.addSample("bots");
         this.botBarn.update(dt);

@@ -19,6 +19,7 @@ import { Action, DamageType, GameConfig, Input, type InventoryItem } from "../..
 import { PickupMsgType } from "../../../shared/net/net.ts";
 import { collider } from "../../../shared/utils/collider.ts";
 import { math } from "../../../shared/utils/math.ts";
+import { DropState } from "../../../shared/utils/sleighDrop.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2 } from "../../../shared/utils/v2.ts";
 import { device } from "../device.ts";
@@ -29,6 +30,7 @@ import type { Loot, LootBarn } from "../objects/loot.ts";
 import type { Obstacle } from "../objects/obstacle.ts";
 import type { Player, PlayerBarn } from "../objects/player.ts";
 import type { Vehicle, VehicleBarn } from "../objects/vehicle.ts";
+import type { SleighFlight } from "../sleighFlight.ts";
 import type { Localization } from "./localization.ts";
 
 const maxKillFeedLines = 6;
@@ -42,6 +44,10 @@ enum InteractionType {
     Revive,
     Object,
     Vehicle,
+    /** off the sleigh, on the way in (sleighFlight.ts) */
+    Jump,
+    GetReady,
+    Steer,
 }
 
 const WeaponSlotToBind = {
@@ -599,6 +605,7 @@ export class UiManager2 {
         playerBarn: PlayerBarn,
         lootBarn: LootBarn,
         vehicleBarn: VehicleBarn,
+        sleigh: SleighFlight,
         map: Map,
         inputBinds: InputBinds,
     ) {
@@ -853,6 +860,16 @@ export class UiManager2 {
                 interactionType = InteractionType.Cancel;
                 interactionObject = null;
                 interactionUsable = true;
+            }
+        } else if (activePlayer.aloft && !spectating) {
+            interactionUsable = false;
+            if (activePlayer.m_netData.m_dropState !== DropState.Aboard) {
+                interactionType = InteractionType.Steer;
+            } else if (sleigh.canJump) {
+                interactionType = InteractionType.Jump;
+                interactionUsable = true;
+            } else {
+                interactionType = InteractionType.GetReady;
             }
         }
         state.interaction.type = interactionType;
@@ -1693,6 +1710,12 @@ export class UiManager2 {
                 const name = this.localization.translate(`game-${(object as Vehicle).type}`);
                 return `${this.localization.translate("game-hop-on")} ${name}`;
             }
+            case InteractionType.Jump:
+                return this.localization.translate("game-sleigh-jump");
+            case InteractionType.GetReady:
+                return this.localization.translate("game-sleigh-ready");
+            case InteractionType.Steer:
+                return this.localization.translate("game-sleigh-steer");
             case InteractionType.Loot: {
                 const loot = object as Loot;
                 let txt = this.localization.translate(`game-${loot.type}`) || loot.type;
@@ -1718,6 +1741,7 @@ export class UiManager2 {
                 break;
             case InteractionType.Object:
             case InteractionType.Vehicle:
+            case InteractionType.Jump:
                 bind = this.inputBinds.getBind(Input.Use)
                     || this.inputBinds.getBind(Input.Interact);
                 break;

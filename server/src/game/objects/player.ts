@@ -31,6 +31,7 @@ import { ObjectType } from "../../../../shared/net/objectSerializeFns.ts";
 import { type Circle, coldet } from "../../../../shared/utils/coldet.ts";
 import { collider } from "../../../../shared/utils/collider.ts";
 import { math } from "../../../../shared/utils/math.ts";
+import { dropHeight, DropState } from "../../../../shared/utils/sleighDrop.ts";
 import { assert, util } from "../../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../../shared/utils/v2.ts";
 import { Config } from "../../config.ts";
@@ -219,6 +220,7 @@ export class PlayerBarn {
             joinData.loadout ? joinData.loadout : joinMsg.loadout,
             !joinData.loadout,
         );
+        this.game.sleigh.welcome(player);
 
         return player;
     }
@@ -401,6 +403,7 @@ export class PlayerBarn {
 
         this.deletedPlayers.push(player.__id);
         player.vehicle?.dismount();
+        this.game.sleigh.release(player);
         player.destroy();
         if (player.team) {
             player.team.removePlayer(player);
@@ -694,6 +697,24 @@ export class Player extends BaseGameObject {
     moveVel = v2.create(0, 0);
     /** the snowmobile the player is riding (vehicle.ts) */
     vehicle: Vehicle | null = null;
+
+    /** on the way down from the sleigh (sleighDrop.ts) */
+    dropState = DropState.None;
+    dropSeat = 0;
+    dropTime = 0;
+    dropVel = v2.create(0, 0);
+    /** the wind that carries them past roofs and rocks */
+    dropPull = v2.create(0, 0);
+
+    /** on the sleigh, falling or under a parachute: nothing on the ground touches them */
+    get aloft() {
+        return this.dropState !== DropState.None;
+    }
+
+    get dropHeight() {
+        return dropHeight(this.dropState, this.dropTime);
+    }
+
     /** the player's slide on ice (the same as moveVel off it) */
     iceVel = v2.create(0, 0);
     offIceTicker = 0;
@@ -1548,6 +1569,13 @@ export class Player extends BaseGameObject {
         }
         this.mousePos = v2.add(this.pos, v2.mul(this.dir, this.toMouseLen));
 
+        // on the way down there is nothing else to do
+        if (this.aloft) {
+            this.tickEmotes(dt);
+            this.game.sleigh.updatePlayer(this, dt);
+            return;
+        }
+
         //
         // Boost logic
         //
@@ -1614,19 +1642,7 @@ export class Player extends BaseGameObject {
         // Emote cooldown
         //
 
-        this.emoteSoftTicker -= dt;
-        if (
-            this.emoteCounter >= GameConfig.player.emoteThreshold
-            && this.emoteHardTicker > 0.0
-        ) {
-            this.emoteHardTicker -= dt;
-            if (this.emoteHardTicker < 0.0) {
-                this.emoteCounter = 0;
-            }
-        } else if (this.emoteSoftTicker < 0.0 && this.emoteCounter > 0) {
-            this.emoteCounter--;
-            this.emoteSoftTicker = GameConfig.player.emoteSoftCooldown * 1.5;
-        }
+        this.tickEmotes(dt);
 
         // Take bleeding damage
         this.bleedTicker -= dt;
@@ -2488,7 +2504,7 @@ export class Player extends BaseGameObject {
     lastDamagedBy: Player | undefined;
 
     damage(params: DamageParams) {
-        if (this.debug.godMode) return;
+        if (this.debug.godMode || this.aloft) return;
         if (this._health < 0) this._health = 0;
         if (this.dead) return;
         if (this.downed && this.downedDamageTicker > 0) return;
@@ -2724,6 +2740,7 @@ export class Player extends BaseGameObject {
         if (this.dead) return;
         if (this.downed) this.downed = false;
         this.vehicle?.dismount();
+        this.game.sleigh.release(this);
         this.dead = true;
         this.killedIndex = this.game.playerBarn.nextKilledNumber++;
         this.boost = 0;
@@ -3192,6 +3209,23 @@ export class Player extends BaseGameObject {
         }
     }
 
+    /** emoting too much means having to wait */
+    private tickEmotes(dt: number) {
+        this.emoteSoftTicker -= dt;
+        if (
+            this.emoteCounter >= GameConfig.player.emoteThreshold
+            && this.emoteHardTicker > 0.0
+        ) {
+            this.emoteHardTicker -= dt;
+            if (this.emoteHardTicker < 0.0) {
+                this.emoteCounter = 0;
+            }
+        } else if (this.emoteSoftTicker < 0.0 && this.emoteCounter > 0) {
+            this.emoteCounter--;
+            this.emoteSoftTicker = GameConfig.player.emoteSoftCooldown * 1.5;
+        }
+    }
+
     canDespawn() {
         // special check for 50v50
         // we dont want eg leaders to despawn a second after being promoted :p
@@ -3448,6 +3482,15 @@ export class Player extends BaseGameObject {
         this.touchMoveDir = v2.normalizeSafe(msg.touchMoveDir);
         this.touchMoveLen = msg.touchMoveLen;
         this.toMouseLen = msg.toMouseLen;
+
+        if (this.aloft) {
+            // off the sleigh
+            const { Interact, Use, EquipOtherGun } = GameConfig.Input;
+            if (msg.inputs.some((i) => i === Interact || i === Use || i === EquipOtherGun)) {
+                this.game.sleigh.jump(this);
+            }
+            return;
+        }
 
         this.shootHold = msg.shootHold;
 
@@ -4314,7 +4357,7 @@ export class Player extends BaseGameObject {
     }
 
     dropItem(dropMsg: net.DropItemMsg): void {
-        if (this.dead) return;
+        if (this.dead || this.aloft) return;
         if (this.game.map.perkMode && !this.role) return;
 
         const itemDef = GameObjectDefs.typeToDefSafe(dropMsg.item) as LootDef | undefined;
@@ -4466,6 +4509,7 @@ export class Player extends BaseGameObject {
 
         if (emoteMsg.isPing) {
             if (this.debug.teleportToPings) {
+                this.game.sleigh.release(this);
                 v2.set(this.pos, msg.pos);
                 this.setPartDirty();
                 this.game.grid.updateObject(this);
@@ -4603,6 +4647,7 @@ export class Player extends BaseGameObject {
                     ?? this.game.map.obstacles.find((o) => o.type === buildingType && !o.dead);
                 if (target) {
                     this.vehicle?.dismount();
+                    this.game.sleigh.release(this);
                     // land just south of the landmark centre, on the ground layer
                     // (or in front of the door or the bunker stairs)
                     const offsets: Record<string, Vec2> = {
@@ -4647,10 +4692,11 @@ export class Player extends BaseGameObject {
                 }
             }
             if (msg.tpRandomPlayer) {
-                const others = this.game.playerBarn.livingPlayers.filter((p) => p !== this && !p.dead);
+                const others = this.game.playerBarn.livingPlayers.filter((p) => p !== this && !p.dead && !p.aloft);
                 const other = others[Math.floor(Math.random() * others.length)];
                 if (other) {
                     this.vehicle?.dismount();
+                    this.game.sleigh.release(this);
                     v2.set(this.pos, v2.add(other.pos, v2.randomUnit(4)));
                     this.layer = other.layer;
                     this.setDirty();

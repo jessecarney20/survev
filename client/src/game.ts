@@ -4,6 +4,7 @@ import { GameConfig, Input, TeamMode, WeaponSlot } from "../../shared/gameConfig
 import * as net from "../../shared/net/net.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
 import { math } from "../../shared/utils/math.ts";
+import { DropConfig } from "../../shared/utils/sleighDrop.ts";
 import { util } from "../../shared/utils/util.ts";
 import { v2 } from "../../shared/utils/v2.ts";
 import type { Ambiance } from "./ambiance.ts";
@@ -59,6 +60,7 @@ import { perfMode } from "./perfMode.ts";
 import { Renderer } from "./renderer.ts";
 import type { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
+import { SleighFlight } from "./sleighFlight.ts";
 import type { Localization } from "./ui/localization.ts";
 import { ownerMenu } from "./ui/ownerMenu.ts";
 import { Speedometer } from "./ui/speedometer.ts";
@@ -110,6 +112,8 @@ export class Game {
     m_airdropBarn!: AirdropBarn;
     m_vehicleBarn!: VehicleBarn;
     m_speedometer = new Speedometer();
+    /** the flight in, at the start of a match on the snow maps */
+    m_dropSleigh!: SleighFlight;
     m_smokeBarn!: SmokeBarn;
     m_deadBodyBarn!: DeadBodyBarn;
     m_lootBarn!: LootBarn;
@@ -275,6 +279,16 @@ export class Game {
         this.m_blizzard = new Blizzard(this.m_particleBarn, this.m_audioManager, this.m_announcer, perfMode.enabled);
         this.m_aurora = new Aurora(this.m_audioManager, this.m_announcer, perfMode.enabled);
         this.m_dayCycle = new DayCycle(this.m_pixi.renderer, perfMode.enabled || this.m_canvasMode);
+        this.m_dropSleigh = new SleighFlight(() => {
+            const watching = !!this.m_watch;
+            this.m_announcer.show({
+                text: watching ? "THE DROP" : "JUMP!",
+                from: "#fff6d8",
+                to: "#ffb52e",
+                sub: watching ? "Everybody is on the way down" : "Pick your spot and steer down to it",
+                priority: 2,
+            });
+        });
         // recoil: your own shots push the view back a touch, heavier guns more
         this.m_bulletBarn.onShot = (playerId, dir, damage) => {
             if (playerId === this.m_localId && this.m_activeId === this.m_localId) {
@@ -391,6 +405,10 @@ export class Game {
         this.m_watch = this.m_watchNext ? this.startWatching() : null;
         // (somebody else's reload, in the middle of the screen)
         this.m_uiManager.m_pieTimer.container.renderable = !this.m_watch;
+
+        // the sleigh's line goes over the zones on the maps, under the icons
+        const { container: mapParts, display: mapDisplay } = this.m_uiManager;
+        mapParts.addChildAt(this.m_dropSleigh.mapContainer, mapParts.getChildIndex(mapDisplay.mapSprites));
 
         // Render ordering
         this.m_debugDisplay = new PIXI.Graphics();
@@ -516,6 +534,7 @@ export class Game {
             this.m_airdropBarn.m_free();
             this.m_vehicleBarn.m_free();
             this.m_speedometer.free();
+            this.m_dropSleigh.free();
             this.m_watch?.free();
             this.m_watch = null;
             this.m_planeBarn.m_free();
@@ -589,6 +608,8 @@ export class Game {
             this.m_particleBarn,
             this.m_audioManager,
         );
+        // and the sleigh: its passengers sit on it
+        this.m_dropSleigh.place(dt, this.m_camera, this.m_playerBarn);
         this.m_playerBarn.m_update(
             dt,
             this.m_activeId,
@@ -611,9 +632,13 @@ export class Game {
         this.m_camera.m_pos = this.m_watch
             ? this.m_watch.updateCamera(dt, this.m_camera, this.m_activePlayer, this.m_playerBarn)
             : v2.add(this.m_activePlayer.m_visualPos, this.m_camera.m_lead);
+        this.m_camera.m_pos = v2.add(this.m_camera.m_pos, this.m_dropSleigh.eyeOffset(dt, this.m_activePlayer));
         this.m_camera.m_updateKick(dt);
         this.m_camera.m_applyShake();
-        const zoom = this.m_watch?.zoom ?? this.m_activePlayer.m_getZoom();
+        let zoom = this.m_watch?.zoom ?? this.m_activePlayer.m_getZoom();
+        // up in the air one sees a lot more, and less and less on the way down
+        const height = this.m_activePlayer.dropHeight;
+        if (height > 0 && !this.m_watch) zoom = Math.max(zoom, math.lerp(height, zoom, DropConfig.zoom));
 
         const minDim = math.min(
             this.m_camera.m_screenWidth,
@@ -639,6 +664,7 @@ export class Game {
             // (it was about someone who is no longer on screen)
             this.m_ui2Manager.hideKillMessage();
         }
+        if (height > 0 && this.m_playingTicker < 0.3) this.m_camera.m_zoom = this.m_camera.m_targetZoom;
         const zoomLerpIn = this.m_activePlayer.zoomFast ? 3 : 2;
         const zoomLerpOut = this.m_activePlayer.zoomFast ? 3 : 1.4;
         const zoomLerp = this.m_camera.m_targetZoom > this.m_camera.m_zoom ? zoomLerpIn : zoomLerpOut;
@@ -1105,6 +1131,16 @@ export class Game {
             this.m_map,
             this.m_renderer,
         );
+        this.m_dropSleigh.update(
+            dt,
+            this.m_camera,
+            this.m_map,
+            this.m_activePlayer,
+            this.m_playerBarn,
+            this.m_particleBarn,
+            this.m_audioManager,
+            this.m_renderer,
+        );
         this.m_smokeBarn.m_update(
             dt,
             this.m_camera,
@@ -1146,6 +1182,7 @@ export class Game {
             this.m_playerBarn,
             this.m_lootBarn,
             this.m_vehicleBarn,
+            this.m_dropSleigh,
             this.m_map,
             this.m_inputBinds,
         );
@@ -1261,6 +1298,7 @@ export class Game {
             this.m_map,
             this.m_planeBarn,
         );
+        this.m_dropSleigh.renderMap(this.m_uiManager, this.m_map);
         this.m_emoteBarn.m_render(this.m_camera);
         this.renderEsp();
         if (IS_DEV) {
@@ -1641,6 +1679,12 @@ export class Game {
                 this.m_watch?.receive(msg, this.m_playerBarn);
                 // (the connection closes a few seconds later: nothing went wrong)
                 if (msg.winnerId) this.m_gameOver = true;
+                break;
+            }
+            case net.MsgType.Sleigh: {
+                const msg = new net.SleighMsg();
+                msg.deserialize(stream);
+                this.m_dropSleigh.receive(msg);
                 break;
             }
             case net.MsgType.Kill: {

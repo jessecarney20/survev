@@ -294,7 +294,7 @@ export class SunShadows {
         const players = playerBarn.playerPool.m_getPool();
         for (let i = 0; i < players.length; i++) {
             const p = players[i];
-            if (!p.active || p.m_netData.m_dead || p.layer !== 0) continue;
+            if (!p.active || p.m_netData.m_dead || p.aloft || p.layer !== 0) continue;
             const at = camera.m_pointToScreen(p.m_visualPos);
             if (!visible(at.x, at.y, 60) || inRoom(p.m_visualPos.x, p.m_visualPos.y)) continue;
             const tall = 1.7 * p.m_rad;

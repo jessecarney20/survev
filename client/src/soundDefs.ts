@@ -1300,6 +1300,27 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/sfx/golem_step_01.mp3",
             volume: 1,
         },
+        // the flight in and the jump off the sleigh (client/src/sleighFlight.ts)
+        sleigh_bells_01: {
+            path: "audio/sfx/sleigh_bells_01.wav",
+            volume: 0.6,
+        },
+        drop_wind_01: {
+            path: "audio/sfx/drop_wind_01.wav",
+            volume: 0.6,
+        },
+        drop_jump_01: {
+            path: "audio/sfx/drop_jump_01.mp3",
+            volume: 0.8,
+        },
+        chute_open_01: {
+            path: "audio/sfx/chute_open_01.mp3",
+            volume: 1,
+        },
+        drop_land_01: {
+            path: "audio/sfx/drop_land_01.mp3",
+            volume: 1,
+        },
         // the snowmobiles (client/src/objects/vehicle.ts)
         sled_engine_01: {
             path: "audio/sfx/sled_engine_01.wav",

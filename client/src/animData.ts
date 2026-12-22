@@ -152,6 +152,18 @@ export const IdlePoses: Record<string, Partial<Record<Bones, Pose>>> = {
         [Bones.FootL]: new Pose(v2.create(-15.75, -9)),
         [Bones.FootR]: new Pose(v2.create(-15.75, 9)),
     },
+    // falling off the sleigh: flat on the air, arms and legs out
+    skydive: {
+        [Bones.HandL]: new Pose(v2.create(15, -22)),
+        [Bones.HandR]: new Pose(v2.create(15, 22)),
+        [Bones.FootL]: new Pose(v2.create(-19, -13)),
+        [Bones.FootR]: new Pose(v2.create(-19, 13)),
+    },
+    // under the parachute: a hand on each side of the cords
+    parachute: {
+        [Bones.HandL]: new Pose(v2.create(5, -17)),
+        [Bones.HandR]: new Pose(v2.create(5, 17)),
+    },
 };
 
 const def = (type: string) => GameObjectDefs.typeToDef(type, "melee");

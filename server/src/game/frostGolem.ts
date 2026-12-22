@@ -111,7 +111,7 @@ export class FrostGolem {
             let best: Player | null = null;
             let bestDist = SENSE_RANGE;
             for (const p of this.game.playerBarn.livingPlayers) {
-                if (p === golem || p.dead || !util.sameLayer(p.layer, golem.layer)) continue;
+                if (p === golem || p.dead || p.aloft || !util.sameLayer(p.layer, golem.layer)) continue;
                 const d = v2.distance(p.pos, golem.pos);
                 if (d < bestDist) {
                     best = p;
@@ -153,7 +153,7 @@ export class FrostGolem {
             let close = 0;
             for (const p of this.game.playerBarn.livingPlayers) {
                 if (
-                    p !== golem && !p.dead && util.sameLayer(p.layer, golem.layer)
+                    p !== golem && !p.dead && !p.aloft && util.sameLayer(p.layer, golem.layer)
                     && v2.distance(p.pos, golem.pos) < 7.5
                 ) close++;
             }

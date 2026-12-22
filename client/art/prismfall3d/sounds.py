@@ -379,6 +379,95 @@ def watch_wipe():
     return reverb(y * env + glint, 0.5, 0.16)[: len(tt)]
 
 
+def place_round(track, sound, start):
+    """into a loop: what runs over the end comes in again at the start"""
+    i = int(start * SR) % len(track)
+    idx = (i + np.arange(len(sound))) % len(track)
+    np.add.at(track, idx, sound)
+
+
+def sleigh_bells():
+    """The team's harness bells at a gallop: a strap of them shaken in threes, over a breath of wind."""
+    seconds = 2.4
+    y = np.zeros(int(seconds * SR))
+    beats = 24
+    for i in range(beats):
+        # one-two-three, one-two-three: the first one of each is the loud one
+        loud = (1.0, 0.42, 0.6)[i % 3] * rng.uniform(0.85, 1.1)
+        at = i * seconds / beats + rng.uniform(-0.006, 0.006)
+        for _ in range(5):
+            f = rng.uniform(2700, 4300)
+            dur = 0.34
+            tt = t(dur)
+            ring = sum(
+                a * np.sin(2 * np.pi * f * m * tt + rng.uniform(0, 6)) * np.exp(-tt * d)
+                for m, a, d in ((1, 1, 13), (1.52, 0.6, 17), (2.31, 0.4, 24))
+            )
+            place_round(y, ring * np.clip(tt / 0.002, 0, 1) * loud * rng.uniform(0.5, 1) / 5, at + rng.uniform(0, 0.022))
+    y /= np.abs(y).max()
+    return y * 0.8 + loop_noise(seconds, 250, 1300, 0.12)
+
+
+def drop_wind():
+    """Falling through the air: a roar with gusts in it."""
+    seconds = 3.0
+    tt = t(seconds)
+    gusts = 0.75 + 0.16 * np.sin(2 * np.pi * tt * 2 / 3) + 0.12 * np.sin(2 * np.pi * tt * 5 / 3 + 1)
+    low = loop_noise(seconds, 90, 420, 0.75)
+    mid = loop_noise(seconds, 420, 1700, 0.7)
+    high = loop_noise(seconds, 1700, 5200, 0.22)
+    return (low + mid * gusts + high * gusts**2) * 0.6
+
+
+def drop_jump():
+    """Over the side of the sleigh: a rush of air falling away, with a few bells left behind."""
+    dur = 0.9
+    tt = t(dur)
+    noise = rng.standard_normal(len(tt))
+    y = np.zeros(len(tt))
+    chunk = int(0.04 * SR)
+    for i in range(0, len(tt) - chunk, chunk // 2):
+        c = (i + chunk / 2) / SR
+        lo = 280 + 2100 * np.exp(-((c - 0.12) / 0.16) ** 2)
+        y[i:i + chunk] += fft_filter(noise[i:i + chunk] * np.hanning(chunk), lo, lo * 2.6)
+    env = np.clip(tt / 0.05, 0, 1) * np.exp(-np.clip(tt - 0.12, 0, None) * 4.5)
+    for k in range(5):
+        place(y, jingle(0.16, 1.3) * (1 - k * 0.15), 0.02 + k * 0.05)
+    return reverb(y * env, 0.4, 0.12)[: len(tt)]
+
+
+def chute_open():
+    """A parachute snapping open: cloth cracks, a deep whump, and the flutter dying down."""
+    dur = 1.0
+    tt = t(dur)
+    at = 0.09
+    after = np.clip(tt - at, 0, None)
+    on = (tt > at).astype(float)
+    unfold = fft_filter(rng.standard_normal(len(tt)), 500, 3800) * np.clip(tt / at, 0, 1) ** 2 * (1 - on) * 0.4
+    crack = fft_filter(rng.standard_normal(len(tt)), 700, 6500) * np.exp(-after * 42) * on
+    whump = np.sin(2 * np.pi * np.cumsum(52 + 95 * np.exp(-after * 22)) / SR) * np.exp(-after * 11) * on * 1.5
+    flap = 0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(24 - 11 * np.clip(after / 0.7, 0, 1)) / SR)
+    flutter = fft_filter(rng.standard_normal(len(tt)), 220, 1900) * flap**2 * np.exp(-after * 5) * on * 0.7
+    return reverb(unfold + crack + whump + flutter, 0.4, 0.12)[: len(tt)]
+
+
+def drop_land():
+    """Both boots into deep snow: a soft thud and the crunch under it."""
+    dur = 0.55
+    tt = t(dur)
+    thud = np.sin(2 * np.pi * np.cumsum(48 + 80 * np.exp(-tt * 28)) / SR) * np.exp(-tt * 13)
+    y = thud * 1.2
+    for at, loud in ((0.0, 1.0), (0.055, 0.75), (0.12, 0.35)):
+        grains = np.zeros(int(0.22 * SR))
+        for _ in range(70):
+            i = int(rng.uniform(0, 0.13) * SR)
+            n = int(rng.uniform(0.002, 0.007) * SR)
+            grains[i:i + n] += rng.standard_normal(n) * np.hanning(n) * rng.uniform(0.2, 1)
+        g = np.arange(len(grains)) / SR
+        place(y, fft_filter(grains, 500, 4200) * np.exp(-g * 15) * loud, at)
+    return reverb(y, 0.25, 0.08)[: len(tt)]
+
+
 def golem_roar():
     """The Frost Golem waking: a deep grinding roar with ice cracking through it."""
     dur = 2.4
@@ -493,6 +582,13 @@ def bunker_loop():
 if __name__ == "__main__":
     import sys
 
+    if sys.argv[1:] == ["drop"]:
+        write_loop(sleigh_bells(), os.path.join(AUDIO, "sfx", "sleigh_bells_01.wav"))
+        write_loop(drop_wind(), os.path.join(AUDIO, "sfx", "drop_wind_01.wav"))
+        write_mp3(drop_jump(), os.path.join(AUDIO, "sfx", "drop_jump_01.mp3"), "96k")
+        write_mp3(chute_open(), os.path.join(AUDIO, "sfx", "chute_open_01.mp3"), "96k")
+        write_mp3(drop_land(), os.path.join(AUDIO, "sfx", "drop_land_01.mp3"), "96k")
+        sys.exit()
     if sys.argv[1:] == ["watch"]:
         write_mp3(watch_wipe(), os.path.join(AUDIO, "ui", "watch_wipe_01.mp3"), "96k")
         sys.exit()

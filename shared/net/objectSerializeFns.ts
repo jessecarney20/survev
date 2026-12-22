@@ -1,4 +1,5 @@
 import { type Action, type Anim, GameConfig, HasteType } from "../gameConfig.ts";
+import { DropConfig, DropState } from "../utils/sleighDrop.ts";
 import type { Vec2 } from "../utils/v2.ts";
 import { BitSizes, type BitStream, Constants } from "./net.ts";
 
@@ -112,6 +113,13 @@ export interface ObjectsFullData {
             type: string;
             droppable: boolean;
         }>;
+
+        /** on the way down from the sleigh (shared/utils/sleighDrop.ts) */
+        dropState: DropState;
+        /** where they sit on it */
+        dropSeat: number;
+        /** seconds into falling, or into hanging under the parachute */
+        dropTime: number;
     };
     [ObjectType.Obstacle]: {
         healthT: number;
@@ -209,7 +217,7 @@ export const ObjectSerializeFns: {
 } = {
     [ObjectType.Player]: {
         serializedPartialSize: 6,
-        serializedFullSize: 32, // calculating this one is... yeah...
+        serializedFullSize: 34, // calculating this one is... yeah...
         /* STRIP_FROM_PROD_CLIENT:START */
         serializePart: (s, data) => {
             s.writeMapPos(data.pos);
@@ -278,6 +286,13 @@ export const ObjectSerializeFns: {
                     s.writeBoolean(perk.droppable);
                 });
             }
+
+            s.writeBits(data.dropState, 2);
+            if (data.dropState === DropState.Aboard) {
+                s.writeBits(data.dropSeat, 6);
+            } else if (data.dropState !== DropState.None) {
+                s.writeFloat(Math.min(data.dropTime, DropConfig.maxTime), 0, DropConfig.maxTime, 8);
+            }
         },
         /* STRIP_FROM_PROD_CLIENT:END */
         deserializePart: (s, data) => {
@@ -342,6 +357,15 @@ export const ObjectSerializeFns: {
                         droppable: s.readBoolean(),
                     };
                 });
+            }
+
+            data.dropState = s.readBits(2);
+            data.dropSeat = 0;
+            data.dropTime = 0;
+            if (data.dropState === DropState.Aboard) {
+                data.dropSeat = s.readBits(6);
+            } else if (data.dropState !== DropState.None) {
+                data.dropTime = s.readFloat(0, DropConfig.maxTime, 8);
             }
         },
     },

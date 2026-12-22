@@ -10,6 +10,7 @@
 #   bash client/art/prismfall3d/regenerate.sh guns             # the six new guns
 #   bash client/art/prismfall3d/regenerate.sh vehicles         # the snowmobiles and their parking deck
 #   bash client/art/prismfall3d/regenerate.sh vehicles sled-stop   # chosen parts
+#   bash client/art/prismfall3d/regenerate.sh drop             # the sleigh, its reindeer and the parachutes
 #
 # Renders go to $PRISMFALL_RENDER_DIR (default /tmp/prismfall3d-renders); the
 # finished sprites go straight into client/public/img and the band heights into
@@ -58,21 +59,28 @@ vehicles() {
     python3 "$HERE/finish_vehicles.py" "$OUT/vehicles"
 }
 
+drop() {
+    blend "$HERE/drop.py" -- "$OUT/drop" "$@"
+    python3 "$HERE/finish_drop.py" "$OUT/drop"
+}
+
 case "$WHAT" in
     players) players "$@" ;;
     map) map "$@" ;;
     ground) ground ;;
     guns) guns ;;
     vehicles) vehicles "$@" ;;
+    drop) drop "$@" ;;
     all)
         ground
         players
         map
         guns
         vehicles
+        drop
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]]" >&2
+        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|vehicles [names...]|drop [names...]]" >&2
         exit 1
         ;;
 esac
