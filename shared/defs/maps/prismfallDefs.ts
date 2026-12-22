@@ -93,12 +93,13 @@ const mapDef: PartialMapDef = {
     },
     /* STRIP_FROM_PROD_CLIENT:START */
     lootTable: {
-        // the stock throwables, and the Cryo Grenade
+        // the stock throwables, the Cryo Grenade and the Ice Wall
         tier_throwables: [
             { name: "frag", count: 2, weight: 1 },
             { name: "smoke", count: 1, weight: 1 },
             { name: "mirv", count: 2, weight: 0.05 },
             { name: "cryo_grenade", count: 2, weight: 0.6 },
+            { name: "ice_wall", count: 2, weight: 0.9 },
         ],
     },
     mapGen: {

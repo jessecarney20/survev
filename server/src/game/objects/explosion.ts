@@ -53,6 +53,9 @@ export class ExplosionBarn {
             return;
         }
 
+        // nothing but a look
+        if (!def.damage && !def.obstacleDamage && !def.shrapnelCount) return;
+
         const coll = collider.createCircle(explosion.pos, explosion.rad);
 
         // List of all near objects

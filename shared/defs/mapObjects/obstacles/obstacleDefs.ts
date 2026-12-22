@@ -50,6 +50,10 @@ export interface ObstacleDef {
          * by their height, so the object shows perspective as the camera moves.
          */
         bands?: Array<{ sprite: string; height: number }>;
+        /** laid over it once it has been shot at: the first picture, then the next */
+        cracks?: string[];
+        /** it comes out of the ground and changes size while it stands (Ice Walls) */
+        rises?: boolean;
         /** Soft light drawn over the obstacle with additive blending, slowly pulsing */
         glow?: {
             sprite: string;

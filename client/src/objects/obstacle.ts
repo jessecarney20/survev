@@ -44,6 +44,16 @@ export class Obstacle implements AbstractObject {
     /** Prismfall 3D: the higher parts of the object, drawn with perspective */
     bandSprites: ObstacleSprite[] = [];
     bandHeights: number[] = [];
+    /** cracks over the top of an Ice Wall that has been shot at */
+    crackSprite: PIXI.Sprite | null = null;
+    /**
+     * Ice Walls change size while they stand. The size they are drawn at swings after the
+     * real one, so a block bursts out of the ground instead of growing in steps.
+     */
+    rises = false;
+    sprouting = false;
+    drawScale = 1;
+    drawScaleVel = 0;
     glowPhase = 0;
 
     isNew!: boolean;
@@ -144,6 +154,10 @@ export class Obstacle implements AbstractObject {
         for (const band of this.bandSprites) {
             band.visible = false;
             band.parent?.removeChild(band);
+        }
+        if (this.crackSprite) {
+            this.crackSprite.visible = false;
+            this.crackSprite.parent?.removeChild(this.crackSprite);
         }
         if (this.door?.casingSprite) {
             this.door.casingSprite.destroy();
@@ -257,6 +271,11 @@ export class Obstacle implements AbstractObject {
             }
             this.isPuzzlePiece = data.isPuzzlePiece;
             this.parentBuildingId = this.isPuzzlePiece ? data.parentBuildingId! : 0;
+
+            this.rises = !!def.img.rises;
+            this.sprouting = this.rises && !data.dead && data.scale < 0.95 && data.healthT === 1;
+            this.drawScale = data.scale;
+            this.drawScaleVel = 0;
 
             if (def.img.randomRotation) {
                 // use the ID, while its not technically random, the obstacle positions are
@@ -381,6 +400,20 @@ export class Obstacle implements AbstractObject {
                 this.bandHeights[i] = bands[i].height;
             }
         }
+        const cracked = !def.img.cracks || this.dead || this.healthT > 0.8 ? 0 : this.healthT > 0.4 ? 1 : 2;
+        if (cracked) {
+            if (!this.crackSprite) {
+                this.crackSprite = new PIXI.Sprite();
+                this.crackSprite.anchor.set(0.5, 0.5);
+            }
+            this.crackSprite.texture = PIXI.Texture.from(
+                def.img.cracks![Math.min(cracked, def.img.cracks!.length) - 1],
+            );
+            this.crackSprite.visible = true;
+        } else if (this.crackSprite?.visible) {
+            this.crackSprite.visible = false;
+            this.crackSprite.parent?.removeChild(this.crackSprite);
+        }
         const glowDef = def.img.glow;
         const showGlow = !!glowDef && !this.dead && !perfMode.enabled;
         if (showGlow && !this.glowSprite.visible) {
@@ -398,6 +431,45 @@ export class Obstacle implements AbstractObject {
         if (doTint && biomeValueAdjust < 1) {
             this.sprite.tint = util.adjustValue(this.sprite.tint as number, biomeValueAdjust);
         }
+    }
+
+    /** an Ice Wall's block: the size it is drawn at, and the ground breaking open for it */
+    private updateRising(dt: number, particleBarn: ParticleBarn) {
+        const steps = Math.min(8, Math.ceil(dt / 0.008));
+        const h = Math.min(dt, 0.064) / steps;
+        for (let i = 0; i < steps; i++) {
+            this.drawScaleVel += ((this.scale - this.drawScale) * 1000 - this.drawScaleVel * 32) * h;
+            this.drawScale += this.drawScaleVel * h;
+        }
+        if (!this.sprouting) return;
+        this.sprouting = false;
+        const count = perfMode.enabled ? 4 : 13;
+        for (let i = 0; i < count; i++) {
+            const out = v2.randomUnit();
+            const type = i % 4 === 0 ? "iceShard" : i % 4 === 1 ? "snowPuff" : i % 4 === 2 ? "sledClod" : "sledSpray";
+            particleBarn.addParticle(
+                type,
+                this.layer,
+                v2.add(this.pos, v2.mul(out, util.random(0.3, 1))),
+                v2.mul(out, type === "snowPuff" || type === "sledSpray" ? util.random(3, 7) : util.random(6, 14)),
+                type === "iceShard" ? 0.7 : 1.35,
+            );
+        }
+    }
+
+    private meltAway(particleBarn: ParticleBarn, audioManager: AudioManager) {
+        for (let i = 0; i < 2; i++) {
+            particleBarn.addRippleParticle(this.pos, this.layer, 0xa9dcf5).setDelay(i * 0.12);
+        }
+        for (let i = 0; i < 3; i++) {
+            particleBarn.addParticle("iceShard", this.layer, this.pos, v2.randomUnit(util.random(1.5, 4)), 0.6);
+        }
+        audioManager.playSound("ice_melt_01", {
+            channel: "sfx",
+            soundPos: this.pos,
+            layer: this.layer,
+            filter: "muffled",
+        });
     }
 
     getInteraction(player: Player) {
@@ -528,6 +600,7 @@ export class Obstacle implements AbstractObject {
                 door.wasLocked = door.locked;
             }
         }
+        if (this.rises) this.updateRising(dt, particleBarn);
         if (this.dead && !this.exploded) {
             map.deadObstacleIds.push(this.__id);
             this.exploded = true;
@@ -536,7 +609,10 @@ export class Obstacle implements AbstractObject {
                 this.smokeEmitter = null;
             }
 
-            if (!this.isNew) {
+            // an Ice Wall that was left alone melts down to a puddle
+            const melted = this.rises && this.scale < 0.62;
+            if (melted && !this.isNew) this.meltAway(particleBarn, audioManager);
+            if (!this.isNew && !melted) {
                 const def = MapObjectDefs.typeToDef(this.type, "obstacle");
 
                 // Destroy effect
@@ -604,6 +680,13 @@ export class Obstacle implements AbstractObject {
                     bandLayer |= 2;
                 }
                 renderer.addPIXIObj(band, bandLayer, bandZOrd + 1 + i, zIdx);
+                // (over the block's own top, and over the tops next to it)
+                if (this.crackSprite?.visible && !this.bandSprites[i + 1]?.visible) {
+                    renderer.addPIXIObj(this.crackSprite, bandLayer, bandZOrd + 2 + i, zIdx);
+                }
+            }
+            if (this.crackSprite?.visible && !this.bandSprites[0]?.visible) {
+                renderer.addPIXIObj(this.crackSprite, layer, zOrd + 1, zIdx);
             }
 
             if (this.glowSprite.visible) {
@@ -627,7 +710,7 @@ export class Obstacle implements AbstractObject {
         }
 
         const rot = this.isDoor ? this.door!.interpRot : this.rot;
-        const scale = this.scale;
+        const scale = this.rises ? this.drawScale : this.scale;
 
         const screenPos = camera.m_pointToScreen(pos);
         const screenScale = camera.m_pixels(scale * this.imgScale);
@@ -664,6 +747,17 @@ export class Obstacle implements AbstractObject {
             band.position.set(bandScreen.x, bandScreen.y);
             band.scale.set(this.sprite.scale.x, this.sprite.scale.y);
             band.rotation = this.sprite.rotation;
+        }
+        if (this.crackSprite?.visible) {
+            let under: PIXI.Sprite = this.sprite;
+            for (const band of this.bandSprites) {
+                if (band.visible) under = band;
+            }
+            this.crackSprite.renderable = onScreen;
+            this.crackSprite.position.copyFrom(under.position);
+            this.crackSprite.scale.copyFrom(under.scale);
+            this.crackSprite.rotation = under.rotation;
+            this.crackSprite.alpha = this.sprite.alpha;
         }
 
         if (this.glowSprite.visible) {

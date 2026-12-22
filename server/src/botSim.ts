@@ -236,6 +236,8 @@ function runMatch(run: number) {
     const riders = game.botBarn.bots.map((b) => b.rider.stats).filter((s) => s.rides > 0);
     const sum = (key: keyof (typeof riders)[0]) => riders.reduce((a, s) => a + s[key], 0);
     const sleds = game.vehicleBarn.vehicles;
+    const ice = game.iceWalls.stats;
+    const walls = game.botBarn.bots.map((b) => b.wall.stats).filter((s) => s.thrown > 0);
     const length = game.startedTime;
     const realMs = performance.now() - started;
     const left = game.playerBarn.livingPlayers.length;
@@ -277,6 +279,15 @@ function runMatch(run: number) {
             } times, ${rammed} people hit, bailed out ${sum("bailed")} times, ${
                 sleds.filter((s) => s.dead).length
             } of ${sleds.length} blown up`,
+        );
+    }
+
+    if (ice.walls) {
+        const all = (key: keyof (typeof walls)[0]) => walls.reduce((a, s) => a + s[key], 0);
+        console.log(
+            `   ice walls: ${ice.walls} thrown by ${walls.length} bots, ${ice.blocks} blocks, ${ice.broken} shot to pieces, ${
+                all("behind").toFixed(0)
+            } s spent behind them, ${all("healed").toFixed(0)} health won back there`,
         );
     }
 

@@ -155,7 +155,7 @@ export const GameConfig = {
     // the protocol we originated from was 78
     // remember to bump this every time a serialization function is changed
     // or a definition item added, removed or moved
-    protocolVersion: 1032,
+    protocolVersion: 1033,
     Action,
     Anim,
     DamageType,
@@ -459,6 +459,7 @@ export const GameConfig = {
         strobe: [2, 3, 4, 5, 6],
         mirv: [2, 4, 6, 8, 10],
         cryo_grenade: [2, 4, 6, 8, 10],
+        ice_wall: [2, 3, 4, 5, 6],
         snowball: [10, 20, 30, 40, 50],
         potato: [10, 20, 30, 40, 50],
         tomato: [10, 20, 30, 40, 50],

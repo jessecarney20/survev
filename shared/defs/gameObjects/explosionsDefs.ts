@@ -178,6 +178,17 @@ export const ExplosionDefs: Record<string, ExplosionDef> = {
         freezeDuration: 2.5,
         frozenSprites: ["player-ice-01.img", "player-ice-02.img"],
     },
+    // only the look of an Ice Wall breaking through the ground: it hurts nobody
+    explosion_ice_wall: {
+        type: "explosion",
+        damage: 0,
+        obstacleDamage: 0,
+        rad: { min: 0.5, max: 1 },
+        shrapnelCount: 0,
+        shrapnelType: "",
+        explosionEffectType: "ice_wall",
+        decalType: "decal_cryo_explosion",
+    },
     explosion_snowball: {
         type: "explosion",
         damage: 6,

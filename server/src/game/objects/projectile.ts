@@ -431,10 +431,13 @@ export class Projectile extends BaseGameObject {
             return;
         }
 
+        // an Ice Wall comes up where its core has landed, or a little further on
+        const centre = this.type === "ice_wall" ? this.game.iceWalls.raise(this) : this.pos;
+
         const explosionType = def.explosionType;
         if (explosionType) {
             const source = this.game.objectRegister.getById(this.playerId);
-            this.game.explosionBarn.addExplosion(explosionType, this.pos, this.layer, {
+            this.game.explosionBarn.addExplosion(explosionType, centre, this.layer, {
                 gameSourceType: this.type,
                 weaponSourceType: this.weaponSourceType,
                 damageType: this.damageType,

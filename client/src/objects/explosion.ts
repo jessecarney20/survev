@@ -556,6 +556,29 @@ const ExplosionEffectDefs: Record<string, ExplotionDef> = {
         shakeDur: 0.45,
         lifetime: 2,
     },
+    // an Ice Wall breaking through the ground (obstacle.ts adds what each block throws up)
+    ice_wall: {
+        burst: {
+            particle: "",
+            scale: 1,
+            sound: {
+                grass: "ice_wall_01",
+                water: "ice_wall_01",
+            },
+        },
+        scatter: {
+            particle: "iceShard",
+            count: 8,
+            speed: {
+                min: 6,
+                max: 18,
+            },
+        },
+        rippleCount: 4,
+        shakeStr: 0.14,
+        shakeDur: 0.3,
+        lifetime: 1.5,
+    },
     // the Cryo Grenade: a burst of frost, ice splinters flying, a slow mist
     cryo: {
         burst: {

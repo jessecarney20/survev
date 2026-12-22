@@ -3099,6 +3099,20 @@ const ParticleDefs: Record<string, ParticleDef> = {
         },
         ignoreValueAdjust: true,
     },
+    // chipped off an Ice Wall by a bullet
+    iceChip: {
+        image: ["part-iceshard-01.img", "part-spark-02.img"],
+        zOrd: 20,
+        life: new Range(0.35, 0.6),
+        drag: new Range(1, 4),
+        rotVel: new Range(-Math.PI * 6, Math.PI * 6),
+        scale: { start: new Range(0.08, 0.16), end: 0.03, lerp: new Range(0.3, 1) },
+        alpha: { start: 1, end: 0, lerp: new Range(0.75, 1) },
+        color: function() {
+            return [0xffffff, 0xbfeaff, 0x7fd0f3][Math.floor(Math.random() * 3)];
+        },
+        ignoreValueAdjust: true,
+    },
     // a player shattering into ice on the snow maps (game.ts, on a kill)
     iceShard: {
         image: ["part-iceshard-01.img"],

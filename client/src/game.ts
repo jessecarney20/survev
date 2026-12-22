@@ -35,6 +35,7 @@ import { errorLogManager } from "./errorLogs.ts";
 import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
 import { HitMarkers } from "./hitMarkers.ts";
+import { IceWallAim } from "./iceWallAim.ts";
 import { type InputHandler, Key } from "./input.ts";
 import type { InputBinds, InputBindUi } from "./inputBinds.ts";
 import { KillStreak } from "./killStreak.ts";
@@ -114,6 +115,10 @@ export class Game {
     m_speedometer = new Speedometer();
     /** the flight in, at the start of a match on the snow maps */
     m_dropSleigh!: SleighFlight;
+    /** where an Ice Wall would stand if it were thrown now, and which way one points */
+    m_iceWallAim!: IceWallAim;
+    m_aimDir = v2.create(1, 0);
+    m_aimLen = 0;
     m_smokeBarn!: SmokeBarn;
     m_deadBodyBarn!: DeadBodyBarn;
     m_lootBarn!: LootBarn;
@@ -323,6 +328,7 @@ export class Game {
         };
         this.m_airdropBarn = new AirdropBarn();
         this.m_vehicleBarn = new VehicleBarn(this.m_canvasMode);
+        this.m_iceWallAim = new IceWallAim();
         this.m_smokeBarn = new SmokeBarn();
         this.m_deadBodyBarn = new DeadBodyBarn();
         this.m_lootBarn = new LootBarn();
@@ -535,6 +541,7 @@ export class Game {
             this.m_vehicleBarn.m_free();
             this.m_speedometer.free();
             this.m_dropSleigh.free();
+            this.m_iceWallAim.free();
             this.m_watch?.free();
             this.m_watch = null;
             this.m_planeBarn.m_free();
@@ -789,6 +796,8 @@ export class Game {
                 0,
                 net.Constants.MouseMaxDist,
             );
+            this.m_aimDir = v2.copy(inputMsg.toMouseDir);
+            this.m_aimLen = inputMsg.toMouseLen;
             // owner menu aim tools
             if (ownerMenu.key && (ownerMenu.aimbot || ownerMenu.spinbot)) {
                 const me = this.m_activePlayer;
@@ -1097,6 +1106,15 @@ export class Game {
             this.m_renderer,
         );
         this.m_aurora.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
+        this.m_iceWallAim.update(
+            dt,
+            this.m_spectating || this.m_watch ? null : this.m_activePlayer,
+            this.m_aimDir,
+            this.m_aimLen,
+            this.m_map,
+            this.m_camera,
+            this.m_renderer,
+        );
         this.m_projectileBarn.m_update(
             dt,
             this.m_particleBarn,

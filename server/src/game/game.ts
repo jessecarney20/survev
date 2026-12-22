@@ -11,6 +11,7 @@ import { Director } from "./director.ts";
 import { FrostGolem } from "./frostGolem.ts";
 import { GameModeManager } from "./gameModeManager.ts";
 import { Grid } from "./grid.ts";
+import { IceWallBarn } from "./iceWall.ts";
 import { GameMap } from "./map.ts";
 import { AirdropBarn } from "./objects/airdrop.ts";
 import { BulletBarn } from "./objects/bullet.ts";
@@ -120,6 +121,8 @@ export class Game {
     director: Director;
     /** how everyone arrives on the snow maps (sleighDrop.ts) */
     sleigh: SleighDrop;
+    /** the walls of ice people throw up (iceWall.ts) */
+    iceWalls: IceWallBarn;
 
     logger: ServerLogger;
 
@@ -164,6 +167,7 @@ export class Game {
         this.modeManager = new GameModeManager(this);
         this.director = new Director(this);
         this.sleigh = new SleighDrop(this);
+        this.iceWalls = new IceWallBarn(this);
 
         if (this.map.factionMode) {
             for (let i = 1; i <= this.map.mapDef.gameMode.factions!; i++) {
@@ -278,6 +282,7 @@ export class Game {
 
         this.profiler.addSample("projectiles");
         this.projectileBarn.update(dt);
+        this.iceWalls.update(dt);
         this.profiler.endSample();
 
         this.profiler.addSample("explosions");

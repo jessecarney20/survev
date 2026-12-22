@@ -491,8 +491,8 @@ export class Obstacle extends BaseGameObject {
 
         // need to send full object for obstacles with explosions
         // so smoke particles work on the client
-        // since they depend on healthT
-        if (def.explosion) this.setDirty();
+        // since they depend on healthT (as do the cracks in an Ice Wall)
+        if (def.explosion || def.img.cracks) this.setDirty();
         else this.setPartDirty();
 
         if (this.health <= 0) {

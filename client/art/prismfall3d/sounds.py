@@ -9,6 +9,7 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/ambient/thunder_0{1,2}.mp3    thundersnow in the blizzards (python3 sounds.py thunder)
   audio/sfx/ice_shatter_01.mp3        a player shattering on the snow maps (python3 sounds.py shatter)
   audio/sfx/cryo_blast_01.mp3         the Cryo Grenade going off (python3 sounds.py cryo)
+  audio/sfx/ice_{wall,melt}_01.mp3    an Ice Wall coming up and melting (python3 sounds.py icewall)
   audio/sfx/geyser_whoosh_01.mp3      a Frost Geyser throwing someone (python3 sounds.py geyser)
   audio/sfx/golem_{roar,step}_01.mp3  the Frost Golem waking and walking (python3 sounds.py golem)
   audio/sfx/sled_*                    the snowmobiles: engine, snow, starting, crashing
@@ -324,6 +325,47 @@ def ice_shatter():
     return reverb(y, 0.5, 0.15)[: len(tt)]
 
 
+def ice_wall():
+    """An Ice Wall: the ground gives a heave, then five pillars crunch up out of it one after
+    the other, each a little higher, and the ice sings."""
+    dur = 1.5
+    tt = t(dur)
+    y = np.sin(2 * np.pi * np.cumsum(58 * np.exp(-tt * 7) + 34) / SR) * np.exp(-tt * 9) * 1.1
+    y += fft_filter(rng.standard_normal(len(tt)), 45, 420) * np.exp(-tt * 9) * np.clip(tt / 0.015, 0, 1) * 0.9
+    for k in range(5):
+        start = 0.012 + 0.05 * k + rng.uniform(0, 0.012)
+        n = t(0.32)
+        crunch = fft_filter(rng.standard_normal(len(n)), 500 + 160 * k, 5200 + 500 * k) * np.exp(-n * (24 + 3 * k))
+        # it comes up in jerks
+        crunch *= 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * (44 + 9 * k) * n))
+        f = 720 * 1.19**k * (1 + rng.uniform(-0.02, 0.02))
+        ring = sum(np.sin(2 * np.pi * f * m * n + m) * a for m, a in ((1, 0.5), (2.76, 0.28), (5.4, 0.12))) * np.exp(-n * 17)
+        place(y, (crunch * 0.75 + ring * 0.4) * (0.95 - 0.09 * k), start)
+    # splinters settling
+    for k in range(26):
+        n = int(0.012 * SR)
+        tick = fft_filter(rng.standard_normal(n * 4), 2600, 9500)[:n] * np.exp(-np.arange(n) / (0.0022 * SR))
+        place(y, tick * rng.uniform(0.1, 0.34), 0.22 + (rng.random() ** 1.7) * 0.95)
+    shine = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) * a for f, d, a in ((1318.5, 3.4, 0.09), (1975.5, 4.2, 0.07), (2960, 5.5, 0.045)))
+    y += shine * np.clip((tt - 0.12) / 0.12, 0, 1)
+    return reverb(y, 0.8, 0.2)[: len(tt)]
+
+
+def ice_melt():
+    """The last of an Ice Wall giving way: a wet crunch, water running off, a few drops."""
+    dur = 1.0
+    tt = t(dur)
+    y = fft_filter(rng.standard_normal(len(tt)), 260, 2400) * np.exp(-tt * 13) * 0.6
+    run = fft_filter(rng.standard_normal(len(tt)), 500, 3200) * np.clip(tt / 0.06, 0, 1) * np.exp(-tt * 5.5)
+    y += run * (0.5 + 0.5 * np.sin(2 * np.pi * (17 + 5 * np.sin(9 * tt)) * tt)) * 0.35
+    for k in range(7):
+        n = t(0.09)
+        f = rng.uniform(620, 1250)
+        # a drop: a blip that slides up
+        place(y, np.sin(2 * np.pi * np.cumsum(f * (1 + 5 * n)) / SR) * np.exp(-n * 42) * rng.uniform(0.16, 0.34), 0.1 + rng.random() * 0.72)
+    return reverb(y, 0.5, 0.18)[: len(tt)]
+
+
 def cryo_blast():
     """The Cryo Grenade: a soft burst, then the crackle of ice forming fast and a glassy ring."""
     dur = 1.6
@@ -608,6 +650,10 @@ if __name__ == "__main__":
         sys.exit()
     if sys.argv[1:] == ["cryo"]:
         write_mp3(cryo_blast(), os.path.join(AUDIO, "sfx", "cryo_blast_01.mp3"), "96k")
+        sys.exit()
+    if sys.argv[1:] == ["icewall"]:
+        write_mp3(ice_wall(), os.path.join(AUDIO, "sfx", "ice_wall_01.mp3"), "96k")
+        write_mp3(ice_melt(), os.path.join(AUDIO, "sfx", "ice_melt_01.mp3"), "96k")
         sys.exit()
     if sys.argv[1:] == ["shatter"]:
         write_mp3(ice_shatter(), os.path.join(AUDIO, "sfx", "ice_shatter_01.mp3"), "96k")

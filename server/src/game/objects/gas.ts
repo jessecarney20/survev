@@ -254,6 +254,13 @@ export class Gas {
         }
     }
 
+    /** seconds until the red zone has closed in on the new circle */
+    get closedIn() {
+        if (!this._running) return Infinity;
+        const left = this.duration * (1 - this.gasT);
+        return this.mode === GasMode.Waiting ? left + (GasStages[this.stage + 1]?.duration ?? 0) : left;
+    }
+
     /** owner menu: finish the current wait or move right away */
     skipStage() {
         if (this._running) {

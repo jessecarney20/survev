@@ -1,4 +1,5 @@
 import { collider } from "../../../utils/collider.ts";
+import { IceWallConfig } from "../../../utils/iceWall.ts";
 import { type DeepPartial, util } from "../../../utils/util.ts";
 import { v2 } from "../../../utils/v2.ts";
 import { PRISM_BOX_SIZES } from "../buildings/prismfallPlans.ts";
@@ -79,6 +80,28 @@ function createCrystal(overrides: DeepPartial<ObstacleDef>): ObstacleDef {
         },
     };
     return util.mergeDeep(baseDef, overrides);
+}
+
+/** one block of an Ice Wall: server/src/game/iceWall.ts makes it grow, stand and melt */
+function createIceWall(shape: number): ObstacleDef {
+    const name = `ice-wall-${shape}`;
+    const def = render3d(
+        createCrystal({
+            scale: { destroy: 1 },
+            collision: collider.createCircle(v2.create(0, 0), IceWallConfig.rad),
+            health: 240,
+            hitParticle: "iceChip",
+            explodeParticle: "iceShard",
+            map: { display: false },
+            sound: { explode: "ice_shatter_01" },
+        }),
+        name,
+        32,
+        1.05,
+    );
+    def.img.cracks = [`prismfall3d-${name}-crack-1.img`, `prismfall3d-${name}-crack-2.img`];
+    def.img.rises = true;
+    return def;
 }
 
 /** an invisible stone collider, for building walls drawn into floor art */
@@ -640,4 +663,7 @@ export const NorthPoleObstacleDefs: Record<string, ObstacleDef> = {
     // the giant tree in Santa's Plaza: shoot it for a pile of presents
     // the plaza trees share the giant gift tree from the pine kit
     np_tree: { ...render3d(MapObstacleDefs.tree_holiday_giant, "pine-giant", 24, 0.75), collision: circle(1.6) },
+    ice_wall_1: createIceWall(1),
+    ice_wall_2: createIceWall(2),
+    ice_wall_3: createIceWall(3),
 };

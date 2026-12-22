@@ -88,7 +88,7 @@ export class ShadowLight {
                 if (ox > rad || oy > rad || (ox < 0.05 && oy < 0.05)) continue;
             }
             near.push(b);
-            sig = sig * 1.000013 + b.x * 1.37 + b.y * 2.71 + b.id * 0.011;
+            sig = sig * 1.000013 + b.x * 1.37 + b.y * 2.71 + b.id * 0.011 + b.rad * 3.31;
             if (near.length >= MAX_BLOCKERS) break;
         }
         if (sig === this.signature) return;

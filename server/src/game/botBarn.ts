@@ -1,5 +1,5 @@
 import { GameObjectDefs, MapObjectDefs } from "../../../shared/defs/register.ts";
-import { GameConfig, type Input } from "../../../shared/gameConfig.ts";
+import { GameConfig, type InventoryItem } from "../../../shared/gameConfig.ts";
 import type { BotDifficulty } from "../../../shared/net/editMsg.ts";
 import * as net from "../../../shared/net/net.ts";
 import { ObjectType } from "../../../shared/net/objectSerializeFns.ts";
@@ -12,6 +12,7 @@ import { BotDrop } from "./botDrop.ts";
 import { botLoadout, shuffledNames } from "./botLooks.ts";
 import { BotRider } from "./botRider.ts";
 import { type BotSettings, readBotSettings } from "./botSettings.ts";
+import { BotWall } from "./botWall.ts";
 import { Client } from "./client.ts";
 import type { Game } from "./game.ts";
 import type { Loot } from "./objects/loot.ts";
@@ -47,6 +48,8 @@ const LOOT_RANGE = 45;
 const PROBE_RAD = 1.1;
 /** how long a bot that chases remembers where it last saw an enemy */
 const MEMORY = 3.5;
+/** how long a bot shoots at the ice someone hides behind */
+const SIEGE = 7;
 /** how long a careful bot watches the spot an enemy disappeared at */
 const HOLD = 1.6;
 /** players in a bush are hard to spot from further than this */
@@ -152,17 +155,25 @@ export class AiBot {
     burstTicker = 0;
     bursting = false;
     /** a grenade being thrown (equip, cook, release), and the wait before the next */
-    nade: { phase: number; t: number; cook: number } | null = null;
+    nade: { phase: number; t: number; cook: number; wall?: boolean } | null = null;
     nadeTicker = util.random(15, 30);
     /** the airstrike zone the bot is standing in, and how long until it notices */
     strike: { pos: Vec2; rad: number } | null = null;
     strikeTicker = 0;
     sprayTime = 0;
     clickTicker = 0;
+    /** Ice Walls: throwing them up, shooting them down */
+    wall: BotWall;
+    /** shooting at the ice someone hides behind */
+    breaking = false;
     /** snowmobiles: taking them, driving them */
     rider: BotRider;
     /** a sled is coming at us: when we noticed */
     dodgeAt = Infinity;
+    /** some leave for the new circle with time to spare, some at the last moment */
+    private headStart = util.random(2, 16);
+    /** the Frost Golem is coming at us: when we start to run */
+    private golemAt = Infinity;
     /** grenades close by: when we notice each of them (some never) */
     private nadesSeen = new Map<number, number>();
 
@@ -170,6 +181,7 @@ export class AiBot {
         this.wanderPos = v2.copy(player.pos);
         this.lastPos = v2.copy(player.pos);
         this.rider = new BotRider(this);
+        this.wall = new BotWall(this);
         this.setDifficulty(difficulty);
     }
 
@@ -248,6 +260,48 @@ export class AiBot {
             away = v2.normalizeSafe(v2.sub(p.pos, at), this.steerDir);
         }
         return away;
+    }
+
+    /**
+     * The Frost Golem is coming: nobody stands still for its hammer. Run until there is
+     * room again (it is slower than we are), then shoot from there.
+     */
+    private keepFromGolem(): { way: Vec2; dist: number } | null {
+        const p = this.player;
+        const golem = this.game.frostGolem.player;
+        if (!golem || golem.dead || golem.teamId === p.teamId || p.vehicle || !util.sameLayer(golem.layer, p.layer)) {
+            this.golemAt = Infinity;
+            return null;
+        }
+        const off = v2.sub(p.pos, golem.pos);
+        const dist = v2.length(off);
+        const running = this.golemAt < this.clock;
+        if (dist > (running ? 18 : 13)) {
+            this.golemAt = Infinity;
+            return null;
+        }
+        if (this.golemAt === Infinity) {
+            this.golemAt = this.clock + util.random(this.react[0], this.react[1]) * (dist < 7 ? 0.4 : 1);
+        }
+        if (!running) return null;
+        // away from it, leaning toward the safe zone
+        const { gas } = this.game;
+        const safe = v2.normalizeSafe(v2.sub(gas.posNew, p.pos), v2.create(0, 0));
+        const away = v2.add(v2.normalizeSafe(off, this.steerDir), v2.mul(safe, this.inGas() ? 1.1 : 0.35));
+        return { way: v2.normalizeSafe(away, this.steerDir), dist };
+    }
+
+    /** the red zone is here, or about to be */
+    private inGas(): boolean {
+        const { gas } = this.game;
+        return v2.distance(this.player.pos, gas.currentPos) > gas.currentRad * 0.92;
+    }
+
+    /** time to get going: the new circle is far, and the red zone will not wait for us */
+    private mustLeave(): boolean {
+        const { gas } = this.game;
+        const way = v2.distance(this.player.pos, gas.posNew) - gas.radNew * 0.88;
+        return way > 0 && gas.closedIn < way / 9 + this.headStart;
     }
 
     /** enemies we can see, closest first */
@@ -337,6 +391,20 @@ export class AiBot {
         );
         msg.toMouseDir = v2.copy(p.dir);
         p.handleInput(msg);
+    }
+
+    /** a grenade ready to be taken out: the one in the slot, or another from the bag */
+    private pickGrenade(): boolean {
+        const p = this.player;
+        const slot = GameConfig.WeaponSlot.Throwable;
+        if (BOT_GRENADES.has(p.weapons[slot].type)) return true;
+        if (p.curWeapIdx === slot) return false;
+        for (const type of BOT_GRENADES) {
+            if (!p.invManager.has(type as InventoryItem)) continue;
+            p.weaponManager.setWeapon(slot, type, 0);
+            return true;
+        }
+        return false;
     }
 
     /** two guns and armor, after a short while: ready to go looking for fights */
@@ -456,6 +524,7 @@ export class AiBot {
             this.aimAngle = Math.atan2(p.dir.y, p.dir.x);
         }
         this.clock += dt;
+        this.wall.update(dt);
 
         // a kill: sometimes a quick emote a moment later, like a player would
         if (p.kills > this.killsSeen) {
@@ -474,6 +543,7 @@ export class AiBot {
 
         const gas = this.game.gas;
         const gasDist = v2.distance(p.pos, gas.currentPos);
+        const outsideGas = this.inGas();
 
         // someone hurt us: remember who (gas only hurts outside the circle)
         if (p.damageTaken > this.damageSeen + 0.01) {
@@ -504,7 +574,6 @@ export class AiBot {
         let aimPoint: Vec2 | null = null;
         let wantFire = false;
 
-        const outsideGas = gasDist > gas.currentRad * 0.92;
         const target = this.target && !this.target.dead ? this.target : null;
         const reloading = p.actionType === GameConfig.Action.Reload;
         const toCover = () => {
@@ -512,6 +581,7 @@ export class AiBot {
             return v2.length(d) < 0.8 ? v2.create(0, 0) : d;
         };
 
+        const shelter = this.wall.shelter;
         if (target && this.visible) {
             const toTarget = v2.sub(target.pos, p.pos);
             const dist = v2.length(toTarget);
@@ -545,6 +615,14 @@ export class AiBot {
             const lead = v2.mul(target.moveVel, travel * (0.5 + this.skill * 0.5));
             aimPoint = v2.add(target.pos, lead);
 
+            // caught with a bandage in hand: drop it and fight, unless it is almost on
+            if (
+                p.actionType === GameConfig.Action.UseItem && this.reactTicker <= 0
+                && (holdingGun ? dist < SIGHT_RANGE : dist < 6) && p.action.duration - p.action.time > 0.5
+            ) {
+                msg.addInput(GameConfig.Input.Cancel);
+            }
+
             if (holdingGun && weap.ammo === 0 && !reloading) msg.addInput(GameConfig.Input.Reload);
             const inRange = holdingGun ? dist < SIGHT_RANGE : !gun && dist < 3.3;
             wantFire = this.reactTicker <= 0 && inRange && !reloading && p.actionType === GameConfig.Action.None;
@@ -565,11 +643,26 @@ export class AiBot {
                     this.clickTicker = util.random(0.12, 0.32) / (0.6 + this.skill * 0.4) / this.trigger;
                 }
             }
+        } else if (shelter) {
+            // behind our own ice: stay there until we are patched up
+            desired = v2.sub(shelter.stay, p.pos);
+            if (v2.length(desired) < 0.8) desired = v2.create(0, 0);
+            aimPoint = shelter.look;
         } else if (
-            target && this.lastSeenPos && this.clock - this.lastSeenTime < (this.chasing ? MEMORY : HOLD)
+            target && this.lastSeenPos
+            && this.clock - this.lastSeenTime < (this.breaking ? SIEGE : this.chasing ? MEMORY : HOLD)
         ) {
             // lost sight: hide and heal, go after them, or watch where they went
             aimPoint = this.lastSeenPos;
+            if (this.breaking && !this.nade) {
+                // they are behind ice: down with it
+                this.burstTicker -= dt;
+                if (this.burstTicker <= 0) {
+                    this.bursting = !this.bursting;
+                    this.burstTicker = this.bursting ? util.random(0.5, 1.1) : util.random(0.15, 0.4);
+                }
+                wantFire = this.bursting && !reloading && p.actionType === GameConfig.Action.None;
+            }
             if (this.retreating && this.cover) {
                 desired = toCover();
             } else if (this.chasing) {
@@ -587,6 +680,8 @@ export class AiBot {
             }
         } else if (rider.sled) {
             desired = rider.walk() ?? desired;
+        } else if (this.mustLeave()) {
+            desired = v2.sub(gas.posNew, p.pos);
         } else if (this.lootTarget && !this.lootTarget.destroyed) {
             desired = v2.sub(this.lootTarget.pos, p.pos);
             this.lootTicker += dt;
@@ -640,8 +735,7 @@ export class AiBot {
             : null;
         if (
             !this.nade && this.nadeTicker <= 0 && nadeAt && !p.downed && !p.vehicle
-            && BOT_GRENADES.has(p.weapons[GameConfig.WeaponSlot.Throwable]?.type)
-            && p.actionType === GameConfig.Action.None
+            && p.actionType === GameConfig.Action.None && this.pickGrenade()
         ) {
             const d = v2.distance(nadeAt, p.pos);
             // well outside its own blast, with a clear line (no wall to bounce it back)
@@ -662,7 +756,8 @@ export class AiBot {
         if (this.nade) {
             const nade = this.nade;
             nade.t += dt;
-            if (nadeAt) aimPoint = nadeAt;
+            if (nade.wall) aimPoint = this.wall.aim();
+            else if (nadeAt) aimPoint = nadeAt;
             wantFire = false;
             if (nade.phase === 0) {
                 this.equip(GameConfig.WeaponSlot.Throwable);
@@ -681,10 +776,11 @@ export class AiBot {
                 // let go: it flies
                 nade.phase = 3;
                 nade.t = 0;
+                if (nade.wall) this.wall.thrown();
             } else if (nade.t > 0.25) {
                 // thrown: back to the gun on the next think
+                this.nadeTicker = nade.wall ? Math.max(this.nadeTicker, 4) : util.random(12, 22);
                 this.nade = null;
-                this.nadeTicker = util.random(12, 22);
             }
         }
 
@@ -713,6 +809,17 @@ export class AiBot {
         // the gas always wins: run back to the safe zone (to a sled first, if one is close)
         if (outsideGas && !(rider.sled && v2.distance(rider.sled.pos, p.pos) < 20)) {
             desired = v2.sub(gas.posNew, p.pos);
+        }
+
+        // the Frost Golem: keep out of its reach
+        const golem = this.keepFromGolem();
+        if (golem) {
+            desired = golem.way;
+            if (golem.dist < 11) {
+                // no shooting or bandaging on the run, both slow us down
+                wantFire = false;
+                if (p.actionType === GameConfig.Action.UseItem) msg.addInput(GameConfig.Input.Cancel);
+            }
         }
 
         // a sled bearing down on us: jump aside, once we have noticed it
@@ -902,7 +1009,9 @@ export class AiBot {
             this.target = fight;
             this.lastSeenPos = v2.copy(fight.pos);
             this.lastSeenTime = this.clock;
-        } else if (this.target && (this.target.dead || this.clock - this.lastSeenTime > MEMORY)) {
+        } else if (
+            this.target && (this.target.dead || this.clock - this.lastSeenTime > (this.breaking ? SIEGE : MEMORY))
+        ) {
             this.target = null;
         }
         if (avoid) {
@@ -927,7 +1036,15 @@ export class AiBot {
             ? this.avoidPos
             : null;
         this.retreating = !!threatPos;
-        if (threatPos) {
+        // shot at in the open: an Ice Wall, if there is one in the bag
+        if (this.wall.wants(attacker, losing)) {
+            this.nade = { phase: 0, t: 0, cook: util.random(0.12, 0.2), wall: true };
+        }
+        this.breaking = !!target && !fight && !losing && guns.length > 0 && !!this.lastSeenPos
+            && this.wall.shootsThrough(target.__id, this.lastSeenPos);
+        if (threatPos && this.wall.behind && !this.lineOfSight(p.pos, threatPos)) {
+            this.cover = v2.copy(p.pos);
+        } else if (threatPos) {
             // look again every second, or sooner (at most twice a second) if they can see the spot
             if (
                 !this.cover || this.coverTicker <= 0
@@ -946,7 +1063,8 @@ export class AiBot {
                 // a grenade is out: leave it in hand until it is thrown
             } else if (guns.length && !this.crate) this.equip(guns[0].slot);
             else this.equip(GameConfig.WeaponSlot.Melee);
-            if (this.clock - this.lastSeenTime > 1.5) this.tryHeal();
+            // (not in the red zone: bandaging slows us down)
+            if (this.clock - this.lastSeenTime > (this.wall.behind ? 0.2 : 1.5) && !this.inGas()) this.tryHeal();
             const weap = p.weapons[p.curWeapIdx];
             if (
                 weap?.type && GameObjectDefs.typeToDef(weap.type).type === "gun"
@@ -1016,18 +1134,24 @@ export class AiBot {
         rider.look();
     }
 
+    /** what there is in the bag against how we feel */
+    healItem(): InventoryItem | null {
+        const { health, boost, inventory: inv } = this.player;
+        if (health < 55 && inv.healthkit > 0) return "healthkit";
+        if (health < 86 && inv.bandage > 0) return "bandage";
+        if (boost < 50 && inv.soda > 0) return "soda";
+        if (boost < 50 && inv.painkiller > 0) return "painkiller";
+        return null;
+    }
+
     tryHeal() {
         const p = this.player;
         if (p.actionType !== GameConfig.Action.None) return;
-        const inv = p.inventory;
-        let input: Input | null = null;
-        if (p.health < 55 && inv.healthkit > 0) input = GameConfig.Input.UseHealthKit;
-        else if (p.health < 85 && inv.bandage > 0) input = GameConfig.Input.UseBandage;
-        else if (p.boost < 50 && inv.soda > 0) input = GameConfig.Input.UseSoda;
-        else if (p.boost < 50 && inv.painkiller > 0) input = GameConfig.Input.UsePainkiller;
-        if (input === null) return;
+        const item = this.healItem();
+        if (!item) return;
         const msg = new net.InputMsg();
-        msg.addInput(input);
+        // (the "use bandage" key is the client's business, the server wants the item)
+        msg.useItem = item;
         msg.toMouseDir = v2.copy(p.dir);
         p.handleInput(msg);
     }

@@ -1,3 +1,4 @@
+import { IceWallThrow } from "../../utils/iceWall.ts";
 import type { Vec2 } from "../../utils/v2.ts";
 import type { BaseWeaponDef } from "./itemTypes.ts";
 
@@ -1032,6 +1033,71 @@ export const ThrowableDefs: Record<string, ThrowableDef> = {
         useThrowParticles: true,
         sound: {
             pullPin: "frag_pin_01",
+            throwing: "frag_throw_01",
+            pickup: "frag_pickup_01",
+            deploy: "frag_deploy_01",
+        },
+    },
+    // Prismfall: a core of old ice. Where it lands, a wall of ice shoots out of the ground
+    // (server/src/game/iceWall.ts): cover that can be shot to pieces, and melts
+    ice_wall: {
+        name: "Ice Wall",
+        type: "throwable",
+        quality: 1,
+        explosionType: "explosion_ice_wall",
+        inventoryOrder: 1.7,
+        cookable: false,
+        explodeOnImpact: true,
+        playerCollision: false,
+        fuseTime: 5,
+        aimDistance: IceWallThrow.aimDistance,
+        rad: 1,
+        throwPhysics: {
+            // it lands where the preview says, however fast one runs
+            playerVelMult: 0,
+            velZ: IceWallThrow.velZ,
+            speed: IceWallThrow.speed,
+            spinVel: 5 * Math.PI,
+            spinDrag: 1,
+        },
+        speed: { equip: 0, attack: 0 },
+        lootImg: {
+            sprite: "loot-throwable-ice-wall.img",
+            tint: 0xffffff,
+            border: "loot-circle-outer-01.img",
+            borderTint: 0,
+            scale: 0.2,
+        },
+        worldImg: {
+            sprite: "proj-ice-wall-01.img",
+            scale: 0.25,
+            tint: 0xffffff,
+        },
+        handImg: {
+            equip: {
+                right: {
+                    sprite: "proj-ice-wall-01.img",
+                    pos: { x: 4.2, y: 4.2 },
+                    scale: 0.22,
+                },
+                left: { sprite: "none" },
+            },
+            cook: {
+                right: {
+                    sprite: "proj-ice-wall-01.img",
+                    pos: { x: 4.2, y: 4.2 },
+                    scale: 0.22,
+                },
+                left: { sprite: "none" },
+            },
+            throwing: {
+                right: { sprite: "none" },
+                left: { sprite: "none" },
+            },
+        },
+        useThrowParticles: false,
+        sound: {
+            pullPin: "",
             throwing: "frag_throw_01",
             pickup: "frag_pickup_01",
             deploy: "frag_deploy_01",
