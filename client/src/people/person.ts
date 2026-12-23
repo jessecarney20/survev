@@ -6,8 +6,9 @@ import { math } from "../../../shared/utils/math.ts";
 import { DropState } from "../../../shared/utils/sleighDrop.ts";
 import { util } from "../../../shared/utils/util.ts";
 import type { Player } from "../objects/player.ts";
+import type { Avatar } from "./avatar.ts";
 import type { FigureRow, Wear } from "./meshes.ts";
-import type { CardModel, Rect, Sitter } from "./painter.ts";
+import { type CardModel, DAYLIGHT, type Rect, type Sitter } from "./painter.ts";
 import { HAND_Z, Mode, newStance, tipped } from "./pose.ts";
 import { TILT } from "./shaders.ts";
 
@@ -51,11 +52,15 @@ export class Person {
     readonly over = new PIXI.Sprite(PIXI.Texture.EMPTY);
     readonly shadow = new PIXI.Sprite(PIXI.Texture.EMPTY);
     readonly stance = newStance();
+    /** they pose for you, upright, on the start screen and in the Loadout */
+    avatar: Avatar | undefined;
     model: CardModel | null = null;
     figure: FigureRow | null = null;
     /** what they wear, and the same as text: a new model only when it changes */
     wears: Wear[] = [];
     outfit = "";
+    /** in which frame they put it on (people.ts) */
+    wornSince = 0;
     /** a helmet hides their hair */
     covered = false;
     /** dressed from these models (people.ts) */
@@ -103,6 +108,9 @@ export class Person {
         shadowDark: 0,
         water: [0, 0, 0, -1],
         cold: [0, 0, 0, 0],
+        light: DAYLIGHT,
+        line: 1,
+        close: false,
         underAt: rect(),
         overAt: rect(),
         shadowAt: rect(),
@@ -205,6 +213,7 @@ export class Person {
         this.hipsAt = heading + s.hips;
         s.heading = heading;
         s.tip = player.isLoadoutAvatar ? PORTRAIT : 0;
+        s.hero = undefined;
 
         // ---- hands
         const [lx, ly] = this.hand(player.handLContainer);
@@ -289,7 +298,12 @@ export class Person {
         sitter.cold[1] = net.m_inIce ? 1 : icy ? hit : 0;
         sitter.cold[3] = s.time;
         this.fresh = false;
-        this.measure();
+        if (this.avatar) {
+            this.avatar.move(dt, s, player);
+            this.avatar.measure(this);
+        } else {
+            this.measure();
+        }
     }
 
     private measure() {

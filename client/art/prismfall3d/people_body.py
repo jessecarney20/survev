@@ -111,7 +111,9 @@ BONES = (
     "armL", "armR", "foreL", "foreR", "wristL", "wristR", "handL", "handR",
     "thighL", "thighR", "shinL", "shinR", "footL", "footR",
     "tail1", "tail2", "tail3", "bob",
+    "brows", "mouth", "smile", "glint",
 )  # fmt: skip
+ON_HEAD = ("head", "eyes", "bob", "brows", "mouth", "smile", "glint")
 UNDER, OVER = 0, 1  # drawn under the weapon, or over it
 
 
@@ -131,7 +133,7 @@ class Figure:
         """Everything made inside `with f.on("head"):` hangs on that bone.
         "gripL" and "gripR" are the hands again, but drawn over the weapon, like the head.
         `other`, `weight(point)`: the points follow two bones, the first one by that much."""
-        layer = OVER if bone in ("head", "eyes", "bob", "gripL", "gripR") else UNDER
+        layer = OVER if bone in (*ON_HEAD, "gripL", "gripR") else UNDER
         bone = bone.replace("grip", "hand")
         if bone in ("hips", "thighL", "thighR", "shinL", "shinR", "footL", "footR") and group == "body":
             group = "legs"
@@ -176,8 +178,12 @@ def two_bones(a, target, l1, l2, pole):
     return a + u * along + p * h, k
 
 
+# arms hanging, away from the body: nothing of them darkens a jacket for good (they move)
+AT_EASE = {"hands": ((0.30, 1.28), (0.30, -1.28)), "hand_z": 0.86}
+
+
 def pose(fig, hands=((1.72, -0.02), (0.90, -0.06)), hand_z=HAND_Z, look=-10.0):
-    """Stand with a rifle: for the light that reaches each place, and for the .blend files.
+    """Stand with a rifle, for the .blend files, or `AT_EASE`, for the light that reaches each place.
     hands: where the left and the right hand are (forward, left)."""
     reach = (hands[0][0] - hands[1][0]) * 0.55 - (hands[0][1] + hands[1][1]) * 0.25
     twist = -math.degrees(math.atan2(max(-0.6, min(0.6, reach)), 1.0))
@@ -202,7 +208,8 @@ def pose(fig, hands=((1.72, -0.02), (0.90, -0.06)), hand_z=HAND_Z, look=-10.0):
         M["foot" + name] = Matrix.Translation(foot) @ Matrix.Rotation(math.radians(7 * side + twist * 0.2), 4, "Z")
     for b in ("tail1", "tail2", "tail3"):
         M[b] = M["torso"]
-    M["eyes"] = M["bob"] = M["head"]
+    for b in ON_HEAD:
+        M[b] = M["head"]
     for p in fig.parts:
         p.obj.matrix_world = M[p.bone]
     return M
@@ -250,29 +257,47 @@ def on_skull(k, way, n=2):
 
 
 def face(f, k, eye="#2a1a17", iris=None, brows="#4a2c19", mood="calm", mouth=True, blush=True, spread=24, size=1.0, el=2):
-    """Eyes, brows, a mouth. mood: calm, brave (brows down), glad, stern, sly."""
+    """Eyes, brows, a mouth, and the smile it can turn into. mood: calm, brave, glad, stern, sly."""
     f.about["eyes"] = round(k.at(spread, el)[0].z, 3)
-    tilt = {"calm": 0, "brave": 9, "glad": -4, "stern": 13, "sly": 6}[mood]
+    tilt, high = {"calm": (0, 0), "brave": (1.5, 0.5), "glad": (-4, 1.5), "stern": (12, -1), "sly": (6, 0)}[mood]
+    on = lambda az, el_, lift=0.0: k.at(az, el_, lift)
+    wide = math.degrees(0.088 * size / k.half[1])
+    tall = math.degrees(0.136 * size / k.half[2])
     for s in (-1, 1):
         with f.on("eyes"):
-            p, n = k.at(s * spread, el)
-            P.disc(gloss(eye), p, n, (0.128 * size, 0.082 * size), 0.024, sides=16, name="Eye")
-            if iris:
-                P.disc(light(iris, 0.35), p + n * 0.024 + Vector((0, 0, -0.045 * size)), n, (0.06 * size, 0.055 * size), 0.012, sides=12, name="Iris")
-            P.disc(light("#ffffff", 0.9), p + n * 0.034 + Vector((0, 0.026 * size, 0.05 * size)), n, 0.031 * size, 0.008, sides=8, name="Glint")
-            P.disc(light("#ffffff", 0.5), p + n * 0.032 + Vector((0, -0.026 * size, -0.052 * size)), n, 0.015 * size, 0.008, sides=8, name="Glint2")
-        with f.on("head"):
-            if brows:
-                way = [(s * (spread - 13), el + 17 - tilt, 0.012), (s * spread, el + 21 - tilt * 0.3, 0.02), (s * (spread + 14), el + 17 + tilt * 0.35, 0.008)]
-                P.plait(hair_mat(brows), on_skull(k, way, 3), 0.032, 0.022, (0.7, 1.0, 1.0, 0.4), sides=6, name="Brow")
-            if blush:
-                p, n = k.at(s * 43, -13)
-                P.disc(skin(mixed(f.tone, "#e8604c", 0.32)), p - n * 0.004, n, (0.05, 0.085), 0.008, sides=12, name="Blush")
+            look = gloss(eye, coat=0.35, glow=0.55, pat="iris", c2=iris, c3=mixed(iris, "#ffffff", 0.45), scale=(1.0, 0.985 / (0.1105 * size + 0.018))) if iris else gloss(eye)
+            P.patch(look, on, P.oval(wide, tall, 28, mid=(s * spread, el)), 0.014, 0.012, rim=0.018, name="Eye")
+            # lashes: a dark line round the top, thickest outside
+            way = [(s * (spread - wide * 0.98), el + tall * 0.35, 0.02), (s * (spread - wide * 0.55), el + tall * 0.92, 0.026), (s * (spread + wide * 0.35), el + tall * 1.02, 0.028), (s * (spread + wide * 1.22), el + tall * 0.42, 0.024)]
+            P.plait(surf(eye, rough=0.6, sheen=0.0), on_skull(k, way, 3), 0.021 * size, 0.012, (0.25, 0.75, 1.0, 0.9, 0.25), sides=6, name="Lash")
+        with f.on("glint"):
+            # the light is at the top left of an eye, for both of them (a glint on the right one is nearer to the nose)
+            P.patch(light("#ffffff", 0.9), on, P.oval(3.4 * size, 3.9 * size, 12, mid=(s * spread + 2.6 * size, el + 5.4 * size)), 0.028, 0.004, rim=0.006, name="Glint")
+            P.patch(light("#ffffff", 0.5), on, P.oval(1.6 * size, 1.8 * size, 8, mid=(s * spread - 3.4 * size, el - 6.2 * size)), 0.026, 0.004, rim=0.006, name="Glint2")
+        if brows:
+            with f.on("brows"):
+                up = el + 18 + high
+                way = [(s * (spread - 13), up - tilt, 0.014), (s * (spread + 1), up + 4 - tilt * 0.3, 0.022), (s * (spread + 14), up - 0.5 + tilt * 0.35, 0.012)]
+                P.plait(hair_mat(brows), on_skull(k, way, 3), 0.034, 0.022, (0.6, 1.0, 0.95, 0.25), sides=8, name="Brow")
+        if blush:
+            with f.on("head"):
+                rosy = skin(f.tone, pat="fade", c2=mixed(f.tone, "#ea5f50", 0.5), scale=(1.0, 0.92 / 0.088))
+                P.patch(rosy, on, P.oval(11.5, 8.0, 20, mid=(s * 42, -13.5)), 0.003, 0.004, rim=None, name="Blush")
     if mouth:
-        with f.on("head"):
-            wide, up = {"calm": (9, 2.5), "brave": (8, 0.5), "glad": (12, 5), "stern": (8, -2), "sly": (10, 3)}[mood]
-            way = [(-wide, -25 + up, 0.006), (0, -25 - up * 0.4, 0.008), (wide, -25 + up * (1.6 if mood == "sly" else 1), 0.006)]
-            P.plait(surf("#6f2f2a", rough=0.7), on_skull(k, way, 3), 0.020, 0.014, (0.5, 1.0, 0.5), sides=6, name="Mouth")
+        far, up = {"calm": (8.5, 3.0), "brave": (9, 3.2), "glad": (12, 5), "stern": (8, -2), "sly": (10, 3)}[mood]
+        f.about["mouth"] = round(k.at(0, -24)[0].z, 3)
+        with f.on("mouth"):
+            way = [(-far, -25 + up, 0.006), (-far * 0.5, -25.4, 0.009), (far * 0.5, -25.4, 0.009), (far, -25 + up * (1.6 if mood == "sly" else 1), 0.006)]
+            P.plait(surf("#7a322c", rough=0.7), on_skull(k, way, 3), 0.021, 0.013, (0.35, 0.95, 1.0, 0.95, 0.35), sides=6, name="Mouth")
+        with f.on("smile"):
+            # open, laughing: flat above, round below, teeth and a tongue in it
+            n = 14
+            lip = [(-13 + 26 * i / (n - 1), -18.5 - 1.6 * math.sin(math.pi * i / (n - 1))) for i in range(n)]
+            chin = [(13 * math.cos(math.pi * i / n), -19 - 13.5 * math.sin(math.pi * i / n) ** 0.8) for i in range(1, n)]
+            P.patch(surf("#5c1f1f", rough=0.8, sheen=0.0), on, chin[::-1] + lip[::-1], 0.012, 0.004, rim=0.02, name="Smile")
+            P.patch(surf("#e2706a", rough=0.5, sheen=0.0), on, P.oval(6.2, 3.6, 14, mid=(0, -28.6)), 0.018, 0.006, rim=0.01, name="Tongue")
+            teeth = [(10.6 * math.cos(math.tau * i / 16), -20.9 + (1.6 if math.sin(math.tau * i / 16) > 0 else 1.9) * math.sin(math.tau * i / 16)) for i in range(16)]
+            P.patch(surf("#fff9ef", rough=0.5, sheen=0.0, glow=0.15), on, teeth, 0.02, 0.004, rim=0.01, name="Teeth")
 
 
 def strands(f, k, color, rows, base=None, edge=None, thick=0.45, name="Hair", group="hair", sides=8, mat=None):
@@ -306,6 +331,9 @@ def hair_messy(f, k, color):
     for az, el, up in ((112, 50, 0.21), (-96, 48, 0.2), (180, 34, 0.2), (52, 56, 0.235), (-28, 60, 0.235)):
         rows.append((0.17, [(165, 60, 0.09), (az * 0.6 + 60, 80, 0.17), (az, 68, 0.2), (az + 10, el, up)]))
     strands(f, k, color, rows)
+    with f.on("head", "hair"):
+        # where they all begin
+        P.blob(hair_mat(color), k.at(168, 66, 0.13)[0], (0.17, 0.15, 0.09), rot=(0, -20, 0), sides=12, rows=8, name="Whorl")
 
 
 def hair_short(f, k, color, height=0.06):
@@ -398,20 +426,32 @@ def beard(f, k, color, full=1.0):
 # ------------------------------------------------------------------ things on the head
 
 
-def goggles(f, k, frame="#2b3036", strap="#1f7a78", lens="#ff9a2e", el=30, group="hat", lift=0.13):
+def goggles(f, k, frame="#2b3036", strap="#1f7a78", lens="#ff9a2e", el=38, group="hat", lift=0.17):
     """Snow goggles, pushed up over the hair."""
+    wide, high, dome = 45.0, 12.0, 0.05
+
+    def on(az, v, up=0.0):
+        return k.at(az, el + 2 - abs(az) * 0.05 + v, up)
+
+    def outline(k_, n):
+        # a box with round corners, and a dent for the nose
+        got = P.oval(wide * k_, high * k_, n, 3.2)
+        return [(az, v + (3.4 * k_ * math.exp(-((az / 9) ** 2)) if v < 0 else 0)) for az, v in got]
+
     with f.on("head", group):
         band = []
         for i in range(24):
             az = 360 * i / 24
             band.append(k.at(az, el * math.cos(math.radians(az)) * 0.9 + 14 * (1 - math.cos(math.radians(az))) * 0.5, lift))
         P.ribbon(cloth(strap), band, 0.13, 0.03, closed=True, name="GoggleStrap")
-        path = [k.at(az, el + 2 - abs(az) * 0.05, lift + 0.05) for az in range(-48, 49, 12)]
-        P.plait(surf(frame, rough=0.4), path, 0.165, 0.085, (0.7, 1.0, 1.0, 1.0, 0.7), sides=12, name="GoggleFrame")
-        path = [k.at(az, el + 2 - abs(az) * 0.05, lift + 0.09) for az in range(-41, 42, 10)]
-        P.plait(gloss(lens, glow=0.12), path, 0.118, 0.07, (0.62, 1.0, 1.0, 1.0, 0.62), sides=12, name="GoggleLens")
+        P.ribbon(surf(frame, rough=0.4), [on(az, v, lift + 0.012) for az, v in outline(1.0, 44)], 0.085, 0.115, closed=True, turns=1, name="GoggleFrame")
+        P.patch(gloss(lens, glow=0.12), on, outline(0.95, 40), lift + 0.075, dome, rim=0.05, name="GoggleLens")
         for a, w in ((20, 0.022), (12, 0.011)):
-            P.plait(light("#fff6e0", 0.8), [k.at(a + d, el + e, lift + 0.158 - abs(e) * 0.0022) for d, e in ((4, 7), (0, 0), (-4, -7))], w, 0.006, (0.6, 1, 0.6), sides=6, name="GoggleGlint")
+            glint = []
+            for d, e in ((4, 6.5), (0, 0), (-4, -6.5)):
+                away = min(1.0, math.hypot((a + d) / wide, e / high))
+                glint.append(on(a + d, e, lift + 0.082 + dome * (1 - away * away)))
+            P.plait(light("#fff6e0", 0.8), glint, w, 0.006, (0.6, 1, 0.6), sides=6, name="GoggleGlint")
 
 
 def beanie(f, k, color, band=None, bobble=None, pat="knit", c2=None, c3=None, scale=(1.5, 2.6), group="hat", low=20, tall=0.18):
@@ -571,11 +611,13 @@ def torso(f, mat, rows=COAT, puffs=0, deep=0.07, z0=0.74, z1=1.86, wave=None, si
 def sleeves(f, mat, r=0.285, bare=False, forearm=None, arm=None, turns=2):
     """Both arms. `forearm`, `arm`: another material below or above the elbow."""
     k = 0.66 if bare else 1.0
+    # (two materials: the lower one lies over the end of the upper one, so that they do not fight for the elbow)
+    over = 1.0 if arm or forearm else 0.94
     for name in "LR":
         with f.on("arm" + name):
             P.limb(arm or mat, ARM[0], (r * 1.1 * k, r * 1.08 * k, r * 0.98 * k, r * 0.94 * k), 16, 5, turns=turns, name="UpperSleeve")
         with f.on("fore" + name):
-            P.limb(forearm or mat, ARM[1] - 0.24, (r * 0.94 * k, r * 1.0 * k, r * 0.92 * k), 16, 5, turns=turns, name="LowerSleeve")
+            P.limb(forearm or mat, ARM[1] - 0.24, (r * over * k, r * 1.0 * k, r * 0.92 * k), 16, 5, turns=turns, name="LowerSleeve")
 
 
 def puffed_sleeves(f, mats, r=0.26):
@@ -629,13 +671,14 @@ def legs(f, trousers, boot="#6b4128", sole="#2c2320", trim=None, seat=True, wide
         with f.on("thigh" + name):
             P.limb(t, LEG[0], (0.26 * wide, 0.24 * wide), 14, 3, turns=3, name="Thigh")
         with f.on("shin" + name):
-            P.limb(t, LEG[1] - 0.1, (0.24 * wide, 0.22 * wide), 14, 3, turns=3, name="Shin")
+            # the shaft of the boot goes where the shin goes, with the trousers tucked into it: the foot turns under it
+            P.limb(t, 0.2, (0.24 * wide, 0.225 * min(1.0, wide)), 14, 2, turns=3, name="Shin")
+            P.tube(b, [(0.1, 0, 0), (0.25, 0, 0), (LEG[1] + 0.01, 0, 0)], (0.264, 0.245, 0.215), 16, cap=(0, 4), name="BootShaft")
+            if trim:
+                P.fleece(trim, [Vector((0.11, p.x, p.y)) for p in round_ring(0.24, 0, 14)], 0.075, sides=8, seed=17, rough=0.09, closed=True, turns=1, name="BootFur")
         with f.on("foot" + name):
-            P.limb(b, 0.32, (0.215, 0.22, 0.235), 16, 3, axis=(0, 0, 1), name="BootShaft", start=-0.05)
             P.blob(b, (0.13, 0, -0.01), (0.36, 0.215, 0.165), power=2.6, sides=18, rows=9, name="BootToe", bend=lambda v: Vector((v.x, v.y * (1.0 + 0.12 * v.x / 0.36), v.z * (1.0 - 0.22 * max(0, v.x / 0.36)))))
             P.blob(so, (0.13, 0, -0.115), (0.385, 0.235, 0.05), power=3.4, sides=18, rows=6, name="Sole")
-            if trim:
-                P.fleece(trim, round_ring(0.2, 0.3, 14), 0.075, sides=8, seed=17, rough=0.09, closed=True, turns=1, name="BootFur")
 
 
 # ------------------------------------------------------------------ what is put on it

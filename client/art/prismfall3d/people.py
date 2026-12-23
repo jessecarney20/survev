@@ -25,7 +25,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import people_kit as P  # noqa: E402
 import style as S  # noqa: E402
-from people_body import BONES, pose  # noqa: E402
+from people_body import AT_EASE, BONES, pose  # noqa: E402
 from people_gear import GEAR  # noqa: E402
 from people_outfits import OUTFITS  # noqa: E402
 
@@ -35,8 +35,9 @@ FIGURES = {**OUTFITS, **GEAR}
 
 GRID = 8192  # steps to a unit
 GAME_DETAIL = 0.8
-RAYS = 40
+RAYS = 56
 REACH = 0.9  # how far away something may be and still take light away
+COVERED = 0.09  # something as near as this lies on it: a pocket, a buckle
 
 
 def _rays():
@@ -47,6 +48,29 @@ def _rays():
         r = math.sqrt(u)
         out.append((r * math.cos(a), r * math.sin(a), math.sqrt(1 - u)))
     return out
+
+
+def evened(me, light, covered):
+    """What lies under a pocket or a buckle gets the light of the places around it: a skin has few points, and a
+    dark one there would show as a stain beside the pocket. And all of it a little smoother."""
+    near = [set() for _ in light]
+    for poly in me.polygons:
+        for a, b in poly.edge_keys:
+            near[a].add(b)
+            near[b].add(a)
+    todo = {i for i, under in enumerate(covered) if under}
+    while todo:
+        got = {}
+        for i in todo:
+            there = [light[j] for j in near[i] if j not in todo]
+            if there:
+                got[i] = sum(there) / len(there)
+        if not got:
+            break
+        for i, x in got.items():
+            light[i] = x
+        todo -= got.keys()
+    return [0.7 * x + 0.3 * sum(light[j] for j in near[i]) / len(near[i]) if near[i] else x for i, x in enumerate(light)]
 
 
 def light_reaching(parts, around):
@@ -61,19 +85,21 @@ def light_reaching(parts, around):
     for part in parts:
         m = part.obj.matrix_world
         turn = m.to_3x3().inverted().transposed()
-        row = bytearray()
+        light, covered = [], []
         for v in part.obj.data.vertices:
             n = (turn @ v.normal).normalized()
             p = m @ v.co + n * 0.014
             side = n.cross(Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))).normalized()
             up = side.cross(n)
-            dark = 0.0
+            dark, close = 0.0, 0
             for x, y, z in rays:
                 hit = tree.ray_cast(p, side * x + up * y + n * z, REACH)[3]
                 if hit is not None:
                     dark += 1.0 - 0.75 * hit / REACH
-            row.append(int(round(255 * max(0.0, 1.0 - dark / RAYS))))
-        got.append(bytes(row))
+                    close += hit < COVERED
+            light.append(max(0.0, 1.0 - dark / RAYS))
+            covered.append(close > 0.6 * RAYS)
+        got.append(bytes(int(round(255 * x)) for x in evened(part.obj.data, light, covered)))
     return got
 
 
@@ -99,7 +125,7 @@ def export(path, names):
     for name in names:
         S.new_scene(name, 1)
         fig = FIGURES[name]()
-        pose(fig)
+        pose(fig, **AT_EASE)
         bpy.context.view_layer.update()
         around = fig.parts + (wearer() if name in GEAR else [])
         bpy.context.view_layer.update()
@@ -140,7 +166,7 @@ def export(path, names):
 def wearer():
     """Someone to wear a helmet or a vest while the light on it is worked out."""
     body = OUTFITS["outfitBase"]()
-    pose(body)
+    pose(body, **AT_EASE)
     return [p for p in body.parts if p.group not in ("hair", "hat")]
 
 

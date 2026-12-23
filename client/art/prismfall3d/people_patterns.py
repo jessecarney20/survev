@@ -92,12 +92,22 @@ def knit():
 
 @pattern
 def wool():
-    """Fleece: round curls, each a little ball with a dark gap round it."""
-    d1, d2, who = cells(36, 81, 0.7)
-    ball = np.sqrt(np.clip(1 - (d1 / 0.105) ** 2, 0, 1))
-    gap = step(0.0, 0.05, d2 - d1)
-    tone = np.random.default_rng(6).random(64)[who % 64]
-    return Z, Z, 0.36 + 0.24 * ball * (0.6 + 0.4 * gap) + 0.04 * tone
+    """Fleece: small curls, close together, each wound up like a snail."""
+    rnd = np.random.default_rng(81)
+    side = 8
+    best, tone, wound = np.full((S, S), 9.0), np.zeros((S, S)), np.zeros((S, S))
+    for i in range(side):
+        for j in range(side):
+            px, py = (i + 0.5 + rnd.uniform(-0.3, 0.3)) / side, (j + 0.5 + rnd.uniform(-0.3, 0.3)) / side
+            dx, dy = (U - px + 0.5) % 1 - 0.5, (V - py + 0.5) % 1 - 0.5
+            d = np.hypot(dx, dy) * side * rnd.uniform(0.9, 1.15)
+            nearer = d < best
+            wind = np.sin(np.arctan2(dy, dx) * rnd.choice((-1, 1)) + d * 9 + rnd.uniform(0, 6)) * 0.5 + 0.5
+            best = np.where(nearer, d, best)
+            wound = np.where(nearer, wind, wound)
+            tone = np.where(nearer, rnd.random(), tone)
+    ball = np.sqrt(np.clip(1 - (best / 0.9) ** 2, 0, 1))
+    return Z, Z, 0.40 + 0.17 * ball + 0.035 * wound * ball + 0.03 * tone
 
 
 @pattern
@@ -425,6 +435,26 @@ def bubbles():
     size = 0.045 + 0.05 * np.random.default_rng(3).random(64)[who % 64]
     ring = step(0.012, 0.006, np.abs(d1 - size))
     return ring, (d1 < size) * 0.5, H
+
+
+@pattern
+def fade():
+    """For a patch: nothing at its edge, all of the second colour in its middle (which is at 0.92 of the tile:
+    behind it, it goes back to nothing, or the middle would shine through at the edge)."""
+    return step(0.06, 0.86, V) * step(0.995, 0.95, V), Z, H
+
+
+@pattern
+def iris():
+    """For an eye (a patch: round it, and from its edge to its middle): dark above and in the middle,
+    its colour below, brightest at the very bottom."""
+    away = 1 - np.clip(V / 0.985, 0, 1)
+    x, y = away * np.cos(U * math.tau), away * np.sin(U * math.tau)
+    inside = step(0.90, 0.80, np.hypot(x * 1.04, (y + 0.06) * 1.0))
+    pupil = step(0.36, 0.44, np.hypot(x * 1.1, y - 0.04))
+    colour = step(0.62, -0.45, y) * inside * pupil
+    pool = step(0.42, 0.10, np.hypot(x * 0.8, (y + 0.62) * 1.25)) * inside
+    return colour, pool * 0.9, H
 
 
 def tile(name):

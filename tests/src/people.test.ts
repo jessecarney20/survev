@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { assemble, completeNet, type Material, type PeopleFile, readPeople } from "../../client/src/people/meshes.ts";
+import {
+    assemble,
+    completeNet,
+    type Material,
+    type PeopleFile,
+    readPeople,
+    refineNet,
+} from "../../client/src/people/meshes.ts";
 import {
     BONE_COUNT,
     BONE_FLOATS,
@@ -171,6 +178,94 @@ describe("a net", () => {
     });
 });
 
+describe("a net for close-ups", () => {
+    /** edges that do not belong to exactly two triangles, once each way */
+    const holes = (skin: ReturnType<typeof completeNet>) => {
+        const edges = new Map<string, number>();
+        for (let i = 0; i < skin.index.length; i += 3) {
+            const t = [0, 1, 2].map((k) => skin.from[skin.index[i + k]]);
+            for (const [a, b] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) {
+                const key = a < b ? `${a} ${b}` : `${b} ${a}`;
+                edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : 100));
+            }
+        }
+        return [...edges.values()].filter((n) => n !== 101).length;
+    };
+    const fine = (n: ReturnType<typeof net>, soft: Uint8Array | null = null) =>
+        refineNet(n.row, n.points, new Uint8Array(n.count).fill(200), soft);
+
+    test("is rounder than the one it was made from, and still closed and right side out", () => {
+        const shapes = {
+            tin: net([ring(8, 1000, 0), ring(8, 1000, 1500), ring(8, 1000, 3000)], { start: 1, end: 1 }),
+            ball: net([[[0, 0, -1000]], ring(8, 860, -500), ring(8, 860, 500), [[0, 0, 1000]]], { start: 2, end: 2 }),
+            tyre: net(
+                Array.from({ length: 10 }, (_, i) => {
+                    const a = (i * Math.PI * 2) / 10;
+                    return ring(6, 300, 0).map(([x, y]) => [
+                        Math.round(Math.cos(a) * (1000 + x)),
+                        Math.round(Math.sin(a) * (1000 + x)),
+                        y,
+                    ]);
+                }),
+                { loop: 1 },
+            ),
+        };
+        for (const [name, coarse] of Object.entries(shapes)) {
+            const f = fine(coarse);
+            const skin = completeNet(f.row, f.points, 1, false);
+            const rough = completeNet(coarse.row, coarse.points, 1, false);
+            expect(holes(rough), name).toBe(0);
+            expect(holes(skin), name).toBe(0);
+            expect(skin.index.length / rough.index.length, name).toBeGreaterThan(2);
+            expect(volume(skin, f.points), name).toBeGreaterThan(volume(rough, coarse.points));
+        }
+        // a round tin: the new points lie on the circle, not on the flat sides between the old ones
+        const tin = fine(shapes.tin);
+        for (let s = 0; s < 16; s++) {
+            expect(Math.hypot(tin.points[s * 3], tin.points[s * 3 + 1])).toBeGreaterThan(960);
+            expect(Math.hypot(tin.points[s * 3], tin.points[s * 3 + 1])).toBeLessThan(1010);
+        }
+    });
+
+    test("keeps the light and the bones of the points it had, and has something between them for the rest", () => {
+        const n = net([ring(6, 500, 0), ring(6, 500, 900)]);
+        const lights = Uint8Array.from({ length: n.count }, (_, i) => (i < 6 ? 40 : 240));
+        const soft = Uint8Array.from({ length: n.count }, (_, i) => (i < 6 ? 0 : 255));
+        const f = refineNet(n.row, n.points, lights, soft);
+        const total = f.points.length / 3;
+        expect(f.row.slice(0, 2)).toEqual([12, 3]);
+        expect([f.lights.length, f.soft!.length]).toEqual([total, total]);
+        expect([...f.lights.subarray(0, 12)]).toEqual(Array(12).fill(40));
+        expect([...f.lights.subarray(12, 24)]).toEqual(Array(12).fill(140));
+        expect([...f.lights.subarray(24, 36)]).toEqual(Array(12).fill(240));
+        expect(f.soft![0]).toBe(0);
+        expect(f.soft![35]).toBe(255);
+    });
+
+    test("leaves flat faces flat", () => {
+        const n = net([ring(4, 500, 0), ring(4, 500, 900)], { start: 1, end: 1 });
+        n.row[6] = 1;
+        const f = fine(n);
+        expect(f.points).toEqual(n.points);
+        expect(f.row[0]).toBe(4);
+    });
+
+    test("gives every skin about four times as many triangles, on the same bones", () => {
+        for (const name of ["outfitBase", "outfitFrostGolem", "outfitJester"]) {
+            const rough = assemble(file, [{ figure: name }], nothing, () => 0);
+            const close = assemble(file, [{ figure: name }], nothing, () => 0, true);
+            const more = close.index.length / rough.index.length;
+            expect(more, name).toBeGreaterThan(name === "outfitFrostGolem" ? 1.5 : 3);
+            expect(more, name).toBeLessThan(4.5);
+            const bones = (m: typeof rough) => {
+                const bytes = new Uint8Array(m.vertices);
+                return [...new Set(Array.from({ length: m.count }, (_, i) => bytes[i * 24 + 12]))].sort();
+            };
+            expect(bones(close), name).toEqual(bones(rough));
+        }
+    });
+});
+
 describe("what somebody wears", () => {
     const paints = (seen: Material[]) => (m: Material) => (seen.push(m), 0);
 
@@ -186,7 +281,7 @@ describe("what somebody wears", () => {
         for (let i = model.legs + model.under; i < model.index.length; i++) {
             names.add(BONES[bones[model.index[i] * 24 + 12]]);
         }
-        expect([...names].sort()).toEqual(["eyes", "handL", "handR", "head"]);
+        expect([...names].sort()).toEqual(["brows", "eyes", "glint", "handL", "handR", "head", "mouth", "smile"]);
     });
 
     test("takes other colours where the model has a name for them, and only there", () => {

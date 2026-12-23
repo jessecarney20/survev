@@ -82,8 +82,9 @@ function startSnow(wrapper: HTMLElement) {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         // only animate while the start screen is showing (main.ts hides it with an inline style:
-        // asking for the computed one would lay out the page in every frame of the match)
-        if (wrapper.style.display !== "none") {
+        // asking for the computed one would lay out the page in every frame of the match),
+        // and not over the clearing with its own snow (lobby/)
+        if (wrapper.style.display !== "none" && !document.body.classList.contains("lobby")) {
             ctx.clearRect(0, 0, w, h);
             ctx.fillStyle = "rgba(255,255,255,0.9)";
             for (const f of flakes) {

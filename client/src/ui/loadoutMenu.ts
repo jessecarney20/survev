@@ -463,18 +463,11 @@ export class LoadoutMenu {
     }
 
     onResize() {
-        // Adjust the emote modal content on mobile
-        if (device.mobile) {
-            if (this.categories[this.selectedCatIdx].loadoutType == "emote") {
-                // Apply styling based on orientation
-                $("#modal-customize-list").attr("style", "");
-            } else {
-                $("#modal-customize-list").attr(
-                    "style",
-                    device.isLandscape ? "" : "height: 380px",
-                );
-            }
-        }
+        // on a phone held upright the list leaves room for the wheel of emotes
+        this.modalCustomize.toggleClass(
+            "modal-customize-roomy",
+            device.mobile && this.categories[this.selectedCatIdx].loadoutType !== "emote",
+        );
     }
 
     onRequest() {

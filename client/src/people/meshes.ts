@@ -55,8 +55,9 @@ export interface Material {
 
 export interface FigureRow {
     parts: PartRow[];
-    /** height of the eyes in the head, for blinking */
+    /** height of the eyes in the head, for blinking, and of the mouth, for a smile */
     eyes?: number;
+    mouth?: number;
     /** where a cape or a scarf bends, and where a bobble hangs */
     tail?: Array<[number, number, number]>;
     bob?: [number, number, number];
@@ -272,6 +273,102 @@ export function completeNet(row: NetRow, points: Int16Array, grid: number, seam:
     };
 }
 
+/** a net, its points, and what belongs to each of them: how much light, how much of the first bone */
+interface Fine {
+    row: NetRow;
+    points: Int16Array;
+    lights: Uint8Array;
+    soft: Uint8Array | null;
+}
+
+/**
+ * The same net with twice as many sides and rings, for when somebody is as big as on the start
+ * screen: the new points lie where a round skin would have them, going by which way the ones next
+ * to them face. (Nets whose faces are meant to be flat stay as they are.)
+ */
+export function refineNet(row: NetRow, points: Int16Array, lights: Uint8Array, soft: Uint8Array | null): Fine {
+    const [sides, rings, start, end, loop, , flat, first, count] = row;
+    const old = points.subarray(first * 3, (first + count) * 3);
+    if (flat) return { row: [...row.slice(0, 7), 0, count] as NetRow, points: old, lights, soft };
+    const { normal } = completeNet([...row.slice(0, 7), 0, count] as NetRow, old, 1, false);
+    const point = (r: number) => (r === 0 && start === 2) || (r === rings - 1 && end === 2);
+    const wide = sides * 2;
+    const high = loop ? rings * 2 : rings * 2 - 1;
+    const total = high * wide - (point(0) ? wide - 1 : 0) - (point(rings - 1) ? wide - 1 : 0) + +(start === 1)
+        + +(end === 1);
+    const at = new Float32Array(total * 3);
+    const way = new Float32Array(total * 3);
+    const light = new Float32Array(total);
+    const follow = new Float32Array(total);
+    /** the point `o` between two others */
+    const between = (o: number, a: number, b: number) => {
+        let toA = 0;
+        let toB = 0;
+        for (let k = 0; k < 3; k++) {
+            const d = at[b * 3 + k] - at[a * 3 + k];
+            toA += d * way[a * 3 + k];
+            toB += d * way[b * 3 + k];
+        }
+        let length = 0;
+        for (let k = 0; k < 3; k++) {
+            const na = way[a * 3 + k];
+            const nb = way[b * 3 + k];
+            at[o * 3 + k] = (at[a * 3 + k] + at[b * 3 + k]) / 2 + (toB * nb - toA * na) / 8;
+            way[o * 3 + k] = na + nb;
+            length += (na + nb) ** 2;
+        }
+        length = Math.sqrt(length) || 1;
+        for (let k = 0; k < 3; k++) way[o * 3 + k] /= length;
+        light[o] = (light[a] + light[b]) / 2;
+        follow[o] = (follow[a] + follow[b]) / 2;
+    };
+    const copy = (o: number, i: number) => {
+        for (let k = 0; k < 3; k++) {
+            at[o * 3 + k] = old[i * 3 + k];
+            way[o * 3 + k] = normal[i * 3 + k];
+        }
+        light[o] = lights[i];
+        follow[o] = soft ? soft[i] : 255;
+    };
+    // where the new rings start
+    const base: number[] = [];
+    let n = 0;
+    for (let r = 0; r < high; r++) {
+        base.push(n);
+        n += (r === 0 && point(0)) || (r === high - 1 && point(rings - 1)) ? 1 : wide;
+    }
+    // the rings there are, with a point more between every two
+    let i = 0;
+    for (let r = 0; r < rings; r++) {
+        const o = base[r * 2];
+        if (point(r)) {
+            copy(o, i++);
+            continue;
+        }
+        for (let s = 0; s < sides; s++) copy(o + s * 2, i + s);
+        for (let s = 0; s < sides; s++) between(o + s * 2 + 1, o + s * 2, o + ((s * 2 + 2) % wide));
+        i += sides;
+    }
+    // and one between every two of them
+    for (let r = 1; r < high; r += 2) {
+        const a = base[r - 1];
+        const next = (r + 1) % high;
+        const b = base[next];
+        const oneA = r === 1 && point(0);
+        const oneB = next === high - 1 && point(rings - 1);
+        for (let s = 0; s < wide; s++) between(base[r] + s, oneA ? a : a + s, oneB ? b : b + s);
+    }
+    if (start === 1) copy(n++, i++);
+    if (end === 1) copy(n++, i++);
+    const round = (v: number) => Math.max(-32768, Math.min(32767, Math.round(v)));
+    return {
+        row: [wide, high, start, end, loop, row[5], 0, 0, total],
+        points: Int16Array.from(at, round),
+        lights: Uint8Array.from(light, Math.round),
+        soft: soft && Uint8Array.from(follow, Math.round),
+    };
+}
+
 /** one piece of what someone wears: the clothes, a helmet, a vest … */
 export interface Wear {
     figure: string;
@@ -285,7 +382,7 @@ export interface Wear {
 export interface Model {
     vertices: ArrayBuffer;
     count: number;
-    index: Uint16Array;
+    index: Uint16Array | Uint32Array;
     /** how many of `index` are legs, then everything else under the weapon, then what is over it */
     legs: number;
     under: number;
@@ -294,15 +391,16 @@ export interface Model {
 
 export const VERTEX_BYTES = 24;
 
-/** Puts together everything someone wears. `paint` gives the number of a material. */
+/** Puts together everything someone wears. `paint` gives the number of a material; `fine`: for close-ups. */
 export function assemble(
     file: PeopleFile,
     wears: Wear[],
     hide: ReadonlySet<string>,
     paint: (material: Material) => number,
+    fine = false,
 ): Model {
     const { head, points, bytes } = file;
-    const picked: Array<{ part: PartRow; skin: Skin; material: Material; wear: Wear; order: number }> = [];
+    const picked: Array<{ part: PartRow; net: Fine; skin: Skin; material: Material; wear: Wear; order: number }> = [];
     for (const wear of wears) {
         const figure = head.figures[wear.figure];
         if (!figure) continue;
@@ -312,9 +410,15 @@ export function assemble(
             const color = material.n ? wear.colors?.[material.n] : undefined;
             if (color !== undefined) material = { ...material, c: `#${color.toString(16).padStart(6, "0")}` };
             const order = part[4] === 1 ? 2 : part[5] === "legs" ? 0 : 1;
+            const row = head.nets[part[0]];
+            const from = (start: number, at: number) => bytes.subarray(start + at, start + at + row[8]);
+            const lights = from(head.lights, part[6]);
+            const soft = part[7] < 0 ? null : from(head.soft, part[7]);
+            const net = fine ? refineNet(row, points, lights, soft) : { row, points, lights, soft };
             picked.push({
                 part,
-                skin: completeNet(head.nets[part[0]], points, head.grid, !!material.p),
+                net,
+                skin: completeNet(net.row, net.points, head.grid, !!material.p),
                 material,
                 wear,
                 order,
@@ -329,20 +433,19 @@ export function assemble(
         count += skin.count;
         faces += skin.index.length;
     }
-    if (count > 65535) throw new Error("a figure with too many points");
+    if (count > 65535 && !fine) throw new Error("a figure with too many points");
     const vertices = new ArrayBuffer(count * VERTEX_BYTES);
     const i16 = new Int16Array(vertices);
     const u8 = new Uint8Array(vertices);
     const i8 = new Int8Array(vertices);
     const u16 = new Uint16Array(vertices);
     const f32 = new Float32Array(vertices);
-    const index = new Uint16Array(faces);
+    const index = fine ? new Uint32Array(faces) : new Uint16Array(faces);
     const sizes = [0, 0, 0];
     let v = 0;
     let f = 0;
-    for (const { part, skin, material, wear, order } of picked) {
-        const [net, bone, other, , , , lights, soft] = part;
-        const row = head.nets[net];
+    for (const { part, net, skin, material, wear, order } of picked) {
+        const { row, points, lights, soft } = net;
         const number = paint(material);
         const wide = wear.wide ?? 1;
         const [su, sv] = material.s ?? [1, 1];
@@ -355,13 +458,13 @@ export function assemble(
             i16[o / 2 + 1] = points[q + 1] * wide;
             i16[o / 2 + 2] = points[q + 2];
             // how much light reaches it, and how much of the first bone it follows
-            u8[o + 6] = bytes[head.lights + lights + p];
-            u8[o + 7] = soft < 0 ? 255 : bytes[head.soft + soft + p];
+            u8[o + 6] = lights[p];
+            u8[o + 7] = soft ? soft[p] : 255;
             // which way it faces, and whether its faces are flat
             for (let k = 0; k < 3; k++) i8[o + 8 + k] = Math.round(skin.normal[i * 3 + k] * 127);
             i8[o + 11] = row[6] ? 127 : 0;
-            u8[o + 12] = bone;
-            u8[o + 13] = other;
+            u8[o + 12] = part[1];
+            u8[o + 13] = part[2];
             u16[(o + 14) / 2] = number;
             f32[(o + 16) / 4] = skin.uv[i * 2] * su;
             f32[(o + 20) / 4] = skin.uv[i * 2 + 1] * sv;

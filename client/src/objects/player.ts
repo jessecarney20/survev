@@ -40,6 +40,7 @@ import type { InputHandler } from "../input.ts";
 import type { InputBinds } from "./../inputBinds.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
+import { VIEW } from "../people/avatar.ts";
 import { people } from "../people/people.ts";
 import { Person, PLAN, PORTRAIT } from "../people/person.ts";
 import { tipped } from "../people/pose.ts";
@@ -454,6 +455,8 @@ export class Player implements AbstractObject {
     dirInterpolationTicker = 0;
     layer = 0;
     isLoadoutAvatar = false;
+    /** (nobody wants to hear somebody who only stands on the start screen) */
+    silent = false;
     /** round and with a shadow, whatever the map (on the Loadout screen's winter camp) */
     alwaysShaded = false;
     playActionStartSfx = true;
@@ -1156,7 +1159,7 @@ export class Player implements AbstractObject {
             this.onGeyser = false;
         }
         // Play a footstep if we've moved enough
-        if (!this.m_netData.m_dead && !this.vehicle && !this.aloft) {
+        if (!this.m_netData.m_dead && !this.vehicle && !this.aloft && !this.isLoadoutAvatar) {
             this.stepDistance += v2.length(v2.sub(this.m_posOld, this.m_pos));
             if ((this.stepDistance > 5 && inWater) || (inWater && !this.wasInWater)) {
                 this.stepDistance = 0;
@@ -1374,8 +1377,8 @@ export class Player implements AbstractObject {
                 // the same SFX as picking up a throwable, leading
                 // to an echo effect
                 if (
-                    itemDef.type != "throwable"
-                    || this.lastThrowablePickupSfxTicker <= 0
+                    !this.silent
+                    && (itemDef.type != "throwable" || this.lastThrowablePickupSfxTicker <= 0)
                 ) {
                     // Fixes issue with melee equip sounds being offset in the loadoutMenu
                     const soundPos = this.isLoadoutAvatar ? camera.m_pos : this.m_pos;
@@ -2124,9 +2127,10 @@ export class Player implements AbstractObject {
             || this.submersion > 0.02 || outfit?.obstacleType || outfit?.ghillie;
         this.glowFade += ((off ? 0 : 1) - this.glowFade) * (1 - Math.exp(-dt * (off ? 14 : 5)));
 
-        // in the Loadout they are tipped back, to be seen from the front
-        const portrait = this.isLoadoutAvatar ? tipped(PORTRAIT, person.stance.heading) : undefined;
-        this.glowUp = portrait ? portrait.line * (1 - portrait.flat) * PLAN : 0;
+        // in the Loadout they are upright, or tipped back, to be seen from the front
+        const tip = this.isLoadoutAvatar && !person.avatar ? tipped(PORTRAIT, person.stance.heading) : undefined;
+        const view = person.avatar ? VIEW : tip;
+        this.glowUp = tip ? tip.line * (1 - tip.flat) * PLAN : 0;
         // there at its best, but the one that everybody starts with must not hide the skin
         const shown = type === "aura_spark" ? 2 : MAX_AURA_LEVEL;
         glow.update(dt, {
@@ -2135,8 +2139,8 @@ export class Player implements AbstractObject {
             alpha: this.glowFade * this.auraViewFade,
             dusk: lights.dusk,
             pos: this.isLoadoutAvatar ? undefined : this.m_visualPos,
-            flat: portrait?.flat,
-            high: portrait?.high,
+            flat: view?.flat,
+            high: view?.high,
             simple: perfMode.enabled,
             front: this.isLoadoutAvatar ? 0.4 : undefined,
         });

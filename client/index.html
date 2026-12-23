@@ -41,6 +41,7 @@
 
         <link href="css/app.css" rel="stylesheet">
         <link href="css/game.css" rel="stylesheet">
+        <link href="css/lobby.css" rel="stylesheet">
         %VITE_DEBUG_CSS_LINK%
     </head>
     <body>
@@ -1286,14 +1287,22 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="account-details-button-wrapper account-details-link-out menu-option btn-darken hide-on-mobile">
+                                <!-- (phones: there is no room to show them all the time) -->
+                                <div class="account-details-button-wrapper account-details-button-quests menu-option">
+                                    <div class="account-details-button">
+                                        <div class="account-link">
+                                            <span data-l10n="lobby-quests">Quests</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="account-details-button-wrapper account-details-link-out account-details-button-stats menu-option btn-darken hide-on-mobile">
                                     <div class="account-details-button">
                                         <div class="account-link account-stats-link">
                                             <span data-l10n="index-my-stats">My Stats</span>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="account-details-button-wrapper account-details-link-out menu-option btn-darken hide-on-mobile">
+                                <div class="account-details-button-wrapper account-details-link-out account-details-button-ranks menu-option btn-darken hide-on-mobile">
                                     <div class="account-details-button">
                                         <div class="account-link account-leaderboard-link">
                                             <span data-l10n="index-leaderboards">Leaderboards</span>
@@ -1306,12 +1315,10 @@
                             <div class="account-details-user account-details-block">
                                 <div class="account-details">
                                     <div class="account-avatar"></div>
-                                    <div
-                                        id="account-login"
-                                        class="account-player-name account-name account-name-user"
-                                        data-l10n="index-log-in-desc"
-                                    >
-                                        Log In / Create Account
+                                    <div id="account-login" class="account-player-name account-name account-name-user">
+                                        <span class="account-login-long" data-l10n="index-log-in-desc"
+                                        >Log In / Create Account</span>
+                                        <span class="account-login-short" data-l10n="index-log-in">Log In</span>
                                     </div>
                                     <div
                                         id="account-player-name"
@@ -1341,6 +1348,19 @@
                     </div>
                 </div>
 
+                <!--
+                    the character in the middle of the start screen: it stands at the bottom of this
+                    box, and is as high (lobby/lobby.ts)
+                -->
+                <div id="lobby-spot">
+                    <div id="lobby-plate">
+                        <div id="lobby-name"></div>
+                        <button type="button" id="lobby-skin">
+                            <span id="lobby-skin-name"></span>
+                            <span id="lobby-skin-rarity"></span>
+                        </button>
+                    </div>
+                </div>
                 <div id="start-main-center">
                     <div id="start-row-header">
                         <div id="server-warning"></div>
@@ -1749,6 +1769,12 @@
                                         <h3 class="news-header">What's New!</h3>
                                         <div id="news-current" data-date="2026-12-23">
                                             <small class="news-date">December 23rd, 2026</small>
+                                            <p class="news-paragraph"><strong>Look Who Is Here</strong></p>
+                                            <p class="news-paragraph">
+                                                The start screen is a clearing in the woods at night now, and
+                                                <span class="highlight">you are standing in it</span>: you wave, warm
+                                                your hands and look at the mouse. Drag to turn round, click to dance.
+                                            </p>
                                             <p class="news-paragraph server-only"><strong>The Market</strong></p>
                                             <p class="news-paragraph server-only">
                                                 Spend your coins in the shop, where there are

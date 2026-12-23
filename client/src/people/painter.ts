@@ -25,6 +25,9 @@ export interface CardModel {
     legs: number;
     under: number;
     over: number;
+    /** how its triangles are counted, and how many bytes that takes for each corner */
+    kind: number;
+    bytes: number;
     usedAt: number;
 }
 
@@ -64,6 +67,12 @@ export interface Sitter {
     water: [number, number, number, number];
     /** frost, frozen, flash, time */
     cold: [number, number, number, number];
+    /** the light where they are, four colours: see `DAYLIGHT` */
+    light: Float32List;
+    /** how much of an outline they have */
+    line: number;
+    /** big enough to see every stitch: painted with more care */
+    close: boolean;
     /** where the pictures are in the sheet, in texels from the top left: filled in by `paint` */
     underAt: Rect;
     overAt: Rect;
@@ -79,6 +88,12 @@ export interface Quality {
     dark: number;
 }
 
+/**
+ * What is left of the sun and of the sky (all of it: this is how everything on the island is lit),
+ * a fire to the right, and a glow from the ground.
+ */
+export const DAYLIGHT: Float32List = new Float32Array([1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]);
+
 /** a shadow is painted this much smaller than the figure */
 export const SHADOW_SIZE = 0.5;
 
@@ -87,6 +102,22 @@ const ROWS = 160;
 /** the size of the painting that is then finished into the sheet, piece by piece */
 const CANVAS = 1024;
 const SHADE_SHEET = 1024;
+
+const FIGURE_NAMES = [
+    "uBones",
+    "uRow",
+    "uSize",
+    "uView",
+    "uPaint",
+    "uLevel",
+    "uPatterns",
+    "uShadow",
+    "uShade",
+    "uShadeSize",
+    "uWater",
+    "uCold",
+    "uLight",
+];
 
 interface Program {
     program: WebGLProgram;
@@ -138,6 +169,8 @@ interface Job {
 
 export class Painter {
     private readonly figure: Program;
+    /** for close-ups: only made when it is needed */
+    private closeUp: Program | null = null;
     private readonly shade: Program;
     private readonly ground: Program;
     private readonly finish: Program;
@@ -165,17 +198,7 @@ export class Painter {
     constructor(readonly gl: WebGL2RenderingContext) {
         const link = (vertex: string, fragment: string, names: string[]) => makeProgram(gl, vertex, fragment, names);
         const body = ["uBones", "uRow", "uSize", "uView"];
-        this.figure = link(figureVertex, figureFragment, [
-            ...body,
-            "uPaint",
-            "uLevel",
-            "uPatterns",
-            "uShadow",
-            "uShade",
-            "uShadeSize",
-            "uWater",
-            "uCold",
-        ]);
+        this.figure = makeProgram(gl, figureVertex(false), figureFragment(false), FIGURE_NAMES);
         this.shade = link(shadeVertex, shadeFragment, body);
         this.ground = link(groundVertex, groundFragment, [...body, "uLevel", "uReach"]);
         this.finish = link(finishVertex, finishFragment, ["uPainting", "uTexel", "uTo", "uFrom", "uEdge"]);
@@ -260,6 +283,8 @@ export class Painter {
             legs: model.legs,
             under: model.under,
             over: model.over,
+            kind: model.index instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+            bytes: model.index.BYTES_PER_ELEMENT,
             usedAt: 0,
         };
     }
@@ -391,7 +416,8 @@ export class Painter {
             this.shadeShelves.reset();
             for (const s of sitters) {
                 const at = { x: 0, y: 0, w: 0, h: 0 };
-                const wide = Math.min(SHADE_SHEET, s.w > 420 ? shadeSize * 4 : s.w > 210 ? shadeSize * 2 : shadeSize);
+                const sharper = s.close ? 8 : s.w > 420 ? 4 : s.w > 210 ? 2 : 1;
+                const wide = Math.min(SHADE_SHEET, shadeSize * sharper);
                 if (!this.shadeShelves.take(wide, wide, at)) break;
                 shades.set(s, at);
                 gl.viewport(at.x, at.y, at.w, at.h);
@@ -451,7 +477,7 @@ export class Painter {
         const gl = this.gl;
         if (to <= from) return;
         gl.bindVertexArray(s.model.vao);
-        gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_SHORT, from * 2);
+        gl.drawElements(gl.TRIANGLES, to - from, s.model.kind, from * s.model.bytes);
     }
 
     private paintSome(jobs: Job[], first: number, last: number, shades: Map<Sitter, Rect>) {
@@ -464,15 +490,20 @@ export class Painter {
         gl.clearDepth(1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-        const program = this.figure;
-        gl.useProgram(program.program);
-        gl.uniform1i(program.at.uBones, 0);
-        gl.uniform1i(program.at.uPaint, 1);
-        gl.uniform1i(program.at.uPatterns, 2);
-        gl.uniform1i(program.at.uShadow, 3);
+        let program: Program | null = null;
         for (let i = first; i < last; i++) {
             const { sitter: s, what, at } = jobs[i];
             if (what === What.Shadow) continue;
+            if (s.close) this.closeUp ??= makeProgram(gl, figureVertex(true), figureFragment(true), FIGURE_NAMES);
+            const wanted = s.close ? this.closeUp! : this.figure;
+            if (program !== wanted) {
+                program = wanted;
+                gl.useProgram(program.program);
+                gl.uniform1i(program.at.uBones, 0);
+                gl.uniform1i(program.at.uPaint, 1);
+                gl.uniform1i(program.at.uPatterns, 2);
+                gl.uniform1i(program.at.uShadow, 3);
+            }
             gl.viewport(at.x, at.y, at.w, at.h);
             gl.scissor(at.x, at.y, at.w, at.h);
             gl.uniform1i(program.at.uRow, s.row);
@@ -498,6 +529,7 @@ export class Painter {
             }
             gl.uniform4fv(program.at.uWater, s.water);
             gl.uniform4fv(program.at.uCold, s.cold);
+            gl.uniform3fv(program.at.uLight, s.light);
             const { legs, under, over } = s.model;
             if (what === What.Under) this.draw(s, s.noLegs ? legs : 0, legs + under);
             else this.draw(s, legs + under, legs + under + over);
@@ -570,7 +602,7 @@ export class Painter {
                 gl.uniform4f(program.at.uEdge, 0, 0, Math.max(0.6, s.scale * 0.018), s.shadowDark);
             } else {
                 const wide = quality.outline * Math.max(0.55, Math.min(2.6, s.scale / 34));
-                gl.uniform4f(program.at.uEdge, wide, quality.dark, 0, 0);
+                gl.uniform4f(program.at.uEdge, wide, quality.dark * s.line, 0, 0);
             }
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         }
@@ -579,7 +611,9 @@ export class Painter {
 
     free() {
         const gl = this.gl;
-        for (const p of [this.figure, this.shade, this.ground, this.finish]) gl.deleteProgram(p.program);
+        for (const p of [this.figure, this.closeUp, this.shade, this.ground, this.finish]) {
+            if (p) gl.deleteProgram(p.program);
+        }
         for (const t of [this.boneTexture, this.paintTexture, this.patternTexture, this.painting, this.shadeTexture]) {
             gl.deleteTexture(t);
         }

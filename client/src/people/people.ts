@@ -7,7 +7,7 @@ import { perfMode } from "../perfMode.ts";
 import { assemble, type PeopleFile, readPeople, type Wear } from "./meshes.ts";
 import { type CardModel, Painter, type Quality, SHADOW_SIZE, type Sitter } from "./painter.ts";
 import patternNames from "./patterns.json" with { type: "json" };
-import { PLAN } from "./person.ts";
+import { type Person, PLAN } from "./person.ts";
 import { poseFigure } from "./pose.ts";
 
 //
@@ -25,6 +25,12 @@ const BIGGEST_SHEET = 2048;
 /** models of people who have not been seen for this many frames may go */
 const KEEP = 60 * 45;
 const MOST_MODELS = 120;
+/** with this many pixels for a unit one sees every stitch: on the start screen and in the Loadout */
+const CLOSE = 90;
+/** a skin that is only looked at in passing does not need its finest model: after so many frames */
+const SETTLED = 20;
+/** (they are big) */
+const MOST_FINE_MODELS = 3;
 
 const FULL: Quality = { samples: 4, shade: 128, outline: 1.15, dark: 0.85 };
 const LIGHT: Quality = { samples: 0, shade: 0, outline: 1.1, dark: 0.85 };
@@ -63,12 +69,16 @@ class People {
     private patterns: { size: number; pixels: Uint8Array } | null = null;
     private sheet: PIXI.BaseRenderTexture | null = null;
     private readonly models = new Map<string, CardModel>();
+    /** the finest of them, the oldest first */
+    private readonly fine: string[] = [];
     private readonly sitters: Sitter[] = [];
     private frame = 0;
     /** in the middle of our own drawing */
     private drawing = false;
     /** goes up when players have to be dressed again: the models are here, or lost */
     version = 0;
+    /** they did not come, or could not be painted: everybody is drawn flat */
+    private failed = false;
 
     /** once, when the game has something to draw on */
     init(renderer: PIXI.IRenderer) {
@@ -76,6 +86,7 @@ class People {
         this.renderer = renderer;
         this.load().catch((err) => {
             console.error("The figures could not be loaded", err);
+            this.failed = true;
         });
     }
 
@@ -100,10 +111,16 @@ class People {
         return !!this.file && !!this.renderer;
     }
 
+    /** whether this browser can draw them, or could once they have loaded */
+    get supported() {
+        return !!this.renderer && !this.failed;
+    }
+
     /** a painter for the graphics card there is now (a card can be lost, and comes back empty) */
     private getPainter(renderer: PIXI.Renderer): Painter {
         if (!this.painter || this.uid !== renderer.CONTEXT_UID) {
             this.models.clear();
+            this.fine.length = 0;
             this.painter = new Painter(renderer.gl as WebGL2RenderingContext);
             this.painter.setPatterns(patternNames, this.patterns!.size, this.patterns!.pixels);
             this.uid = renderer.CONTEXT_UID;
@@ -167,10 +184,12 @@ class People {
         if (outfit !== person.outfit || !person.model) {
             person.outfit = outfit;
             person.model = null;
+            person.wornSince = this.frame;
         }
         person.figure = figures[wears[0].figure];
         for (let i = 0; i < 3; i++) person.span[i] = Math.max(...wears.map((w) => figures[w.figure].span[i]));
         person.stance.eyes = person.figure.eyes;
+        person.stance.mouth = person.figure.mouth;
         person.stance.tail = person.figure.tail;
         person.stance.bob = person.figure.bob;
         person.wears = wears;
@@ -179,25 +198,30 @@ class People {
         return true;
     }
 
-    private modelFor(player: Player, painter: Painter): CardModel {
-        const { person } = player;
-        let model = this.models.get(person.outfit);
+    private modelFor(person: Person, painter: Painter, close: boolean): CardModel {
+        const fine = close && this.frame - person.wornSince > SETTLED;
+        const key = fine ? `fine ${person.outfit}` : person.outfit;
+        let model = this.models.get(key);
         if (!model) {
             const hide = person.covered ? HELMET_HIDES : NOTHING;
-            model = painter.upload(assemble(this.file!, person.wears, hide, painter.paintNumber));
-            this.models.set(person.outfit, model);
+            model = painter.upload(assemble(this.file!, person.wears, hide, painter.paintNumber, fine));
+            this.models.set(key, model);
+            if (fine && this.fine.push(key) > MOST_FINE_MODELS) this.drop(this.fine.shift()!, painter);
         }
         model.usedAt = this.frame;
         return model;
     }
 
+    private drop(key: string, painter: Painter) {
+        const model = this.models.get(key);
+        if (model) painter.drop(model);
+        this.models.delete(key);
+    }
+
     private tidy(painter: Painter) {
         if (this.models.size <= MOST_MODELS) return;
         for (const [key, model] of this.models) {
-            if (this.frame - model.usedAt > KEEP) {
-                painter.drop(model);
-                this.models.delete(key);
-            }
+            if (this.frame - model.usedAt > KEEP) this.drop(key, painter);
         }
     }
 
@@ -223,6 +247,7 @@ class People {
             console.error("The figures could not be painted", err);
             errorLogManager.logError("people", { message: String((err as Error)?.stack ?? err) });
             this.file = null;
+            this.failed = true;
             this.version++;
             for (const player of players) player.person.hide();
         }
@@ -272,7 +297,8 @@ class People {
                 painter = this.getPainter(renderer);
             }
             const { sitter } = person;
-            sitter.model = person.model = this.modelFor(player, painter);
+            sitter.close = !!person.avatar && !perfMode.enabled && unit >= CLOSE;
+            sitter.model = person.model = this.modelFor(person, painter, sitter.close);
             sitter.row = shown.length;
             sitter.scale = unit;
             sitter.shadowDark = 0.3;

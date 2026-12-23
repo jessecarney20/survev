@@ -1,0 +1,1079 @@
+/*
+ * The start screen with your character in the middle of a winter night (client/src/lobby/).
+ * The class "lobby" is on the page only where that can be shown; everywhere else the start
+ * screen looks as app.css says.
+ */
+#lobby-spot, .account-login-short {
+    display: none;
+}
+
+body.lobby {
+    --edge: 22px;
+    --glass: rgba(8, 17, 40, 0.68);
+    --rim: rgba(160, 205, 255, 0.2);
+    --gold: #ffd86b;
+    background: #0d1730;
+}
+
+/* the same pictures, lying still, until the scene is there */
+.lobby #background {
+    background-color: #8a9ec3;
+    background-image:
+        url(/img/lobby/near.webp),
+        url(/img/lobby/far.webp),
+        linear-gradient(180deg, #070b25, #24305f 38%, #4a5a94 52%) !important;
+    background-position:
+        var(--scene-x, 50%) var(--scene-y, 0),
+        var(--scene-x, 50%) var(--scene-y, 0),
+        0 0;
+    background-repeat: no-repeat;
+    background-size:
+        var(--scene-w, auto) var(--scene-h, 100%),
+        var(--scene-w, auto) var(--scene-h, 100%),
+        100% var(--scene-h, 100%);
+    transition: opacity 0.6s;
+}
+
+.lobby.perf-mode #background {
+    background-image:
+        url(/img/lobby/near-small.webp),
+        url(/img/lobby/far-small.webp),
+        linear-gradient(180deg, #070b25, #24305f 38%, #4a5a94 52%) !important;
+}
+
+.lobby-live #background {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.lobby #start-overlay,
+.lobby #holiday-aurora,
+.lobby #holiday-lights,
+.lobby #holiday-snow,
+.lobby #start-rotate-reminder,
+.lobby #start-top-left-desktop,
+.lobby [class^="ad-block-"].hide-on-mobile {
+    display: none;
+}
+
+.lobby #start-main {
+    position: absolute;
+    inset: 0;
+    display: block;
+    height: auto;
+    margin: 0;
+}
+
+/* (menus are easier to read on something darker) */
+.lobby #start-main::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 130px;
+    background: linear-gradient(180deg, rgba(4, 9, 26, 0.82), rgba(4, 9, 26, 0));
+    pointer-events: none;
+}
+
+.lobby #start-main-center, .lobby #start-row-top {
+    display: contents;
+}
+
+/* -------- the character, and the name under the stone -------- */
+.lobby #lobby-spot {
+    position: absolute;
+    left: 50%;
+    bottom: 21.5vh;
+    display: block;
+    width: 38vh;
+    height: 49vh;
+    margin-left: -19vh;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.lobby #lobby-spot.held {
+    cursor: grabbing;
+}
+
+#lobby-plate {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 7.6vh);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    cursor: default;
+}
+
+#lobby-name {
+    color: #ffffff;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 34px;
+    letter-spacing: 0.01em;
+    text-shadow: 0 2px 4px rgba(6, 12, 34, 0.7), 0 0 22px rgba(6, 12, 34, 0.75);
+}
+
+#lobby-skin {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 34px;
+    margin: 0;
+    padding: 0 15px 0 36px;
+    border: 1px solid var(--rim);
+    border-radius: 17px;
+    background: url(/img/gui/tab-loadout.svg) 11px 50% / 18px no-repeat var(--glass);
+    color: #ffffff;
+    font: 700 16px "Roboto Condensed", Arial, sans-serif;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+#lobby-skin:hover, #lobby-skin:focus-visible {
+    border-color: var(--rarity, var(--gold));
+    background-color: rgba(24, 42, 86, 0.9);
+    outline: 0;
+}
+
+#lobby-skin-rarity {
+    color: var(--rarity);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* -------- the logo -------- */
+.lobby #start-row-header, .theme-holiday.lobby #start-row-header {
+    position: absolute;
+    left: var(--edge);
+    top: 16px;
+    z-index: 1;
+    width: 190px;
+    height: 67px;
+    margin: 0;
+    background-size: 190px;
+}
+
+.lobby #start-row-header::before {
+    top: 0;
+    width: 194px;
+    height: 15px;
+}
+
+.lobby #start-row-header::after {
+    top: -5px;
+    left: -14px;
+    width: 42px;
+    height: 32px;
+}
+
+.lobby #holiday-ribbon {
+    bottom: -20px;
+    padding: 2px 15px;
+    font-size: 10px;
+    line-height: 16px;
+}
+
+.lobby #holiday-ribbon::before, .lobby #holiday-ribbon::after {
+    top: 4px;
+    border-width: 9px;
+}
+
+.lobby #holiday-ribbon::before {
+    left: -13px;
+}
+
+.lobby #holiday-ribbon::after {
+    right: -13px;
+}
+
+.lobby #server-warning {
+    position: fixed;
+    top: 92px;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    z-index: 3;
+    width: auto;
+    padding: 0 16px;
+    transform: translateX(-50%);
+    background: rgba(40, 6, 12, 0.86);
+    color: #ff8f8f;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* -------- along the top: where to go, coins and account -------- */
+.lobby #start-top-right {
+    left: 244px;
+    right: var(--edge);
+    top: 14px;
+    height: 60px;
+    transform: none;
+}
+
+.lobby .account-block {
+    position: relative;
+    right: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.lobby .account-details-top-buttons {
+    position: static;
+    display: flex;
+    gap: 4px;
+    width: max-content;
+    padding: 0;
+    background: none;
+}
+
+.lobby .account-details-top-buttons > .account-details-button-wrapper[class] {
+    position: relative;
+    flex: none;
+    width: 92px;
+    height: 60px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: none;
+    background: 50% 8px / 25px no-repeat transparent;
+    opacity: 0.88;
+    transition: background-color 0.15s, opacity 0.15s;
+}
+
+.lobby .account-details-top-buttons > .account-details-button-wrapper[class]:hover {
+    background-color: rgba(160, 205, 255, 0.16);
+    opacity: 1;
+}
+
+.lobby .account-details-top-buttons > .account-details-button-wrapper[class]::after {
+    content: "";
+    position: absolute;
+    left: 26px;
+    right: 26px;
+    bottom: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transition: transform 0.18s;
+}
+
+.lobby .account-details-top-buttons > .account-details-button-wrapper[class]:hover::after {
+    transform: none;
+}
+
+.lobby .account-details-top-buttons > .account-details-button-loadout[class] {
+    background-image: url(/img/gui/tab-loadout.svg);
+}
+
+.lobby .account-details-top-buttons > .account-details-button-market[class] {
+    background-image: url(/img/gui/tab-market.svg);
+}
+
+.lobby .account-details-top-buttons > .account-details-button-stats[class] {
+    background-image: url(/img/gui/tab-stats.svg);
+}
+
+.lobby .account-details-top-buttons > .account-details-button-ranks[class] {
+    background-image: url(/img/gui/tab-ranks.svg);
+}
+
+.lobby .account-details-top-buttons .account-link {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 37px 0 0;
+    line-height: 16px;
+    text-align: center;
+}
+
+.lobby .account-details-top-buttons .account-link > span {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 3px rgba(4, 9, 26, 0.8);
+}
+
+.lobby .account-alert-main {
+    right: 14px;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+}
+
+.lobby .account-overview {
+    position: absolute;
+    right: 0;
+    top: 4px;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 8px;
+}
+
+.lobby .account-details-user, .lobby .wallet button {
+    position: static;
+    width: auto;
+    height: 52px;
+    margin: 0;
+    border: 1px solid var(--rim);
+    border-radius: 10px;
+    background: var(--glass);
+    transition: background-color 0.15s;
+}
+
+.lobby .account-details-user:hover, .lobby .wallet button:hover {
+    background-color: rgba(24, 42, 86, 0.9);
+}
+
+.lobby .account-details {
+    align-items: center;
+    width: auto;
+    height: 40px;
+    padding: 5px 14px 5px 5px;
+}
+
+.lobby .account-avatar {
+    margin: 0;
+}
+
+.lobby .account-name {
+    width: auto;
+    max-width: 190px;
+    margin: 0 0 0 10px;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lobby .account-loading-container {
+    right: 2px;
+    pointer-events: none;
+}
+
+.lobby .wallet {
+    position: static;
+    width: auto;
+    gap: 8px;
+    padding: 0;
+    background: none;
+}
+
+.lobby .wallet button {
+    padding: 0 12px;
+}
+
+.lobby .wallet-aura {
+    flex: none;
+    width: 150px;
+    padding-left: 6px !important;
+}
+
+/* -------- panels -------- */
+.lobby .menu-block {
+    border: 1px solid var(--rim);
+    border-radius: 14px;
+    background: var(--glass);
+    box-shadow: 0 14px 40px rgba(2, 6, 20, 0.45);
+}
+
+.lobby #left-column .menu-block::before, .lobby #pass-block::before {
+    content: none;
+}
+
+.lobby #start-menu, .lobby #team-menu, .lobby #team-mobile-link {
+    position: absolute;
+    left: var(--edge);
+    top: calc(50% + 34px);
+    float: none;
+    transform: translateY(-50%);
+}
+
+.lobby #start-menu {
+    width: 336px;
+    padding: 20px 16px 16px;
+}
+
+/* every button is a slab with a lighter top, its colour comes from the map it starts */
+.lobby #start-menu .menu-option {
+    --high: #2f86f0;
+    --low: #1a55b8;
+    --under: #0d3478;
+}
+
+.lobby #start-menu .btn-mode-prismfall {
+    --icon: url(/img/gui/prismfall-icon.svg);
+    --high: #9a6cff;
+    --low: #5a2bc6;
+    --under: #35167f;
+}
+
+.lobby #start-menu .btn-mode-holiday {
+    --icon: url(/img/gui/holiday-gift.svg);
+    --high: #ff5d63;
+    --low: #b81d2a;
+    --under: #6f0f18;
+}
+
+.lobby #start-menu .btn-mode-northpole {
+    --icon: url(/img/gui/northpole-icon.svg);
+    --high: #35b46b;
+    --low: #16713d;
+    --under: #0a4021;
+}
+
+.lobby #start-menu #btn-watch {
+    --high: #3e6c9d;
+    --low: #24476d;
+    --under: #132a45;
+}
+
+.lobby #start-menu .btn-team-option, .lobby #start-menu #btn-loadout {
+    --high: #f0c04a;
+    --low: #c08a16;
+    --under: #7c560a;
+}
+
+.lobby #start-menu #btn-help {
+    --high: #64718c;
+    --low: #434e66;
+    --under: #272f42;
+}
+
+.lobby #start-menu a.menu-option, .lobby #start-menu #btn-help {
+    position: relative;
+    box-sizing: border-box;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-bottom: 4px solid var(--under) !important;
+    border-radius: 9px;
+    background: 10px 50% / 30px no-repeat, 0 0 / 100%;
+    background-image:
+        var(--icon, none),
+        linear-gradient(180deg, var(--high), var(--low)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 41px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    animation: none;
+    transition: filter 0.12s, transform 0.08s;
+}
+
+.lobby #start-menu a.menu-option:hover, .lobby #start-menu #btn-help:hover {
+    filter: brightness(1.14);
+}
+
+.lobby #start-menu a.menu-option:active, .lobby #start-menu #btn-help:active {
+    transform: translateY(2px);
+}
+
+.lobby #start-menu .play-button-container {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.lobby #start-menu .play-button-container > * {
+    flex: none;
+}
+
+.lobby #btns-quick-start, .lobby #start-menu .btns-double-row {
+    display: flex;
+    gap: 9px;
+}
+
+.lobby #btns-quick-start > a, .lobby #start-menu .btns-double-row > a {
+    flex: 1;
+}
+
+/* (the character and the tab above lead there) */
+.lobby.lobby #btn-customize {
+    display: none;
+}
+
+.lobby #start-menu #player-options {
+    display: flex;
+    margin: 0;
+}
+
+.lobby #start-menu .player-name-input, .lobby #start-menu .server-select {
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--rim);
+    border-radius: 9px;
+    background-color: rgba(3, 8, 24, 0.62);
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 40px;
+    text-align: center;
+    transition: border-color 0.15s;
+}
+
+/* (over the green of a chosen button) */
+.lobby #start-menu .server-select {
+    border: 1px solid var(--rim) !important;
+}
+
+.lobby #start-menu .player-name-input::placeholder {
+    color: rgba(255, 255, 255, 0.66);
+}
+
+.lobby #start-menu .player-name-input:hover, .lobby #start-menu .server-select:hover {
+    border-color: rgba(160, 205, 255, 0.5) !important;
+}
+
+.lobby #start-menu .player-name-input:focus, .lobby #start-menu .server-select:focus-visible {
+    border-color: var(--gold) !important;
+    outline: 0;
+}
+
+/* (the sign of the map is to the left of the words, not under them) */
+.lobby #btns-quick-start > a.menu-option {
+    padding: 0 8px 0 40px;
+}
+
+/* the first one is where nearly everybody goes */
+.lobby #start-menu #btn-start-mode-0.menu-option {
+    height: 66px;
+    padding: 0 12px 0 60px;
+    border-radius: 11px;
+    background-position: 14px 50%, 0 0;
+    background-size: 44px, 100%;
+    font-size: 26px;
+    line-height: 62px;
+}
+
+.lobby #start-menu #btn-start-mode-0::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -40%;
+    width: 26%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+    transform: skewX(-20deg);
+    animation: lobby-shine 5.5s ease-in-out infinite;
+}
+
+.perf-mode #start-menu #btn-start-mode-0::before {
+    content: none;
+}
+
+@keyframes lobby-shine {
+    0%, 62% {
+        left: -40%;
+    }
+    88%, 100% {
+        left: 125%;
+    }
+}
+
+.lobby #ad-block-left {
+    margin: 0;
+}
+
+.lobby #showcase {
+    border: 1px solid var(--rim);
+    border-radius: 14px;
+    box-shadow: 0 14px 40px rgba(2, 6, 20, 0.45);
+}
+
+.lobby #start-bottom-middle {
+    text-shadow: 0 1px 3px rgba(4, 9, 26, 0.9);
+}
+
+/* -------- a computer -------- */
+@media (min-width: 1051px), (min-width: 851px) and (min-height: 501px) {
+    .lobby #right-column {
+        position: absolute;
+        right: var(--edge);
+        top: 98px;
+        float: none;
+    }
+
+    .lobby #left-column {
+        display: contents;
+    }
+
+    .lobby #ad-block-left {
+        --height: 188px;
+        position: absolute;
+        right: var(--edge);
+        top: 437px;
+        background: none;
+    }
+
+    .lobby #social-share-block-wrapper {
+        position: absolute;
+        left: 158px;
+        bottom: 20px;
+    }
+
+    .lobby #social-share-block {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .lobby #social-share-block::before {
+        content: none !important;
+    }
+}
+
+@media (max-height: 735px) {
+    .lobby #ad-block-left {
+        display: none !important;
+    }
+}
+
+/* (less room between the columns: coins only, and a smaller menu) */
+@media (max-width: 1180px) {
+    .lobby .wallet-aura {
+        width: 52px;
+    }
+
+    .lobby .wallet-aura-text {
+        display: none;
+    }
+}
+
+/* -------- phones -------- */
+.lobby .account-details-button-quests {
+    display: none;
+}
+
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    body.lobby {
+        --edge: max(10px, env(safe-area-inset-left, 0px));
+    }
+
+    .lobby #start-main::before {
+        height: 76px;
+    }
+
+    .lobby #start-row-header, .theme-holiday.lobby #start-row-header {
+        top: 9px;
+        width: 116px;
+        height: 41px;
+        background-size: 116px;
+    }
+
+    .lobby #start-row-header::before {
+        top: -1px;
+        width: 118px;
+        height: 9px;
+    }
+
+    .lobby #start-row-header::after {
+        top: -4px;
+        left: -8px;
+        width: 26px;
+        height: 20px;
+    }
+
+    .lobby #holiday-ribbon {
+        display: none;
+    }
+
+    .lobby #server-warning {
+        top: 58px;
+        height: 24px;
+        line-height: 24px;
+    }
+
+    .lobby #start-top-right {
+        left: auto;
+        top: 8px;
+        z-index: 2;
+        width: auto;
+        height: 40px;
+    }
+
+    .lobby .account-block {
+        width: auto;
+    }
+
+    .lobby .account-overview {
+        position: relative;
+        top: 0;
+        gap: 6px;
+    }
+
+    .lobby .account-details-user, .lobby .wallet button {
+        height: 40px;
+        border-radius: 9px;
+    }
+
+    .lobby .account-details {
+        height: 30px;
+        padding: 4px 10px 4px 4px;
+    }
+
+    .lobby .account-avatar {
+        min-width: 30px;
+        min-height: 30px;
+        height: 30px;
+    }
+
+    .lobby .account-name {
+        max-width: 130px;
+        margin-left: 7px;
+        font-size: 15px;
+        line-height: 18px;
+    }
+
+    .lobby .wallet {
+        gap: 6px;
+    }
+
+    .lobby .wallet button {
+        padding: 0 9px;
+    }
+
+    .lobby .wallet-aura {
+        width: 40px;
+        padding: 0 2px !important;
+    }
+
+    .lobby .wallet-aura-text {
+        display: none;
+    }
+
+    /* where to go: along the right edge, under the thumb */
+    .lobby .account-details-top-buttons {
+        position: absolute;
+        right: 0;
+        top: 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .lobby .account-details-top-buttons > .account-details-button-wrapper[class] {
+        width: 58px;
+        height: 52px;
+        border: 1px solid var(--rim);
+        background-color: var(--glass);
+        background-position: 50% 7px;
+        background-size: 21px;
+        opacity: 1;
+    }
+
+    .lobby .account-details-top-buttons > .account-details-button-stats[class],
+    .lobby .account-details-top-buttons > .account-details-button-ranks[class] {
+        display: none;
+    }
+
+    .lobby .account-details-top-buttons > .account-details-button-quests[class] {
+        display: block;
+        background-image: url(/img/gui/tab-quests.svg);
+    }
+
+    .lobby .account-details-top-buttons > .account-details-button-wrapper[class]::after {
+        content: none;
+    }
+
+    .lobby .account-details-top-buttons .account-link {
+        padding-top: 31px;
+    }
+
+    .lobby
+        .account-details-top-buttons
+        > .account-details-button-wrapper
+        > .account-details-button
+        > .account-link
+        > span {
+        font-size: 12px;
+    }
+
+    .lobby .account-login-long {
+        display: none;
+    }
+
+    .lobby .account-login-short {
+        display: inline;
+    }
+
+    .lobby .account-alert-main {
+        right: 2px;
+        top: 0;
+    }
+
+    .lobby #btn-hamburger, .lobby #mobile-settings-front .btn-settings {
+        box-sizing: border-box;
+        width: 40px;
+        height: 40px;
+        margin: 0;
+        border: 1px solid var(--rim);
+        border-radius: 9px;
+        box-shadow: none;
+        background-color: var(--glass);
+        background-position: 50%;
+        background-size: 24px;
+    }
+
+    .lobby #start-top-left, .lobby #start-bottom-left {
+        z-index: 1;
+        margin: 0;
+    }
+
+    .lobby #left-column, .lobby #right-column {
+        display: none !important;
+    }
+
+    /* (the button "Quests" shows them where the character stands) */
+    .lobby #start-main.quests #right-column {
+        position: absolute;
+        z-index: 1;
+        display: block !important;
+        margin: 0;
+    }
+
+    .lobby #lobby-name {
+        font-size: 22px;
+        line-height: 24px;
+    }
+
+    #lobby-plate {
+        gap: 5px;
+    }
+
+    #lobby-skin {
+        height: 28px;
+        padding: 0 12px 0 30px;
+        background-position: 9px 50%;
+        background-size: 15px;
+        font-size: 14px;
+    }
+
+    #lobby-skin-rarity {
+        font-size: 12px;
+    }
+
+    .lobby #start-menu {
+        width: 336px;
+        height: auto;
+        padding: 12px 10px 10px;
+    }
+
+    .lobby #start-menu .play-button-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    .lobby #start-menu .play-loading-outer, .lobby #btn-start-mode-0, .lobby #btns-quick-start {
+        grid-column: 1 / -1;
+    }
+
+    .lobby #btns-quick-start, .lobby #start-menu .btns-double-row {
+        gap: 6px;
+    }
+
+    .lobby #start-menu .player-name-input, .lobby #start-menu .server-select {
+        height: 36px;
+        padding: 0 8px;
+        /* (with less, iPhones zoom in on it) */
+        font-size: 16px;
+        line-height: 34px;
+    }
+
+    .lobby #start-menu .player-name-input::placeholder {
+        font-size: 13px;
+    }
+
+    .lobby #start-menu a.menu-option, .lobby #start-menu #btn-help {
+        height: 36px;
+        border-bottom-width: 3px !important;
+        background-position: 6px 50%, 0 0;
+        background-size: 24px, 100%;
+        font-size: 15px;
+        line-height: 34px;
+    }
+
+    .lobby #start-menu a.menu-option[class*="btn-mode-"] {
+        padding: 0 6px 0 32px;
+    }
+
+    .lobby #start-menu .btns-double-row > a.menu-option {
+        font-size: 13px;
+    }
+
+    /* (its map fits on the same line) */
+    .lobby #start-menu #btn-start-mode-3.menu-option {
+        font-size: clamp(11px, 3.2vw, 13px);
+        white-space: nowrap;
+    }
+
+    .lobby #start-menu #btn-start-mode-0.menu-option {
+        height: 48px;
+        padding: 0 10px 0 44px;
+        background-size: 32px, 100%;
+        font-size: 21px;
+        line-height: 45px;
+    }
+}
+
+/* on their side: the menu left, the character between it and the buttons */
+@media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
+    .lobby #start-menu, .lobby #team-menu, .lobby #team-mobile-link {
+        top: 58px;
+        transform: none;
+    }
+
+    .lobby #lobby-spot {
+        left: calc(356px + var(--edge));
+        right: 78px;
+        bottom: 21vh;
+        width: auto;
+        height: 58vh;
+        margin: 0;
+    }
+
+    #lobby-plate {
+        top: calc(100% + 5vh);
+    }
+
+    .lobby #start-top-left {
+        left: auto;
+        right: calc(var(--edge) + 46px);
+        top: auto;
+        bottom: 10px;
+    }
+
+    .lobby #start-bottom-left {
+        left: auto;
+        right: var(--edge);
+        bottom: 10px;
+    }
+
+    .lobby #start-main.quests #right-column {
+        right: 74px;
+        top: 56px;
+    }
+}
+
+/* upright: the character above, the menu under it */
+@media (max-width: 850px) and (orientation: portrait) {
+    .lobby #start-main {
+        display: grid;
+        grid-template-columns: 100%;
+        grid-template-rows: 56px minmax(0, 1fr) auto;
+    }
+
+    .lobby #start-menu, .lobby #team-menu, .lobby #team-mobile-link {
+        position: relative;
+        left: auto;
+        top: auto;
+        grid-row: 3;
+        justify-self: center;
+        margin: 0 0 max(10px, env(safe-area-inset-bottom, 0px));
+        transform: none;
+    }
+
+    .lobby #start-menu {
+        width: min(100% - 20px, 440px);
+    }
+
+    .lobby #lobby-spot {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        grid-row: 2;
+        align-self: end;
+        justify-self: center;
+        width: 58%;
+        height: calc(100% - 104px);
+        max-height: 88vw;
+        margin: 0 0 92px;
+    }
+
+    #lobby-plate {
+        top: calc(100% + 24px);
+    }
+
+    .lobby #start-top-left {
+        left: var(--edge);
+        top: 62px;
+    }
+
+    .lobby #start-bottom-left {
+        left: var(--edge);
+        top: 108px;
+        bottom: auto;
+    }
+
+    .lobby #start-main.quests #right-column {
+        left: 50%;
+        top: 62px;
+        transform: translateX(-50%);
+    }
+
+    /* the Loadout too: the window at the bottom, where the thumb is, and the character above it */
+    .lobby #modal-customize-wrapper {
+        left: 0;
+        top: 0;
+        height: 100%;
+        transform: none;
+    }
+
+    .lobby #modal-content-left {
+        left: 8px;
+        right: 8px;
+        top: auto;
+        bottom: max(8px, env(safe-area-inset-bottom, 0px));
+        width: auto;
+    }
+
+    .lobby #modal-customize #modal-customize-list {
+        height: calc(54vh - 202px);
+    }
+
+    .lobby #modal-customize-list > div {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        padding: 8px;
+    }
+
+    .lobby .customize-list-item {
+        width: auto;
+        height: auto;
+        margin: 0;
+        aspect-ratio: 1;
+    }
+
+    .lobby .customize-list-item > .customize-item-image:not(.customize-item-portrait) {
+        background-size: 60%;
+    }
+
+    /* (choosing what to say, nobody has to see what they wear) */
+    .lobby #modal-content-right-emote {
+        top: 8px;
+        bottom: auto;
+        height: calc(46vh - 24px);
+    }
+}

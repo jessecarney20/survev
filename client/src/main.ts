@@ -22,6 +22,7 @@ import { Game } from "./game.ts";
 import { helpers } from "./helpers.ts";
 import { InputHandler } from "./input.ts";
 import { InputBinds, InputBindUi } from "./inputBinds.ts";
+import { Lobby } from "./lobby/lobby.ts";
 import { menuReady } from "./offline.ts";
 import { people } from "./people/people.ts";
 import { perfMode } from "./perfMode.ts";
@@ -100,6 +101,7 @@ export class Application {
     inputBindUi: InputBindUi | null = null;
     game: Game | null = null;
     loadoutDisplay: LoadoutDisplay | null = null;
+    lobby: Lobby | null = null;
     domContentLoaded = false;
     configLoaded = false;
     initialized = false;
@@ -485,6 +487,13 @@ export class Application {
             }
 
             this.loadoutMenu.loadoutDisplay = this.loadoutDisplay;
+            this.lobby = new Lobby(
+                this.loadoutDisplay,
+                this.loadoutMenu,
+                this.account,
+                this.config,
+                this.localization,
+            );
             this.onResize();
             this.tryJoinTeam(false);
             Menu.setupModals(this.inputBinds, this.inputBindUi, this.localization);
@@ -1090,11 +1099,12 @@ export class Application {
 
         // LoadoutDisplay update
         if (this.active && this.loadoutDisplay && this.game && !this.game.initialized) {
-            if (this.loadoutMenu.active) {
+            this.lobby!.update();
+            if (this.loadoutMenu.active || this.lobby!.on) {
                 if (!this.loadoutDisplay.initialized) {
                     this.loadoutDisplay.init();
                 }
-                this.loadoutDisplay.show();
+                this.loadoutDisplay.show(this.loadoutMenu.active ? "loadout" : "lobby");
                 this.loadoutDisplay.update(dt, this.hasFocus);
             } else {
                 this.loadoutDisplay.hide();

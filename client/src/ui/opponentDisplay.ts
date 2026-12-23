@@ -18,6 +18,7 @@ import { debugLines } from "../debug/debugLines.ts";
 import { device } from "../device.ts";
 import type { Game } from "../game.ts";
 import type { InputBinds } from "../inputBinds.ts";
+import { LobbyStage, type Place } from "../lobby/stage.ts";
 import { Map } from "../map.ts";
 import { DecalBarn } from "../objects/decal.ts";
 import { Creator } from "../objects/objectPool.ts";
@@ -26,8 +27,10 @@ import { type Player, PlayerBarn } from "../objects/player.ts";
 import { SmokeBarn } from "../objects/smoke.ts";
 import { PORTRAIT } from "../people/person.ts";
 import { tipped } from "../people/pose.ts";
+import { perfMode } from "../perfMode.ts";
 import { Renderer } from "../renderer.ts";
 import { DUSK, LoadoutScene } from "./loadoutScene.ts";
+import { RarityColors } from "./rarity.ts";
 import type { UiManager2 } from "./ui2.ts";
 
 /** the middle of the rug */
@@ -49,7 +52,9 @@ export class LoadoutDisplay {
     smokeBarn!: SmokeBarn;
     objectCreator!: Creator;
     debugDisplay!: PIXI.Graphics;
-    /** the winter camp behind the character (holiday theme) */
+    /** the clearing at night, on the start screen and here (holiday theme) */
+    stage: LobbyStage | null = null;
+    /** the winter camp from above, for browsers that cannot draw people in 3D */
     scene: LoadoutScene | null = null;
 
     loadout!: Loadout;
@@ -114,16 +119,18 @@ export class LoadoutDisplay {
 
         // Render ordering
         this.debugDisplay = new PIXI.Graphics();
-        this.scene = document.body.classList.contains("theme-holiday") ? new LoadoutScene() : null;
+        const holiday = document.body.classList.contains("theme-holiday");
+        this.stage = holiday && LobbyStage.possible ? new LobbyStage(perfMode.enabled) : null;
+        this.scene = holiday && !this.stage ? new LoadoutScene() : null;
 
         const pixiContainers = [
-            this.scene ? this.scene.ground : this.map.display.ground,
+            this.stage?.scene.back ?? this.scene?.ground ?? this.map.display.ground,
             this.renderer.layers[0],
             this.renderer.ground,
             this.renderer.layers[1],
             this.renderer.layers[2],
             this.renderer.layers[3],
-            this.scene?.air,
+            this.stage?.scene.front ?? this.scene?.air,
             this.debugDisplay,
         ];
         for (let i = 0; i < pixiContainers.length; i++) {
@@ -206,6 +213,7 @@ export class LoadoutDisplay {
         this.activePlayer.layer = this.activePlayer.m_netData.m_layer;
         this.activePlayer.isLoadoutAvatar = true;
         this.activePlayer.alwaysShaded = !!this.scene;
+        this.activePlayer.person.avatar = this.stage?.avatar;
         this.renderer.setActiveLayer(this.activePlayer.layer);
         this.audioManager.activeLayer = this.activePlayer.layer;
 
@@ -231,6 +239,8 @@ export class LoadoutDisplay {
         if (this.initialized) {
             this.scene?.free();
             this.scene = null;
+            this.stage?.free();
+            this.stage = null;
             this.map.m_free();
             this.particleBarn.m_free();
             this.renderer.m_free();
@@ -260,8 +270,12 @@ export class LoadoutDisplay {
             this.activePlayer.playActionStartSfx = true;
         }
         if (this.activePlayer?.currentAnim() === GameConfig.Anim.None) {
-            this.animIdleTicker = 0;
+            // (time to get into it, for somebody who was only standing there)
+            this.animIdleTicker = this.stage ? 0.35 : 0;
         }
+        const outfit = GameObjectDefs.typeToDefSafe(this.loadout.outfit) as OutfitDef | undefined;
+        const rarity = outfit?.rarity ?? 0;
+        this.stage?.wear(rarity > 1 ? RarityColors[rarity] : undefined);
     }
 
     setView(view: string) {
@@ -349,6 +363,7 @@ export class LoadoutDisplay {
 
     /** where the character is: its feet stay in the middle of the rug however it turns */
     private place() {
+        if (this.stage) return v2.copy(HOME);
         return v2.create(HOME.x, HOME.y - tipped(PORTRAIT, this.heading).up);
     }
 
@@ -421,7 +436,8 @@ export class LoadoutDisplay {
         return offset;
     }
 
-    show() {
+    show(place: Place = "loadout") {
+        if (this.stage) this.stage.place = place;
         if (!this.active) {
             this.active = true;
             this.resize();
@@ -452,12 +468,16 @@ export class LoadoutDisplay {
         this.activePlayer.m_netData.m_dir = v2.create(Math.cos(this.heading), Math.sin(this.heading));
 
         // Camera
-        this.camera.m_pos = v2.sub(HOME, this.cameraOffset);
-        this.camera.m_zoom = math.lerp(
-            dt * 5,
-            this.camera.m_zoom,
-            this.camera.m_targetZoom,
-        );
+        if (this.stage) {
+            this.stage.update(dt, this.camera.m_screenWidth, this.camera.m_screenHeight, this.camera, HOME);
+        } else {
+            this.camera.m_pos = v2.sub(HOME, this.cameraOffset);
+            this.camera.m_zoom = math.lerp(
+                dt * 5,
+                this.camera.m_zoom,
+                this.camera.m_targetZoom,
+            );
+        }
 
         this.audioManager.cameraPos = v2.copy(this.camera.m_pos);
 
@@ -465,7 +485,15 @@ export class LoadoutDisplay {
         // DebugLines.addCircle(this.m_activePlayer.pos, 1.5, 0xff0000, 0.0);
 
         // Throw out an idle anim once in a while
-        if (hasFocus) {
+        // (in the clearing they pose, and only show how a weapon swings when one is chosen)
+        const showing = !this.stage || this.stage.place === "loadout";
+        this.activePlayer.silent = !showing;
+        const swings = this.stage ? this.view === "melee" : this.view != "emote" && this.view != "crosshair";
+        if (this.stage) {
+            const busy = this.activePlayer.currentAnim() !== GameConfig.Anim.None;
+            this.stage.avatar.playing = showing && swings && (busy || this.animIdleTicker < 0.35);
+        }
+        if (hasFocus && showing) {
             if (
                 this.view != this.viewOld
                 && (this.view == "heal" || this.view == "boost")
@@ -497,7 +525,7 @@ export class LoadoutDisplay {
                     };
                     this.updateCharDisplay(options);
                     this.animIdleTicker = 2 + Math.random();
-                } else if (this.view != "emote" && this.view != "crosshair") {
+                } else if (swings) {
                     let animType = GameConfig.Anim.Melee;
                     const meleeDef = GameObjectDefs.typeToDef(this.loadout.melee, "melee");
                     // force the deploy anim if we just switched to that melee
@@ -515,7 +543,7 @@ export class LoadoutDisplay {
                         animSeq: this.animSeq,
                     };
                     this.updateCharDisplay(options);
-                    this.animIdleTicker = 1.5 + Math.random();
+                    this.animIdleTicker = (this.stage ? 2.6 : 1.5) + Math.random();
                 }
             }
         }
@@ -530,6 +558,8 @@ export class LoadoutDisplay {
                     channel: "ui",
                 });
             }
+            this.stage?.celebrate();
+            this.stage?.avatar.hero.play("hop");
         }
         this.playerBarn.m_update(
             dt,
@@ -562,15 +592,16 @@ export class LoadoutDisplay {
         this.render(dt, debug);
     }
 
-    render(_dt: number, debug: DebugRendererOpts) {
+    render(dt: number, debug: DebugRendererOpts) {
         const grassColor = this.map.mapLoaded
             ? this.map.getMapDef().biome.colors.grass
             : 0x80af49;
 
-        this.pixi.renderer.background.color = this.scene ? DUSK : grassColor;
+        this.pixi.renderer.background.color = this.scene || this.stage ? DUSK : grassColor;
 
         // Module rendering
         this.playerBarn.m_render(this.camera, debug);
+        this.stage?.after(dt, this.activePlayer);
         this.map.m_render(this.camera);
 
         debugLines.m_render(this.camera, this.debugDisplay);
@@ -583,6 +614,10 @@ export class LoadoutDisplay {
             this.camera.m_screenHeight = device.screenHeight;
             this.map.resize(this.pixi.renderer, this.canvasMode);
             this.renderer.resize(this.map, this.camera);
+            if (this.stage) {
+                this.stage.resize();
+                return;
+            }
             this.camera.m_targetZoom = this.getCameraTargetZoom();
             this.cameraOffset = this.getCameraLoadoutOffset();
         }

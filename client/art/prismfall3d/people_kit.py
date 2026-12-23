@@ -372,6 +372,30 @@ def disc(mat, at, normal, half, thick, sides=16, power=2.0, turn=0.0, dome=0.35,
     return net(mat, rings, "cap", "point", 1, name)
 
 
+def patch(mat, at, outline, lift=0.0, dome=0.0, rim=0.012, name="Patch"):
+    """A skin on a surface that fills an outline: places (u, v) on it, one after the other all the way
+    round a middle that sees them all. at(u, v, lift) gives a point and the way out, as `Skull.at` does.
+    Its middle is `dome` higher than its edge, which goes in by `rim` (None: it has no thickness, and
+    looks painted on). Its pattern goes round (u) and from the edge to the middle (v)."""
+    n = len(outline)
+    cu, cv = sum(u for u, _ in outline) / n, sum(v for _, v in outline) / n
+    rings = []
+    for k, h in (((1.0, -rim),) if rim is not None else ()) + ((1.0, 0.0), (0.9, None), (0.66, None), (0.33, None)):
+        up = lift + (dome * (1 - k * k) if h is None else h)
+        rings.append([at(cu + (u - cu) * k, cv + (v - cv) * k, up)[0] for u, v in outline])
+    rings.append([at(cu, cv, lift + dome)[0]])
+    return net(mat, rings, "open", "point", 1, name)
+
+
+def oval(wide, high, n=24, power=2.0, mid=(0.0, 0.0)):
+    """The outline of an egg for `patch`, from its right end upwards."""
+    got = []
+    for i in range(_sides(n, 8)):
+        c, s = _super(math.tau * i / _sides(n, 8), power)
+        got.append((mid[0] + c * wide, mid[1] + s * high))
+    return got
+
+
 def ribbon(mat, path, wide, thick, name="Ribbon", closed=False, turns=2):
     """A strap that lies on something. path: (point, normal) pairs."""
     P = [(Vector(p), Vector(n).normalized()) for p, n in path]

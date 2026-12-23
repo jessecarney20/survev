@@ -257,9 +257,27 @@ window.survevOffline = {
         return address;
     },
     ready() {
+        clearTimeout(patience);
         document.documentElement.classList.add("menu-ready");
     },
 };
+
+/** The start screen does not come: say so instead of a bar that never ends, and say why if that is known. */
+function stuck(why = "") {
+    if (document.documentElement.classList.contains("menu-ready")) return;
+    const line = document.querySelector("#offline-loading p");
+    if (!line) return;
+    line.textContent = "This is taking longer than it should. Close the page and open it again.";
+    if (why) line.append(document.createElement("br"), `(${why.slice(0, 160)})`);
+}
+let trouble = "";
+const patience = setTimeout(() => stuck(trouble), 40000);
+window.addEventListener("error", (event) => {
+    if (event.message) trouble ||= event.message;
+});
+window.addEventListener("unhandledrejection", (event) => {
+    trouble ||= String(event.reason?.message ?? event.reason);
+});
 
 async function loadIcons() {
     const total = Number(script.dataset.size);
@@ -284,6 +302,7 @@ loadIcons().catch((err) => console.error("Failed loading the icons", err)).then(
     const game = document.createElement("script");
     game.type = "module";
     game.src = script.dataset.game!;
+    game.onerror = () => stuck("the game itself did not load");
     document.head.append(game);
 });
 

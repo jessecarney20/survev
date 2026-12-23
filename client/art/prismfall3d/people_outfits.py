@@ -1280,7 +1280,7 @@ def outfitDesertCamo():
     hair_short(f, k, "#3a2818", 0.03)
     cream = cloth("#fff0cf", c2="#c98a3a", pat="plaid", scale=(0.4, 1.4))
     hood_up(f, k, "#fff0cf", mat=cream, trim=surf("#e6cf9a", rough=0.9), lift=0.09, low=-40, open_to=42)
-    goggles(f, k, frame="#5a4020", strap="#7a4f1a", lens="#e8d06a", el=34, lift=0.12)
+    goggles(f, k, frame="#5a4020", strap="#7a4f1a", lens="#e8d06a", el=39, lift=0.12)
     scarf(f, cloth("#fff0cf", c2="#c98a3a", pat="plaid", scale=(1.0, 2.0)), long=0.9)
     gloves(f, leather("#aa6d16"))
     f.about["pack"] = "#c9954a"
@@ -1568,7 +1568,7 @@ def outfitWhite():
     puffed_sleeves(f, (white, white, blue, white))
     cuffs(f, fur, r=0.2)
     hood_up(f, k, "#eef2f6", mat=white, trim=fur, lift=0.11)
-    goggles(f, k, frame="#e6edf3", strap="#4f86a8", lens="#5fd0ff", el=36, lift=0.15)
+    goggles(f, k, frame="#e6edf3", strap="#4f86a8", lens="#5fd0ff", el=40, lift=0.15)
     stripe_front(f, b, blue, z0=0.8, z1=1.72, lift=0.035)
     with f.on("torso"):
         b.hoop(fur, 0.60, 0.06, 0.14, lift=0.03, name="Hem")
@@ -1637,7 +1637,7 @@ def outfitBlackIce():
     cuffs(f, trim_, r=0.19, kind="band")
     mask(f, k, "#23272e", up=-6)
     beanie(f, k, "#2f343c", band="#5e6473", pat="knit", low=18, tall=0.10)
-    goggles(f, k, frame="#14171c", strap="#5e6473", lens="#8fe0ff", el=34, lift=0.17)
+    goggles(f, k, frame="#14171c", strap="#5e6473", lens="#8fe0ff", el=39, lift=0.17)
     collar(f, trim_, r=0.14)
     crystals(f, ice, [((0.0, s * 0.60, 1.86), (-0.06, s * 0.80, 2.42), 0.12) for s in (-1, 1)] + [((0.14, s * 0.58, 1.86), (0.24, s * 0.80, 2.20), 0.085) for s in (-1, 1)] + [((-0.16, s * 0.56, 1.84), (-0.40, s * 0.72, 2.22), 0.09) for s in (-1, 1)])
     with f.on("torso"):
@@ -2009,7 +2009,7 @@ def outfitFahrenheit():
         rows.append((0.17, [(a, max(-4, e - 40), 0.02), (a, e - 10, 0.11), (a * 0.8 + (36 if a >= 0 else -36), min(86, e + 14), up)]))
     strands(f, k, "#ff5a14", rows, thick=0.6, mat=light("#ff5a14", 1.15))
     strands(f, k, "#ffd24a", [(w * 0.55, [(a, e, u + 0.05) for a, e, u in way]) for w, way in rows[1::2]], edge=False, thick=0.6, mat=light("#ffd24a", 1.3))
-    goggles(f, k, frame="#5a3a1a", strap="#241412", lens="#ff9a2a", el=30, group="hat", lift=0.15)
+    goggles(f, k, frame="#5a3a1a", strap="#241412", lens="#ff9a2a", el=38, group="hat", lift=0.15)
     strap(f, b, leather("#5a2a12"), wide=0.13, buckle="#ffd24a")
     with f.on("torso"):
         # a thermometer on the back, near its end

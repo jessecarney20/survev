@@ -22,6 +22,7 @@ const skins = names.length ? names : Object.keys(head.figures).filter((name) => 
 const looks = skins.map((figure) => ({
     wears: [{ figure }],
     heading: 288,
+    close: true,
     stance: { tip: 0.78, look: 12, handL: [0.62, 0.86, 0.72], handR: [0.62, -0.86, 0.72] },
 }));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "people-icons-"));

@@ -30,12 +30,16 @@ export const BONES = [
     "tail2",
     "tail3",
     "bob",
+    "brows",
+    "mouth",
+    "smile",
+    "glint",
 ] as const;
 export const BONE_COUNT = BONES.length;
 /** rows of a 3×4 matrix, one after the other */
 export const BONE_FLOATS = 12;
 
-const [HIPS, TORSO, HEAD, EYES, ARM, FORE, WRIST, HAND, THIGH, SHIN, FOOT, TAIL, BOB] = [
+const [HIPS, TORSO, HEAD, EYES, ARM, FORE, WRIST, HAND, THIGH, SHIN, FOOT, TAIL, BOB, BROWS, MOUTH, SMILE, GLINT] = [
     1,
     2,
     3,
@@ -49,6 +53,10 @@ const [HIPS, TORSO, HEAD, EYES, ARM, FORE, WRIST, HAND, THIGH, SHIN, FOOT, TAIL,
     17,
     19,
     22,
+    23,
+    24,
+    25,
+    26,
 ];
 
 // the measures of people.py
@@ -61,6 +69,8 @@ const FOREARM = 0.86;
 const THIGH_LENGTH = 0.42;
 const SHIN_LENGTH = 0.4;
 const ANKLE_Z = 0.15;
+/** where the middle of the skull is in the head: ahead, up */
+const HEAD_MIDDLE = [0.03, 0.45] as const;
 /** how high the weapon is held: things at this height are where the game's flat plan has them */
 export const HAND_Z = 1.45;
 
@@ -75,6 +85,97 @@ export enum Mode {
     Prone,
     /** under a parachute: hands on the lines, legs dangling */
     Hang,
+}
+
+/**
+ * Somebody who poses for you on the start screen (people/hero.ts). Hands and feet are where this
+ * says, in all three directions, instead of where the game's flat plan has them.
+ * Places are ahead, left, up; angles are in radians, and to the left.
+ */
+export interface HeroPose {
+    /** the hips: to the left, down, turned */
+    shift: number;
+    sink: number;
+    hips: number;
+    /** the upper body: turned, leaning forward, leaning to the left */
+    twist: number;
+    lean: number;
+    roll: number;
+    /** the head: turned, chin up, leaning to the left */
+    turn: number;
+    nod: number;
+    tilt: number;
+    handL: [number, number, number];
+    handR: [number, number, number];
+    /** which way what they hold points, and where the back of the hand is */
+    aimL: [number, number, number];
+    aimR: [number, number, number];
+    topL: [number, number, number];
+    topR: [number, number, number];
+    footL: [number, number, number];
+    footR: [number, number, number];
+    /** off the ground */
+    hop: number;
+    /** the face: brows up (1) or down (-1), a laughing mouth (0 to 1), eyes shut (0 to 1) */
+    brows: number;
+    smile: number;
+    shut: number;
+}
+
+const ANGLES = [
+    "shift",
+    "sink",
+    "hips",
+    "twist",
+    "lean",
+    "roll",
+    "turn",
+    "nod",
+    "tilt",
+    "hop",
+    "brows",
+    "smile",
+    "shut",
+] as const;
+const PLACES = ["handL", "handR", "aimL", "aimR", "topL", "topR", "footL", "footR"] as const;
+
+/** from one pose (0) to another (1) */
+export function mixPose(out: HeroPose, from: HeroPose, to: HeroPose, k: number) {
+    for (const key of ANGLES) out[key] = from[key] + (to[key] - from[key]) * k;
+    for (const key of PLACES) {
+        const o = out[key], a = from[key], b = to[key];
+        for (let i = 0; i < 3; i++) o[i] = a[i] + (b[i] - a[i]) * k;
+    }
+}
+
+/** hanging arms: which way the fists point, and where the backs of the hands are */
+const DOWN: readonly [number, number, number] = [0.6, 0, -0.8];
+
+/** on both feet, arms hanging */
+export function restingPose(): HeroPose {
+    return {
+        shift: 0,
+        sink: 0,
+        hips: 0,
+        twist: 0,
+        lean: 0,
+        roll: 0,
+        turn: 0,
+        nod: 0.05,
+        tilt: 0,
+        handL: [0.12, 1, 0.64],
+        handR: [0.12, -1, 0.64],
+        aimL: [...DOWN],
+        aimR: [...DOWN],
+        topL: [0, 1, 0.1],
+        topR: [0, -1, 0.1],
+        footL: [0.02, 0.33, 0],
+        footR: [0.02, -0.33, 0],
+        hop: 0,
+        brows: 0,
+        smile: 0,
+        shut: 0,
+    };
 }
 
 export interface Stance {
@@ -102,17 +203,24 @@ export interface Stance {
     time: number;
     /** 0 open, 1 shut */
     blink: number;
+    /** brows up (1) or down (-1), and a laughing mouth instead of a closed one (0 to 1) */
+    brows: number;
+    smile: number;
     /** how far the chin is up, in degrees */
     look: number;
     /** for portraits: the whole figure tipped back on the screen, so that one sees more of its front
      * (radians), around a line from left to right through where their hands are */
     tip: number;
+    /** they pose, and nothing below but heading, tip, time, blink and drag counts */
+    hero?: HeroPose;
     /** what hangs from them trails behind: ahead and left, up to about 1 */
     drag: [number, number, number, number, number, number];
     /** places where the cape bends and where the bobble hangs */
     tail?: Array<[number, number, number]>;
     bob?: [number, number, number];
+    /** how high the eyes and the mouth are in the head */
     eyes?: number;
+    mouth?: number;
 }
 
 export function newStance(): Stance {
@@ -132,6 +240,8 @@ export function newStance(): Stance {
         crouch: 0,
         time: 0,
         blink: 0,
+        brows: 0,
+        smile: 0,
         look: 10,
         tip: 0,
         drag: [0, 0, 0, 0, 0, 0],
@@ -181,6 +291,16 @@ function turned(m: Mat, x: number, y: number, z: number, yaw: number, pitch: num
     m[3] = x - (m[0] * x + m[1] * y + m[2] * z);
     m[7] = y - (m[4] * x + m[5] * y + m[6] * z);
     m[11] = z - (m[8] * x + m[9] * y + m[10] * z);
+}
+
+/** the same, but flat: only `k` as high as it is, around the height `z`. Gone altogether at 0. */
+function flattened(m: Mat, from: Mat, z: number, k: number) {
+    m.set(from);
+    for (let r = 0; r < 12; r += 4) {
+        m[r + 3] += m[r + 2] * z * (1 - k);
+        m[r + 2] *= k;
+        if (k < 0.01) m[r] = m[r + 1] = m[r + 2] = 0;
+    }
 }
 
 type Vec = [number, number, number];
@@ -300,7 +420,9 @@ const DEG = Math.PI / 180;
 /** Fills `out` with the matrices of all bones (rows of 3×4), turned to where the figure looks. */
 export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
     const prone = s.mode === Mode.Prone;
-    const portrait = tipped(s.tip, s.heading);
+    const { hero } = s;
+    // (who poses is tipped back round their own middle)
+    const portrait = tipped(s.tip, hero ? 0 : s.heading);
     const { line } = portrait;
     const walking = s.mode === Mode.Stand ? s.stride : 0;
     const swing = Math.sin(s.phase);
@@ -333,13 +455,22 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
     } else if (s.mode === Mode.Hang) {
         lean = 0.05 + 0.05 * Math.sin(s.time * 1.7);
         roll = 0.06 * Math.sin(s.time * 1.3 + 1);
+    } else if (hero) {
+        hipZ = HIP_Z - hero.sink;
+        hipYaw = hero.hips;
+        ({ twist, lean, roll } = hero);
     }
 
     identity(M[0]);
     turned(M[HIPS], 0, 0, HIP_Z, hipYaw, prone ? lean : lean * 0.4, 0);
     M[HIPS][3] += hipX;
     M[HIPS][11] += hipZ - HIP_Z;
-    turned(M[TORSO], 0, 0, HIP_Z, twist, lean, roll);
+    // (leaning to the left is a turn round what is ahead, the other way)
+    turned(M[TORSO], 0, 0, HIP_Z, twist, lean, hero ? -roll : roll);
+    if (hero) {
+        M[HIPS][7] += hero.shift;
+        M[TORSO][7] += hero.shift;
+    }
     M[TORSO][3] += hipX;
     M[TORSO][11] += hipZ - HIP_Z + breath * 0.006;
 
@@ -347,7 +478,8 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
     // whoever looks at the picture, or from so high up one would never see a face
     apply(M[TORSO], 0.03, 0, NECK_Z, a);
     const chin = s.look * DEG;
-    turned(M[HEAD], 0, 0, 0, twist * 0.15, prone ? 38 * DEG - chin : lean * 0.25 - chin, roll * 0.3);
+    if (hero) turned(M[HEAD], 0, 0, 0, hero.turn, -hero.nod, -hero.tilt);
+    else turned(M[HEAD], 0, 0, 0, twist * 0.15, prone ? 38 * DEG - chin : lean * 0.25 - chin, roll * 0.3);
     turned(local, 0, 0, 0, s.heading, 0, 0);
     mul(M[HEAD], local, M[HEAD]);
     turned(local, 0, 0, 0, 0, 0, -(prone ? 0.5 : 1) * CHEAT * Math.max(0, 1 - s.tip * 1.6));
@@ -358,25 +490,28 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
     M[HEAD][7] += a[1];
     M[HEAD][11] += a[2] + breath * 0.004;
     // the eyelids: the eyes get flat
-    M[EYES].set(M[HEAD]);
-    if (s.blink > 0 && s.eyes !== undefined) {
-        const k = 1 - 0.88 * s.blink;
-        for (let r = 0; r < 3; r++) {
-            M[EYES][r * 4 + 3] += M[EYES][r * 4 + 2] * s.eyes * (1 - k);
-            M[EYES][r * 4 + 2] *= k;
-        }
-    }
+    const shut = Math.max(s.blink, hero?.shut ?? 0);
+    flattened(M[EYES], M[HEAD], s.eyes ?? 0, s.eyes === undefined ? 1 : 1 - 0.88 * shut);
+    M[GLINT].set(M[HEAD]);
+    if (shut > 0.45) flattened(M[GLINT], M[HEAD], 0, 0);
+    // the brows slide over the forehead, and a closed mouth makes room for a laughing one
+    const { brows, smile } = hero ?? s;
+    turned(local, HEAD_MIDDLE[0], 0, HEAD_MIDDLE[1], 0, -0.14 * brows);
+    mul(M[BROWS], M[HEAD], local);
+    const mouth = s.mouth ?? 0.23;
+    flattened(M[MOUTH], M[HEAD], mouth, clamp(1 - smile * 2.2, 0, 1));
+    flattened(M[SMILE], M[HEAD], mouth, clamp(smile * 2.2 - 1.2, 0, 1));
 
     for (let i = 0; i < 2; i++) {
         const side = i === 0 ? 1 : -1;
-        const hand = i === 0 ? s.handL : s.handR;
+        const hand = hero ? (i === 0 ? hero.handL : hero.handR) : i === 0 ? s.handL : s.handR;
         const turn = i === 0 ? s.turnL : s.turnR;
         // the arm
         apply(M[TORSO], SHOULDER[0], SHOULDER[1] * side, SHOULDER[2], a);
         b[0] = hand[0];
         b[1] = hand[1];
         b[2] = hand[2];
-        if (s.tip) b[2] += (b[0] * Math.sin(s.heading) + b[1] * Math.cos(s.heading) - line) * portrait.lift;
+        if (s.tip && !hero) b[2] += (b[0] * Math.sin(s.heading) + b[1] * Math.cos(s.heading) - line) * portrait.lift;
         let k: number;
         if (s.mode === Mode.Hang) k = joint(a, b, UPPER_ARM, FOREARM, 0.3, side, 0.1, c);
         else if (prone) k = joint(a, b, UPPER_ARM, FOREARM, -0.2, side, 0.25, c);
@@ -389,7 +524,11 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
         e[2] = c[2] + fz * 0.72;
         bone(M[WRIST + i], e, fx, fy, fz, 0, 0, 1);
         // the hand points along what it holds
-        if (s.mode === Mode.Hang) bone(M[HAND + i], b, 0, 0, 1, -1, 0, 0);
+        if (hero) {
+            const aim = i === 0 ? hero.aimL : hero.aimR;
+            const top = i === 0 ? hero.topL : hero.topR;
+            bone(M[HAND + i], b, aim[0], aim[1], aim[2], top[0], top[1], top[2]);
+        } else if (s.mode === Mode.Hang) bone(M[HAND + i], b, 0, 0, 1, -1, 0, 0);
         else bone(M[HAND + i], b, Math.cos(turn), Math.sin(turn), 0, 0, 0, 1);
 
         // the leg
@@ -421,6 +560,14 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
             b[1] = 0.24 * side;
             b[2] = 0.24;
             toe = 0.5;
+        } else if (hero) {
+            const foot = i === 0 ? hero.footL : hero.footR;
+            b[0] = foot[0];
+            b[1] = foot[1];
+            b[2] = ANKLE_Z + foot[2];
+            // (a foot in the air hangs a little)
+            toe = Math.min(0.6, foot[2] * 1.5);
+            yaw = 0.22 * side + hero.hips * 0.3;
         } else {
             // out to the side they walk to, and up on the way forward
             const c1 = Math.cos(s.hips), s1 = Math.sin(s.hips);
@@ -474,6 +621,7 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
     all[0] = all[5] = Math.cos(s.heading);
     all[4] = Math.sin(s.heading);
     all[1] = -all[4];
+    if (hero) all[11] = hero.hop;
     if (s.tip) {
         const cos = Math.cos(s.tip);
         const sin = Math.sin(s.tip);

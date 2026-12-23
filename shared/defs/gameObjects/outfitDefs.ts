@@ -64,6 +64,8 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "Pure and simple.",
     }),
     outfitDemo: defineOutfitSkin("outfitBase", {
+        name: "Short Fuse",
+        lore: "Stand back a little.",
         noDrop: true,
         skinImg: {
             baseTint: 0xc76a67,
@@ -82,6 +84,8 @@ const SkinDefs: Record<string, OutfitDef> = {
         teamId: FactionTeam.Red,
     }),
     outfitTank: defineOutfitSkin("outfitBase", {
+        name: "Heavy Duty",
+        lore: "Moves for nobody.",
         noDrop: true,
         skinImg: {
             baseTint: 0xeab963,
@@ -99,6 +103,8 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
     outfitMedic: defineOutfitSkin("outfitBase", {
+        name: "First Aid",
+        lore: "Hold still, this will not hurt.",
         noDrop: true,
         skinImg: {
             baseTint: 0xdc79dc,
@@ -116,6 +122,8 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
     outfitScout: defineOutfitSkin("outfitBase", {
+        name: "Quickfoot",
+        lore: "Already there.",
         noDrop: true,
         skinImg: {
             baseTint: 0xacd563,
@@ -133,6 +141,8 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
     outfitSniper: defineOutfitSkin("outfitBase", {
+        name: "Cold Aim",
+        lore: "You will not hear it.",
         noDrop: true,
         skinImg: {
             baseTint: 0x8dcedb,
@@ -151,6 +161,8 @@ const SkinDefs: Record<string, OutfitDef> = {
         teamId: FactionTeam.Blue,
     }),
     outfitAssault: defineOutfitSkin("outfitBase", {
+        name: "First In",
+        lore: "Doors are for other people.",
         noDrop: true,
         skinImg: {
             baseTint: 0xdacf59,
@@ -168,6 +180,8 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
     }),
     outfitClassless: defineOutfitSkin("outfitBase", {
+        name: "Plain Clothes",
+        lore: "Nobody special. That is the point.",
         noDrop: true,
         skinImg: {
             baseTint: 0x646464,

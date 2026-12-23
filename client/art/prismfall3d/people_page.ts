@@ -3,7 +3,7 @@
 // and puts them on a sheet, with a gun in their hands if asked for.
 //
 import { assemble, readPeople, type Wear } from "../../src/people/meshes.ts";
-import { Painter, SHADOW_SIZE, type Sitter } from "../../src/people/painter.ts";
+import { DAYLIGHT, Painter, SHADOW_SIZE, type Sitter } from "../../src/people/painter.ts";
 import { HAND_Z, Mode, newStance, poseFigure, type Stance } from "../../src/people/pose.ts";
 
 export interface Look {
@@ -16,7 +16,12 @@ export interface Look {
     label?: string;
     water?: [number, number, number, number];
     cold?: [number, number, number, number];
+    /** what is left of the sun and the sky, a fire on the right, a glow from below; how much outline */
+    light?: number[];
+    line?: number;
     size?: number;
+    /** as on the start screen: a finer model, painted with more care */
+    close?: boolean;
 }
 
 const canvas = document.createElement("canvas");
@@ -86,7 +91,7 @@ async function sheet(
     let triangles = 0;
     for (let i = 0; i < looks.length; i++) {
         const look = looks[i];
-        const model = assemble(people, look.wears, new Set(look.hide ?? []), painter.paintNumber);
+        const model = assemble(people, look.wears, new Set(look.hide ?? []), painter.paintNumber, look.close);
         triangles = Math.max(triangles, model.index.length / 3);
         const card = painter.upload(model);
         const figure = people.head.figures[look.wears[0].figure];
@@ -95,6 +100,7 @@ async function sheet(
             handL: [1.72, -0.02, HAND_Z],
             handR: [0.9, -0.06, HAND_Z],
             eyes: figure.eyes,
+            mouth: figure.mouth,
             tail: figure.tail,
             bob: figure.bob,
             ...look.stance,
@@ -121,6 +127,9 @@ async function sheet(
             shadowDark: 0.34,
             water: look.water ?? [0, 0, 0, -1],
             cold: look.cold ?? [0, 0, 0, 0],
+            light: look.light ?? DAYLIGHT,
+            line: look.line ?? 1,
+            close: look.close ?? false,
             underAt: rect(),
             overAt: rect(),
             shadowAt: rect(),

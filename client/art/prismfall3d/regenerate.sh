@@ -17,13 +17,19 @@
 #   bash client/art/prismfall3d/regenerate.sh icewall          # the Ice Wall: its blocks, cracks and core
 #   bash client/art/prismfall3d/regenerate.sh dragon           # the Ice Dragon: body, head, eight wing pictures
 #   bash client/art/prismfall3d/regenerate.sh camp             # the winter camp behind the Loadout screen
+#   bash client/art/prismfall3d/regenerate.sh people           # the players: every skin, helmet, vest and backpack as a model
+#   bash client/art/prismfall3d/regenerate.sh people outfitElf # only try some of them out (writes to the render folder)
+#   bash client/art/prismfall3d/regenerate.sh auras            # the pictures of the auras in the menus
+#   bash client/art/prismfall3d/regenerate.sh lobby            # the clearing at night on the start screen
 #   bash client/art/prismfall3d/regenerate.sh blast            # the explosions' fireball and the burning meteors
 #   bash client/art/prismfall3d/regenerate.sh husky            # the husky: 16 pictures from 16 sides
 #   bash client/art/prismfall3d/regenerate.sh frostmaw         # the Frostmaw, its breath, and everything it freezes
 #
 # The camp is one big picture at dusk and needs the OpenImageDenoise denoiser, which Ubuntu's own
 # Blender lacks: point PRISMFALL_BPY at a Python that has the official "bpy" module (pip install bpy).
-# So do the flames of the blasts and the clouds of the Frostmaw's breath.
+# So do the clearing of the start screen, the flames of the blasts and the clouds of the Frostmaw's
+# breath. The portraits of the skins and the auras are painted by the game's own code in a browser
+# and need Playwright.
 #
 # Renders go to $PRISMFALL_RENDER_DIR (default /tmp/prismfall3d-renders); the
 # finished sprites go straight into client/public/img and the band heights into
@@ -138,8 +144,28 @@ camp() {
     python3 "$HERE/finish_camp.py" "$OUT/camp"
 }
 
+# (the models, the patterns on their clothes, and their portraits for the menus)
+people() {
+    if [ $# -gt 0 ]; then
+        bash "$HERE/people.sh" "$OUT/people.bin" "$@"
+        return
+    fi
+    python3 "$HERE/people_patterns.py"
+    bash "$HERE/people.sh" "$HERE/../../public/img/prismfall/people.bin"
+    node "$HERE/people_icons.mjs" "$HERE/../../public/img/loot"
+    (cd "$HERE/../../../server" && VITEST=true npx tsx ../client/art/prismfall3d/disguise_icons.ts "$HERE/../../public/img/loot")
+}
+
+lobby() {
+    "${PRISMFALL_BPY:-python3}" "$HERE/lobby.py" "$OUT/lobby"
+    python3 "$HERE/finish_lobby.py" "$OUT/lobby"
+}
+
 case "$WHAT" in
     players) players "$@" ;;
+    people) people "$@" ;;
+    auras) bash "$HERE/auras.sh" ;;
+    lobby) lobby ;;
     map) map "$@" ;;
     ground) ground ;;
     guns) guns ;;
@@ -172,9 +198,12 @@ case "$WHAT" in
         blast
         husky
         frostmaw
+        people
+        bash "$HERE/auras.sh"
+        lobby
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|map [names...]|ground|guns|arsenal [names...]|melee [names...]|gear [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
+        echo "usage: regenerate.sh [all|players|people [names...]|auras|lobby|map [names...]|ground|guns|arsenal [names...]|melee [names...]|gear [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
         exit 1
         ;;
 esac
