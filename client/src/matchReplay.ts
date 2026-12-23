@@ -6,7 +6,8 @@ import { device } from "./device.ts";
 import type { Map as GameMap } from "./map.ts";
 import { perfMode } from "./perfMode.ts";
 import { type Cast, ReplayStory, type StoryPlayer } from "./replayStory.ts";
-import { canSaveFilm, saveFilm } from "./saveFilm.ts";
+import { canGiveFiles, giveFile } from "./saveFile.ts";
+import { canSaveFilm, type FilmFile, saveFilm } from "./saveFilm.ts";
 import type { Localization } from "./ui/localization.ts";
 
 //
@@ -661,10 +662,17 @@ export class MatchReplay {
     private settled = false;
     /** a video is being made (saveFilm.ts) */
     private saving: { stopped: boolean } | null = null;
+    /** made, but they have not taken it yet */
+    private film: FilmFile | null = null;
+    private canGive = false;
     private timer = 0;
     private listeners = new AbortController();
 
     constructor(private localization: Localization) {
+        void canGiveFiles().then((can) => {
+            this.canGive = can;
+            this.buttons();
+        });
         const { signal } = this.listeners;
         const on = (id: string, run: () => void) => {
             const el = document.getElementById(id)!;
@@ -841,7 +849,7 @@ export class MatchReplay {
     private buttons() {
         const over = !!this.painter && this.clock >= this.painter.story.duration;
         this.root.dataset.state = this.playing ? "playing" : over ? "over" : "paused";
-        this.saveButton.style.display = canSaveFilm() ? "" : "none";
+        this.saveButton.style.display = this.canGive && canSaveFilm() ? "" : "none";
     }
 
     private tick = (now: number) => {
@@ -986,6 +994,7 @@ export class MatchReplay {
         const { painter } = this;
         if (this.saving) this.saving.stopped = true;
         if (!painter || this.saving) return;
+        if (this.film) return void this.give(this.film);
         const saving = this.saving = { stopped: false };
         this.playing = false;
         this.after = 0;
@@ -1011,13 +1020,7 @@ export class MatchReplay {
                 this.saveButton.textContent = word.replace("{0}", `${Math.floor(share * 100)}`);
             },
         });
-        if (file && !saving.stopped) {
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(file.blob);
-            link.download = `match-replay.${file.type}`;
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-        }
+        if (file && !saving.stopped) void this.give(file);
         this.saveButton.textContent = this.localization.translate("replay-save");
         // (closed, or already at something else)
         if (this.saving !== saving) return;
@@ -1029,6 +1032,13 @@ export class MatchReplay {
         }
         this.settled = false;
         this.buttons();
+    }
+
+    /** what they did not take is kept, so that the next click does not have to make it again */
+    private async give(film: FilmFile) {
+        this.film = film;
+        const taken = await giveFile(`match-replay.${film.type}`, film.blob);
+        if (taken && this.film === film) this.film = null;
     }
 
     private stop() {
@@ -1043,6 +1053,7 @@ export class MatchReplay {
     /** the results screen is gone */
     close() {
         this.stop();
+        this.film = null;
         this.scene = null;
         this.painter = null;
         this.rows.clear();

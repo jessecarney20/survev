@@ -296,6 +296,14 @@ back, a parent's permission for children), and only sell what is yours to sell: 
 skins were made for this version, while the name and the art of the original game belong to
 others.
 
+## Hints for new players
+
+In the first matches a short hint comes up when somebody seems to need it: how to
+walk, that there is loot in crates, how to pick up a gun, shoot, heal, reload, and
+when to run from the red zone. It shows the player's own keys, or what the thumbs do
+on a phone. Whatever they have done once is never explained again. Everybody can
+switch the hints off (and on, to see them all again) in Settings.
+
 ## Performance mode
 
 For slower computers: tick **Performance mode** in Settings (the gear on the

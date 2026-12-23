@@ -193,7 +193,7 @@ def interior(name, lit=True):
         roof = _hidden_box(f"Roof_Hidden_{k}", r["x0"] - 0.1, r["x1"] + 0.1, r["y0"] - 0.1, r["y1"] + 0.1, 0.2)
         roof.location.z = 3.5
     sun = bpy.data.objects["sun"]
-    sun.data.energy = 2.1 * SUN.get(name, 1.0)
+    sun.data.energy = 2.1
     sun.data.angle = math.radians(12)
     sun.rotation_euler = (0, 0, 0)
     # warm light from above each room, a little smaller than it so the edges fall off
@@ -236,14 +236,10 @@ BRIGHTNESS = {
     "outhouse_01x": 1.74,
     "shack_01x": 1.52,
     "hut_01x": 1.56,
-    "container_01x": 2.03,
-    "container_04": 2.19,
     # (measured: rooms at about 89-91% of the stock drawing)
     "police_01x": 1.98,
     "bank_01x": 1.9,
 }
-# the stock drawings shade the containers' open doors, so their daylight is softer
-SUN = {"container_01x": 0.36, "container_04": 0.5}
 
 
 def _builder(name):
@@ -263,8 +259,6 @@ INTERIOR_PICTURES = {
     "floor-outhouse": _picture("outhouse_01x"),
     "floor-shack": _picture("shack_01x"),
     "floor-hut": _picture("hut_01x"),
-    "floor-container": _picture("container_01x"),
-    "floor-container-open": _picture("container_04"),
     "floor-police-01": _picture("police_01x"),
     "floor-police-02": _picture("police_01x-2"),
     "floor-bank-01": _picture("bank_01x"),

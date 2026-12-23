@@ -37,6 +37,7 @@ import { EmoteBarn } from "./emote.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { Gas } from "./gas.ts";
 import { helpers } from "./helpers.ts";
+import { Hints } from "./hints.ts";
 import { HitMarkers } from "./hitMarkers.ts";
 import { IceDragon } from "./iceDragon.ts";
 import { IceWallAim } from "./iceWallAim.ts";
@@ -115,6 +116,7 @@ export class Game {
     m_announcer!: Announcer;
     m_auraPopups!: AuraPopups;
     m_matchEvents!: MatchEvents;
+    m_hints!: Hints;
     /** the whole match on the map, next to the results */
     m_replay!: MatchReplay;
     m_deathFx!: DeathFx;
@@ -312,6 +314,7 @@ export class Game {
         wallet.paid = undefined;
         this.m_killStreak = new KillStreak(this.m_audioManager, this.m_announcer);
         this.m_matchEvents = new MatchEvents(this.m_audioManager, this.m_announcer);
+        this.m_hints = new Hints(this.m_config, this.m_localization, this.m_inputBinds);
         this.m_replay = new MatchReplay(this.m_localization);
         this.m_deathFx = new DeathFx(
             this.m_pixi.stage,
@@ -658,6 +661,7 @@ export class Game {
             this.m_announcer.clear();
             this.m_auraPopups.clear();
             this.m_matchEvents.reset();
+            this.m_hints.free();
             this.m_replay.free();
             this.m_blizzard.reset();
             this.m_aurora.reset();
@@ -1250,6 +1254,15 @@ export class Game {
         } else {
             this.m_damageFeedback.update(dt, this.m_camera, this.m_activePlayer);
         }
+        const { bigmapDisplayed, displayingStats, escMenuDisplayed } = this.m_uiManager;
+        this.m_hints.update(
+            dt,
+            this.m_activePlayer,
+            this.m_gas,
+            this.m_lootBarn,
+            this.m_spectating || !!this.m_watch || this.m_gameOver || displayingStats || escMenuDisplayed,
+            bigmapDisplayed,
+        );
         this.m_deathFx.update(dt, this.m_activePlayer, !this.m_spectating && this.m_activeId === this.m_localId);
         this.m_blizzard.update(dt, this.m_gas, this.m_map, this.m_camera, this.m_activePlayer, !this.m_gameOver);
         this.m_dayCycle.update(

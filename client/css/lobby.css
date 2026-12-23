@@ -591,8 +591,14 @@ body.lobby {
     .lobby #start-bottom-middle {
         bottom: 13px;
         display: flex;
+        align-items: center;
         gap: 12px;
         line-height: 16px;
+    }
+
+    .lobby #start-bottom-middle > .site-buttons {
+        order: 1;
+        margin: -10px 0;
     }
 
     .lobby #social-share-block-wrapper {

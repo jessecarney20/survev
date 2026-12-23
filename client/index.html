@@ -552,6 +552,8 @@
                 <div id="ui-upper-center" class="click-through">
                     <div id="ui-announcement"></div>
                 </div>
+                <!-- a hint for new players (hints.ts) -->
+                <div id="ui-hint" class="click-through" aria-live="polite"></div>
                 <div id="ui-lower-center" class="js-ui-map-hidden js-ui-hud-show click-through">
                     <div id="ui-interaction">
                         <div id="ui-interaction-press"></div>
@@ -1633,6 +1635,13 @@
                                         <h3 class="news-header">What's New!</h3>
                                         <div id="news-current" data-date="2026-12-23">
                                             <small class="news-date">December 23rd, 2026</small>
+                                            <p class="news-paragraph"><strong>Hints for Your First Matches</strong></p>
+                                            <p class="news-paragraph">
+                                                How to walk, open crates, shoot, heal and get out of the red zone: a
+                                                short hint with <span class="highlight">your own keys</span> comes up
+                                                when you need it, and never again once you know. You can switch them off
+                                                in the settings.
+                                            </p>
                                             <p class="news-paragraph"><strong>One Big Play Button</strong></p>
                                             <p class="news-paragraph">
                                                 Pick a map by its picture, say if you go in
@@ -2054,6 +2063,11 @@
                     </div>
                 </div>
                 <div id="start-bottom-middle">
+                    <!-- (drawn by the site around the play link, where it offers them) -->
+                    <div class="site-buttons no-server-only">
+                        <claude-share></claude-share>
+                        <claude-comment></claude-comment>
+                    </div>
                     <a href="https://github.com/leia-uwu/survev" target="_blank" class="no-server-only"
                     >Built on survev, free software (GPL-3.0)</a>
                     <a href="changelogRec.html" target="_blank" class="footer-after server-only"
@@ -2401,6 +2415,14 @@
                             </p>
                         </div>
                         <div class="modal-settings-item">
+                            <input id="hints" type="checkbox"><p
+                                class="modal-settings-checkbox-text"
+                                data-l10n="index-hints"
+                            >
+                                Hints for new players
+                            </p>
+                        </div>
+                        <div class="modal-settings-item">
                             <input id="anonPlayerNames" type="checkbox"><p
                                 class="modal-settings-checkbox-text"
                                 data-l10n="index-anon-player-names"
@@ -2451,7 +2473,13 @@
                                 data-l10n="index-leaderboards"
                             >Leaderboards</a>
                         </div>
-                        <div class="modal-divider"></div>
+                        <div class="site-buttons no-server-only">
+                            <claude-share></claude-share>
+                            <claude-comment></claude-comment>
+                        </div>
+                        <a href="https://github.com/leia-uwu/survev" target="_blank" class="no-server-only"
+                        >Built on survev, free software (GPL-3.0)</a>
+                        <div class="modal-divider server-only"></div>
                         <!--
                             <div class="btn-social-wrapper">
                               <a href="https://facebook.com/survev" target="_blank" class="btn-social btn-darken btn-facebook"></a>
@@ -2461,7 +2489,7 @@
                               <a href="https://www.youtube.com/c/survev?sub_confirmation=1" target="_blank" class="btn-social btn-darken btn-youtube"></a>
                             </div>
                         -->
-                        <div class="modal-divider"></div>
+                        <div class="modal-divider server-only"></div>
                         <div id="modal-hamburger-bottom" class="server-only">
                             <a href="changelogRec.html" class="footer-after">ver %VITE_GAME_VERSION%</a>
                             <!--

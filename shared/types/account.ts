@@ -103,6 +103,8 @@ export const settingsSchema = z.object({
     musicVolume: volume,
     soundVolume: volume,
     screenShake: z.boolean(),
+    // (what somebody has learned stays on the device: on a phone it is something else)
+    hints: z.boolean(),
     interpolation: z.boolean(),
     localRotation: z.boolean(),
     touchMoveStyle: z.enum(["locked", "anywhere"]),

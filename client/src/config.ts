@@ -4,6 +4,7 @@ import { util } from "../../shared/utils/util.ts";
 import { v2 } from "../../shared/utils/v2.ts";
 
 import type { MapDefKey } from "../../shared/defs/mapDefs.ts";
+import type { Learned } from "./lessons.ts";
 import type { Locale } from "./ui/localization.ts";
 import type { GuestReward } from "./wallet.ts";
 
@@ -136,6 +137,9 @@ const defaultConfig = {
 
     prerollGamesPlayed: 0,
     lastNewsTimestamp: 0,
+    /** hints for new players (hints.ts), and what this one knows already */
+    hints: true,
+    lessons: {} as Learned,
     totalGamesPlayed: 0,
     promptAppRate: true,
 

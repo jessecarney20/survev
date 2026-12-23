@@ -15,10 +15,6 @@ const BUILDINGS = [
     "outhouse_01x",
     "shack_01x",
     "hut_01x",
-    "container_01x",
-    "container_02",
-    "container_03",
-    "container_04",
     // (round 11) bigger buildings: one picture per floor drawing, lit room by room
     "police_01x",
     "bank_01x",

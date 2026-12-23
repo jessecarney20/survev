@@ -11,16 +11,29 @@ import os
 import re
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAP_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "public", "img", "map"))
 
 
 SHADOW_STRENGTH = 0.62
+# taken off the shadow of pictures whose frame would cut off its faint, wide end
+SHADOW_FLOOR = {"container-floor-": 34}
 
 
 TS_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "..", "shared", "defs", "mapObjects", "obstacles", "prismfall3dBands.ts"))
+
+
+def soft_frame(size, wide):
+    """White, fading to black over the last `wide` pixels at every side."""
+    across = Image.new("L", (size[0], 1))
+    down = Image.new("L", (1, size[1]))
+    for x in range(size[0]):
+        across.putpixel((x, 0), min(255, 255 * min(x, size[0] - 1 - x) // wide))
+    for y in range(size[1]):
+        down.putpixel((0, y), min(255, 255 * min(y, size[1] - 1 - y) // wide))
+    return ImageChops.multiply(across.resize(size), down.resize(size))
 
 
 def finish(render_dir):
@@ -47,7 +60,10 @@ def finish(render_dir):
         if band == 0 and os.path.exists(shadow_path):
             # the ground band carries the whole object's shadow, a little lighter
             shadow = Image.open(shadow_path).convert("RGBA")
-            alpha = shadow.getchannel("A").point(lambda a: int(a * SHADOW_STRENGTH))
+            floor = next((f for start, f in SHADOW_FLOOR.items() if name.startswith(start)), 0)
+            alpha = shadow.getchannel("A").point(lambda a: int(max(0, a - floor) * 255 / (255 - floor) * SHADOW_STRENGTH))
+            if floor:
+                alpha = ImageChops.multiply(alpha, soft_frame(alpha.size, 20))
             tinted = Image.new("RGBA", shadow.size, (14, 22, 44, 0))
             tinted.putalpha(alpha)
             tinted.alpha_composite(img)

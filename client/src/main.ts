@@ -296,6 +296,8 @@ export class Application {
             $(".modal-settings-item > input:checkbox:not(#perfModeToggle)").on("change", (t) => {
                 const r = $(t.target);
                 this.config.set(r.prop("id"), r.is(":checked"));
+                // (who switches the hints on wants to see them, also the ones they know)
+                if (r.is("#hints:checked")) this.config.set("lessons", {});
             });
             // performance mode is saved by perfMode.ts (changing it reloads the page)
             $("#perfModeToggle")

@@ -28,6 +28,7 @@ import icewall  # noqa: E402
 import interiors  # noqa: E402
 import pines  # noqa: E402
 import props  # noqa: E402
+import containers  # noqa: E402
 import roofs  # noqa: E402
 import stock3d  # noqa: E402
 import village  # noqa: E402
@@ -45,6 +46,7 @@ SAVE_BLEND = (
     | set(furniture.FURNITURE_ASSETS)
     | set(icewall.ICEWALL_ASSETS)
     | set(roofs.ROOF_PICTURES)
+    | set(containers.CONTAINER_PICTURES)
     | set(interiors.INTERIOR_PICTURES)
     | {"workshop-roof", "workshop-floor", "quarry-floor", "hollows-floor", "hollows-roof", "orrery-floor"}
     | {"np-ginger-roof", "np-pond-floor", "station-roof"}
@@ -98,7 +100,7 @@ def save_blend(name, size, cuts, ppu):
     os.makedirs(BLEND_DIR, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0  # no .blend1 backups
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND_DIR, f"{name}.blend"), compress=True, check_existing=False)
-PICTURES = {**build_plans.PLAN_ASSETS, **northpole.NP_PLAN_ASSETS, **landmarks3d.LANDMARK_ASSETS, **heart.HEART_ASSETS, **village.VILLAGE_ASSETS, **bridge.BRIDGE_ASSETS, **props.PROP_PICTURES, **roofs.ROOF_PICTURES, **interiors.INTERIOR_PICTURES}
+PICTURES = {**build_plans.PLAN_ASSETS, **northpole.NP_PLAN_ASSETS, **landmarks3d.LANDMARK_ASSETS, **heart.HEART_ASSETS, **village.VILLAGE_ASSETS, **bridge.BRIDGE_ASSETS, **props.PROP_PICTURES, **roofs.ROOF_PICTURES, **containers.CONTAINER_PICTURES, **interiors.INTERIOR_PICTURES}
 
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 # --check: build every scene without rendering, to catch mistakes quickly

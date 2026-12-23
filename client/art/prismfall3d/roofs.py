@@ -152,8 +152,9 @@ def shingles(name, color, alt, base_z, height, line=0.45, row=0.42, width=0.8, e
     return mat
 
 
-def corrugated(name, color, base_z, height, line=0.5, edge=0.05, noise_scale=0.12):
-    """Painted corrugated metal: ribs running up the slope (object X along the eave)."""
+def corrugated(name, color, base_z, height, line=0.5, edge=0.05, noise_scale=0.12, wear_color="#5f1720"):
+    """Painted corrugated metal: ribs running up the slope (object X along the eave).
+    `wear_color`: what the paint wears to, a darker tone of its own colour."""
     bpy, S = _bpy()
     mat = S.mat_paint(name, color, rough=0.45, metal=0.35)
     nt = mat.node_tree
@@ -165,12 +166,12 @@ def corrugated(name, color, base_z, height, line=0.5, edge=0.05, noise_scale=0.1
     noise.inputs["Scale"].default_value = 0.6
     noise.inputs["Detail"].default_value = 4.0
     nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
-    # paint worn a little darker in streaks, never rusty-orange: the roof stays one clean red
+    # paint worn a little darker in streaks, never rusty-orange: the roof stays one clean colour
     wear = nt.nodes.new("ShaderNodeMix")
     wear.data_type = "RGBA"
     nt.links.new(_op(nt, "MULTIPLY", noise.outputs["Fac"], 0.5), wear.inputs["Factor"])
     wear.inputs[6].default_value = (*S.rgb(color), 1)
-    wear.inputs[7].default_value = (*S.rgb("#5f1720"), 1)
+    wear.inputs[7].default_value = (*S.rgb(wear_color), 1)
     ribbed = nt.nodes.new("ShaderNodeMix")
     ribbed.data_type = "RGBA"
     ribbed.blend_type = "MULTIPLY"
@@ -453,12 +454,20 @@ def hut_roof():
     _active().data.materials.append(wood)
 
 
+CONTAINER_COLORS = {"red": "#a3242f", "blue": "#2b4a8a", "green": "#2f5d47", "orange": "#b5602f"}
+
+
+def darker(color, by=0.5):
+    """The same paint, worn or in the shade."""
+    return "#" + "".join("%02x" % round(int(color[i : i + 2], 16) * by) for i in (1, 3, 5))
+
+
 def _container(prefix, color, length, cy):
     """A shipping container's roof: painted corrugated steel (ribs across the
     width), corner castings, edge rails, snow lying in patches."""
     bpy, S = _bpy()
     w, z = 2.9, 2.6
-    steel = corrugated(f"M_{prefix}_Steel", color, z - 1.0, 2.0, line=0.53, edge=0.012, noise_scale=0.5)
+    steel = corrugated(f"M_{prefix}_Steel", color, z - 1.0, 2.0, line=0.53, edge=0.012, noise_scale=0.5, wear_color=darker(color))
     y0, y1 = cy - length / 2, cy + length / 2
     # eave along the length, so the ribs run across the width
     slope(f"{prefix}_Top", (w, y0), (w, y1), (-w, y0, z + 0.02), (-w, y1, z + 0.02), z, steel)
@@ -472,19 +481,19 @@ def _container(prefix, color, length, cy):
 
 
 def container_red():
-    _container("ContainerRed", "#a3242f", 11.75, 2.475)
+    _container("ContainerRed", CONTAINER_COLORS["red"], 11.75, 2.475)
 
 
 def container_blue():
-    _container("ContainerBlue", "#2b4a8a", 11.75, 2.475)
+    _container("ContainerBlue", CONTAINER_COLORS["blue"], 11.75, 2.475)
 
 
 def container_green():
-    _container("ContainerGreen", "#2f5d47", 11.75, 2.475)
+    _container("ContainerGreen", CONTAINER_COLORS["green"], 11.75, 2.475)
 
 
 def container_open():
-    _container("ContainerOpen", "#b5602f", 12.0, 0.0)
+    _container("ContainerOpen", CONTAINER_COLORS["orange"], 12.0, 0.0)
 
 
 # ------------------------------------------------------------------ police station and bank

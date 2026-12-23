@@ -620,8 +620,6 @@ const LIT_FLOORS: Record<string, string> = {
     "map-building-outhouse-floor.img": "prismfall3d-floor-outhouse-0.img",
     "map-building-shack-floor-01.img": "prismfall3d-floor-shack-0.img",
     "map-building-hut-floor-01.img": "prismfall3d-floor-hut-0.img",
-    "map-building-container-floor-01.img": "prismfall3d-floor-container-0.img",
-    "map-building-container-open-floor.img": "prismfall3d-floor-container-open-0.img",
     // (lit room by room: the police station's parking lot stays in daylight)
     "map-building-police-floor-01.img": "prismfall3d-floor-police-01-0.img",
     "map-building-police-floor-02.img": "prismfall3d-floor-police-02-0.img",
@@ -903,10 +901,10 @@ export const Prismfall3dBuildingDefs: Record<string, BuildingDef> = {
     // the small stock buildings with Blender roofs (roofs.py): the shack's stovepipe smokes
     prism_outhouse_01x: prismRoofed(ModeBuildingDefs.outhouse_01x, "outhouse-roof", 0, 1.45),
     prism_shack_01x: prismRoofed(ModeBuildingDefs.shack_01x, "shack-roof", 0, 0.965, v2.create(3.5, 3.0)),
-    prism_container_01x: prismRoofed(ModeBuildingDefs.container_01x, "container-red", 0, 2.475),
-    prism_container_02: prismRoofed(BaseBuildingDefs.container_02, "container-blue", 0, 2.475),
-    prism_container_03: prismRoofed(BaseBuildingDefs.container_03, "container-green", 0, 2.475),
-    prism_container_04: prismRoofed(BaseBuildingDefs.container_04, "container-open", 0, 0),
+    prism_container_01x: prismContainer(ModeBuildingDefs.container_01x, "container-red", 2.475, "red", 0.1),
+    prism_container_02: prismContainer(BaseBuildingDefs.container_02, "container-blue", 2.475, "blue", 0.1),
+    prism_container_03: prismContainer(BaseBuildingDefs.container_03, "container-green", 2.475, "green", 0.1),
+    prism_container_04: prismContainer(BaseBuildingDefs.container_04, "container-open", 0, "orange", 0),
     // the greenhouse under frosted glass (roofs.py); the glass still shatters
     // once enough of its walls are shot out
     prism_greenhouse_02: prismRoofed(ModeBuildingDefs.greenhouse_02, "greenhouse-roof", 0, 0),
@@ -1012,6 +1010,13 @@ function prismRoofed(base: BuildingDef, roof: string, x: number, y: number, chim
             },
         ];
     }
+    return def;
+}
+
+/** a shipping container: its inside and its doors in the snow have its own colour (containers.py) */
+function prismContainer(base: BuildingDef, roof: string, roofY: number, color: string, floorY: number): BuildingDef {
+    const def = prismRoofed(base, roof, 0, roofY);
+    def.floor = { ...def.floor, imgs: [img(`prismfall3d-container-floor-${color}-0.img`, 0, floorY, 16 / 32)] };
     return def;
 }
 
