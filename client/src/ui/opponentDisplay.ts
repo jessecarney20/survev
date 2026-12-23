@@ -24,9 +24,16 @@ import { Creator } from "../objects/objectPool.ts";
 import { ParticleBarn } from "../objects/particles.ts";
 import { type Player, PlayerBarn } from "../objects/player.ts";
 import { SmokeBarn } from "../objects/smoke.ts";
+import { PORTRAIT } from "../people/person.ts";
+import { tipped } from "../people/pose.ts";
 import { Renderer } from "../renderer.ts";
 import { DUSK, LoadoutScene } from "./loadoutScene.ts";
 import type { UiManager2 } from "./ui2.ts";
+
+/** the middle of the rug */
+const HOME = v2.create(50, 50);
+/** the character looks at you, a little to the side */
+const FRONT = -Math.PI * 0.44;
 
 export class LoadoutDisplay {
     active = false;
@@ -62,6 +69,10 @@ export class LoadoutDisplay {
 
     activeId = 98;
     activePlayer!: Player;
+    /** which way the character looks, in radians: dragging turns it */
+    private heading = FRONT;
+    private spin = 0;
+    private untouched = 0;
 
     constructor(
         public pixi: PIXI.Application,
@@ -316,8 +327,8 @@ export class LoadoutDisplay {
             dropState: DropState.None,
             dropSeat: 0,
             dropTime: 0,
-            pos: v2.create(50, 50),
-            dir: v2.create(0, -1),
+            pos: this.place(),
+            dir: v2.create(Math.cos(this.heading), Math.sin(this.heading)),
         };
 
         this.objectCreator.m_updateObjFull(ObjectType.Player, 98, obj, ctx);
@@ -334,12 +345,30 @@ export class LoadoutDisplay {
         });
     }
 
+    /** where the character is: its feet stay in the middle of the rug however it turns */
+    private place() {
+        return v2.create(HOME.x, HOME.y - tipped(PORTRAIT, this.heading).up);
+    }
+
+    /** by a finger or the mouse: how far to the right, in pixels, and whether that was all */
+    turn(dx: number, done = false) {
+        if (done) {
+            this.untouched = 0;
+            return;
+        }
+        this.spin = 0;
+        this.untouched = -Infinity;
+        const by = (dx / device.screenHeight) * 9;
+        this.heading += by;
+        this.spin = by;
+    }
+
     getCameraTargetZoom() {
         return (
             ((document.getElementById("modal-content-left")!.getBoundingClientRect()
                 .height
                 / this.camera.m_screenHeight)
-                * 0.2
+                * 0.165
                 * this.camera.m_screenHeight
                 * 0.5)
             / this.camera.m_ppu
@@ -407,8 +436,21 @@ export class LoadoutDisplay {
     update(dt: number, hasFocus: boolean) {
         const debug = {} as DebugRendererOpts;
 
+        // let go, it turns on for a moment, and after a while it looks at you again
+        this.untouched += dt;
+        if (this.untouched > 0) {
+            this.heading += this.spin;
+            this.spin *= Math.exp(-dt * 4);
+            if (this.untouched > 4) {
+                const back = math.angleDiff(this.heading, FRONT);
+                this.heading += back * (1 - Math.exp(-dt * 2.5));
+            }
+        }
+        this.activePlayer.m_netData.m_pos = this.place();
+        this.activePlayer.m_netData.m_dir = v2.create(Math.cos(this.heading), Math.sin(this.heading));
+
         // Camera
-        this.camera.m_pos = v2.sub(this.activePlayer.m_pos, this.cameraOffset);
+        this.camera.m_pos = v2.sub(HOME, this.cameraOffset);
         this.camera.m_zoom = math.lerp(
             dt * 5,
             this.camera.m_zoom,
@@ -513,7 +555,7 @@ export class LoadoutDisplay {
         this.decalBarn.m_update(dt, this.camera, this.renderer);
         this.renderer.m_update(dt, this.camera, this.map, false);
         this.activePlayer.playActionStartSfx = false;
-        this.scene?.update(dt, this.camera, this.activePlayer.m_pos);
+        this.scene?.update(dt, this.camera, HOME);
 
         this.render(dt, debug);
     }

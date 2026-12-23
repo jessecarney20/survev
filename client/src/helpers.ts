@@ -168,6 +168,7 @@ export const helpers = {
             case "scope":
             case "backpack":
             case "perk":
+            case "outfit":
             case "xp": {
                 const name = def.lootImg.sprite.slice(0, -4);
                 // what was rendered in Blender (client/art/prismfall3d) are PNGs
@@ -180,9 +181,6 @@ export const helpers = {
                 return `img/emotes/${def.texture.slice(0, -4)}.svg`;
             case "crosshair":
                 return `img/crosshairs/${def.texture.slice(0, -4)}.svg`;
-            case "outfit": {
-                return `img/loot/${def.lootImg.sprite.slice(0, -4)}.svg`;
-            }
             default:
                 return "";
         }

@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js-legacy";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { errorLogManager } from "../errorLogs.ts";
 import type { Player } from "../objects/player.ts";
+import { offline } from "../offline.ts";
 import { perfMode } from "../perfMode.ts";
 import { assemble, type PeopleFile, readPeople, type Wear } from "./meshes.ts";
 import { type CardModel, Painter, type Quality, SHADOW_SIZE, type Sitter } from "./painter.ts";
@@ -45,6 +46,15 @@ async function get(url: string): Promise<Response> {
     }
 }
 
+/** (without a server the same file comes as text, see scripts/offline.ts) */
+async function getModels(): Promise<ArrayBuffer> {
+    if (!offline) return (await get(MODELS)).arrayBuffer();
+    const text = atob(await (await get(MODELS.replace(/bin$/, "json"))).json());
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    return bytes.buffer;
+}
+
 class People {
     private renderer: PIXI.Renderer | null = null;
     private painter: Painter | null = null;
@@ -71,7 +81,7 @@ class People {
 
     private async load() {
         const [models, picture] = await Promise.all([
-            get(MODELS).then((r) => r.arrayBuffer()),
+            getModels(),
             get(PATTERNS).then((r) => r.blob()),
         ]);
         const img = await createImageBitmap(picture);
@@ -104,7 +114,7 @@ class People {
 
     /**
      * What a player looks like now. False when they are not drawn as a figure: disguised as a
-     * barrel, all leaves in a ghillie suit, or because this browser cannot do it.
+     * barrel or all leaves in a match, or because this browser cannot do it.
      * `team`: whose colours the helmet has, when the match is one of two big teams.
      */
     dress(player: Player, team: "" | "Red" | "Blue" = ""): boolean {
@@ -112,7 +122,8 @@ class People {
         person.version = this.version;
         person.shown = false;
         const def = GameObjectDefs.typeToDefSafe(net.m_outfit);
-        if (!this.file || !this.renderer || def?.type !== "outfit" || def.ghillie || def.obstacleType) return false;
+        if (!this.file || !this.renderer || def?.type !== "outfit") return false;
+        if ((def.ghillie || def.obstacleType) && !player.isLoadoutAvatar) return false;
         const { figures } = this.file.head;
         if (net.m_outfit === "outfitFrostGolem" && !figures[net.m_outfit]) return false;
         const wears: Wear[] = [];

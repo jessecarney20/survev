@@ -4768,6 +4768,9 @@ input [type="image"]:focus {
 
 #modal-customize {
     overflow: hidden;
+    /* (dragging beside the window turns the character) */
+    touch-action: none;
+    user-select: none;
     z-index: 4;
 }
 
@@ -5057,6 +5060,10 @@ input [type="image"]:focus {
     background-size: 64px;
     height: 100%;
     width: 100%;
+}
+
+.customize-list-item > .customize-item-portrait {
+    background-size: 90%;
 }
 
 #customize-crosshair-selected {

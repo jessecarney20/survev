@@ -8,7 +8,7 @@ import { util } from "../../../shared/utils/util.ts";
 import type { Player } from "../objects/player.ts";
 import type { FigureRow, Wear } from "./meshes.ts";
 import type { CardModel, Rect, Sitter } from "./painter.ts";
-import { HAND_Z, Mode, newStance } from "./pose.ts";
+import { HAND_Z, Mode, newStance, tipped } from "./pose.ts";
 import { TILT } from "./shaders.ts";
 
 //
@@ -26,6 +26,10 @@ const SHADOW_SLANT = 0.637;
 const HAND_ROOM = 0.52;
 /** how far two steps go */
 const PACE = 4.4;
+/** in the Loadout people stand in front of you: tipped back this far, so that you see all of them */
+export const PORTRAIT = 0.62;
+/** up to the highest hat, when they do */
+const PORTRAIT_TOP = 3.1;
 
 const wrap = (a: number) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 const ease = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
@@ -157,6 +161,8 @@ export class Person {
         this.speedY += ((pos.y - this.lastY) * step - this.speedY) * k;
         this.lastX = pos.x;
         this.lastY = pos.y;
+        // (in the Loadout they are only moved to keep their feet in one place)
+        if (player.isLoadoutAvatar) this.speedX = this.speedY = 0;
         const speed = Math.hypot(this.speedX, this.speedY);
         const c = Math.cos(heading);
         const sn = Math.sin(heading);
@@ -198,6 +204,7 @@ export class Person {
         s.hips = math.clamp(wrap(this.hipsAt - heading), -1.1, 1.1);
         this.hipsAt = heading + s.hips;
         s.heading = heading;
+        s.tip = player.isLoadoutAvatar ? PORTRAIT : 0;
 
         // ---- hands
         const [lx, ly] = this.hand(player.handLContainer);
@@ -299,12 +306,17 @@ export class Person {
             box[2] = r;
             box[3] = Math.max(1.5, this.span[1] + 0.15);
         }
+        if (s.tip) {
+            const { line, flat, high } = tipped(s.tip, s.heading);
+            box[1] = line * (1 - flat) - high * HAND_Z - 0.7;
+            box[3] = PORTRAIT_TOP;
+        }
         const r = box[2];
-        const long = Math.max(r + 1.6 * slant, this.span[2] + 0.2);
+        const long = Math.max(r + 1.6 * slant, this.span[2] + 0.2) + s.tip * 1.5;
         dark[0] = -r;
         dark[1] = -long - down;
         dark[2] = long;
-        dark[3] = r - down;
+        dark[3] = r - down + s.tip * 1.5;
         const c = Math.cos(s.heading);
         const sn = Math.sin(s.heading);
         for (const [x, y, z] of [s.handL, s.handR]) {

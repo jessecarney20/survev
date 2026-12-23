@@ -39,8 +39,28 @@ export const meleePicture = (name: string) => `loot-melee-3d-${name}`;
 /** in the hand (a pan is held by its side) */
 export const heldMeleePicture = (name: string) => `melee-3d-${name}`;
 
+/** every skin: a portrait of the character (client/art/prismfall3d/people_icons.mjs), or the costume */
+// dprint-ignore
+export const Skins = [
+    "Airdrop", "AmethystDrifter", "Aqua", "Assault", "Aurora", "AuroraKnight", "Barrel", "Base", "BeachCamo",
+    "BlackIce", "BlueLeader", "BlueLeaderAged", "Bush", "BushRiver", "Camo", "CarbonFiber", "Casanova",
+    "Chameleon", "Chrys", "Classless", "CobaltShell", "Coconut", "Coral", "Cowz", "Crab", "Crate", "DarkGloves",
+    "DarkShirt", "Demo", "DesertCamo", "Dev", "Elf", "Event", "Fahrenheit", "Fragtastic", "FrostGolem", "GD",
+    "Ghillie", "Gold", "HalloweenTree", "Heaven", "HolidaySweater", "Imperial", "Islander", "Jester", "KeyLime",
+    "Khaki", "LeafPile", "Lumber", "Maintainer", "Medic", "Meteor", "Mod", "Noir", "ObsidianGhost", "Oven",
+    "Parma", "ParmaPrestige", "Parrotfish", "Pastel", "Pineapple", "Potatoskin", "PrismWarden", "Prisoner",
+    "Pumpkin", "Rain", "Red", "RedLeader", "RedLeaderAged", "Refrigerator", "RoyalFortune", "Scout", "Sniper",
+    "Snow", "Soviet", "Spetsnaz", "SpringTree", "Stone", "Stump", "StumpAxe", "Table", "Tank", "Tarkhany",
+    "Toilet", "TreeSpooky", "Turkey", "Vending", "Verde", "WaterElem", "Wave", "Wheat", "White", "WoodBarrel",
+    "Woodland", "Woodpile", "WoodsCloak",
+];
+
+/** on the ground and in the menus */
+export const skinPicture = (outfit: string) => `loot-3d-${outfit}`;
+
 /** the files, for the atlas */
 export const ItemPictures = [
+    ...Skins.map((name) => `loot/${skinPicture(`outfit${name}`)}.png`),
     ...new Set(ArsenalGuns.map((id) => `guns/${heldPicture(id)}.png`)),
     ...ArsenalGuns.map((id) => `loot/${gunPicture(id)}.png`),
     ...MeleeWeapons.map((name) => `loot/${meleePicture(name)}.png`),

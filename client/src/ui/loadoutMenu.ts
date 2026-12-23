@@ -240,6 +240,7 @@ export class LoadoutMenu {
         this.modal.onHide(() => {
             this.onHide();
         });
+        this.listenForTurning();
         const displayBlockingElem = function() {
             $("#modal-screen-block").fadeIn(200);
         };
@@ -366,6 +367,35 @@ export class LoadoutMenu {
 
     hide() {
         this.modal.hide();
+    }
+
+    /** beside the window: dragging turns the character, a click closes the window */
+    private listenForTurning() {
+        const stage = this.modalCustomize[0];
+        let last: number | null = null;
+        let way = 0;
+        stage.addEventListener("pointerdown", (e) => {
+            way = 0;
+            last = e.target === stage ? e.clientX : null;
+        });
+        window.addEventListener("pointermove", (e) => {
+            if (last === null || !this.loadoutDisplay?.initialized) return;
+            way += Math.abs(e.clientX - last);
+            if (way > 5) this.loadoutDisplay.turn(e.clientX - last);
+            last = e.clientX;
+        });
+        for (const end of ["pointerup", "pointercancel"]) {
+            window.addEventListener(end, () => {
+                if (last !== null && way > 5) this.loadoutDisplay?.turn(0, true);
+                last = null;
+            });
+        }
+        // (the click that follows a drag is not one)
+        for (const click of ["click", "touchend"]) {
+            stage.addEventListener(click, (e) => {
+                if (e.target === stage && way > 5) e.stopPropagation();
+            });
+        }
     }
 
     onShow() {
@@ -1001,7 +1031,7 @@ export class LoadoutMenu {
             const svg = helpers.getSvgFromGameType(item.type);
             const transform = helpers.getCssTransformFromGameType(item.type);
             const innerDiv = $("<div/>", {
-                class: "customize-item-image",
+                class: `customize-item-image${objDef.type === "outfit" ? " customize-item-portrait" : ""}`,
                 css: {
                     "background-image": `url(${svg})`,
                     transform,

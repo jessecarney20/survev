@@ -1,8 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { assemble, completeNet, type Material, type PeopleFile, readPeople } from "../../client/src/people/meshes.ts";
-import { BONE_COUNT, BONE_FLOATS, BONES, HAND_Z, Mode, newStance, poseFigure } from "../../client/src/people/pose.ts";
+import {
+    BONE_COUNT,
+    BONE_FLOATS,
+    BONES,
+    HAND_Z,
+    Mode,
+    newStance,
+    poseFigure,
+    tipped,
+} from "../../client/src/people/pose.ts";
+import { TILT } from "../../client/src/people/shaders.ts";
 import { GameObjectDefs } from "../../shared/defs/register.ts";
+import { ItemStatus, loadout } from "../../shared/utils/loadout.ts";
 
 const root = new URL("../../client/", import.meta.url);
 const raw = readFileSync(new URL("public/img/prismfall/people.bin", root));
@@ -284,4 +295,58 @@ describe("a pose", () => {
         expect(walk.R).toBeGreaterThan(0.3);
         expect(heights(0).L).toBeCloseTo(0.15, 5);
     });
+});
+
+describe("standing in front of you in the Loadout", () => {
+    const TIP = 0.62;
+    const headings = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
+    const out = new Float32Array(BONE_COUNT * BONE_FLOATS);
+    /** where a bone is on the screen, to the right and up */
+    const seen = (name: (typeof BONES)[number]) => {
+        const at = BONES.indexOf(name) * BONE_FLOATS;
+        return [out[at + 3], out[at + 7] + TILT * (out[at + 11] - HAND_Z)];
+    };
+
+    test("hands stay on what they hold, whichever way it is turned", () => {
+        for (const heading of headings) {
+            const stance = { ...newStance(), heading, tip: TIP };
+            stance.handL = [1.3, -0.2, HAND_Z];
+            stance.handR = [0.4, -0.9, HAND_Z];
+            poseFigure(stance, out);
+            for (const [name, [x, y]] of [["handL", stance.handL], ["handR", stance.handR]] as const) {
+                const [px, py] = seen(name);
+                expect(px).toBeCloseTo(x * Math.cos(heading) - y * Math.sin(heading), 4);
+                expect(py).toBeCloseTo(x * Math.sin(heading) + y * Math.cos(heading), 4);
+            }
+        }
+    });
+
+    test("the feet stay in one place when it turns", () => {
+        const feet = headings.map((heading) => {
+            poseFigure({ ...newStance(), heading, tip: TIP }, out);
+            const [l, r] = [seen("footL"), seen("footR")];
+            return [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 - tipped(TIP, heading).up];
+        });
+        for (const [x, y] of feet) {
+            expect(Math.abs(x - feet[0][0])).toBeLessThan(0.08);
+            expect(Math.abs(y - feet[0][1])).toBeLessThan(0.08);
+        }
+    });
+
+    test("one sees more of them than from above", () => {
+        const tall = [0, TIP].map((tip) => {
+            poseFigure({ ...newStance(), heading: -Math.PI / 2, tip }, out);
+            return seen("head")[1] - seen("footL")[1];
+        });
+        expect(tall[1]).toBeGreaterThan(tall[0] * 1.5);
+    });
+});
+
+test("nothing is in the Loadout twice, even with everything unlocked", () => {
+    const all = GameObjectDefs.getAllTypes().filter((type) => GameObjectDefs.typeToDef(type).type === "outfit");
+    const items = loadout.getUserAvailableItems(
+        all.map((type) => ({ type, source: "unlock_all", timeAcquired: 0, status: ItemStatus.Ackd })),
+    ).map((item) => item.type);
+    expect(new Set(items).size).toBe(items.length);
+    expect(all.filter((type) => !items.includes(type))).toEqual([]);
 });

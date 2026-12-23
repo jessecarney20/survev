@@ -1,5 +1,6 @@
 import { FactionTeam, Rarity } from "../../gameConfig.ts";
 import { type DeepPartial, util } from "../../utils/util.ts";
+import { skinPicture } from "./itemPictures.ts";
 import type { BaseLoadoutItem, BaseLootDef } from "./itemTypes.ts";
 
 export interface OutfitDef extends BaseLootDef, BaseLoadoutItem {
@@ -1605,7 +1606,9 @@ export const OutfitDefs = { ...BaseDefs, ...SkinDefs };
 // Prismfall 3D players: the plain body, hands and feet are Blender-rendered
 // (client/art/prismfall3d/players.py) in neutral grey, so each outfit's tints
 // colour a shaded 3D character instead of a flat circle.
-for (const def of Object.values(OutfitDefs)) {
+for (const [name, def] of Object.entries(OutfitDefs)) {
+    // a portrait of the character instead of a shirt in their colour
+    Object.assign(def.lootImg, { sprite: `${skinPicture(name)}.img`, tint: 0xffffff, innerScale: 0.84 });
     const img = def.skinImg;
     if (!img) continue;
     if (img.baseSprite === "player-base-01.img") img.baseSprite = "player-base-3d.img";

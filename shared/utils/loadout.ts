@@ -133,8 +133,10 @@ export const loadout = {
                 status: loadout.ItemStatus.Ackd,
             });
         }
+        // (someone with everything unlocked owns the default ones too)
+        const defaults = new Set(unlockDefaultDef.unlocks);
         for (let i = 0; i < heroItems.length; i++) {
-            items.push(heroItems[i]);
+            if (!defaults.has(heroItems[i].type)) items.push(heroItems[i]);
         }
         return items;
     },

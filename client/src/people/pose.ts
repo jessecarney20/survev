@@ -4,6 +4,7 @@
 // it knows about holding, swinging and throwing still works), and the arms and legs follow.
 // Nothing in here needs a browser.
 //
+import { TILT } from "./shaders.ts";
 
 export const BONES = [
     "root",
@@ -103,6 +104,9 @@ export interface Stance {
     blink: number;
     /** how far the chin is up, in degrees */
     look: number;
+    /** for portraits: the whole figure tipped back on the screen, so that one sees more of its front
+     * (radians), around a line from left to right through where their hands are */
+    tip: number;
     /** what hangs from them trails behind: ahead and left, up to about 1 */
     drag: [number, number, number, number, number, number];
     /** places where the cape bends and where the bobble hangs */
@@ -129,6 +133,7 @@ export function newStance(): Stance {
         time: 0,
         blink: 0,
         look: 10,
+        tip: 0,
         drag: [0, 0, 0, 0, 0, 0],
     };
 }
@@ -271,12 +276,32 @@ const e: Vec = [0, 0, 0];
 /** how far heads lean back on the screen */
 const CHEAT = 0.3;
 
+/** how far in front of them people hold their hands */
+const HANDS_AHEAD = 0.875;
+
+/**
+ * How a figure that is tipped back looks on the screen.
+ * `line`: where the line is that it is tipped around.
+ * `flat`, `high`: how far something moves up on the screen for a unit on the ground, and in the air.
+ * `lift`: how much higher hands have to be for every unit they are behind that line, so that they
+ * stay on what they hold.
+ * `up`: how much higher the feet are than when it looks towards whoever sees the picture.
+ */
+export function tipped(tip: number, heading: number) {
+    const line = HANDS_AHEAD * Math.sin(heading);
+    const flat = Math.cos(tip) - TILT * Math.sin(tip);
+    const high = Math.sin(tip) + TILT * Math.cos(tip);
+    return { line, flat, high, lift: (1 - flat) / high, up: (1 - flat) * (line + HANDS_AHEAD) };
+}
+
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 const DEG = Math.PI / 180;
 
 /** Fills `out` with the matrices of all bones (rows of 3×4), turned to where the figure looks. */
 export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
     const prone = s.mode === Mode.Prone;
+    const portrait = tipped(s.tip, s.heading);
+    const { line } = portrait;
     const walking = s.mode === Mode.Stand ? s.stride : 0;
     const swing = Math.sin(s.phase);
     const breath = Math.sin(s.time * 2.1);
@@ -325,7 +350,7 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
     turned(M[HEAD], 0, 0, 0, twist * 0.15, prone ? 38 * DEG - chin : lean * 0.25 - chin, roll * 0.3);
     turned(local, 0, 0, 0, s.heading, 0, 0);
     mul(M[HEAD], local, M[HEAD]);
-    turned(local, 0, 0, 0, 0, 0, -(prone ? 0.5 : 1) * CHEAT);
+    turned(local, 0, 0, 0, 0, 0, -(prone ? 0.5 : 1) * CHEAT * Math.max(0, 1 - s.tip * 1.6));
     mul(M[HEAD], local, M[HEAD]);
     turned(local, 0, 0, 0, -s.heading, 0, 0);
     mul(M[HEAD], local, M[HEAD]);
@@ -351,6 +376,7 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
         b[0] = hand[0];
         b[1] = hand[1];
         b[2] = hand[2];
+        if (s.tip) b[2] += (b[0] * Math.sin(s.heading) + b[1] * Math.cos(s.heading) - line) * portrait.lift;
         let k: number;
         if (s.mode === Mode.Hang) k = joint(a, b, UPPER_ARM, FOREARM, 0.3, side, 0.1, c);
         else if (prone) k = joint(a, b, UPPER_ARM, FOREARM, -0.2, side, 0.25, c);
@@ -448,6 +474,13 @@ export function poseFigure(s: Stance, out: Float32Array, offset = 0) {
     all[0] = all[5] = Math.cos(s.heading);
     all[4] = Math.sin(s.heading);
     all[1] = -all[4];
+    if (s.tip) {
+        const cos = Math.cos(s.tip);
+        const sin = Math.sin(s.tip);
+        const z = HAND_Z;
+        local.set([1, 0, 0, 0, 0, cos, sin, line - cos * line - sin * z, 0, -sin, cos, z + sin * line - cos * z]);
+        mul(all, local, all);
+    }
     for (let i = 0; i < BONE_COUNT; i++) {
         mul(local, all, M[i]);
         out.set(local, offset + i * BONE_FLOATS);

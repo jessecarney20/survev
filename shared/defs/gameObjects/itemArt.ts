@@ -17,6 +17,8 @@ import { type MeleeDef, MeleeDefs } from "./meleeDefs.ts";
 
 /** the long side of every icon, in pixels */
 export const ICON_SIZE = 240;
+/** and those of skins (outfitDefs.ts), and of everything small */
+export const SMALL_ICON_SIZE = 160;
 /** the scale of what lies on the ground (loot.ts multiplies it with 1.25; 16 pixels are a unit) */
 const GUN_SCALE = 0.3;
 /** …and what its picture is scaled with, to be `units` long there */

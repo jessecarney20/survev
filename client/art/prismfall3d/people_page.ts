@@ -42,6 +42,12 @@ async function sheet(
         back: string;
         guns: Record<string, string>;
         samples?: number;
+        /** how thick the dark line round them is */
+        outline?: number;
+        /** just the figures: nothing behind them, no shadow on the ground */
+        bare?: boolean;
+        /** where the middle of the picture is, in units to the right of and above the figure's */
+        at?: [number, number];
     },
 ) {
     const people = readPeople(bytes(file).buffer);
@@ -71,8 +77,11 @@ async function sheet(
     out.width = options.columns * cell;
     out.height = Math.ceil(looks.length / options.columns) * cell;
     const g = out.getContext("2d")!;
-    g.fillStyle = options.back;
-    g.fillRect(0, 0, out.width, out.height);
+    if (!options.bare) {
+        g.fillStyle = options.back;
+        g.fillRect(0, 0, out.width, out.height);
+    }
+    const [right, up] = options.at ?? [0, 0];
 
     let triangles = 0;
     for (let i = 0; i < looks.length; i++) {
@@ -100,15 +109,15 @@ async function sheet(
             size: look.size ?? 1,
             w: cell,
             h: cell,
-            x: cell / 2,
-            y: cell / 2,
+            x: cell / 2 - right * options.px,
+            y: cell / 2 - up * options.px,
             shadowW: cell * SHADOW_SIZE,
             shadowH: cell * SHADOW_SIZE,
             shadowX: (cell / 2) * SHADOW_SIZE,
             shadowY: (cell / 2) * SHADOW_SIZE,
             level: stance.mode === Mode.Prone ? 0.5 : HAND_Z,
             noLegs: stance.mode === Mode.Hatch,
-            shadow: 0.55,
+            shadow: options.bare ? 0 : 0.55,
             shadowDark: 0.34,
             water: look.water ?? [0, 0, 0, -1],
             cold: look.cold ?? [0, 0, 0, 0],
@@ -120,7 +129,7 @@ async function sheet(
         painter.paint([sitter], 1, target, size, {
             samples: options.samples ?? 4,
             shade: 128,
-            outline: 1.15,
+            outline: options.outline ?? 1.15,
             dark: 0.85,
         });
         const error = gl.getError();
@@ -143,7 +152,7 @@ async function sheet(
         const y = Math.floor(i / options.columns) * cell;
         const show = (r: { x: number; y: number; w: number; h: number }) =>
             g.drawImage(all, r.x, r.y, r.w, r.h, x, y, cell, cell);
-        show(sitter.shadowAt);
+        if (!options.bare) show(sitter.shadowAt);
         show(sitter.underAt);
         if (look.gun) {
             const img = await picture(options.guns[look.gun]);

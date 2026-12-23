@@ -146,6 +146,11 @@ for (const rel of filesIn("img")) {
     if (/^img\/([^/]+\.(png|svg)$|ui\/(icon|stats)_)/.test(rel)) continue;
     // (and the start screens of other seasons)
     if (/^img\/splashes\/(?!holiday)/.test(rel)) continue;
+    // (the 3D people, as text: some places only hand files of a known kind to every visitor)
+    if (rel.endsWith(".bin")) {
+        write(rel.replace(/bin$/, "json"), JSON.stringify(fs.readFileSync(from(rel)).toString("base64")));
+        continue;
+    }
     const icon = /^img\/(loot|emotes|particles|crosshairs)\//.test(rel);
     if (icon && rel.endsWith(".svg")) {
         icons.svg[rel] = fs.readFileSync(from(rel), "utf8");

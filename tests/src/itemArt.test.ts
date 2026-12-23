@@ -4,15 +4,17 @@ import { describe, expect, test } from "vitest";
 import "./testHelpers.ts";
 
 import { GunDefs } from "../../shared/defs/gameObjects/gunDefs.ts";
-import { HELD_SCALE, ICON_SIZE } from "../../shared/defs/gameObjects/itemArt.ts";
+import { HELD_SCALE, ICON_SIZE, SMALL_ICON_SIZE } from "../../shared/defs/gameObjects/itemArt.ts";
 import {
     ArsenalGuns,
     gunPicture,
     heldPicture,
     ItemPictures,
     MeleeWeapons,
+    Skins,
 } from "../../shared/defs/gameObjects/itemPictures.ts";
 import { MeleeDefs } from "../../shared/defs/gameObjects/meleeDefs.ts";
+import { OutfitDefs } from "../../shared/defs/gameObjects/outfitDefs.ts";
 import { PrismfallGunDefs } from "../../shared/defs/gameObjects/prismfallGunDefs.ts";
 import { MapDefs } from "../../shared/defs/mapDefs.ts";
 import { getAllAtlasSprites } from "./spriteHelpers.ts";
@@ -84,6 +86,19 @@ describe("melee weapons", () => {
             const old = svgSize(`loot/${img.sprite.replace("melee-3d-", "loot-melee-").replace(".img", ".svg")}`);
             expect(held).toEqual({ width: old.width + 12, height: old.height + 12 });
         }
+    });
+});
+
+describe("skins", () => {
+    const skins = Object.entries(OutfitDefs);
+
+    test("every one has a portrait, and none is left over", () => {
+        expect(skins.map(([id]) => id.replace("outfit", "")).sort()).toEqual([...Skins].sort());
+    });
+
+    test.for(skins)("%s has its picture", ([id, def]) => {
+        expect(def.lootImg).toMatchObject({ sprite: `loot-3d-${id}.img`, tint: 0xffffff });
+        expect(pngSize(`loot/loot-3d-${id}.png`)).toEqual({ width: SMALL_ICON_SIZE, height: SMALL_ICON_SIZE });
     });
 });
 
