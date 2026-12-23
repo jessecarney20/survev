@@ -1,4 +1,5 @@
 import { MapId, TeamMode } from "../../gameConfig.ts";
+import type { AuraEvent } from "../../utils/aura.ts";
 import type { MapDefKey } from "../mapDefs.ts";
 
 export type QuestEvent =
@@ -10,7 +11,24 @@ export type QuestEvent =
     | "airdrop_unlocked"
     | "destruction"
     | "promote"
-    | "be_mvp";
+    | "be_mvp"
+    | "deed";
+
+/** everything that brings aura, and what only the winter maps have to offer */
+export type QuestDeed =
+    | AuraEvent
+    /** aura points */
+    | "aura"
+    /** thrown through the air by a Frost Geyser */
+    | "geyser"
+    /** metres at the wheel */
+    | "ride"
+    | "freeze"
+    | "husky"
+    | "ice_wall"
+    /** percent of its health */
+    | "golem_damage"
+    | "dragon_damage";
 
 export interface FilterParams {
     team_mode: { mode: TeamMode };
@@ -30,6 +48,7 @@ export interface FilterParams {
         subType: "type";
         itemType: Array<string>;
     };
+    deed: { deed: Array<QuestDeed> };
 }
 
 export type FilterTypes = keyof FilterParams;
@@ -77,6 +96,9 @@ export type SupportedFiltersMap = {
     be_mvp: [
         Filter<"role">,
     ];
+    deed: [
+        Filter<"deed">,
+    ];
 };
 
 export type SupportedFilters<K extends QuestEvent> = SupportedFiltersMap[K];
@@ -107,6 +129,8 @@ type QuestDefForEvent<E extends QuestEvent> = {
         scale?: number;
     };
     timed?: boolean;
+    /** what is counted, behind the numbers */
+    unit?: string;
     filters?: SupportedFilters<E>[number][];
     /**
      * @default {QuestDifficulty.Normal}
@@ -920,6 +944,8 @@ export const QuestDefs: Record<string, QuestDef> = {
             MapId.Halloween,
             MapId.Savannah,
             MapId.Woods,
+            "prismfall",
+            "northpole",
         ],
     },
     quest_docks_kills: {
@@ -934,7 +960,16 @@ export const QuestDefs: Record<string, QuestDef> = {
             },
         ],
         mapFilterType: "all_except",
-        maps: [MapId.Faction, MapId.FactionPotato, MapId.Savannah, MapId.Woods, MapId.Desert, MapId.Birthday],
+        maps: [
+            MapId.Faction,
+            MapId.FactionPotato,
+            MapId.Savannah,
+            MapId.Woods,
+            MapId.Desert,
+            MapId.Birthday,
+            "prismfall",
+            "northpole",
+        ],
     },
     quest_river_town_kills: {
         type: "quest",
@@ -1357,9 +1392,192 @@ export const QuestDefs: Record<string, QuestDef> = {
         maps: [MapId.Cobalt],
         difficulty: QuestDifficulty.Hard,
     },
+
+    //
+    // The winter maps
+    //
+    quest_geysers: {
+        type: "quest",
+        event: "deed",
+        target: 6,
+        xp: 30,
+        icon: { urls: ["img/gui/quest-geyser.svg"] },
+        filters: [{ type: "deed", deed: ["geyser"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+    },
+    quest_ride: {
+        type: "quest",
+        event: "deed",
+        target: 1500,
+        xp: 30,
+        unit: "m",
+        icon: { urls: ["img/gui/quest-ride.svg"] },
+        filters: [{ type: "deed", deed: ["ride"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+    },
+    quest_ram: {
+        type: "quest",
+        event: "deed",
+        target: 2,
+        xp: 40,
+        icon: { urls: ["img/gui/quest-ram.svg"] },
+        filters: [{ type: "deed", deed: ["ram"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+    },
+    quest_freeze: {
+        type: "quest",
+        event: "deed",
+        target: 3,
+        xp: 40,
+        icon: { urls: ["img/gui/quest-freeze.svg"] },
+        filters: [{ type: "deed", deed: ["freeze"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+    },
+    quest_ice_walls: {
+        type: "quest",
+        event: "deed",
+        target: 4,
+        xp: 30,
+        icon: { urls: ["img/gui/quest-ice-wall.svg"] },
+        filters: [{ type: "deed", deed: ["ice_wall"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+    },
+    quest_husky: {
+        type: "quest",
+        event: "deed",
+        target: 2,
+        xp: 30,
+        icon: { urls: ["img/gui/quest-husky.svg"] },
+        filters: [{ type: "deed", deed: ["husky"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall", "northpole"],
+    },
+    quest_golem: {
+        type: "quest",
+        event: "deed",
+        target: 50,
+        xp: 40,
+        unit: "%",
+        icon: { urls: ["img/gui/quest-golem.svg"] },
+        filters: [{ type: "deed", deed: ["golem_damage"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+    },
+    quest_golem_hard: {
+        type: "quest",
+        event: "deed",
+        target: 1,
+        xp: 50,
+        icon: { urls: ["img/gui/quest-golem.svg"] },
+        filters: [{ type: "deed", deed: ["golem"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+        difficulty: QuestDifficulty.Hard,
+    },
+    quest_dragon: {
+        type: "quest",
+        event: "deed",
+        target: 15,
+        xp: 50,
+        unit: "%",
+        icon: { urls: ["img/gui/quest-dragon.svg"] },
+        filters: [{ type: "deed", deed: ["dragon_damage"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+        difficulty: QuestDifficulty.Hard,
+    },
+    quest_legendary: {
+        type: "quest",
+        event: "deed",
+        target: 1,
+        xp: 50,
+        icon: { urls: ["img/gui/quest-legendary.svg"] },
+        filters: [{ type: "deed", deed: ["legendary"] }],
+        mapFilterType: "only_on",
+        maps: ["prismfall"],
+        difficulty: QuestDifficulty.Hard,
+    },
+    quest_presents: {
+        type: "quest",
+        event: "destruction",
+        target: 12,
+        xp: 30,
+        icon: { urls: ["img/gui/quest-present.svg"] },
+        filters: [
+            {
+                type: "obstacle",
+                subType: "type",
+                obstacleType: [
+                    "np_present_01",
+                    "np_present_02",
+                    "np_present_03",
+                    "prism_gift_blue",
+                    "crate_gift_01",
+                    "crate_gift_02",
+                    "crate_gift_03",
+                ],
+            },
+        ],
+        mapFilterType: "only_on",
+        maps: ["prismfall", "northpole", "holiday"],
+    },
+
+    //
+    // Aura, on any map
+    //
+    quest_aura: {
+        type: "quest",
+        event: "deed",
+        target: 150,
+        xp: 30,
+        icon: { urls: ["img/gui/quest-aura.svg"] },
+        filters: [{ type: "deed", deed: ["aura"] }],
+    },
+    quest_aura_hard: {
+        type: "quest",
+        event: "deed",
+        target: 500,
+        xp: 50,
+        icon: { urls: ["img/gui/quest-aura.svg"] },
+        filters: [{ type: "deed", deed: ["aura"] }],
+        difficulty: QuestDifficulty.Hard,
+    },
+    quest_long_shots: {
+        type: "quest",
+        event: "deed",
+        target: 1,
+        xp: 40,
+        icon: { urls: ["img/gui/quest-long-shot.svg"] },
+        filters: [{ type: "deed", deed: ["long_shot"] }],
+    },
+    quest_double_kills: {
+        type: "quest",
+        event: "deed",
+        target: 1,
+        xp: 40,
+        icon: { urls: ["img/gui/quest-double.svg"] },
+        filters: [{ type: "deed", deed: ["double", "spree"] }],
+    },
+    quest_melee_kills: {
+        type: "quest",
+        event: "deed",
+        target: 1,
+        xp: 40,
+        icon: { urls: ["img/gui/hatchet.svg"] },
+        filters: [{ type: "deed", deed: ["melee", "fists"] }],
+    },
 };
 
 export const exclusivityGroups: string[][] = [
+    ["quest_aura", "quest_aura_hard"],
+    ["quest_golem", "quest_golem_hard"],
+    ["quest_ride", "quest_ram"],
+    ["quest_melee_kills", "quest_damage_melee"],
     ["quest_kills", "quest_kills_hard", "quest_kills_harder"],
     ["quest_damage", "quest_damage_hard", "quest_damage_harder"],
     ["quest_healer_kills", "quest_healer_damage"],

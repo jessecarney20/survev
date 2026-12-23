@@ -67,6 +67,9 @@ export class AuraTracker {
         const before = this.counts[event] ?? 0;
         if (before >= (ONCE.has(event) ? 1 : MOST[event] ?? Infinity)) return;
         this.counts[event] = before + 1;
+        const { questManager } = this.player;
+        questManager.deed(event);
+        questManager.deed("aura", AuraEvents[event]);
 
         this.points = Math.max(AuraRules.lowest, this.points + AuraEvents[event]);
         const level = auraLevel(this.points);
@@ -178,6 +181,7 @@ export class AuraTracker {
         const msg = new RewardsMsg();
         msg.aura = this.points;
         msg.pay = matchPay(deeds);
+        msg.xp = matchXp(deeds);
         const { userId } = player;
         if (!game.paysRewards) msg.state = RewardState.None;
         else if (this.cheated) msg.state = RewardState.Owner;
@@ -193,7 +197,7 @@ export class AuraTracker {
                 gameId: game.id,
                 coins: totalPay(msg.pay),
                 aura: this.points,
-                xp: matchXp(deeds),
+                xp: msg.xp,
             });
         }
         if (!player.disconnected) player.client.sendMsg(MsgType.Rewards, msg);

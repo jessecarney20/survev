@@ -42,6 +42,7 @@
         <link href="css/app.css" rel="stylesheet">
         <link href="css/game.css" rel="stylesheet">
         <link href="css/lobby.css" rel="stylesheet">
+        <link href="css/pass.css" rel="stylesheet">
         %VITE_DEBUG_CSS_LINK%
     </head>
     <body>
@@ -1287,11 +1288,20 @@
                                         </div>
                                     </div>
                                 </div>
-                                <!-- (phones: there is no room to show them all the time) -->
-                                <div class="account-details-button-wrapper account-details-button-quests menu-option">
+                                <div class="account-details-button-wrapper account-details-button-pass pass-only server-only menu-option btn-darken-alt">
                                     <div class="account-details-button">
+                                        <div class="account-alert-main account-alert js-pass-alert"></div>
                                         <div class="account-link">
-                                            <span data-l10n="lobby-quests">Quests</span>
+                                            <span data-l10n="pass-title">Pass</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- (phones: there is no room to show them all the time) -->
+                                <div class="account-details-button-wrapper account-details-button-news menu-option">
+                                    <div class="account-details-button">
+                                        <div class="account-alert-main account-alert js-news-alert"></div>
+                                        <div class="account-link">
+                                            <span data-l10n="lobby-news">News</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1643,123 +1653,20 @@
                             >Back to Main Menu</a>
                         </div>
                         <div id="right-column" class="menu-column">
+                            <!-- the battle pass, in short (ui/passCard.ts) -->
                             <div id="pass-wrapper">
-                                <div id="pass-unlock-tooltip">
-                                    <div class="tooltip-pass-title"></div>
-                                    <div class="tooltip-pass-desc"></div>
-                                </div>
                                 <div class="right-column-toggle news-toggle">
-                                    <div class="account-alert"></div>
+                                    <div class="account-alert js-news-alert"></div>
                                 </div>
-                                <div id="pass-loading" class="pass-column menu-block">
-                                    <div id="pass-loading-spinner"></div>
-                                </div>
-                                <div id="pass-block" class="pass-column menu-block">
-                                    <div id="pass-name">
-                                        <span id="pass-name-text"></span>
-                                    </div>
-                                    <div id="pass-progress" class="">
-                                        <div id="pass-progress-level" class=""></div>
-                                        <div id="pass-progress-bar" class="">
-                                            <div id="pass-progress-bar-fill"></div>
-                                            <div id="pass-progress-xp">
-                                                <span id="pass-progress-xp-current"></span>
-                                                <span>/</span>
-                                                <span id="pass-progress-xp-target"></span>
-                                                <span>XP</span>
-                                            </div>
-                                        </div>
-                                        <div id="pass-progress-unlock-wrapper">
-                                            <div id="pass-progress-unlock" class="">
-                                                <div id="pass-progress-unlock-image" class=""></div>
-                                            </div>
-                                            <div id="pass-progress-unlock-type-wrapper" class="">
-                                                <div id="pass-progress-unlock-type-border" class="">
-                                                    <div id="pass-progress-unlock-type-image" class=""></div>
-                                                </div>
-                                                <div id="pass-progress-unlock-overlay" class=""></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div id="pass-quest-wrapper" class="">
-                                        <div id="pass-locked">
-                                            <div
-                                                id="btn-pass-locked"
-                                                class="menu-option btn-darken"
-                                                data-l10n="quest-login-prompt"
-                                            >
-                                                Log in to get quests!
-                                            </div>
-                                        </div>
-                                        <div id="pass-quest-0" class="pass-quest">
-                                            <div class="pass-quest-timer"></div>
-                                            <div class="pass-quest-spinner-container">
-                                                <div class="pass-quest-spinner"></div>
-                                            </div>
-                                            <div class="pass-quest-refresh-prompt">
-                                                <div
-                                                    class="pass-quest-refresh-prompt-text"
-                                                    data-l10n="quest-refresh-prompt"
-                                                >
-                                                    Get a new quest?
-                                                </div>
-                                                <div class="pass-quest-refresh-confirm btn-pass-quest-refresh"></div>
-                                                <div class="pass-quest-refresh-cancel btn-pass-quest-refresh"></div>
-                                            </div>
-                                            <div class="pass-quest-info">
-                                                <div class="pass-quest-desc-container">
-                                                    <span class="pass-quest-icon"></span>
-                                                    <span class="pass-quest-desc"></span>
-                                                </div>
-                                                <div class="pass-quest-xp"></div>
-                                                <div class="pass-quest-refresh"></div>
-                                                <div class="pass-quest-progress">
-                                                    <div class="pass-quest-bar">
-                                                        <div class="pass-quest-bar-fill"></div>
-                                                    </div>
-                                                    <div class="pass-quest-counter">
-                                                        <span class="pass-quest-counter-current"></span>
-                                                        <span>/</span>
-                                                        <span class="pass-quest-counter-target"></span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div id="pass-quest-1" class="pass-quest">
-                                            <div class="pass-quest-timer"></div>
-                                            <div class="pass-quest-spinner-container">
-                                                <div class="pass-quest-spinner"></div>
-                                            </div>
-                                            <div class="pass-quest-refresh-prompt">
-                                                <div
-                                                    class="pass-quest-refresh-prompt-text"
-                                                    data-l10n="quest-refresh-prompt"
-                                                >
-                                                    Get a new quest?
-                                                </div>
-                                                <div class="pass-quest-refresh-confirm btn-pass-quest-refresh"></div>
-                                                <div class="pass-quest-refresh-cancel btn-pass-quest-refresh"></div>
-                                            </div>
-                                            <div class="pass-quest-info">
-                                                <div class="pass-quest-desc-container">
-                                                    <span class="pass-quest-icon"></span>
-                                                    <span class="pass-quest-desc"></span>
-                                                </div>
-                                                <div class="pass-quest-xp"></div>
-                                                <div class="pass-quest-refresh"></div>
-                                                <div class="pass-quest-progress">
-                                                    <div class="pass-quest-bar">
-                                                        <div class="pass-quest-bar-fill"></div>
-                                                    </div>
-                                                    <div class="pass-quest-counter">
-                                                        <span class="pass-quest-counter-current"></span>
-                                                        <span>/</span>
-                                                        <span class="pass-quest-counter-target"></span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div id="pass-card" class="menu-block">
+                                    <button type="button" id="pass-card-head">
+                                        <small data-l10n="pass-season">Season 1</small>
+                                        <b id="pass-card-name"></b>
+                                    </button>
+                                    <div id="pass-card-meter"></div>
+                                    <div id="pass-card-next"></div>
+                                    <div id="pass-card-quests" class="quests"></div>
+                                    <button type="button" id="pass-card-go"></button>
                                 </div>
                             </div>
                             <div id="news-wrapper">
@@ -1769,6 +1676,21 @@
                                         <h3 class="news-header">What's New!</h3>
                                         <div id="news-current" data-date="2026-12-23">
                                             <small class="news-date">December 23rd, 2026</small>
+                                            <p class="news-paragraph server-only">
+                                                <strong>Season 1: The Long Night</strong>
+                                            </p>
+                                            <p class="news-paragraph server-only">
+                                                The battle pass is here:
+                                                <span class="highlight">50 levels, 76 rewards</span>, nine skins that
+                                                exist nowhere else. Every match gives XP and two quests a day give more.
+                                                The free row is for everybody.
+                                            </p>
+                                            <p class="news-paragraph server-only"><strong>Winter Quests</strong></p>
+                                            <p class="news-paragraph server-only">
+                                                Sixteen new ones: ride a snowmobile, fly with the geysers, make friends
+                                                with a husky, take a bite out of the
+                                                <span class="highlight">Ice Dragon</span>.
+                                            </p>
                                             <p class="news-paragraph"><strong>Look Who Is Here</strong></p>
                                             <p class="news-paragraph">
                                                 The start screen is a clearing in the woods at night now, and
@@ -2244,6 +2166,35 @@
                         >Restore Defaults</a>
                     </div>
                 </div>
+            </div>
+            <!-- the battle pass (ui/passScreen.ts, css/pass.css) -->
+            <div id="modal-pass" class="modal" role="dialog" aria-labelledby="pass-name">
+                <!-- the character stands at the bottom of this box, and is as high -->
+                <div id="pass-spot">
+                    <div id="pass-bubble"></div>
+                </div>
+                <div id="pass-head">
+                    <button type="button" class="win-back close" aria-label="Back"></button>
+                    <div>
+                        <small data-l10n="pass-season">Season 1</small>
+                        <h2 id="pass-name"></h2>
+                    </div>
+                    <span id="pass-coins"></span>
+                </div>
+                <div id="pass-side">
+                    <div id="pass-meter"></div>
+                    <div id="pass-quests" class="quests"></div>
+                    <button type="button" id="pass-get"></button>
+                </div>
+                <div id="pass-prize" aria-live="polite"></div>
+                <div id="pass-rows">
+                    <div id="pass-track">
+                        <div id="pass-levels"></div>
+                    </div>
+                    <button type="button" class="pass-arrow pass-arrow-left" aria-label="Back"></button>
+                    <button type="button" class="pass-arrow pass-arrow-right" aria-label="Next"></button>
+                </div>
+                <div id="pass-over"></div>
             </div>
             <!-- Loadouts -->
             <div id="modal-customize" class="modal">

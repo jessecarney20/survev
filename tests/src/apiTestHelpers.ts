@@ -22,7 +22,7 @@ export const api = {} as {
 export function useDatabase(before?: () => void) {
     const dir = fs.mkdtempSync(npath.join(os.tmpdir(), "survev-test-"));
     beforeAll(async () => {
-        Object.assign(Config.database, { enabled: true, embedded: true, embeddedDir: dir });
+        Object.assign(Config.database, { enabled: true, embedded: true, embeddedDir: npath.join(dir, "database") });
         before?.();
         api.db = (await import("../../server/src/api/db/index.ts")).db;
         api.schema = await import("../../server/src/api/db/schema.ts");
@@ -31,7 +31,8 @@ export function useDatabase(before?: () => void) {
         const { PrivateRouter } = await import("../../server/src/api/routes/private/private.ts");
         api.routers = { auth: AuthRouter, user: UserRouter, private: PrivateRouter };
     }, 60_000);
-    afterAll(() => {
+    afterAll(async () => {
+        await (await import("../../server/src/api/db/index.ts")).closeDatabase();
         // (a folder this made itself)
         fs.rmSync(dir, { recursive: true, force: true });
     });

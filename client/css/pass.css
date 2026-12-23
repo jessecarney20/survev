@@ -1,0 +1,1812 @@
+/*
+ * The battle pass: the whole screen (client/src/ui/passScreen.ts), its card on the start screen
+ * (client/src/ui/passCard.ts), the level and the quests that both of them show, and the way to
+ * the next level on the results screen (client/src/ui/rewards.ts).
+ */
+
+/* -------- the level -------- */
+.xp-meter {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    align-items: center;
+    color: #ffffff;
+}
+
+.xp-level {
+    grid-row: 1 / 3;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    background: url(/img/gui/pass-level.svg) center / contain no-repeat;
+}
+
+.xp-level b {
+    color: #4a2a00;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+}
+
+.xp-words {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 26px;
+    white-space: nowrap;
+}
+
+.xp-words span + span {
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.xp-bar {
+    height: 10px;
+    margin-top: 3px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.xp-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #f2a52c, #ffe08a);
+    box-shadow: 0 0 10px rgba(255, 206, 96, 0.55);
+}
+
+.xp-up .xp-level {
+    animation: xp-up 0.6s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+
+@keyframes xp-up {
+    30% {
+        transform: scale(1.38) rotate(-8deg);
+        filter: brightness(1.6);
+    }
+}
+
+/* -------- the quests -------- */
+.quests {
+    display: grid;
+    gap: 8px;
+}
+
+.quest {
+    position: relative;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    column-gap: 10px;
+    align-items: center;
+    padding: 9px 11px 10px;
+    border-radius: 10px;
+    background: rgba(160, 205, 255, 0.1);
+    color: #ffffff;
+}
+
+.quest-icon {
+    width: 30px;
+    height: 30px;
+    background: center / contain no-repeat;
+}
+
+.quest-words b, .quest-words span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.quest-words b {
+    font-size: 16px;
+    line-height: 19px;
+}
+
+.quest-words span {
+    color: rgba(255, 255, 255, 0.76);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    line-height: 17px;
+}
+
+.quest-xp {
+    color: #ffd86b;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.quest-xp small {
+    font-size: inherit;
+}
+
+.quest-bar {
+    grid-column: 1 / -1;
+    height: 6px;
+    margin-top: 7px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.quest-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: #7fd8ff;
+    transition: width 1s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.quest-done {
+    background: rgba(96, 214, 128, 0.16);
+}
+
+.quest-done .quest-bar i {
+    background: #6fe08d;
+}
+
+.quest-done .quest-icon {
+    background-image: url(/img/gui/pass-check.svg) !important;
+    transform: none !important;
+}
+
+.quest-swap {
+    position: absolute;
+    right: 7px;
+    top: 31px;
+    height: 26px;
+    min-width: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background: url(/img/gui/pass-swap.svg) center / 15px no-repeat rgba(255, 255, 255, 0);
+    color: #1d2238;
+    font: 700 14px "Roboto Condensed", Arial, sans-serif;
+    opacity: 0.75;
+    cursor: pointer;
+    transition: background-color 0.15s, opacity 0.15s;
+}
+
+/* (easier to hit than it is big) */
+.quest-swap::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+}
+
+.quest-swap:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+    opacity: 1;
+}
+
+.quest-swap.sure {
+    padding: 0 11px;
+    background: #ffd86b;
+    opacity: 1;
+}
+
+.quest-swap:disabled {
+    opacity: 0.4;
+}
+
+/* -------- the results screen: a line under the coins and the aura -------- */
+.rewards-pass.xp-meter {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 0 12px;
+    padding: 9px 16px 11px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 0;
+}
+
+.rewards-pass .xp-level {
+    width: 42px;
+    height: 42px;
+}
+
+.rewards-pass .xp-level b {
+    font-size: 18px;
+}
+
+.rewards-pass .rewards-sum {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    min-width: 92px;
+}
+
+.rewards-pass .xp-words {
+    font-size: 16px;
+    line-height: 20px;
+}
+
+.rewards-pass .xp-words span + span {
+    font-size: 14px;
+}
+
+.rewards-pass .xp-bar {
+    height: 7px;
+}
+
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    .rewards-pass.xp-meter {
+        gap: 0 8px;
+        padding: 4px 10px 6px;
+    }
+
+    .rewards-pass .xp-level {
+        width: 28px;
+        height: 28px;
+    }
+
+    .rewards-pass .xp-level b {
+        font-size: 12px;
+    }
+
+    .rewards-pass .rewards-sum {
+        min-width: 62px;
+    }
+
+    .rewards-pass .xp-words, .rewards-pass .xp-words span + span {
+        font-size: 12px;
+        line-height: 14px;
+    }
+
+    .rewards-pass .xp-bar {
+        height: 5px;
+        margin-top: 2px;
+    }
+}
+
+/* -------- the card on the start screen -------- */
+#pass-card {
+    --rim: rgba(160, 205, 255, 0.2);
+    box-sizing: border-box;
+    width: 300px;
+    max-height: none;
+    margin-left: 30px;
+    padding: 14px 16px 16px;
+    color: #ffffff;
+}
+
+.lobby #pass-card {
+    width: 298px;
+    margin-left: 32px;
+}
+
+#pass-card button {
+    font-family: "Roboto Condensed", Arial, sans-serif;
+    cursor: pointer;
+}
+
+#pass-card-head {
+    display: block;
+    width: 100%;
+    margin: 0 0 10px;
+    padding: 0 40px 0 0;
+    border: 0;
+    background: none;
+    color: #ffffff;
+    text-align: left;
+}
+
+#pass-card-head small, #pass-head small {
+    display: block;
+    color: #ffd86b;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 16px;
+    text-transform: uppercase;
+}
+
+#pass-card-head b {
+    display: block;
+    font-size: 24px;
+    line-height: 27px;
+}
+
+#pass-card-meter {
+    cursor: pointer;
+}
+
+#pass-card .xp-level {
+    width: 46px;
+    height: 46px;
+}
+
+#pass-card .xp-level b {
+    font-size: 20px;
+}
+
+#pass-card .xp-words {
+    font-size: 18px;
+    line-height: 22px;
+}
+
+#pass-card .xp-bar {
+    height: 8px;
+}
+
+#pass-card-next {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+    cursor: pointer;
+}
+
+.pass-next {
+    position: relative;
+    padding: 2px 2px 5px;
+    border: 1px solid var(--rim);
+    border-bottom: 3px solid var(--rarity);
+    border-radius: 9px;
+    background: rgba(160, 205, 255, 0.07);
+    text-align: center;
+    transition: background-color 0.15s;
+}
+
+#pass-card-next:hover .pass-next {
+    background: rgba(160, 205, 255, 0.16);
+}
+
+.pass-next .item-picture {
+    width: 68px;
+    margin: 0 auto;
+}
+
+.pass-next small {
+    display: block;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 13px;
+    line-height: 15px;
+}
+
+.pass-next[data-state="ready"] {
+    border-color: #ffd86b;
+    background: rgba(255, 216, 107, 0.16);
+}
+
+.pass-next[data-state="locked"]::after, .pass-tile[data-state="locked"] em {
+    content: "";
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: url(/img/gui/lock.svg) center / 11px no-repeat rgba(6, 12, 32, 0.8);
+}
+
+#pass-card .quest {
+    padding: 7px 10px 8px;
+}
+
+#pass-card-go {
+    width: 100%;
+    height: 40px;
+    margin: 10px 0 0;
+    border: 1px solid var(--rim);
+    border-radius: 9px;
+    background: rgba(160, 205, 255, 0.14);
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 700;
+    transition: background-color 0.15s, filter 0.15s;
+}
+
+#pass-card-go:hover {
+    background: rgba(160, 205, 255, 0.26);
+}
+
+#pass-card-go.main, .pass-button.main, #pass-get:not(:disabled) {
+    border-color: transparent;
+    background: linear-gradient(180deg, #ffe18a, #f2b632);
+    box-shadow: inset 0 -3px rgba(150, 88, 0, 0.35);
+    color: #1d2238;
+}
+
+#pass-card-go.main:hover, .pass-button.main:hover, #pass-get:not(:disabled):hover {
+    filter: brightness(1.08);
+}
+
+#pass-card button:focus-visible, #modal-pass button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+/* -------- the whole screen -------- */
+#modal-pass {
+    --col: 96px;
+    --tile: 84px;
+    --line: 34px;
+    --label: 112px;
+    --rows: calc(2 * var(--tile) + var(--line) + 30px);
+    --edge: 26px;
+    --glass: rgba(8, 17, 40, 0.72);
+    --rim: rgba(160, 205, 255, 0.2);
+    --gold: #ffd86b;
+    z-index: 4;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0b1533, #1c2c5c 55%, #0d1838);
+    color: #ffffff;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* (the clearing is behind it) */
+.lobby #modal-pass {
+    background:
+        linear-gradient(180deg, rgba(4, 9, 26, 0.72), rgba(4, 9, 26, 0) 150px),
+        linear-gradient(90deg, rgba(4, 9, 26, 0.5), rgba(4, 9, 26, 0) 34%, rgba(4, 9, 26, 0) 66%, rgba(4, 9, 26, 0.5));
+}
+
+#modal-pass button {
+    margin: 0;
+    font-family: "Roboto Condensed", Arial, sans-serif;
+    cursor: pointer;
+}
+
+#pass-spot {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--rows) + 62px);
+    width: 44vh;
+    height: min(52vh, 100vh - var(--rows) - 190px);
+    margin-left: -22vh;
+    cursor: grab;
+    touch-action: none;
+}
+
+#pass-spot.held {
+    cursor: grabbing;
+}
+
+/* what cannot be put on: they think of it */
+#pass-bubble {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    display: grid;
+    place-items: center;
+    min-width: 92px;
+    height: 92px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border: 2px solid #7fa6dc;
+    border-radius: 30px;
+    background: #14244d;
+    box-shadow: 0 8px 26px rgba(2, 6, 20, 0.5);
+    color: #ffe9ad;
+    font-size: 30px;
+    font-weight: 700;
+    transform: translateX(-50%) scale(0);
+    transform-origin: 50% 118%;
+    transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
+    pointer-events: none;
+}
+
+#pass-bubble.on {
+    transform: translateX(-50%);
+}
+
+#pass-bubble::before, #pass-bubble::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    margin-left: -11px;
+    border: 11px solid transparent;
+    border-top: 15px solid #7fa6dc;
+    border-bottom: 0;
+}
+
+#pass-bubble::after {
+    margin-top: -3px;
+    border-top-color: #14244d;
+}
+
+#pass-bubble i {
+    width: 72px;
+    height: 72px;
+    background: center / contain no-repeat;
+}
+
+#pass-bubble .coins {
+    padding: 0 12px;
+}
+
+#pass-head {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+#pass-head > div {
+    flex: 1;
+}
+
+#pass-head .win-back {
+    width: 46px;
+    height: 46px;
+    margin: 0 !important;
+    background: var(--glass);
+}
+
+#pass-head .win-back::before {
+    left: 18px;
+    top: 16px;
+}
+
+#pass-head .win-back:hover {
+    background: rgba(40, 66, 120, 0.9);
+}
+
+#pass-head h2 {
+    margin: 0;
+    font-size: 36px;
+    line-height: 38px;
+    text-shadow: 0 2px 10px rgba(4, 9, 26, 0.7);
+}
+
+#pass-coins {
+    height: 40px;
+    padding: 0 16px 0 12px;
+    border: 1px solid rgba(255, 216, 107, 0.45);
+    border-radius: 20px;
+    background: var(--glass);
+    color: #ffe9ad;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 40px;
+}
+
+/* left: how far they are */
+#pass-side, #pass-prize {
+    position: absolute;
+    top: 96px;
+    box-sizing: border-box;
+    width: 322px;
+    padding: 18px;
+    border: 1px solid var(--rim);
+    border-radius: 16px;
+    background: var(--glass);
+    box-shadow: 0 14px 40px rgba(2, 6, 20, 0.4);
+}
+
+#pass-side {
+    left: var(--edge);
+    display: grid;
+    gap: 14px;
+}
+
+#pass-side .quests:empty {
+    display: none;
+}
+
+#pass-get {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 54px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 11px;
+    font-size: 20px;
+    white-space: nowrap;
+}
+
+#pass-get span {
+    padding: 2px 9px;
+    border-radius: 11px;
+    background: rgba(29, 34, 56, 0.16);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+#pass-get:disabled {
+    height: 44px;
+    background: url(/img/gui/pass-crown.svg) 16px 50% / 20px no-repeat rgba(255, 216, 107, 0.14);
+    color: var(--gold);
+    font-size: 17px;
+    cursor: default;
+}
+
+/* right: what was chosen */
+#pass-prize {
+    right: var(--edge);
+    border-top: 4px solid var(--rarity);
+}
+
+/* (the character shows it) */
+.lobby .pass-picture {
+    display: none;
+}
+
+.pass-picture .item-picture {
+    width: 150px;
+    margin: 0 auto;
+}
+
+.pass-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pass-tags span {
+    padding: 0 10px;
+    border-radius: 12px;
+    background: rgba(160, 205, 255, 0.16);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 24px;
+}
+
+.pass-tags .pass-tag-paid {
+    background: var(--gold);
+    color: #1d2238;
+}
+
+.pass-tags .pass-tag-only {
+    background: #7b4be0;
+}
+
+#pass-prize h3 {
+    margin: 12px 0 0;
+    font-size: 30px;
+    line-height: 33px;
+}
+
+.pass-kind {
+    margin: 2px 0 0;
+    color: var(--rarity);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 21px;
+}
+
+.pass-lore {
+    margin: 12px 0 0;
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 16px;
+    font-style: italic;
+    line-height: 22px;
+}
+
+.pass-note {
+    margin: 14px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 21px;
+}
+
+.pass-failed {
+    color: #ff9c9c;
+}
+
+.pass-actions {
+    display: grid;
+    gap: 9px;
+    margin-top: 14px;
+}
+
+.pass-actions:empty {
+    display: none;
+}
+
+.pass-button {
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color 0.15s, filter 0.15s;
+}
+
+.pass-button:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.pass-button:disabled {
+    filter: grayscale(0.7);
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* -------- the two rows of rewards -------- */
+#pass-rows {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--rows);
+    border-top: 1px solid var(--rim);
+    background: rgba(6, 13, 33, 0.84);
+}
+
+#pass-track {
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+}
+
+#pass-track::-webkit-scrollbar {
+    display: none;
+}
+
+#pass-levels {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--label) repeat(auto-fill, var(--col));
+    grid-template-rows: calc(var(--tile) + 15px) var(--line) calc(var(--tile) + 15px);
+    grid-auto-columns: var(--col);
+    grid-auto-flow: column;
+    width: max-content;
+    height: 100%;
+    padding-right: 60px;
+    background: linear-gradient(180deg, rgba(255, 206, 96, 0.13), rgba(255, 206, 96, 0.05) 41%, transparent 41%);
+}
+
+.pass-label {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--label);
+    background: linear-gradient(90deg, #0a1430 82%, rgba(10, 20, 48, 0));
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.pass-label-paid {
+    grid-row: 1;
+    background: linear-gradient(90deg, #2c2716 82%, rgba(44, 39, 22, 0));
+    color: var(--gold);
+}
+
+.pass-label-paid::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
+    background: url(/img/gui/pass-crown.svg) center / contain no-repeat;
+}
+
+.pass-label-free {
+    grid-row: 3;
+    color: #a9dcff;
+}
+
+/* the way, from the middle of the first number to the middle of the last */
+.pass-line {
+    position: absolute;
+    left: calc(var(--label) + var(--col) / 2);
+    top: calc(var(--tile) + 15px + var(--line) / 2 - 4px);
+    width: calc((var(--levels) - 1) * var(--col));
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(160, 205, 255, 0.2);
+}
+
+.pass-line i {
+    display: block;
+    width: calc(var(--at, 0) * var(--col));
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #f2a52c, #ffe08a);
+    box-shadow: 0 0 12px rgba(255, 206, 96, 0.6);
+}
+
+.pass-node {
+    position: relative;
+    grid-row: 2;
+    align-self: center;
+    justify-self: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border: 2px solid #33477a;
+    border-radius: 14px;
+    background: #14224a;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 24px;
+    text-align: center;
+}
+
+.pass-node.reached {
+    border-color: #ffe08a;
+    background: #f2ac30;
+    color: #2a1800;
+}
+
+.pass-node.here {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 4px rgba(255, 216, 107, 0.3), 0 0 18px rgba(255, 206, 96, 0.8);
+}
+
+#modal-pass .pass-tile {
+    position: relative;
+    align-self: center;
+    justify-self: center;
+    width: var(--tile);
+    height: var(--tile);
+    padding: 0;
+    border: 1px solid var(--rim);
+    border-bottom: 4px solid var(--rarity);
+    border-radius: 12px;
+    background: rgba(160, 205, 255, 0.09);
+    color: #ffffff;
+    transition: transform 0.14s, background-color 0.15s, border-color 0.15s;
+}
+
+.pass-tile-paid {
+    grid-row: 1;
+}
+
+.pass-tile-free {
+    grid-row: 3;
+}
+
+#modal-pass .pass-tile:hover {
+    background: rgba(160, 205, 255, 0.2);
+}
+
+.pass-tile .item-picture {
+    position: absolute;
+    inset: 1px 1px 0;
+    aspect-ratio: auto;
+}
+
+.pass-tile .item-picture i {
+    inset: 3%;
+}
+
+.pass-tile .item-picture-emote i,
+.pass-tile .item-picture-heal_effect i,
+.pass-tile .item-picture-boost_effect i,
+.pass-tile .item-picture-melee i {
+    inset: 14%;
+}
+
+.item-picture-coins i {
+    inset: 10% 24% 32% !important;
+    background: url(/img/gui/coin.svg) center / contain no-repeat;
+}
+
+.item-picture-coins b {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 5%;
+    color: #ffe9ad;
+    font-size: 16px;
+    line-height: 20px;
+    text-align: center;
+    text-shadow: 0 1px 3px rgba(4, 9, 26, 0.9);
+}
+
+.pass-tile.far .item-picture {
+    opacity: 0.72;
+}
+
+#modal-pass .pass-tile[data-state="ready"] {
+    border-color: var(--gold);
+    background: rgba(255, 216, 107, 0.24);
+    animation: pass-ready 1.6s ease-in-out infinite;
+}
+
+@keyframes pass-ready {
+    50% {
+        box-shadow: 0 0 18px rgba(255, 216, 107, 0.85);
+    }
+}
+
+.perf-mode #modal-pass .pass-tile[data-state="ready"] {
+    animation: none;
+}
+
+.pass-tile[data-state="ready"] em {
+    position: absolute;
+    right: -6px;
+    top: -6px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #0a1430;
+    border-radius: 50%;
+    background: #ff4f58;
+}
+
+.pass-tile[data-state="taken"] .item-picture {
+    opacity: 0.42;
+}
+
+.pass-tile[data-state="taken"] em {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 22px;
+    height: 22px;
+    background: url(/img/gui/pass-check.svg) center / contain no-repeat;
+}
+
+#modal-pass .pass-tile.on {
+    z-index: 1;
+    border-color: #ffffff;
+    outline: 3px solid #ffffff;
+    outline-offset: 0;
+    transform: scale(1.06);
+}
+
+.pass-arrow {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 4;
+    width: 54px;
+    padding: 0;
+    border: 0;
+    color: #ffffff;
+    transition: opacity 0.2s;
+}
+
+.pass-arrow-left {
+    left: var(--label);
+    background: linear-gradient(90deg, #0a1430, rgba(10, 20, 48, 0));
+}
+
+.pass-arrow-right {
+    right: 0;
+    background: linear-gradient(270deg, #0a1430, rgba(10, 20, 48, 0));
+}
+
+.pass-arrow::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 13px;
+    height: 13px;
+    margin: -8px 0 0 -10px;
+    border: solid #ffffff;
+    border-width: 0 0 4px 4px;
+    transform: rotate(45deg);
+}
+
+.pass-arrow-right::before {
+    margin-left: -4px;
+    transform: rotate(225deg);
+}
+
+.pass-arrow.off {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* -------- what lies over it -------- */
+#pass-over {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: none;
+    background: rgba(4, 9, 22, 0.66);
+}
+
+#pass-over.on {
+    display: block;
+}
+
+.pass-buy {
+    width: min(872px, calc(100% - 24px));
+}
+
+.pass-got {
+    width: min(720px, calc(100% - 24px));
+}
+
+.pass-got .item-grid, .pass-buy .item-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+/* (the button stays where it is, and what they got scrolls above it) */
+.pass-got .win-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.pass-got .item-grid {
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 216, 107, 0.5) transparent;
+}
+
+.pass-got .pass-win-end {
+    flex: none;
+}
+
+.pass-got .item-card, .pass-buy .item-card {
+    flex: none;
+    box-sizing: border-box;
+    width: 126px;
+}
+
+#pass-over .item-card:hover {
+    border-color: rgba(255, 255, 255, 0.14);
+    border-bottom-color: var(--rarity);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.1));
+    transform: none;
+}
+
+.pass-pop {
+    animation: pass-pop 0.42s cubic-bezier(0.25, 1.5, 0.45, 1) backwards;
+}
+
+@keyframes pass-pop {
+    from {
+        opacity: 0;
+        transform: translateY(26px) scale(0.55);
+    }
+}
+
+.pass-win-end {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    text-align: center;
+}
+
+.pass-win-end .market-button.main {
+    min-width: 260px;
+    min-height: 50px;
+    font-size: 20px;
+}
+
+.pass-win-end p {
+    margin: 0;
+}
+
+.pass-win-end p:empty {
+    display: none;
+}
+
+.pass-win-end small {
+    color: rgba(255, 255, 255, 0.76);
+    font-size: 14px;
+    line-height: 19px;
+}
+
+.pass-buy ul {
+    display: grid;
+    gap: 7px;
+    width: max-content;
+    max-width: 100%;
+    margin: 18px auto 0;
+    padding: 0;
+    font-size: 17px;
+    line-height: 22px;
+    list-style: none;
+}
+
+.pass-buy li {
+    padding-left: 30px;
+    background: url(/img/gui/pass-check.svg) 0 1px / 20px no-repeat;
+}
+
+.pass-thanks .win-body {
+    text-align: center;
+}
+
+.pass-thanks p {
+    margin: 8px 0 0;
+    font-size: 18px;
+    line-height: 25px;
+}
+
+.pass-thanks .spinner {
+    width: 44px;
+    height: 44px;
+    margin: 10px auto 18px;
+    border: 5px solid rgba(255, 255, 255, 0.25);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+/* -------- a computer with a low screen -------- */
+@media (max-height: 760px) {
+    #modal-pass {
+        --col: 84px;
+        --tile: 72px;
+        --line: 30px;
+        --edge: 18px;
+    }
+
+    #pass-head {
+        top: 12px;
+    }
+
+    #pass-side, #pass-prize {
+        top: 74px;
+        width: 304px;
+        padding: 13px 14px;
+    }
+
+    #pass-side {
+        gap: 10px;
+    }
+
+    #pass-spot {
+        bottom: calc(var(--rows) + 46px);
+        height: min(54vh, 100vh - var(--rows) - 150px);
+    }
+}
+
+/* -------- phones -------- */
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    #modal-pass {
+        --col: 64px;
+        --tile: 56px;
+        --line: 24px;
+        --label: 62px;
+        --rows: calc(2 * var(--tile) + var(--line) + 18px);
+        --edge: max(10px, env(safe-area-inset-left, 0px));
+    }
+
+    #pass-levels {
+        grid-template-rows: calc(var(--tile) + 9px) var(--line) calc(var(--tile) + 9px);
+        padding-right: 24px;
+    }
+
+    .pass-line {
+        top: calc(var(--tile) + 9px + var(--line) / 2 - 3px);
+        height: 6px;
+    }
+
+    .pass-label {
+        font-size: 13px;
+    }
+
+    .pass-label-paid {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .pass-label-paid::before {
+        width: 17px;
+        height: 17px;
+        margin: 0;
+    }
+
+    .pass-node {
+        min-width: 22px;
+        height: 22px;
+        padding: 0 4px;
+        font-size: 13px;
+        line-height: 18px;
+    }
+
+    #modal-pass .pass-tile {
+        border-bottom-width: 3px;
+        border-radius: 9px;
+    }
+
+    .item-picture-coins b {
+        font-size: 13px;
+        line-height: 15px;
+    }
+
+    .pass-tile[data-state="taken"] em {
+        width: 18px;
+        height: 18px;
+    }
+
+    .pass-tile[data-state="locked"] em {
+        right: 2px;
+        top: 2px;
+        width: 16px;
+        height: 16px;
+        background-size: 9px;
+    }
+
+    /* (fingers push the rows themselves) */
+    .pass-arrow {
+        display: none;
+    }
+
+    #pass-head {
+        top: 7px;
+        gap: 10px;
+    }
+
+    #pass-head .win-back {
+        width: 40px;
+        height: 40px;
+    }
+
+    #pass-head .win-back::before {
+        left: 15px;
+        top: 13px;
+    }
+
+    #pass-head h2 {
+        font-size: 22px;
+        line-height: 23px;
+    }
+
+    #pass-head small {
+        font-size: 11px;
+        line-height: 13px;
+    }
+
+    #pass-coins {
+        height: 32px;
+        padding: 0 11px 0 8px;
+        font-size: 16px;
+        line-height: 32px;
+    }
+
+    .xp-level {
+        width: 40px;
+        height: 40px;
+    }
+
+    .xp-level b {
+        font-size: 17px;
+    }
+
+    .xp-words {
+        font-size: 16px;
+        line-height: 20px;
+    }
+
+    .xp-words span + span {
+        font-size: 13px;
+    }
+
+    .xp-bar {
+        height: 7px;
+    }
+
+    .quests {
+        gap: 6px;
+    }
+
+    .quest {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+        column-gap: 7px;
+        padding: 5px 8px 6px;
+        border-radius: 8px;
+    }
+
+    .quest-icon {
+        width: 22px;
+        height: 22px;
+    }
+
+    .quest-words b {
+        font-size: 14px;
+        line-height: 16px;
+    }
+
+    .quest-words span {
+        font-size: 12px;
+        line-height: 14px;
+    }
+
+    .quest-xp {
+        font-size: 13px;
+    }
+
+    .quest-bar {
+        height: 5px;
+        margin-top: 4px;
+    }
+
+    .quest-swap {
+        right: 4px;
+        top: 18px;
+        height: 22px;
+        min-width: 22px;
+        background-size: 13px;
+    }
+
+    #pass-side, #pass-prize {
+        padding: 9px 10px;
+        border-radius: 12px;
+    }
+
+    #pass-prize {
+        border-top-width: 3px;
+    }
+
+    #pass-get, #pass-get:disabled {
+        height: 38px;
+        padding: 0 10px;
+        font-size: 16px;
+    }
+
+    #pass-get span {
+        padding: 1px 7px;
+        font-size: 13px;
+    }
+
+    #pass-prize h3 {
+        margin-top: 6px;
+        font-size: 21px;
+        line-height: 23px;
+    }
+
+    .pass-tags span {
+        padding: 0 8px;
+        font-size: 12px;
+        line-height: 19px;
+    }
+
+    .pass-kind {
+        font-size: 14px;
+        line-height: 17px;
+    }
+
+    .pass-lore {
+        margin-top: 5px;
+        font-size: 13px;
+        line-height: 16px;
+    }
+
+    .pass-note {
+        margin-top: 6px;
+        font-size: 14px;
+        line-height: 17px;
+    }
+
+    .pass-actions {
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .pass-button {
+        height: 38px;
+        border-radius: 9px;
+        font-size: 16px;
+    }
+
+    #pass-bubble {
+        min-width: 60px;
+        height: 60px;
+        border-radius: 20px;
+        font-size: 20px;
+    }
+
+    #pass-bubble i {
+        width: 46px;
+        height: 46px;
+    }
+
+    #pass-bubble .coins {
+        padding: 0 5px;
+    }
+
+    #pass-side .quest-xp small {
+        display: none;
+    }
+
+    .pass-got .item-card, .pass-buy .item-card {
+        width: 96px;
+        padding: 4px 4px 6px;
+    }
+
+    .pass-buy .item-grid, .pass-got .item-grid {
+        gap: 7px;
+    }
+
+    #pass-over .item-card b {
+        font-size: 13px;
+        line-height: 16px;
+    }
+
+    #pass-over .item-rarity {
+        font-size: 12px;
+        line-height: 14px;
+    }
+
+    .pass-buy ul {
+        gap: 5px;
+        margin-top: 12px;
+        font-size: 15px;
+        line-height: 19px;
+    }
+
+    .pass-buy li {
+        padding-left: 24px;
+        background-size: 16px;
+    }
+
+    .pass-win-end {
+        margin-top: 12px;
+    }
+
+    .pass-win-end .market-button.main {
+        min-height: 44px;
+        font-size: 18px;
+    }
+
+    /* the card */
+    #pass-card, .lobby #pass-card {
+        width: 298px;
+        margin-left: 18px;
+        transform: scale(0.67);
+        transform-origin: top left;
+    }
+
+    #pass-card .quest {
+        padding: 7px 10px 8px;
+    }
+}
+
+/* on its side: the character in the middle, everything else around it */
+@media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
+    #modal-pass {
+        --tile: 46px;
+        --col: 55px;
+        --line: 20px;
+        --rows: calc(2 * var(--tile) + var(--line) + 14px);
+    }
+
+    #pass-levels {
+        grid-template-rows: calc(var(--tile) + 7px) var(--line) calc(var(--tile) + 7px);
+    }
+
+    .pass-line {
+        top: calc(var(--tile) + 7px + var(--line) / 2 - 3px);
+    }
+
+    .pass-node {
+        height: 20px;
+        line-height: 16px;
+    }
+
+    #pass-side, #pass-prize {
+        top: 50px;
+        width: min(33%, 280px);
+        padding: 7px 9px;
+    }
+
+    #pass-side {
+        gap: 6px;
+    }
+
+    #pass-side .xp-level {
+        width: 34px;
+        height: 34px;
+    }
+
+    #pass-side .xp-level b {
+        font-size: 15px;
+    }
+
+    #pass-side .xp-words {
+        font-size: 15px;
+        line-height: 18px;
+    }
+
+    #pass-side .xp-bar {
+        height: 6px;
+        margin-top: 2px;
+    }
+
+    /* (a quest is one line) */
+    #pass-side .quests {
+        gap: 5px;
+    }
+
+    #pass-side .quest {
+        display: flex;
+        gap: 6px;
+        height: 27px;
+        padding: 0 6px 2px;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    #pass-side .quest-icon {
+        flex: none;
+        width: 18px;
+        height: 18px;
+    }
+
+    #pass-side .quest-words {
+        display: flex;
+        flex: 1;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    #pass-side .quest-words b {
+        flex: 0 1 auto;
+        font-size: 13px;
+    }
+
+    #pass-side .quest-words span {
+        flex: none;
+    }
+
+    #pass-side .quest-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        margin: 0;
+        border-radius: 0;
+    }
+
+    #pass-side .quest-swap {
+        position: relative;
+        right: auto;
+        top: auto;
+        flex: none;
+        height: 20px;
+        min-width: 20px;
+    }
+
+    #pass-get, #pass-get:disabled {
+        height: 35px;
+    }
+
+    #pass-spot {
+        bottom: calc(var(--rows) + 26px);
+        width: 32%;
+        height: calc(100vh - var(--rows) - 80px);
+        margin-left: -16%;
+    }
+
+    #pass-prize .pass-lore {
+        display: none;
+    }
+
+    #pass-prize h3 {
+        margin-top: 4px;
+        font-size: 20px;
+        line-height: 22px;
+    }
+
+    #pass-prize .pass-note {
+        margin-top: 4px;
+        font-size: 13px;
+        line-height: 15px;
+    }
+
+    .pass-actions {
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        margin-top: 7px;
+    }
+
+    .pass-button {
+        height: 36px;
+        padding: 0 6px;
+        overflow: hidden;
+        font-size: 15px;
+        text-overflow: ellipsis;
+    }
+
+    #pass-bubble {
+        left: 81%;
+        bottom: 60%;
+        transform-origin: 0% 100%;
+    }
+
+    #pass-bubble::before, #pass-bubble::after {
+        left: 19px;
+    }
+
+    .pass-got .item-card {
+        width: 84px;
+    }
+
+    .pass-got .win-body, .pass-buy .win-body {
+        padding: 10px 14px 12px;
+    }
+
+    .pass-got .pass-win-end {
+        margin-top: 9px;
+    }
+
+    /* (the skins on the left, all the rest on the right) */
+    .pass-buy .win-body {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-content: center;
+        align-items: center;
+        gap: 10px 18px;
+    }
+
+    .pass-buy .item-grid {
+        display: grid;
+        grid-row: 1 / 3;
+        grid-template-columns: repeat(3, 92px);
+    }
+
+    .pass-buy .item-card {
+        width: auto;
+    }
+
+    .pass-buy ul {
+        margin: 0;
+        font-size: 14px;
+        line-height: 17px;
+    }
+
+    .pass-buy .pass-win-end {
+        margin: 0;
+    }
+
+    .pass-buy .pass-win-end .market-button.main {
+        min-width: 200px;
+    }
+
+    .pass-win-end small {
+        font-size: 12px;
+        line-height: 15px;
+    }
+}
+
+/* upright: one thing under the other */
+@media (max-width: 850px) and (orientation: portrait) {
+    #modal-pass {
+        /* (as high as what was chosen can be, and the gap over the rows) */
+        --card: 196px;
+        --tile: 62px;
+        --col: 70px;
+        --rows: calc(2 * var(--tile) + var(--line) + 18px + env(safe-area-inset-bottom, 0px));
+    }
+
+    #pass-side {
+        left: 0;
+        right: 0;
+        top: 53px;
+        width: auto;
+        padding: 0 var(--edge);
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 10px;
+        align-items: center;
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    #pass-side .quests {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* (the whole first line is for what to do) */
+    #pass-side .quest {
+        grid-template-columns: 24px minmax(0, 1fr);
+        background: rgba(8, 17, 40, 0.8);
+    }
+
+    #pass-side .quest-xp {
+        position: absolute;
+        right: 30px;
+        top: 22px;
+        line-height: 14px;
+    }
+
+    #pass-side .quest-done {
+        background: rgba(14, 58, 48, 0.86);
+    }
+
+    #pass-get {
+        flex-direction: column;
+        grid-row: 1;
+        grid-column: 2;
+        gap: 0;
+        height: 42px;
+        line-height: 18px;
+    }
+
+    #pass-get span {
+        padding: 0;
+        background: none;
+        font-size: 12px;
+        line-height: 13px;
+    }
+
+    #pass-get:disabled {
+        height: 36px;
+        padding: 0 10px 0 34px;
+        background-position: 10px 50%;
+        background-size: 18px;
+        font-size: 14px;
+    }
+
+    #pass-prize {
+        left: var(--edge);
+        right: var(--edge);
+        top: auto;
+        bottom: calc(var(--rows) + 8px);
+        width: auto;
+    }
+
+    .pass-actions {
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+    }
+
+    .pass-button {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #pass-spot {
+        bottom: calc(var(--rows) + var(--card));
+        width: 56%;
+        height: min(44vh, 100vh - var(--rows) - var(--card) - 158px);
+        margin-left: -28%;
+    }
+
+    #pass-bubble {
+        left: 92%;
+        bottom: 62%;
+        transform-origin: 0% 100%;
+    }
+
+    #pass-bubble::before, #pass-bubble::after {
+        left: 19px;
+    }
+}
+
+/* (a short one) */
+@media (max-width: 850px) and (max-height: 700px) and (orientation: portrait) {
+    #modal-pass {
+        --card: 150px;
+        --tile: 54px;
+        --col: 62px;
+    }
+
+    #pass-prize .pass-lore {
+        display: none;
+    }
+}

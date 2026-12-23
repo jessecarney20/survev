@@ -17,6 +17,7 @@ import net from "node:net";
 import path from "node:path";
 import readline from "node:readline";
 import { getConfig } from "../config.ts";
+import { FolderLock } from "../server/src/utils/folderLock.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const stampPath = path.join(root, "client", "dist", ".play-build.json");
@@ -174,16 +175,25 @@ async function waitForPort(port: number, timeoutMs: number): Promise<boolean> {
 const children: ChildProcess[] = [];
 let stopping = false;
 
-function stopAll(code: number) {
+/** two of these at the same time would build into the same folder */
+const lock = new FolderLock(path.join(root, "user-data", "play.lock"));
+
+/** @param told the servers have heard about it themselves */
+async function stopAll(code: number, told = false) {
     if (stopping) return;
     stopping = true;
-    for (const child of children) {
-        if (child.exitCode === null) child.kill();
-    }
-    setTimeout(() => process.exit(code), 500);
+    const running = children.filter((child) => child.exitCode === null && child.signalCode === null);
+    const gone = Promise.all(running.map((child) => new Promise((resolve) => child.once("exit", resolve))));
+    if (!told) { for (const child of running) child.kill(); }
+    // (they close the players' accounts first)
+    await Promise.race([gone, new Promise((resolve) => setTimeout(resolve, 4000))]);
+    for (const child of running) child.kill("SIGKILL");
+    lock.release();
+    process.exit(code);
 }
 
-process.on("SIGINT", () => stopAll(0));
+// (on Windows Ctrl+C reaches the servers as well, and kill() would cut them off while they tidy up)
+process.on("SIGINT", () => stopAll(0, process.platform === "win32"));
 process.on("SIGTERM", () => stopAll(0));
 
 function startServer(name: string, tint: number, args: string[], cwd: string) {
@@ -227,6 +237,13 @@ async function main() {
         return;
     }
 
+    fs.mkdirSync(path.dirname(lock.file), { recursive: true });
+    if (!(await lock.take())) {
+        console.log(color(31, "\nThe game is already running, or just starting, in another window."));
+        console.log("Use that window, or close it and run this again.");
+        process.exit(1);
+    }
+
     const config = getConfig(true, "");
     const web = config.vite.port;
     const ports = [web, config.apiServer.port, config.gameServer.port];
@@ -236,6 +253,7 @@ async function main() {
                 color(31, `\nPort ${port} is already in use: the game may already be running in another window.`),
             );
             console.log("Close that window (or restart the computer), then run this again.");
+            lock.release();
             process.exit(1);
         }
     }

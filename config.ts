@@ -36,7 +36,14 @@ export function getConfig(isProduction: boolean, dir: string) {
             { mapName: "main", teamMode: TeamMode.Squad, enabled: true },
         ],
         clientTheme: "main",
-        passType: "pass_survivr2",
+        passType: "pass_long_night",
+        payments: {
+            stripeSecretKey: "",
+            stripeWebhookSecret: "",
+            passPrice: 499,
+            currency: "usd",
+            testCheckout: false,
+        },
         gameTps: 100,
         netSyncTps: 33,
         logging: {

@@ -517,6 +517,7 @@ export class IceDragon {
     /** a bullet or a blast reached it */
     hit(amount: number, by: Player | null | undefined) {
         if (!this.flying || amount <= 0) return;
+        by?.questManager.deed("dragon_damage", (Math.min(amount, this.health) / this.maxHealth) * 100);
         this.health = Math.max(0, this.health - amount);
         if (by) this.damageBy.set(by, (this.damageBy.get(by) ?? 0) + amount);
         if (this.health > 0) return;

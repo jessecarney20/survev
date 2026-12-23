@@ -10,6 +10,7 @@ import type { Localization } from "../ui/localization.ts";
 import type { LoadoutDisplay } from "../ui/opponentDisplay.ts";
 import { frameFor, TALL } from "./framing.ts";
 import { LobbyStage } from "./stage.ts";
+import { turnByDragging } from "./turning.ts";
 
 //
 // The start screen with your character in the middle (css/lobby.css): the page around the scene.
@@ -34,10 +35,18 @@ export class Lobby {
         private readonly config: ConfigManager,
         private readonly localization: Localization,
     ) {
-        this.listen();
+        const spot = document.getElementById("lobby-spot");
+        if (spot) {
+            turnByDragging(
+                spot,
+                (dx, done) => this.display.initialized && this.display.turn(dx, done),
+                () => this.play(POKED[this.poked++ % POKED.length]),
+            );
+        }
         $("#lobby-skin").on("click", () => this.loadoutMenu.show("outfit"));
-        $(".account-details-button-quests").on("click", () => {
-            const shown = $("#start-main").toggleClass("quests").hasClass("quests");
+        // (phones: what is new, in place of the character)
+        $(".account-details-button-news").on("click", () => {
+            const shown = $("#start-main").toggleClass("news").hasClass("news");
             $("#lobby-spot").toggle(!shown);
         });
         window.addEventListener("resize", () => this.placeStill());
@@ -88,36 +97,6 @@ export class Lobby {
         $("#lobby-skin").css("--rarity", rarityColor(rarity));
         $("#lobby-skin-name").text(itemName(this.localization, outfit));
         $("#lobby-skin-rarity").text(rarityName(this.localization, outfit)).toggle(rarity > 0);
-    }
-
-    /** dragging turns them, and a poke makes them do something */
-    private listen() {
-        const spot = document.getElementById("lobby-spot");
-        if (!spot) return;
-        let last: number | null = null;
-        let way = 0;
-        spot.addEventListener("pointerdown", (e) => {
-            if (e.target !== spot || !this.display.initialized) return;
-            last = e.clientX;
-            way = 0;
-            spot.setPointerCapture(e.pointerId);
-            spot.classList.add("held");
-        });
-        spot.addEventListener("pointermove", (e) => {
-            if (last === null) return;
-            way += Math.abs(e.clientX - last);
-            if (way > 5) this.display.turn(e.clientX - last);
-            last = e.clientX;
-        });
-        const end = (poke: boolean) => {
-            if (last === null) return;
-            last = null;
-            spot.classList.remove("held");
-            if (way > 5) this.display.turn(0, true);
-            else if (poke) this.play(POKED[this.poked++ % POKED.length]);
-        };
-        spot.addEventListener("pointerup", () => end(true));
-        spot.addEventListener("pointercancel", () => end(false));
     }
 
     /** the picture that is there before the scene lives, just where the scene will be */

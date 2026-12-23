@@ -2053,6 +2053,7 @@ export class Player extends BaseGameObject {
                 this.launchVel = v2.mul(geyser.dir, GEYSER_SPEED);
                 this.launchCooldown = 1.2;
                 this.airborne = GEYSER_AIRTIME;
+                this.questManager.deed("geyser");
             }
         }
         if (this.airborne > 0) this.airborne -= dt;
@@ -2679,6 +2680,8 @@ export class Player extends BaseGameObject {
                     mode: this.game.teamMode,
                     role: playerSource.role,
                 });
+                // (it has the health of a player, and a thick skin)
+                if (this.role === "frost_golem") playerSource.questManager.deed("golem_damage", finalDamage);
             }
             this.lastDamagedBy = playerSource;
         }

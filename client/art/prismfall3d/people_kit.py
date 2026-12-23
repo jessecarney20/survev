@@ -474,6 +474,12 @@ def plait(mat, path, wide, thick, radii=(0.45, 0.95, 1.0, 0.72, 0.04), sides=8, 
     return net(mat, rings, "cap", "point", turns, name)
 
 
+def shifted(o, by):
+    """Moves the points themselves: where an object is belongs to its bone (people_body.py pose)."""
+    o.data.transform(Matrix.Translation(Vector(by)))
+    return o
+
+
 def curve(pts, n=5):
     return [Vector(p) for p in smooth([tuple(p) for p in pts], n)]
 

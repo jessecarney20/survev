@@ -16,8 +16,9 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import people_kit as P  # noqa: E402
 from people_body import *  # noqa: E402, F403
+from people_season import SEASON  # noqa: E402
 
-OUTFITS = {}
+OUTFITS = {**SEASON}
 
 
 def outfit(f):
@@ -164,7 +165,7 @@ def outfitSniper():
     with f.on("torso"):
         for i in range(5):
             p, n = b.at(-26 + i * 10, 1.16 + i * 0.105, 0.06)
-            P.limb(metal("#e8c05a", 0.25), 0.13, (0.028, 0.03, 0.018), 8, 2, axis=(0, 0, 1), name="Round").location = p - Vector((0, 0, 0.05))
+            P.shifted(P.limb(metal("#e8c05a", 0.25), 0.13, (0.028, 0.03, 0.018), 8, 2, axis=(0, 0, 1), name="Round"), p - Vector((0, 0, 0.05)))
     with f.on("head"):
         p, n = k.at(24, 2, 0.05)
         P.disc(metal("#3a4a55", 0.4), p, n, 0.155, 0.06, sides=16, dome=0.05, name="Ring")

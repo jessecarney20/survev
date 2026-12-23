@@ -1,5 +1,6 @@
 import type { GameObjectDef } from "../defs/gameObjectDefs.ts";
 import type { OutfitDef } from "../defs/gameObjects/outfitDefs.ts";
+import { PassOnly } from "../defs/gameObjects/passDefs.ts";
 import { UnlockDefs } from "../defs/gameObjects/unlockDefs.ts";
 import { GameObjectDefs } from "../defs/register.ts";
 import { Rarity } from "../gameConfig.ts";
@@ -182,7 +183,7 @@ export interface ShopItem {
 }
 
 export function dailyShop(day: number): ShopItem[] {
-    const all = tradableItems();
+    const all = tradableItems().filter((type) => !PassOnly.has(type));
     const special = all.filter((type) => rarityOf(type) >= Rarity.Epic);
     const others = all.filter((type) => rarityOf(type) < Rarity.Epic);
     const list = (items: string[], featured: boolean) =>

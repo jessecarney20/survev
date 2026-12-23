@@ -182,10 +182,20 @@ effect, is there from the start:
 - Name: `admin`
 - Password: `admin123` (change it in `survev-config.hjson` under `localAccounts`)
 
-Accounts live in a built-in database in `user-data/database` (no PostgreSQL needed). Back
-that folder up and you have everybody's accounts. Passwords are only stored as salted
-scrypt hashes, so nobody can read them there, not even you. To stop new sign-ups, set
-`accounts: { signUp: false }` in `survev-config.hjson`.
+Accounts live in a built-in database in `user-data/database` (no PostgreSQL needed).
+Passwords are only stored as salted scrypt hashes, so nobody can read them there, not even
+you. To stop new sign-ups, set `accounts: { signUp: false }` in `survev-config.hjson`.
+
+The game looks after that folder by itself:
+
+- Only one server at a time can open it. A second one says so and stops, because two of them
+  writing at once would ruin it.
+- When it starts, and at midnight while it runs, it puts a copy into `user-data/backups` if
+  the last one is older than twelve hours, and keeps ten of them. If the folder ever cannot be
+  opened (the power went out, for example), the newest copy takes its place, and the damaged
+  folder stays next to it.
+- Now and then, copy `user-data/backups` to another disk or a USB stick: that is what helps
+  when the computer itself breaks.
 
 ## Coins and aura
 
@@ -220,6 +230,58 @@ The **Market** button on the start screen (you need an account to trade, everybo
   try it. In a match the owner menu (F8) gives it 1,000 coins at a time.
 
 The prices are in `shared/utils/market.ts`.
+
+## The battle pass
+
+**The Long Night** is a season of 50 levels. Matches give XP (50 to 150 most of the time, more
+with a boss or a win), two quests a day give more, and every level has something in it.
+
+- The **free** row is for everybody: 26 rewards, with three skins that exist nowhere else.
+- The **premium** row has 50 more, with six skins of its own up to **The Long Night** at level
+  50, five auras and 1,600 coins. It is bought once, and what somebody has levelled up
+  already counts.
+- What is only in the pass never comes up in the shop. Things from the premium row can be sold
+  on the market after a week.
+
+The rewards are in `shared/defs/gameObjects/passDefs.ts` and the quests in `questDefs.ts` next
+to it. Another season is another entry there, with its name in `passType` in
+`survev-config.hjson`: everybody starts at level 1 again and keeps what they have.
+
+### Selling the battle pass
+
+On your own computer the premium row is a **test purchase**: one press, nothing is paid. To
+sell it for real money you need an account with [Stripe](https://stripe.com), in your own name
+(they take the cards and send you the money, and your server never sees a card number), and
+your game on a server with its own `https://` address. Then, in `survev-config.hjson`:
+
+```hjson
+payments: {
+    stripeSecretKey: sk_test_...
+    stripeWebhookSecret: whsec_...
+    passPrice: 499
+    currency: usd
+    testCheckout: false
+}
+```
+
+1. Stripe's dashboard, **Developers > API keys**: copy the secret key. Take the one that begins
+   with `sk_test_` first. With it everything works, but only with
+   [pretend cards](https://docs.stripe.com/testing).
+2. **Developers > Webhooks**: add `https://your-site/api/payments/stripe` for the events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`
+   and `charge.dispute.closed`. It shows the `whsec_` secret. This is how the game hears that
+   somebody has paid; without it nobody gets anything.
+3. Restart the game, buy the pass once with a pretend card, and look at the start screen: it
+   says that premium is yours. Then swap both secrets for the live ones.
+
+`passPrice` is in cents. When you give somebody their money back in Stripe's dashboard, the
+game takes back the premium row by itself, with everything from it that they still have.
+
+Keep both secrets to yourself: they belong in `survev-config.hjson`, which is never uploaded.
+Selling to people also means rules that depend on where you live (taxes, a right to their money
+back, a parent's permission for children), and only sell what is yours to sell: the season's
+skins were made for this version, while the name and the art of the original game belong to
+others.
 
 ## Performance mode
 

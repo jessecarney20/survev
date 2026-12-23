@@ -37,12 +37,15 @@ export class RewardsMsg implements AbstractMsg {
     code = "";
     aura = 0;
     pay: Pay = { time: 0, kills: 0, place: 0, bosses: 0 };
+    /** for the battle pass */
+    xp = 0;
 
     serialize(s: BitStream) {
         s.writeUint8(this.state);
         s.writeString(this.code);
         s.writeInt16(this.aura);
         for (const kind of PayKinds) s.writeUint16(this.pay[kind]);
+        s.writeUint16(this.xp);
     }
 
     deserialize(s: BitStream) {
@@ -50,5 +53,6 @@ export class RewardsMsg implements AbstractMsg {
         this.code = s.readString();
         this.aura = s.readInt16();
         for (const kind of PayKinds) this.pay[kind] = s.readUint16();
+        this.xp = s.readUint16();
     }
 }

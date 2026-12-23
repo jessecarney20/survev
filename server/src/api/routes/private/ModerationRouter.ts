@@ -19,6 +19,7 @@ import {
     zUnbanAccountParams,
     zUnbanIpParams,
 } from "../../../../../shared/types/moderation.ts";
+import { passUtil } from "../../../../../shared/utils/passUtil.ts";
 import { util } from "../../../../../shared/utils/util.ts";
 import { Config } from "../../../config.ts";
 import { validateUserName } from "../../../utils/badWords.ts";
@@ -27,8 +28,8 @@ import { server } from "../../apiServer.ts";
 import { databaseEnabledMiddleware, validateParams } from "../../auth/middleware.ts";
 import { db } from "../../db/index.ts";
 import { bannedIpsTable, ipLogsTable, itemsTable, matchDataTable, userPassTable, usersTable } from "../../db/schema.ts";
+import { addPassXp } from "../../economy/pass.ts";
 import { sanitizeSlug } from "../user/auth/authUtils.ts";
-import { incrementPassXp } from "./passXp.ts";
 
 export const ModerationRouter = new Hono()
     .use(databaseEnabledMiddleware)
@@ -404,8 +405,10 @@ export const ModerationRouter = new Hono()
         const actualPass = pass || Config.passType;
 
         await db.transaction(async (t) => {
+            // (what they have paid for stays theirs)
             await t
-                .delete(userPassTable)
+                .update(userPassTable)
+                .set({ totalXp: 0, claimed: [], updatedAt: new Date() })
                 .where(
                     and(
                         eq(userPassTable.userId, user.id),
@@ -419,7 +422,10 @@ export const ModerationRouter = new Hono()
                 .where(
                     and(
                         eq(itemsTable.userId, user.id),
-                        eq(itemsTable.source, actualPass),
+                        inArray(itemsTable.source, [
+                            passUtil.source(actualPass, "free"),
+                            passUtil.source(actualPass, "paid"),
+                        ]),
                     ),
                 );
         });
@@ -441,7 +447,7 @@ export const ModerationRouter = new Hono()
         }
 
         await db.transaction(async (tx) => {
-            await incrementPassXp(tx, user.id, xp);
+            await addPassXp(tx, user.id, xp);
         });
 
         return c.json({ message: `Successfully gave ${xp} xp to ${slug}` }, 200);

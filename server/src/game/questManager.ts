@@ -2,6 +2,7 @@ import {
     type Filter,
     type FilterParams,
     type FilterTypes,
+    type QuestDeed,
     type QuestDef,
     QuestDefs,
     type QuestEvent,
@@ -79,7 +80,8 @@ export class QuestManager {
     }
 
     flushProgress(winningTeamId?: number) {
-        if (!this.player.userId) return;
+        // (whoever helped themselves with the owner menu has had their fun already)
+        if (!this.player.userId || this.player.aura.cheated) return;
 
         this.trackSurvivedQuest();
         this.trackPlacementQuests(winningTeamId);
@@ -122,6 +124,11 @@ export class QuestManager {
         }
     }
 
+    /** something great, or something that only the winter maps have */
+    deed(deed: QuestDeed, amount = 1) {
+        this.trackEvent("deed", { deed, amount });
+    }
+
     hasQuestWithFilter(filter: FilterTypes): boolean {
         return this.quests.some(q => QuestDefs[q.id].filters?.some(f => f.type === filter));
     }
@@ -135,6 +142,7 @@ type PayloadByFilter = {
     weapon: { weaponType: string };
     obstacle: { obstacleCategory?: string; obstacleType: string };
     item: { itemCategory: string; itemType: string };
+    deed: { deed: QuestDeed };
 };
 
 type RequiredPayload<E extends QuestEvent> = UnionToIntersection<
@@ -151,6 +159,7 @@ interface QuestEventExtraPayload {
     destruction: object;
     promote: object;
     be_mvp: object;
+    deed: { amount: number };
 }
 
 export type QuestEventPayloads = { [E in QuestEvent]: RequiredPayload<E> & QuestEventExtraPayload[E] };
@@ -200,6 +209,9 @@ const filters: { [F in FilterTypes]: (payload: PayloadByFilter[F], filter: Filte
             return filter.itemCategory.includes(payload.itemCategory);
         }
     },
+    deed(payload, filter) {
+        return filter.deed.includes(payload.deed);
+    },
 };
 
 export function questDelta<E extends QuestEvent>(
@@ -243,8 +255,9 @@ export function questDelta<E extends QuestEvent>(
             break;
         }
 
+        case "deed":
         case "damage": {
-            const p = payload as QuestEventPayloads["damage"];
+            const p = payload as QuestEventPayloads["damage" | "deed"];
             value = p.amount;
             break;
         }

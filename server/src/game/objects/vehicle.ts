@@ -507,10 +507,12 @@ export class Vehicle extends BaseGameObject {
                 this.vel = v2.mul(geyser.dir, GEYSER_SPEED);
                 this.airborne = GEYSER_AIRTIME;
                 this.geyserCooldown = 1.5;
+                this.driver?.questManager.deed("geyser");
             }
         }
 
         const dist = this.speed * dt;
+        this.driver?.questManager.deed("ride", dist);
         const steps = Math.max(1, Math.ceil(dist / 0.4));
         const reach = this.def.reach + dist + 0.5;
         const objs = this.game.grid.intersectCollider(

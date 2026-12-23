@@ -486,7 +486,7 @@ export class LoadoutDisplay {
 
         // Throw out an idle anim once in a while
         // (in the clearing they pose, and only show how a weapon swings when one is chosen)
-        const showing = !this.stage || this.stage.place === "loadout";
+        const showing = !this.stage || this.stage.place !== "lobby";
         this.activePlayer.silent = !showing;
         const swings = this.stage ? this.view === "melee" : this.view != "emote" && this.view != "crosshair";
         if (this.stage) {

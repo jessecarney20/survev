@@ -48,6 +48,7 @@ export class IceWallBarn {
         const near = thrower?.__type === ObjectType.Player && !thrower.dead && util.sameLayer(thrower.layer, layer);
         const centre = iceWallCentre(core.pos, dir, near ? thrower.pos : undefined);
         this.stats.walls++;
+        if (thrower?.__type === ObjectType.Player) thrower.questManager.deed("ice_wall");
         for (const spot of iceWallSpots(centre, dir)) {
             if (!this.hasRoom(spot.pos, layer)) continue;
             this.coming.push({ type: `ice_wall_${spot.shape}`, pos: spot.pos, layer, wait: spot.delay });

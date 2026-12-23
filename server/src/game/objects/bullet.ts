@@ -740,7 +740,7 @@ export class Bullet {
                 amount: this.damage * falloff,
                 dir: this.dir,
             });
-            if (obj.teamId !== shooter?.teamId) obj.cold.add(chill);
+            if (obj.teamId !== shooter?.teamId && obj.cold.add(chill)) shooter?.questManager.deed("freeze");
         }
     }
 

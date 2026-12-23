@@ -18,9 +18,11 @@ import { getHonoIp, verifyTurnsStile } from "./apiHelpers.ts";
 import { server } from "./apiServer.ts";
 import { deleteExpiredSessions, validateSessionToken } from "./auth/index.ts";
 import { rateLimitMiddleware, validateParams } from "./auth/middleware.ts";
+import { closeDatabase, copyDatabase } from "./db/index.ts";
 import type { SessionTableSelect, UsersTableSelect } from "./db/schema.ts";
 import { cleanupMarket } from "./economy/market.ts";
 import { cleanupRewards } from "./economy/wallet.ts";
+import { PaymentRouter } from "./routes/PaymentRouter.ts";
 import { cleanupOldLogs, isBanned } from "./routes/private/ModerationRouter.ts";
 import { PrivateRouter } from "./routes/private/private.ts";
 import { StatsRouter } from "./routes/stats/StatsRouter.ts";
@@ -41,6 +43,23 @@ process.on("uncaughtException", async (err) => {
 
     process.exit(1);
 });
+
+// The players' accounts are closed properly before it stops. (SIGHUP is a window that gets
+// closed on Windows. Elsewhere it is left alone, because nohup wants it to be ignored.)
+const STOP: NodeJS.Signals[] = ["SIGINT", "SIGTERM"];
+if (process.platform === "win32") STOP.push("SIGHUP", "SIGBREAK");
+for (const signal of STOP) {
+    process.once(signal, async () => {
+        const giveUp = setTimeout(() => process.exit(1), 3000);
+        try {
+            await closeDatabase();
+        } catch (err) {
+            server.logger.error("Failed to close the database", err);
+        }
+        clearTimeout(giveUp);
+        process.exit(0);
+    });
+}
 
 const app = new Hono();
 const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
@@ -81,6 +100,7 @@ app.use(
 
 app.route("/api/user/", UserRouter);
 app.route("/api/auth/", AuthRouter);
+app.route("/api/payments/", PaymentRouter);
 app.route("/api/", StatsRouter);
 app.route("/private/", PrivateRouter);
 
@@ -246,6 +266,7 @@ new Cron("0 0 * * *", async () => {
         await deleteExpiredSessions();
         await cleanupRewards();
         await cleanupMarket();
+        await copyDatabase();
         server.logger.info("Deleted old logs and expired sessions");
     } catch (err) {
         server.logger.error("Failed to run cleanup script", err);

@@ -58,10 +58,6 @@ export class ProfileUi {
             this.waitOnLogin(() => this.accountWindow.show());
             return false;
         });
-        $("#btn-pass-locked").on("click", () => {
-            this.accountWindow.show({ reason: this.localization.translate("account-reason-pass") });
-            return false;
-        });
 
         const loginSupported = !SDK.isAnySDK && proxy.anyLoginSupported();
 

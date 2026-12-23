@@ -270,6 +270,8 @@ export class ExplosionBarn {
 
                     const ori = (math.radToOri(playerRot) + math.radToOri(collRot) + 2) % 4;
 
+                    const { source } = explosion.damageParams;
+                    if (!obj.frozen && source?.__type === ObjectType.Player) source.questManager.deed("freeze");
                     obj.freeze(explosion.type, ori, def.freezeDuration);
                 }
                 if (def.dropRandomLoot) {

@@ -6916,7 +6916,7 @@ span.ui-stats-header-value {
     animation: rewards-rank 0.7s cubic-bezier(0.2, 1.7, 0.4, 1);
 }
 
-.rewards-new-rank .rewards-part:last-of-type small {
+.rewards-new-rank .rewards-part-aura small {
     color: #ffd45e;
     font-weight: 700;
 }

@@ -164,6 +164,34 @@ export interface ConfigType {
     passType: string;
 
     /**
+     * Selling the second row of the battle pass, for real money. See "Selling the battle pass" in PLAY_WITH_BOTS.md.
+     *
+     * Without the two keys nothing is for sale. They belong into survev-config.hjson, which stays on your
+     * computer: never write them into a file that goes to GitHub.
+     */
+    payments: {
+        /**
+         * From https://dashboard.stripe.com/apikeys. Begins with `sk_test_` (or `rk_test_`) while you try it
+         * out, with pretend cards, and with `sk_live_` (or `rk_live_`) when it is for real.
+         */
+        stripeSecretKey: string;
+        /**
+         * Begins with `whsec_`. Stripe shows it for the webhook that you point at
+         * https://your-site/api/payments/stripe
+         */
+        stripeWebhookSecret: string;
+        /** What the pass costs, in cents. */
+        passPrice: number;
+        /** Three letters, small: usd, eur, gbp... */
+        currency: string;
+        /**
+         * Everybody gets the pass by pressing the button, without paying: to try it all on your own computer.
+         * It has no effect as soon as there is a Stripe key.
+         */
+        testCheckout: boolean;
+    };
+
+    /**
      * Game tick rate.
      * Controls how many physics and logic ticks the game will try to process every second, defaults to 100.
      */

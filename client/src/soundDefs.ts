@@ -2033,6 +2033,19 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/ui/coins_01.mp3",
             volume: 0.7,
         },
+        // the battle pass: another level, a reward, and the second row (ui/passScreen.ts)
+        pass_level_01: {
+            path: "audio/ui/pass_level_01.mp3",
+            volume: 0.55,
+        },
+        pass_claim_01: {
+            path: "audio/ui/pass_claim_01.mp3",
+            volume: 0.7,
+        },
+        pass_premium_01: {
+            path: "audio/ui/pass_premium_01.mp3",
+            volume: 0.8,
+        },
         // aura gained or lost (ui/auraPopups.ts)
         aura_up_01: {
             path: "audio/ui/aura_up_01.mp3",

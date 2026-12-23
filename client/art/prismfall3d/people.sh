@@ -10,7 +10,7 @@ work="$(mktemp -d)"
 trap 'rm -r "$work"' EXIT
 names=("$@")
 if [ ${#names[@]} -eq 0 ]; then
-    mapfile -t names < <(cd "$here" && grep -hoP '^def \K(outfit|helmet|chest|backpack)\w+(?=\(\):)' people_outfits.py people_gear.py)
+    mapfile -t names < <(cd "$here" && grep -hoP '^def \K(outfit|helmet|chest|backpack)\w+(?=\(\):)' people_outfits.py people_season.py people_gear.py)
 fi
 parts=()
 for ((j = 0; j < jobs; j++)); do

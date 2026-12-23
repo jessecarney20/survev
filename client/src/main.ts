@@ -40,7 +40,8 @@ import { MarketWindow } from "./ui/marketWindow.ts";
 import Menu from "./ui/menu.ts";
 import { MenuModal } from "./ui/menuModal.ts";
 import { LoadoutDisplay } from "./ui/opponentDisplay.ts";
-import { Pass } from "./ui/pass.ts";
+import { PassCard } from "./ui/passCard.ts";
+import { PassScreen } from "./ui/passScreen.ts";
 import { ProfileUi } from "./ui/profileUi.ts";
 import { Rewards } from "./ui/rewards.ts";
 import { TeamMenu } from "./ui/teamMenu.ts";
@@ -81,7 +82,8 @@ export class Application {
     settingsSync!: SettingsSync;
     accountWindow!: AccountWindow;
     loadoutMenu!: LoadoutMenu;
-    pass!: Pass;
+    passScreen!: PassScreen;
+    passCard!: PassCard;
     profileUi!: ProfileUi;
 
     pingTest = new PingTest();
@@ -134,7 +136,6 @@ export class Application {
         this.settingsSync = new SettingsSync(this.config, this.account, () => this.showSettings());
         this.accountWindow = new AccountWindow(this.account, this.localization, this.settingsSync);
         this.loadoutMenu = new LoadoutMenu(this.account, this.localization);
-        this.pass = new Pass(this.account, this.loadoutMenu, this.localization);
         this.profileUi = new ProfileUi(
             this.account,
             this.localization,
@@ -154,6 +155,14 @@ export class Application {
             coins: () => wallet.mine ? market.show("mine") : this.showWallet(),
             aura: () => this.loadoutMenu.show("aura"),
         });
+        const signIn = (reason: string) => this.accountWindow.show({ reason });
+        this.passScreen = new PassScreen(this.account, this.localization, this.audioManager, signIn);
+        this.passCard = new PassCard(
+            this.account,
+            this.localization,
+            () => this.passScreen.show(),
+            () => signIn(this.localization.translate("account-reason-pass")),
+        );
         // on the results screen: "make an account and keep them"
         Rewards.onKeep = () => setTimeout(() => this.showWallet(), 300);
         this.siteInfo = new SiteInfo(this.config, this.localization);
@@ -324,9 +333,8 @@ export class Application {
                 this.teamMenu.leave();
             });
 
-            // hide pass and show news by default if login is unsupported
-            const loginSupported = !SDK.isAnySDK && proxy.anyLoginSupported();
-            if (loginSupported) {
+            // the news are there by default where nobody can have an account, and so no battle pass
+            if (!SDK.isAnySDK && proxy.anyLoginSupported() && PASS_TYPE) {
                 $("#news-wrapper").hide();
                 $("#pass-wrapper").show();
                 this.newsDisplayed = false;
@@ -339,22 +347,24 @@ export class Application {
 
             const currentNews = $("#news-current").data("date");
             const currentNewsTime = new Date(currentNews).getTime();
+            const newsRead = () => {
+                this.config.set("lastNewsTimestamp", currentNewsTime);
+                $(".js-news-alert").hide();
+            };
+            $(".account-details-button-news").on("click", newsRead);
             $(".right-column-toggle").on("click", () => {
                 if (this.newsDisplayed) {
                     $("#news-wrapper").fadeOut(250);
                     $("#pass-wrapper").fadeIn(250);
                 } else {
-                    this.config.set("lastNewsTimestamp", currentNewsTime);
-                    $(".news-toggle").find(".account-alert").css("display", "none");
+                    newsRead();
                     $("#news-wrapper").fadeIn(250);
                     $("#pass-wrapper").fadeOut(250);
                 }
                 this.newsDisplayed = !this.newsDisplayed;
             });
             const lastSeenNewsTime = this.config.get("lastNewsTimestamp")!;
-            if (currentNewsTime > lastSeenNewsTime) {
-                $(".news-toggle").find(".account-alert").css("display", "block");
-            }
+            if (currentNewsTime > lastSeenNewsTime) $(".js-news-alert").show();
             this.setDOMFromConfig();
             this.setAppActive(true);
             const domCanvas = document.querySelector<HTMLCanvasElement>("#cvs")!;
@@ -425,7 +435,10 @@ export class Application {
             };
             const onQuit = (errMsg?: GameWsDisconnectReason, toNextMatch = false) => {
                 if (this.game!.m_updatePass) {
-                    this.pass.scheduleUpdatePass(this.game!.m_updatePassDelay);
+                    setTimeout(
+                        () => this.account.loggedIn && this.account.getPass(true),
+                        this.game!.m_updatePassDelay * 1000,
+                    );
                 }
                 this.game!.free();
                 this.sharpness?.stop();
@@ -487,6 +500,8 @@ export class Application {
             }
 
             this.loadoutMenu.loadoutDisplay = this.loadoutDisplay;
+            this.passScreen.display = this.loadoutDisplay;
+            void this.passScreen.comeBack();
             this.lobby = new Lobby(
                 this.loadoutDisplay,
                 this.loadoutMenu,
@@ -1100,21 +1115,21 @@ export class Application {
         // LoadoutDisplay update
         if (this.active && this.loadoutDisplay && this.game && !this.game.initialized) {
             this.lobby!.update();
+            const { active: inPass } = this.passScreen;
             if (this.loadoutMenu.active || this.lobby!.on) {
                 if (!this.loadoutDisplay.initialized) {
                     this.loadoutDisplay.init();
                 }
-                this.loadoutDisplay.show(this.loadoutMenu.active ? "loadout" : "lobby");
+                this.loadoutDisplay.show(this.loadoutMenu.active ? "loadout" : inPass ? "pass" : "lobby");
+                this.passScreen.update();
                 this.loadoutDisplay.update(dt, this.hasFocus);
             } else {
                 this.loadoutDisplay.hide();
             }
         }
-        if (!this.active && this.loadoutMenu.active) {
-            this.loadoutMenu.hide();
-        }
-        if (this.active) {
-            this.pass?.update(dt);
+        if (!this.active) {
+            if (this.loadoutMenu.active) this.loadoutMenu.hide();
+            if (this.passScreen.active) this.passScreen.hide();
         }
         this.input!.flush();
     }

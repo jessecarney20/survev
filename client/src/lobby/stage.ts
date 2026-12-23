@@ -8,18 +8,18 @@ import { LobbyScene } from "./lobbyScene.ts";
 
 //
 // Your character in the clearing: where on the screen it stands, what it looks at, and what it
-// does when something happens. The start screen and the Loadout are two views of the same place:
-// going from one to the other moves the camera.
+// does when something happens. The start screen, the Loadout and the battle pass are views of the
+// same place: going from one to the other moves the camera.
 //
 
 /** what says where the character stands (css/lobby.css), and the window that it stands beside */
-const SPOTS = { lobby: "lobby-spot", loadout: "modal-content-left" } as const;
+const SPOTS = { lobby: "lobby-spot", loadout: "modal-content-left", pass: "pass-spot" } as const;
 export type Place = keyof typeof SPOTS;
 
 /** the light of the stone, unless a rare skin brings its own */
 const CYAN = 0x80eeff;
 
-const { exp, max, min, hypot, atan2, PI } = Math;
+const { exp, min, hypot, atan2, PI } = Math;
 
 /** eases in and out, and may be sent somewhere else at any time */
 class Glide {
@@ -92,7 +92,7 @@ export class LobbyStage {
             // (the page is not ready: in the middle)
             return this.goal ?? { x: width / 2, y: height * 0.8, unit: (height * 0.42) / TALL };
         }
-        if (this.place === "lobby") {
+        if (this.place !== "loadout") {
             return { x: box.left + box.width / 2, y: box.bottom, unit: box.height / TALL };
         }
         return besideWindow(width, height, box);
@@ -127,7 +127,7 @@ export class LobbyStage {
         const eye = awake
             ? { x: (mouse.x / width) * 2 - 1, y: (mouse.y / height) * 2 - 1 }
             : { x: 0, y: 0 };
-        this.dim += ((this.place === "lobby" ? 1 : 0.6) - this.dim) * (1 - exp(-dt * 5));
+        this.dim += ((this.place === "loadout" ? 0.6 : 1) - this.dim) * (1 - exp(-dt * 5));
         scene.update(dt, width, height, frame, eye, this.dim);
 
         // they look at the mouse, or at you
@@ -174,13 +174,5 @@ export class LobbyStage {
     /** whether this browser can show it */
     static get possible() {
         return people.supported;
-    }
-
-    /** where the character is on the screen, for a click on it */
-    hits(x: number, y: number) {
-        const { frame } = this;
-        if (!frame) return false;
-        const { unit } = frame;
-        return Math.abs(x - frame.x) < 1.35 * unit && y < frame.y + 0.3 * unit && y > max(0, frame.y - 3.4 * unit);
     }
 }

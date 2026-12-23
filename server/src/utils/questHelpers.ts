@@ -58,11 +58,11 @@ export const questHelpers = {
                 return false;
             }
 
-            if (nonNormalTeamModes.length > 0) {
-                const modeFilter = questDef.filters?.find(f => f.type === "team_mode");
-                if (modeFilter !== undefined && !nonNormalTeamModes.includes(modeFilter.mode)) {
-                    return false;
-                }
+            const modeFilter = questDef.filters?.find(f => f.type === "team_mode");
+            if (modeFilter !== undefined) {
+                // (nobody can come in the top of the duos where there are none)
+                if (!modes.some(m => m.teamMode === modeFilter.mode)) return false;
+                if (nonNormalTeamModes.length > 0 && !nonNormalTeamModes.includes(modeFilter.mode)) return false;
             }
 
             const incompatibleQuests = incompatibleQuestMap.get(questType);

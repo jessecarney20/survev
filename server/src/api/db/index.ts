@@ -1,4 +1,3 @@
-import { PGlite } from "@electric-sql/pglite";
 import { drizzle as drizzlePostgres, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -7,9 +6,12 @@ import path from "node:path";
 import pg from "pg";
 import { Config } from "../../config.ts";
 import { server } from "../apiServer.ts";
+import { DatabaseInUse, EmbeddedDatabase } from "./embedded.ts";
 import * as schema from "./schema.ts";
 
 type Database = NodePgDatabase<typeof schema>;
+
+let embedded: EmbeddedDatabase | undefined;
 
 function createPostgresDb(): Database {
     const poolConnection = new pg.Pool({
@@ -52,10 +54,21 @@ async function createEmbeddedDb(): Promise<Database> {
     // (another folder to try things out, without touching the players' accounts)
     const chosen = process.env.SURVEV_DATABASE_DIR || Config.database.embeddedDir;
     const dataDir = path.resolve(root, chosen ?? "user-data/database");
-    fs.mkdirSync(dataDir, { recursive: true });
 
-    const client = new PGlite(dataDir);
-    const embeddedDb = drizzlePglite({ client, schema });
+    try {
+        embedded = await EmbeddedDatabase.open(dataDir, server.logger, () => {
+            server.logger.error("Another server has taken over the players' accounts: stopping.");
+            process.exit(1);
+        });
+    } catch (err) {
+        if (!(err instanceof DatabaseInUse)) throw err;
+        server.logger.error(err.message);
+        process.exit(1);
+    }
+    // (before an update of the game changes anything in there)
+    await copyDatabase();
+
+    const embeddedDb = drizzlePglite({ client: embedded.client, schema });
 
     await migrate(embeddedDb, {
         migrationsFolder: path.join(root, "server", "src", "api", "db", "drizzle"),
@@ -64,6 +77,20 @@ async function createEmbeddedDb(): Promise<Database> {
 
     // both drivers expose the same query builder
     return embeddedDb as unknown as Database;
+}
+
+/** Puts a copy of the embedded database aside, if the newest is old. */
+export async function copyDatabase() {
+    try {
+        await embedded?.copy();
+    } catch (err) {
+        server.logger.error("Failed to put a copy of the players' accounts aside:", err);
+    }
+}
+
+/** Before the server stops. */
+export async function closeDatabase() {
+    await embedded?.close();
 }
 
 export const db: Database = Config.database.enabled && Config.database.embedded

@@ -281,6 +281,10 @@ body.lobby {
     background-image: url(/img/gui/tab-market.svg);
 }
 
+.lobby .account-details-top-buttons > .account-details-button-pass[class] {
+    background-image: url(/img/gui/tab-pass.svg);
+}
+
 .lobby .account-details-top-buttons > .account-details-button-stats[class] {
     background-image: url(/img/gui/tab-stats.svg);
 }
@@ -308,8 +312,18 @@ body.lobby {
 .lobby .account-alert-main {
     right: 14px;
     top: 2px;
-    width: 18px;
-    height: 18px;
+    width: 12px;
+    height: 12px;
+}
+
+.lobby .account-alert::before {
+    background-color: #ff4f58;
+}
+
+.lobby .account-alert::after {
+    background-color: #ff4f58;
+    box-shadow: 0 0 0 2px rgba(8, 17, 40, 0.9);
+    animation: none;
 }
 
 .lobby .account-overview {
@@ -388,7 +402,7 @@ body.lobby {
     box-shadow: 0 14px 40px rgba(2, 6, 20, 0.45);
 }
 
-.lobby #left-column .menu-block::before, .lobby #pass-block::before {
+.lobby #left-column .menu-block::before {
     content: none;
 }
 
@@ -619,7 +633,7 @@ body.lobby {
         --height: 188px;
         position: absolute;
         right: var(--edge);
-        top: 437px;
+        top: calc(112px + var(--column-high, 325px));
         background: none;
     }
 
@@ -643,9 +657,22 @@ body.lobby {
     }
 }
 
-@media (max-height: 735px) {
-    .lobby #ad-block-left {
-        display: none !important;
+.lobby.crowded #ad-block-left {
+    display: none !important;
+}
+
+/* (a low screen: the small print is one line under the menu) */
+@media (min-width: 1051px) and (max-height: 720px), (min-width: 851px) and (min-height: 501px) and (max-height: 720px) {
+    .lobby #start-bottom-middle {
+        bottom: 13px;
+        display: flex;
+        gap: 12px;
+        line-height: 16px;
+    }
+
+    .lobby #social-share-block-wrapper {
+        left: 372px;
+        bottom: 5px;
     }
 }
 
@@ -661,7 +688,7 @@ body.lobby {
 }
 
 /* -------- phones -------- */
-.lobby .account-details-button-quests {
+.account-details-button-news {
     display: none;
 }
 
@@ -787,9 +814,9 @@ body.lobby {
         display: none;
     }
 
-    .lobby .account-details-top-buttons > .account-details-button-quests[class] {
+    .lobby .account-details-top-buttons > .account-details-button-news[class] {
         display: block;
-        background-image: url(/img/gui/tab-quests.svg);
+        background-image: url(/img/gui/tab-news.svg);
     }
 
     .lobby .account-details-top-buttons > .account-details-button-wrapper[class]::after {
@@ -844,12 +871,31 @@ body.lobby {
         display: none !important;
     }
 
-    /* (the button "Quests" shows them where the character stands) */
-    .lobby #start-main.quests #right-column {
+    /* (the button "News" shows them where the character stands) */
+    .lobby #start-main.news #right-column {
         position: absolute;
         z-index: 1;
         display: block !important;
+        width: auto;
         margin: 0;
+    }
+
+    .lobby #start-main.news #news-wrapper {
+        display: block !important;
+        width: auto;
+        opacity: 1 !important;
+    }
+
+    .lobby #start-main.news #pass-wrapper, .lobby #start-main.news .right-column-toggle {
+        display: none !important;
+    }
+
+    .lobby #news-block {
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 14px 16px;
     }
 
     .lobby #lobby-name {
@@ -970,9 +1016,15 @@ body.lobby {
         bottom: 10px;
     }
 
-    .lobby #start-main.quests #right-column {
-        right: 74px;
+    .lobby #start-main.news #right-column {
+        left: calc(356px + var(--edge));
+        right: 78px;
         top: 56px;
+        bottom: 58px;
+    }
+
+    .lobby #start-main.news #news-wrapper {
+        height: 100%;
     }
 }
 
@@ -1026,10 +1078,15 @@ body.lobby {
         bottom: auto;
     }
 
-    .lobby #start-main.quests #right-column {
-        left: 50%;
-        top: 62px;
-        transform: translateX(-50%);
+    .lobby #start-main.news #right-column {
+        position: relative;
+        grid-row: 2;
+        margin: 6px 74px 12px 58px;
+        overflow: hidden;
+    }
+
+    .lobby #start-main.news #news-wrapper {
+        height: 100%;
     }
 
     /* the Loadout too: the window at the bottom, where the thumb is, and the character above it */
@@ -1075,5 +1132,21 @@ body.lobby {
         top: 8px;
         bottom: auto;
         height: calc(46vh - 24px);
+    }
+}
+
+/* (a narrow phone) */
+@media (max-width: 390px) and (orientation: portrait) {
+    .lobby #start-row-header, .theme-holiday.lobby #start-row-header {
+        width: 96px;
+        background-size: 96px;
+    }
+
+    .lobby #start-row-header::before {
+        width: 98px;
+    }
+
+    .lobby .account-name {
+        max-width: 72px;
     }
 }

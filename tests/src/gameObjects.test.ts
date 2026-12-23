@@ -172,6 +172,10 @@ describe.for(Object.entries(QuestDefs))("Quest %s", ([, quest]) => {
 
         test.for(quest.filters.map(f => [f, f.type] as const))("Filter $1", ([filter]) => {
             switch (filter.type) {
+                case "deed": {
+                    expect(filter.deed.length).toBeGreaterThan(0);
+                    break;
+                }
                 case "building": {
                     expect(filter.buildingType, "Building types should exist")
                         .toAllSatisfy(type => {
@@ -244,7 +248,7 @@ describe.for(Object.entries(QuestDefs))("Quest %s", ([, quest]) => {
 });
 
 describe.for(Object.entries(PassDefs))("Pass $0", ([, def]) => {
-    test.for(def.items)("Item $0", (item) => {
-        expect(item.item).toBeValidGameObj(["outfit", "melee", "emote", "heal_effect", "boost_effect"]);
+    test.for([...def.free, ...def.paid].filter((reward) => reward.item))("Item $item", ({ item }) => {
+        expect(item).toBeValidGameObj(["outfit", "melee", "emote", "heal_effect", "boost_effect", "aura"]);
     });
 });

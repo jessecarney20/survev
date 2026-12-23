@@ -2,15 +2,17 @@ import { and, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import z from "zod";
 import { QuestDefs } from "../../../../../shared/defs/gameObjects/questDefs.ts";
-import { type GetPassResponse } from "../../../../../shared/types/user.ts";
+import type { ClaimPassResponse, GetPassResponse, PassCheckoutResponse } from "../../../../../shared/types/user.ts";
 import { passUtil } from "../../../../../shared/utils/passUtil.ts";
 import { util } from "../../../../../shared/utils/util.ts";
 import { Config } from "../../../config.ts";
 import { questHelpers } from "../../../utils/questHelpers.ts";
 import { server } from "../../apiServer.ts";
-import { validateParams } from "../../auth/middleware.ts";
+import { rateLimitMiddleware, validateParams } from "../../auth/middleware.ts";
 import { db } from "../../db/index.ts";
 import { userPassTable, type UserPassTableSelect, userQuestTable, type UserQuestTableSelect } from "../../db/schema.ts";
+import { claimPass, passState } from "../../economy/pass.ts";
+import { checkoutPass, passOffer } from "../../economy/payments.ts";
 import type { Context } from "../../index.ts";
 
 // hardcoded for now
@@ -202,32 +204,11 @@ export const PassRouter = new Hono<Context>()
                 }
             }
 
-            if (pass.newItems) {
-                await db
-                    .update(userPassTable)
-                    .set({
-                        newItems: false,
-                        updatedAt: new Date(),
-                    })
-                    .where(
-                        and(
-                            eq(userPassTable.userId, user.id),
-                            eq(userPassTable.passType, pass.passType),
-                        ),
-                    );
-            }
-
-            const { level, xp } = passUtil.getPassLevelAndXp(pass.passType, pass.totalXp);
             return c.json<GetPassResponse>(
                 {
                     success: true,
-                    pass: {
-                        type: pass.passType,
-                        level,
-                        xp,
-                        unlocks: pass.unlocks || {},
-                        newItems: pass.newItems,
-                    },
+                    pass: passState(pass),
+                    offer: passOffer(),
                     quests: activeQuests.map((quest) => ({
                         idx: quest.idx,
                         type: quest.questType,
@@ -295,17 +276,18 @@ export const PassRouter = new Hono<Context>()
         return c.json({ success }, 200);
     })
     .post(
-        "/set_pass_unlock",
-        validateParams(z.object({
-            unlockType: z.string(),
-        })),
-        (c) => {
-            // survev has not social media
-            // trivial to add tho
-
-            return c.json({ success: true }, 200);
+        "/pass_claim",
+        validateParams(z.object({ keys: z.array(z.string().max(8)).min(1).max(200) })),
+        async (c) => {
+            return c.json<ClaimPassResponse>(await claimPass(c.get("user")!.id, c.req.valid("json").keys), 200);
         },
-    );
+    )
+    .post("/pass_checkout", rateLimitMiddleware(10, 60 * 1000), async (c) => {
+        // back to where they are now, as far as their browser tells: the site can have more than one address
+        const origin = c.req.header("origin") ?? "";
+        const site = /^https?:\/\/[\w.:[\]-]+$/.test(origin) ? origin : Config.oauthRedirectURI;
+        return c.json<PassCheckoutResponse>(await checkoutPass(c.get("user")!.id, site), 200);
+    });
 
 const questTypes = Object.keys(QuestDefs);
 const defaultQuestType = questTypes[0] || "quest_kills";

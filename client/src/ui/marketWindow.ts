@@ -19,7 +19,7 @@ import {
 import type { Account } from "../account.ts";
 import type { AudioManager } from "../audioManager.ts";
 import { wallet } from "../wallet.ts";
-import { coins, itemKind, itemName, itemPicture, rarityColor, rarityName } from "./itemCard.ts";
+import { coins, itemKind, itemName, itemPicture, rarityColor, rarityName, slotOf } from "./itemCard.ts";
 import type { LoadoutMenu } from "./loadoutMenu.ts";
 import type { Localization } from "./localization.ts";
 import { MenuModal } from "./menuModal.ts";
@@ -43,15 +43,6 @@ type Page =
     /** are you sure? */
     | { view: "confirm"; item: string; price: number; offer?: number }
     | { view: "bought"; item: string; price: number };
-
-/** which part of the loadout something goes to */
-const SLOTS: Record<string, "outfit" | "melee" | "aura" | "heal" | "boost"> = {
-    outfit: "outfit",
-    melee: "melee",
-    aura: "aura",
-    heal_effect: "heal",
-    boost_effect: "boost",
-};
 
 const KINDS = ["", "outfit", "aura", "melee", "emote", "effects"] as const;
 type Kind = (typeof KINDS)[number];
@@ -407,7 +398,7 @@ export class MarketWindow {
     private portrait(type: string) {
         const def = GameObjectDefs.typeToDef(type) as LoadoutItemDef;
         const lore = this.localization.translate(`game-${type}-lore`) || def.lore;
-        const slot = SLOTS[def.type];
+        const slot = slotOf(type);
         const box = $("<div/>", { class: "market-portrait" })
             .css("--rarity", rarityColor(rarityOf(type)))
             .append(
@@ -566,7 +557,7 @@ export class MarketWindow {
     }
 
     private boughtPage(type: string, price: number) {
-        const slot = SLOTS[GameObjectDefs.typeToDef(type).type];
+        const slot = slotOf(type);
         // (what is behind this page shows the old offers)
         this.pages = [this.pages[0], this.page];
         const buttons = [this.button("market-go-on", () => this.back())];

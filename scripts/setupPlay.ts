@@ -31,6 +31,8 @@ if (!config.database || (config.database.enabled === false && !config.database.h
 config.localAccounts ??= [{ username: "admin", password: "admin123", unlockAll: true }];
 // players make their own accounts with a name and a password
 config.accounts ??= { signUp: true };
+// the battle pass is free to buy here, to try it: with a Stripe key it costs money (PLAY_WITH_BOTS.md)
+config.payments ??= { testCheckout: true };
 // friends joining through the Cloudflare link all come from the same address
 config.rateLimitsEnabled ??= false;
 config.clientTheme ??= "holiday";

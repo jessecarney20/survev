@@ -288,7 +288,10 @@ export class UiManager {
         public inputBinds: InputBinds,
         public inputBindUi: InputBindUi,
     ) {
-        this.rewards = new Rewards(this.localization);
+        this.rewards = new Rewards(
+            this.localization,
+            () => audioManager.playSound("pass_level_01", { channel: "ui" }),
+        );
         this.roleMenuConfirm.on("click", (e) => {
             e.stopPropagation();
             this.roleSelected = this.roleDisplayed;

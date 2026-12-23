@@ -470,6 +470,6 @@ if __name__ == "__main__":
     out = os.path.join(ROOT, "client/public/img/prismfall/people-patterns.png")
     Image.fromarray(sheet).save(out, optimize=True)
     with open(os.path.join(ROOT, "client/src/people/patterns.json"), "w") as f:
-        json.dump(names, f, indent=4)
+        json.dump(names, f, indent=2)
         f.write("\n")
     print(len(names), "patterns", os.path.getsize(out), "bytes")

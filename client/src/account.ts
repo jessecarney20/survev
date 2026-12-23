@@ -1,7 +1,8 @@
-import type { PassState, QuestState } from "../../shared/types/user.ts";
+import type { PassOffer, PassState, QuestState } from "../../shared/types/user.ts";
 import { auraRank } from "../../shared/utils/aura.ts";
 import type { Item, ItemStatus } from "../../shared/utils/loadout.ts";
 import { type Loadout, loadout as loadouts } from "../../shared/utils/loadout.ts";
+import { type ClaimedPrize, passUtil } from "../../shared/utils/passUtil.ts";
 import { util } from "../../shared/utils/util.ts";
 import { api } from "./api.ts";
 import type { ConfigManager } from "./config.ts";
@@ -9,6 +10,7 @@ import { errorLogManager } from "./errorLogs.ts";
 import { helpers } from "./helpers.ts";
 import { offlineItems } from "./offline/items.ts";
 import { proxy } from "./proxy.ts";
+import type { PassNow } from "./ui/passView.ts";
 import { type GuestReward, wallet } from "./wallet.ts";
 
 import { hc } from "hono/client";
@@ -23,7 +25,7 @@ type AccountEventMap = {
     loadout: (loadout: Loadout) => void;
     items: (items: Item[]) => void;
     error: (error: string, reason?: string) => void;
-    pass: (pass: PassState, quests: QuestState[], resetRefresh: boolean) => void;
+    pass: (pass: PassState, quests: QuestState[]) => void;
 };
 
 /** the server keeps what guests earned for three days */
@@ -48,7 +50,9 @@ export class Account {
     loadout = loadouts.defaultLoadout();
     items: Item[] = [];
     quests: QuestState[] = [];
-    pass = {} as PassState;
+    /** (nothing before they are signed in) */
+    pass: PassState | undefined;
+    offer: PassOffer | undefined;
 
     router: UserRouter;
 
@@ -122,7 +126,10 @@ export class Account {
     }
 
     init() {
-        wallet.fetch = () => this.loadWallet();
+        wallet.fetch = () => {
+            this.loadWallet();
+            if (this.loggedIn) void this.getPass(false);
+        };
         wallet.keep = (waiting) => this.config.set("rewards", waiting);
         wallet.setWaiting(freshRewards(this.config.get("rewards")));
 
@@ -227,6 +234,7 @@ export class Account {
             if (err || !data.success) return;
             wallet.setWaiting([]);
             wallet.keep([]);
+            void this.getPass(false);
             const old = auraRank(wallet.now.bestAura).rank;
             wallet.set(data.wallet);
             if (auraRank(data.wallet.bestAura).rank > old) this.loadProfile();
@@ -320,48 +328,63 @@ export class Account {
         }
     }
 
-    getPass(tryRefreshQuests: boolean) {
-        this.fetchApi("get_pass", { json: { tryRefreshQuests } }, (err, res) => {
-            this.pass = {} as PassState;
-            this.quests = [];
-            if (err || !res.success) {
-                errorLogManager.storeGeneric("account", "get_pass_error");
-            } else {
-                this.pass = res.pass || {} as PassState;
-                this.quests = res.quests || [];
-                this.quests.sort((a, b) => {
-                    return a.idx - b.idx;
-                });
-                this.emit("pass", this.pass, this.quests, true);
-                if (this.pass?.newItems) {
-                    this.loadProfile();
-                }
-            }
-        });
+    //
+    // The battle pass
+    //
+
+    private setPass(pass: PassState) {
+        this.pass = pass;
+        wallet.setXp(pass.totalXp);
+        this.emit("pass", pass, this.quests);
     }
 
-    setPassUnlock(unlockType: string) {
-        this.fetchApi("set_pass_unlock", { json: { unlockType } }, (err, res) => {
-            if (err || !res.success) {
-                errorLogManager.storeGeneric("account", "set_pass_unlock_error");
-            } else {
-                this.getPass(false);
-            }
-        });
+    /** how far they are. A guest sees where they will be once they have an account */
+    get season(): PassNow & { xp: number } {
+        const type = this.pass?.type ?? PASS_TYPE;
+        const { xp } = wallet;
+        return {
+            type,
+            xp,
+            level: passUtil.getPassLevelAndXp(type, xp).level,
+            premium: !!this.pass?.premium,
+            claimed: this.pass?.claimed ?? [],
+        };
     }
 
-    refreshQuest(idx: number) {
-        this.fetchApi("refresh_quest", { json: { idx } }, (err, res) => {
-            if (err) {
-                errorLogManager.storeGeneric("account", "refresh_quest_error");
-                return;
-            }
-            if (res.success) {
-                this.getPass(false);
-            } else {
-                // Give the pass UI a chance to update quests
-                this.emit("pass", this.pass!, this.quests, false);
-            }
-        });
+    async getPass(tryRefreshQuests: boolean) {
+        const answer = await this.ask("get_pass", { json: { tryRefreshQuests } });
+        if (!answer?.success) {
+            errorLogManager.storeGeneric("account", "get_pass_error");
+            return;
+        }
+        this.quests = answer.quests.sort((a, b) => a.idx - b.idx);
+        this.offer = answer.offer;
+        this.setPass(answer.pass);
+    }
+
+    /** takes these rewards. What came of it, or nothing when it did not work */
+    async claimPass(keys: string[]): Promise<ClaimedPrize[] | undefined> {
+        const answer = await this.ask("pass_claim", { json: { keys } });
+        if (!answer?.success) return undefined;
+        wallet.set(answer.wallet);
+        this.setPass(answer.pass);
+        if (answer.got.some((one) => one.item)) this.loadProfile();
+        return answer.got;
+    }
+
+    /** the second row of rewards: the page where they pay for it, or none when it is theirs now */
+    async buyPass(): Promise<{ url?: string } | undefined> {
+        const answer = await this.ask("pass_checkout", {});
+        if (!answer || !("success" in answer) || !answer.success) return undefined;
+        if ("url" in answer) return { url: answer.url };
+        this.setPass(answer.pass);
+        return {};
+    }
+
+    /** another quest in place of this one */
+    async refreshQuest(idx: number) {
+        const answer = await this.ask("refresh_quest", { json: { idx } });
+        if (answer?.success) await this.getPass(false);
+        else if (this.pass) this.emit("pass", this.pass, this.quests);
     }
 }

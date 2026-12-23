@@ -42,17 +42,18 @@ export const heldMeleePicture = (name: string) => `melee-3d-${name}`;
 /** every skin: a portrait of the character (client/art/prismfall3d/people_icons.mjs), or the costume */
 // dprint-ignore
 export const Skins = [
-    "Airdrop", "AmethystDrifter", "Aqua", "Assault", "Aurora", "AuroraKnight", "Barrel", "Base", "BeachCamo",
-    "BlackIce", "BlueLeader", "BlueLeaderAged", "Bush", "BushRiver", "Camo", "CarbonFiber", "Casanova",
+    "Afterglow", "Airdrop", "AmethystDrifter", "Aqua", "Assault", "Aurora", "AuroraKnight", "Barrel", "Base",
+    "BeachCamo", "BlackIce", "BlueLeader", "BlueLeaderAged", "Bush", "BushRiver", "Camo", "CarbonFiber", "Casanova",
     "Chameleon", "Chrys", "Classless", "CobaltShell", "Coconut", "Coral", "Cowz", "Crab", "Crate", "DarkGloves",
-    "DarkShirt", "Demo", "DesertCamo", "Dev", "Elf", "Event", "Fahrenheit", "Fragtastic", "FrostGolem", "GD",
-    "Ghillie", "Gold", "HalloweenTree", "Heaven", "HolidaySweater", "Imperial", "Islander", "Jester", "KeyLime",
-    "Khaki", "LeafPile", "Lumber", "Maintainer", "Medic", "Meteor", "Mod", "Noir", "ObsidianGhost", "Oven",
-    "Parma", "ParmaPrestige", "Parrotfish", "Pastel", "Pineapple", "Potatoskin", "PrismWarden", "Prisoner",
-    "Pumpkin", "Rain", "Red", "RedLeader", "RedLeaderAged", "Refrigerator", "RoyalFortune", "Scout", "Sniper",
-    "Snow", "Soviet", "Spetsnaz", "SpringTree", "Stone", "Stump", "StumpAxe", "Table", "Tank", "Tarkhany",
-    "Toilet", "TreeSpooky", "Turkey", "Vending", "Verde", "WaterElem", "Wave", "Wheat", "White", "WoodBarrel",
-    "Woodland", "Woodpile", "WoodsCloak",
+    "DarkShirt", "Demo", "DesertCamo", "Dev", "Elf", "EmberFox", "Event", "Fahrenheit", "Fragtastic", "FrostGolem",
+    "GD", "Ghillie", "Gingerbread", "Gold", "HalloweenTree", "Heaven", "HolidaySweater", "Imperial", "Islander",
+    "Jester", "KeyLime", "Khaki", "Lamplighter", "LeafPile", "LongNight", "Lumber", "Maintainer", "Medic", "Meteor",
+    "Mod", "MountainCousin", "Noir", "ObsidianGhost", "Oven", "Parma", "ParmaPrestige", "Parrotfish", "Pastel",
+    "Pineapple", "PolarNap", "Potatoskin", "PrismWarden", "Prisoner", "Pumpkin", "Rain", "Red", "RedLeader",
+    "RedLeaderAged", "Refrigerator", "RoyalFortune", "Scout", "Sniper", "Snow", "SnowOwl", "Soviet", "Spetsnaz",
+    "SpringTree", "Stone", "Stump", "StumpAxe", "Table", "Tank", "Tarkhany", "Toilet", "TreeSpooky", "Turkey",
+    "Vending", "Verde", "WaterElem", "Wave", "Wheat", "White", "WindUpGuard", "WoodBarrel", "Woodland", "Woodpile",
+    "WoodsCloak",
 ];
 
 /** on the ground and in the menus */

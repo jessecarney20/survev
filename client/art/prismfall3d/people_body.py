@@ -385,6 +385,8 @@ def hair_curly(f, k, color, size=0.15):
     m = surf(color, rough=0.75, sheen=0.35, pat="wool", scale=(1.6, 1.6), kind=HAIR)
     rnd = random.Random(4)
     with f.on("head", "hair"):
+        # (what one sees between them is hair too)
+        k.cap(m, lambda az: -20 + 50 * max(0.0, math.cos(math.radians(az))) ** 0.8, lambda az, t: 0.03, sides=22, rows=6, lip=0.02, name="CurlCap")
         for i in range(34):
             z = 1 - (i + 0.5) / 34 * 1.25
             az = math.degrees(i * math.pi * (3 - math.sqrt(5)))

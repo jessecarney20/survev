@@ -21,6 +21,21 @@ export function itemKind(localization: Localization, type: string): string {
     return localization.translate(`kind-${GameObjectDefs.typeToDef(type).type}`);
 }
 
+/** which part of the loadout something goes to */
+const SLOTS = {
+    outfit: "outfit",
+    melee: "melee",
+    aura: "aura",
+    heal_effect: "heal",
+    boost_effect: "boost",
+} as const;
+export type WornSlot = (typeof SLOTS)[keyof typeof SLOTS];
+
+/** (nothing for emotes: they have several places) */
+export function slotOf(type: string): WornSlot | undefined {
+    return SLOTS[GameObjectDefs.typeToDef(type).type as keyof typeof SLOTS];
+}
+
 export function rarityName(localization: Localization, type: string): string {
     return localization.translate(`loadout-${RarityNames[rarityOf(type)]}`);
 }

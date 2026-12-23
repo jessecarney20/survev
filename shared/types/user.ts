@@ -1,4 +1,5 @@
 import { type Item, type Loadout } from "../utils/loadout.ts";
+import type { ClaimedPrize } from "../utils/passUtil.ts";
 import type { Wallet } from "./economy.ts";
 
 export type ProfileResponse =
@@ -40,10 +41,24 @@ export type UsernameResponse =
 
 export type PassState = {
     type: string;
+    /** all of it, since the pass began */
+    totalXp: number;
     level: number;
+    /** of the level they are in */
     xp: number;
-    unlocks: Record<string, boolean>;
-    newItems: boolean;
+    /** they have bought it */
+    premium: boolean;
+    /** what they have taken already (the keys of shared/utils/passUtil.ts) */
+    claimed: string[];
+};
+
+/** what the second row of the pass costs, and how somebody gets it */
+export type PassOffer = {
+    /** `test`: by pressing the button, to try it. `none`: it is not for sale here */
+    how: "stripe" | "test" | "none";
+    /** in cents */
+    price: number;
+    currency: string;
 };
 
 export type QuestState = {
@@ -60,4 +75,19 @@ export type GetPassResponse = {
     success: true;
     pass: PassState;
     quests: QuestState[];
+    offer: PassOffer;
 };
+
+export type ClaimPassResponse = {
+    success: true;
+    got: ClaimedPrize[];
+    pass: PassState;
+    wallet: Wallet;
+};
+
+export type PassCheckoutResponse =
+    /** the page where they pay */
+    | { success: true; url: string }
+    /** it is theirs already */
+    | { success: true; url?: undefined; pass: PassState }
+    | { success: false; error: "not_for_sale" | "failed" };

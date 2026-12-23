@@ -156,8 +156,8 @@ describe("what can be sold", () => {
     });
 
     test("everything out of the passes", () => {
-        for (const pass of Object.values(PassDefs)) {
-            for (const { item } of pass.items) expect(isTradable(item), item).toBe(true);
+        for (const { free, paid } of Object.values(PassDefs)) {
+            for (const { item } of [...free, ...paid]) if (item) expect(isTradable(item), item).toBe(true);
         }
     });
 

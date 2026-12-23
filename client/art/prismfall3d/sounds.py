@@ -472,6 +472,61 @@ def coins():
     return reverb(y, 0.7, 0.18)[: int(1.3 * SR)]
 
 
+def chimes(tt, notes, decay=4.5, loud=0.24):
+    """Small glass bells, one after the other: (when, which note, how loud)."""
+    y = np.zeros(len(tt))
+    for at, name, vol in notes:
+        hz = note_hz(name)
+        s = np.clip(tt - at, 0, None)
+        ring = np.sin(2 * np.pi * hz * s) + 0.42 * np.sin(2 * np.pi * hz * 2.0 * s) * np.exp(-s * 3)
+        ring += 0.22 * np.sin(2 * np.pi * hz * 5.4 * s) * np.exp(-s * 16)
+        y += np.where(tt >= at, ring * np.clip(s / 0.003, 0, 1) * np.exp(-s * decay), 0) * vol
+    return y * loud
+
+
+def pass_level():
+    """Another level of the battle pass: a quick run of four bells up to a bright one."""
+    tt = t(1.1)
+    y = chimes(tt, ((0.0, "G4", 0.7), (0.06, "B4", 0.7), (0.12, "D5", 0.8), (0.19, "G5", 1.1)), 5.0)
+    air = fft_filter(rng.standard_normal(len(tt)), 5000, 11000) * np.clip(tt / 0.16, 0, 1) * np.exp(-tt * 7) * 0.06
+    return reverb(y + air, 0.9, 0.22)[: int(1.4 * SR)]
+
+
+def pass_claim():
+    """A reward comes out: the lid pops, a rush of glitter, and a warm chord of bells."""
+    tt = t(1.5)
+    pop = np.sin(2 * np.pi * np.cumsum(120 + 420 * np.exp(-tt * 38)) / SR) * np.exp(-tt * 22) * 0.75
+    rush = fft_filter(rng.standard_normal(len(tt)), 2600, 9000)
+    rush *= np.clip((tt - 0.02) / 0.09, 0, 1) * np.exp(-np.clip(tt - 0.1, 0, None) * 6.5) * 0.17
+    y = pop + rush
+    y += chimes(tt, ((0.09, "C5", 0.9), (0.115, "E5", 0.8), (0.14, "G5", 0.8), (0.24, "C6", 1.0)), 3.6)
+    # glitter: many tiny bells, anywhere
+    for k in range(14):
+        at = 0.14 + rng.random() * 0.55
+        hz = 2600 + rng.random() * 3800
+        s = np.clip(tt - at, 0, None)
+        y += np.where(tt >= at, np.sin(2 * np.pi * hz * s) * np.exp(-s * 30), 0) * 0.05
+    return reverb(y, 1.1, 0.24)[: int(1.9 * SR)]
+
+
+def pass_premium():
+    """The second row of rewards opens: a low swell, two brass chords, and bells falling over them."""
+    tt = t(2.6)
+    y = np.zeros(len(tt))
+    for at, names, long, vol in ((0.0, ("F3", "C4", "F4", "A4"), 0.42, 0.8), (0.36, ("C3", "G3", "E4", "G4", "C5"), 1.9, 1.0)):
+        s = np.clip(tt - at, 0, None)
+        env = np.where(tt >= at, np.clip(s / 0.045, 0, 1) * np.exp(-np.clip(s - long * 0.45, 0, None) * 3.4), 0)
+        for name in names:
+            hz = note_hz(name) * (1 + 0.0025 * np.sin(2 * np.pi * 5.2 * tt))
+            phase = np.cumsum(hz) / SR
+            # (brass gets brighter the harder it is blown)
+            tone = sum(np.sin(2 * np.pi * phase * n) * np.clip(env * 1.25 - n * 0.055, 0, 1) / n ** 0.9 for n in range(1, 13))
+            y += tone * vol * 0.13
+    y += np.sin(2 * np.pi * np.cumsum(46 + 60 * np.exp(-np.clip(tt - 0.36, 0, None) * 9)) / SR) * np.where(tt >= 0.36, np.exp(-np.clip(tt - 0.36, 0, None) * 3.5), 0) * 0.5
+    y += chimes(tt, ((0.5, "C6", 0.8), (0.6, "G5", 0.7), (0.7, "E6", 0.8), (0.82, "C6", 0.6), (0.95, "G6", 0.7), (1.12, "C7", 0.6)), 3.0, 0.2)
+    return reverb(y, 1.5, 0.26)[: int(3.0 * SR)]
+
+
 def watch_wipe():
     """Watch mode's picture jumping: a soft rush of air going past, with a glint of bells."""
     dur = 0.75
@@ -1309,6 +1364,10 @@ if __name__ == "__main__":
         sys.exit()
     if sys.argv[1:] == ["coins"]:
         write_mp3(coins(), os.path.join(AUDIO, "ui", "coins_01.mp3"), "96k")
+        sys.exit()
+    if sys.argv[1:] == ["pass"]:
+        for name, sound in (("level", pass_level()), ("claim", pass_claim()), ("premium", pass_premium())):
+            write_mp3(sound, os.path.join(AUDIO, "ui", f"pass_{name}_01.mp3"), "96k")
         sys.exit()
     if sys.argv[1:] == ["geyser"]:
         write_mp3(geyser_whoosh(), os.path.join(AUDIO, "sfx", "geyser_whoosh_01.mp3"), "96k")

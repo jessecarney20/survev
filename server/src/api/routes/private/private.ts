@@ -17,11 +17,11 @@ import { leaderboardCache } from "../../cache/leaderboard.ts";
 import { db } from "../../db/index.ts";
 import { itemsTable, type MatchDataTable, matchDataTable, userQuestTable, usersTable } from "../../db/schema.ts";
 import { takeItem } from "../../economy/market.ts";
+import { addPassXp } from "../../economy/pass.ts";
 import { addCoins, rewardMatch } from "../../economy/wallet.ts";
 import type { Context } from "../../index.ts";
 import { MOCK_USER_ID } from "../user/auth/mock.ts";
 import { isBanned, logPlayerIPs, ModerationRouter } from "./ModerationRouter.ts";
-import { incrementPassXp } from "./passXp.ts";
 
 export const PrivateRouter = new Hono<Context>()
     .use(privateMiddleware)
@@ -198,7 +198,7 @@ export const PrivateRouter = new Hono<Context>()
 
                 if (xpGain <= 0) return;
 
-                await incrementPassXp(tx, userId, xpGain);
+                await addPassXp(tx, userId, xpGain);
             });
 
             return c.json({ success: true }, 200);

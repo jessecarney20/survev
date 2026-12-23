@@ -5,6 +5,7 @@ import type { MatchReward } from "../../game/auraTracker.ts";
 import { db } from "../db/index.ts";
 import { coinLedgerTable, itemsTable, matchRewardsTable, userWalletTable } from "../db/schema.ts";
 import { isUniqueViolation } from "../routes/user/auth/authUtils.ts";
+import { addPassXp } from "./pass.ts";
 
 //
 // Everybody's coins and aura. Coins only ever move through `addCoins`: it cannot take more
@@ -94,8 +95,8 @@ export async function getHistory(userId: string): Promise<CoinEntry[]> {
     }));
 }
 
-/** a match's coins and aura; after a good deal of them in one day the coins get fewer */
-async function pay(tx: Tx, userId: string, { coins, aura }: { coins: number; aura: number }) {
+/** a match's coins, aura and XP; after a good deal of them in one day the coins get fewer */
+async function pay(tx: Tx, userId: string, { coins, aura, xp }: { coins: number; aura: number; xp: number }) {
     const wallet = await lockWallet(tx, userId);
     const day = new Date().toISOString().slice(0, 10);
     const today = wallet.day === day ? wallet.dayCoins : 0;
@@ -107,6 +108,7 @@ async function pay(tx: Tx, userId: string, { coins, aura }: { coins: number; aur
         await addCoins(tx, userId, paid, "match");
     }
     await addAura(tx, userId, aura);
+    await addPassXp(tx, userId, xp);
     return paid;
 }
 

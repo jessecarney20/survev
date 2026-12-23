@@ -227,6 +227,7 @@ export class Husky extends BaseGameObject {
     }
 
     befriend(player: Player) {
+        player.questManager.deed("husky");
         this.owner = player;
         this.ownerId = player.__id;
         this.grief = null;

@@ -3,14 +3,13 @@ import $ from "jquery";
 
 import type { GameObjectDef } from "../../../shared/defs/gameObjectDefs.ts";
 import { EmoteCategory, type EmoteDef } from "../../../shared/defs/gameObjects/emoteDefs.ts";
-import { PassDefs } from "../../../shared/defs/gameObjects/passDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { EmoteSlot, Rarity } from "../../../shared/gameConfig.ts";
-import type { PassState } from "../../../shared/types/user.ts";
 import { AuraRanks } from "../../../shared/utils/aura.ts";
 import type { Item, LoadoutItemDef } from "../../../shared/utils/loadout.ts";
 import { type Crosshair, type Loadout, loadout } from "../../../shared/utils/loadout.ts";
 import { dailyShop, isTradable, shopDay } from "../../../shared/utils/market.ts";
+import { passUtil } from "../../../shared/utils/passUtil.ts";
 import { util } from "../../../shared/utils/util.ts";
 import type { Account } from "../account.ts";
 import { crosshair } from "../crosshair.ts";
@@ -273,7 +272,6 @@ export class LoadoutMenu {
         account.addEventListener("request", this.onRequest.bind(this));
         account.addEventListener("loadout", this.onLoadout.bind(this));
         account.addEventListener("items", this.onItems.bind(this));
-        account.addEventListener("pass", this.onPass.bind(this));
     }
 
     init() {
@@ -512,23 +510,6 @@ export class LoadoutMenu {
         if (this.active) {
             this.tryBeginConfirmingItems();
             this.selectCat(this.selectedCatIdx);
-        }
-    }
-
-    onPass(pass: PassState) {
-        // Show/hide the social media buttons based on whether we have
-        // unlocked them
-        const unlocks = ["facebook", "instagram", "youtube", "twitter"];
-        for (let i = 0; i < unlocks.length; i++) {
-            const unlockType = unlocks[i];
-            const hasUnlock = !!pass.unlocks[unlockType as keyof typeof pass.unlocks];
-            const el = $(`.customize-social-unlock[data-lock-reason='${unlockType}']`);
-            el.css({
-                display: hasUnlock ? "none" : "inline-block",
-            });
-            el.off("click").on("click", () => {
-                this.account.setPassUnlock(unlockType);
-            });
         }
     }
 
@@ -931,9 +912,9 @@ export class LoadoutMenu {
         }
         const inShop = dailyShop(shopDay(Date.now())).find((s) => s.item === type);
         if (inShop) return t("loadout-how-shop").replace("{0}", thousands(inShop.price));
-        const { items } = PassDefs[PASS_TYPE];
-        const level = items.find((reward) => reward.item === type)?.level;
-        return level ? t("loadout-how-pass").replace("{0}", String(level)) : t("loadout-how-market");
+        const prize = PASS_TYPE ? passUtil.prizes(PASS_TYPE).find((p) => p.item === type) : undefined;
+        if (!prize) return t("loadout-how-market");
+        return t(`loadout-how-pass-${prize.track}`).replace("{0}", String(prize.level));
     }
 
     updateSlot(parent: JQuery<HTMLElement>, img: string, type: string) {

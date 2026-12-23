@@ -6,6 +6,7 @@ import {
     index,
     integer,
     json,
+    jsonb,
     pgTable,
     primaryKey,
     serial,
@@ -226,6 +227,10 @@ export const userPassTable = pgTable(
         totalXp: integer("total_xp").notNull().default(0),
         unlocks: json("unlocks").notNull().default({}).$type<Record<string, boolean>>(),
         newItems: boolean("new_items").notNull().default(false),
+        /** they have bought it, so the second row of rewards is theirs too */
+        premium: boolean("premium").notNull().default(false),
+        /** the keys of the rewards they have taken (shared/utils/passUtil.ts) */
+        claimed: jsonb("claimed").notNull().default([]).$type<string[]>(),
         createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     },
@@ -233,6 +238,32 @@ export const userPassTable = pgTable(
 );
 
 export type UserPassTableSelect = typeof userPassTable.$inferSelect;
+
+/** what somebody paid for with money (server/src/api/economy/payments.ts) */
+export const purchasesTable = pgTable(
+    "purchases",
+    {
+        /** the payment provider's name for it: however often they tell us, it only counts once */
+        id: text("id").primaryKey(),
+        provider: text("provider").notNull(),
+        // (somebody may delete their account, but not what the books say)
+        userId: text("user_id").references(() => usersTable.id, { onDelete: "set null", onUpdate: "cascade" }),
+        /** the pass it was for */
+        product: text("product").notNull(),
+        /** in cents */
+        amount: integer("amount").notNull(),
+        currency: text("currency").notNull(),
+        /** what a refund goes by */
+        payment: text("payment").notNull().default(""),
+        state: text("state").notNull().default("paid").$type<"paid" | "refunded">(),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (table) => [
+        index("idx_purchases_user").on(table.userId),
+        index("idx_purchases_payment").on(table.payment),
+    ],
+);
 
 export const userQuestTable = pgTable(
     "user_quest",

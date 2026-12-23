@@ -6,10 +6,11 @@ import { auraRank, AuraRanks, PayKinds } from "../../../shared/utils/aura.ts";
 import { helpers } from "../helpers.ts";
 import { wallet } from "../wallet.ts";
 import type { Localization } from "./localization.ts";
+import { XpMeter } from "./xpMeter.ts";
 
 //
-// What the match paid, on the results screen: the coins and what they are for, the aura and
-// how far it is to the next one.
+// What the match paid, on the results screen: the coins and what they are for, the aura and how
+// far it is to the next one, and the XP for the battle pass.
 //
 
 const NOTES: Record<RewardState, string> = {
@@ -30,7 +31,11 @@ export class Rewards {
     private frame = 0;
     private stop: (() => void) | undefined;
 
-    constructor(private readonly localization: Localization) {}
+    constructor(
+        private readonly localization: Localization,
+        /** another level of the battle pass */
+        private readonly onLevel: () => void,
+    ) {}
 
     private t(key: string, ...sub: string[]) {
         let text = this.localization.translate(key);
@@ -65,7 +70,7 @@ export class Rewards {
         const bar = $("<i/>");
         const auraLine = $("<small/>");
         elem.append(
-            $("<div/>", { class: "rewards-part" })
+            $("<div/>", { class: "rewards-part rewards-part-aura" })
                 .append(badge)
                 .append(
                     $("<div/>").append($("<div/>", { class: "rewards-sum" }).append(aura, this.t("aura-word")))
@@ -73,6 +78,16 @@ export class Rewards {
                         .append(auraLine),
                 ),
         );
+        const xp = nothing || !PASS_TYPE ? 0 : paid.xp;
+        const meter = xp > 0 ? new XpMeter(this.localization, this.onLevel) : undefined;
+        if (meter) {
+            meter.show(PASS_TYPE, before.xp);
+            elem.append(
+                meter.elem.addClass("rewards-part rewards-pass").prepend(
+                    $("<div/>", { class: "rewards-sum" }).append($("<b/>", { text: `+${thousands(xp)}` }), "XP"),
+                ),
+            );
+        }
         const note = $("<div/>", { class: "rewards-note" });
         const noteKey = NOTES[paid.state];
         if (noteKey) note.text(this.t(noteKey));
@@ -111,9 +126,14 @@ export class Rewards {
         };
         show(0);
         const start = performance.now() + delay;
+        let counted = false;
         const run = () => {
             const k = Math.min(1, Math.max(0, (performance.now() - start) / 1400));
             show(1 - (1 - k) ** 3);
+            if (k > 0 && !counted) {
+                counted = true;
+                meter?.show(PASS_TYPE, Math.max(before.xp + xp, wallet.xp));
+            }
             if (k < 1) this.frame = requestAnimationFrame(run);
         };
         this.frame = requestAnimationFrame(run);
@@ -124,6 +144,8 @@ export class Rewards {
             if (paid.state === RewardState.Saved && came > 0 && came < paid.coins) {
                 note.text(this.t("rewards-tired", thousands(came))).appendTo(elem);
             }
+            // (quests that this match finished bring some more)
+            if (counted && wallet.xp > before.xp + xp) meter?.show(PASS_TYPE, wallet.xp);
         });
         this.elem = elem;
         return elem;
