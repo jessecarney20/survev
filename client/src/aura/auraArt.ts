@@ -25,6 +25,8 @@ export interface AuraMood {
     high?: number;
     /** just the half behind them, for slow computers */
     simple?: boolean;
+    /** how much is seen of the half in front of them, 0..1: a portrait is about who wears it */
+    front?: number;
 }
 
 /** how much there is of it, and how high it goes, at each level */
@@ -201,7 +203,7 @@ export class AuraArt {
             const { uniforms } = mesh.shader;
             uniforms.uTime = this.time;
             uniforms.uPower = Math.min(1, this.power + this.burst * 0.4);
-            uniforms.uFade = mood.alpha * Math.min(1, (this.power + this.burst) * 6);
+            uniforms.uFade = mood.alpha * Math.min(1, (this.power + this.burst) * 6) * (i === 1 ? mood.front ?? 1 : 1);
             uniforms.uHigh = high;
             uniforms.uWide = wide;
             uniforms.uDusk = mood.dusk;

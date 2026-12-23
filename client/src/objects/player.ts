@@ -2128,7 +2128,7 @@ export class Player implements AbstractObject {
         const portrait = this.isLoadoutAvatar ? tipped(PORTRAIT, person.stance.heading) : undefined;
         this.glowUp = portrait ? portrait.line * (1 - portrait.flat) * PLAN : 0;
         // there at its best, but the one that everybody starts with must not hide the skin
-        const shown = type === "aura_spark" ? 1 : MAX_AURA_LEVEL;
+        const shown = type === "aura_spark" ? 2 : MAX_AURA_LEVEL;
         glow.update(dt, {
             type,
             level: this.isLoadoutAvatar ? shown : this.m_netData.m_auraLevel,
@@ -2138,6 +2138,7 @@ export class Player implements AbstractObject {
             flat: portrait?.flat,
             high: portrait?.high,
             simple: perfMode.enabled,
+            front: this.isLoadoutAvatar ? 0.4 : undefined,
         });
         renderer.addPIXIObj(glow.under, this.renderLayer, this.renderZOrd - 0.1, this.renderZIdx);
         renderer.addPIXIObj(glow.over, this.renderLayer, this.renderZOrd + 0.1, this.renderZIdx);
