@@ -3,20 +3,26 @@ import $ from "jquery";
 
 import type { GameObjectDef } from "../../../shared/defs/gameObjectDefs.ts";
 import { EmoteCategory, type EmoteDef } from "../../../shared/defs/gameObjects/emoteDefs.ts";
+import { PassDefs } from "../../../shared/defs/gameObjects/passDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { EmoteSlot, Rarity } from "../../../shared/gameConfig.ts";
 import type { PassState } from "../../../shared/types/user.ts";
+import { AuraRanks } from "../../../shared/utils/aura.ts";
 import type { Item, LoadoutItemDef } from "../../../shared/utils/loadout.ts";
 import { type Crosshair, type Loadout, loadout } from "../../../shared/utils/loadout.ts";
+import { dailyShop, isTradable, shopDay } from "../../../shared/utils/market.ts";
 import { util } from "../../../shared/utils/util.ts";
 import type { Account } from "../account.ts";
 import { crosshair } from "../crosshair.ts";
 import { device } from "../device.ts";
 import { helpers } from "../helpers.ts";
 import { SDK } from "../sdk/sdk.ts";
+import { wallet } from "../wallet.ts";
 import type { Localization } from "./localization.ts";
 import { MenuModal } from "./menuModal.ts";
 import type { LoadoutDisplay } from "./opponentDisplay.ts";
+import { RarityColors, RarityNames } from "./rarity.ts";
+import { thousands } from "./rewards.ts";
 
 function emoteSlotToDomElem(e: Exclude<EmoteSlot, EmoteSlot.Count>) {
     const emoteSlotToDomId = {
@@ -110,6 +116,8 @@ interface ItemInfo {
     idx: number;
     subcat: EmoteCategory;
     outerDiv: JQuery<HTMLElement> | null;
+    /** they do not have it yet: how to get it */
+    locked?: string;
 }
 
 // use itemInfo?
@@ -144,6 +152,11 @@ export class LoadoutMenu {
             loadoutType: "outfit",
             gameType: "outfit",
             categoryImage: "img/gui/loadout-outfit.svg",
+        },
+        {
+            loadoutType: "aura",
+            gameType: "aura",
+            categoryImage: "img/gui/loadout-aura.svg",
         },
         {
             loadoutType: "melee",
@@ -185,6 +198,9 @@ export class LoadoutMenu {
 
     emotesLoaded = false;
     selectedCatIdx = 0;
+    private firstCat = 0;
+    /** something they do not have yet is on the character, just to look at */
+    private triedOn = false;
     selectedCatItems: ItemInfo[] = [];
     equippedItems: EquippedItem[] = [];
 
@@ -360,9 +376,22 @@ export class LoadoutMenu {
         }
     }
 
-    show() {
+    /**
+     * @param loadoutType which part of it to begin with
+     * @param item something in it to look at
+     */
+    show(loadoutType: LoadoutMenu["categories"][number]["loadoutType"] = "outfit", item?: string) {
         this.init();
+        this.firstCat = Math.max(0, this.categories.findIndex((cat) => cat.loadoutType === loadoutType));
         this.modal.show();
+        const wanted = item && this.selectedCatItems.find((info) => info.type === item);
+        if (!wanted || !wanted.outerDiv) return;
+        if (wanted.locked) this.tryOn(wanted.outerDiv);
+        else {
+            this.selectItem(wanted.outerDiv);
+            this.updateLoadoutFromDOM();
+        }
+        wanted.outerDiv[0].scrollIntoView({ block: "center" });
     }
 
     hide() {
@@ -409,7 +438,7 @@ export class LoadoutMenu {
                 this.localAckItems.push(item);
             }
         }
-        this.selectCat(0);
+        this.selectCat(this.firstCat);
         this.tryBeginConfirmingItems();
         $("#start-bottom-right, #start-main").fadeOut(200);
         $("#background").hide();
@@ -420,6 +449,7 @@ export class LoadoutMenu {
 
     onHide() {
         this.active = false;
+        this.takeOff();
         if (loadout.modified(this.loadout, this.account.loadout)) {
             this.account.setLoadout(this.loadout);
         }
@@ -587,11 +617,20 @@ export class LoadoutMenu {
                     || objDef.name!,
                 category: objDef.type,
             };
+            const left = this.localPendingConfirm.length;
             const svg = helpers.getSvgFromGameType(currentNewItem.type);
             const imageUrl = `url(${svg})`;
             const transform = helpers.getCssTransformFromGameType(currentNewItem.type);
             setTimeout(() => {
-                $("#modal-item-confirm-name").html(itemInfo.displayName);
+                $("#modal-item-confirm-name").text(itemInfo.displayName);
+                $("#new-item-rarity").text(
+                    this.localization.translate(`loadout-${RarityNames[itemInfo.rarity as Rarity]}`),
+                );
+                $("#new-item-all").toggle(left > 0);
+                document.getElementById("modal-item-confirm")!.style.setProperty(
+                    "--rarity",
+                    RarityColors[itemInfo.rarity as Rarity],
+                );
                 $("#modal-item-confirm-image-inner").css({
                     "background-image": imageUrl,
                     transform,
@@ -626,7 +665,9 @@ export class LoadoutMenu {
         this.selectableSlots.on("mouseup", (e) => {
             const elem = e.currentTarget;
 
-            if (!$(elem).hasClass("customize-list-item-locked")) {
+            if ($(elem).hasClass("customize-list-item-locked")) {
+                this.tryOn($(elem));
+            } else {
                 if (this.itemSelected && !$(elem).hasClass("customize-list-item")) {
                     this.itemSelected = false;
                     return;
@@ -793,44 +834,12 @@ export class LoadoutMenu {
             loadoutType: selectedItem.loadoutType,
             subcat: selectedItem.subcat,
         };
-        this.modalCustomizeItemName.html(this.selectedItem.displayName!);
+        this.takeOff();
         const source = this.localization.translate(`loadout-${selectedItem.displaySource}`)
             || this.localization.translate(`${selectedItem.displaySource}`)
             || this.selectedItem.displaySource;
-        const sourceTxt = `${this.localization.translate("loadout-acquired")}: ${source}`;
-        this.modalCustomizeItemSource.html(sourceTxt);
+        this.describe(selectedItem, `${this.localization.translate("loadout-acquired")}: ${source}`);
 
-        // Use the 2nd line on emotes to display the subcategory
-        const emoteSubcatNames = {
-            [EmoteCategory.Locked]: this.localization.translate("emote-subcat-locked"),
-            [EmoteCategory.Faces]: this.localization.translate("emote-subcat-faces"),
-            [EmoteCategory.Food]: this.localization.translate("emote-subcat-food"),
-            [EmoteCategory.Animals]: this.localization.translate("emote-subcat-animals"),
-            [EmoteCategory.Logos]: this.localization.translate("emote-subcat-logos"),
-            [EmoteCategory.Other]: this.localization.translate("emote-subcat-other"),
-            [EmoteCategory.Flags]: this.localization.translate("emote-subcat-flags"),
-            [EmoteCategory.Default]: this.localization.translate("emote-subcat-default"),
-        };
-        const localizedLore = selectedItem.loadoutType == "emote"
-            ? `${this.localization.translate("loadout-category")}: ${emoteSubcatNames[selectedItem.subcat]}`
-            : this.selectedItem.displayLore;
-        this.modalCustomizeItemLore.html(localizedLore!);
-        const rarityNames = ["stock", "common", "uncommon", "rare", "epic", "mythic"];
-        const Rarities = [
-            "#c5c5c5",
-            "#c5c5c5",
-            "#12ff00",
-            "#00deff",
-            "#f600ff",
-            "#d96100",
-        ];
-        const localizedRarity = this.localization.translate(
-            `loadout-${rarityNames[this.selectedItem.rarity!]}`,
-        );
-        this.modalCustomizeItemRarity.html(localizedRarity);
-        this.modalCustomizeItemRarity.css({
-            color: Rarities[this.selectedItem.rarity!],
-        });
         if (this.selectedItem.loadoutType == "emote") {
             this.highlightedSlots.css({
                 display: "block",
@@ -839,7 +848,7 @@ export class LoadoutMenu {
         }
 
         // Highlight clicked item
-        this.selectableSlots.removeClass("customize-list-item-selected");
+        this.selectableSlots.removeClass("customize-list-item-selected customize-list-item-tried");
         if (isListItem) {
             selector.addClass("customize-list-item-selected");
         } else {
@@ -868,6 +877,70 @@ export class LoadoutMenu {
             this.localAckItems.splice(itemIdx, 1);
             this.setCategoryAlerts();
         }
+    }
+
+    /** the name and all that, above and below the list */
+    private describe(item: ItemInfo | EquippedItem, source: string) {
+        this.modalCustomizeItemName.html(item.displayName);
+        this.modalCustomizeItemSource.html(source);
+
+        // Use the 2nd line on emotes to display the subcategory
+        const emoteSubcatNames = {
+            [EmoteCategory.Locked]: this.localization.translate("emote-subcat-locked"),
+            [EmoteCategory.Faces]: this.localization.translate("emote-subcat-faces"),
+            [EmoteCategory.Food]: this.localization.translate("emote-subcat-food"),
+            [EmoteCategory.Animals]: this.localization.translate("emote-subcat-animals"),
+            [EmoteCategory.Logos]: this.localization.translate("emote-subcat-logos"),
+            [EmoteCategory.Other]: this.localization.translate("emote-subcat-other"),
+            [EmoteCategory.Flags]: this.localization.translate("emote-subcat-flags"),
+            [EmoteCategory.Default]: this.localization.translate("emote-subcat-default"),
+        };
+        const localizedLore = item.loadoutType == "emote"
+            ? `${this.localization.translate("loadout-category")}: ${emoteSubcatNames[item.subcat]}`
+            : item.displayLore;
+        this.modalCustomizeItemLore.html(localizedLore ?? "");
+        const localizedRarity = this.localization.translate(
+            `loadout-${RarityNames[item.rarity as Rarity]}`,
+        );
+        this.modalCustomizeItemRarity.html(localizedRarity);
+        this.modalCustomizeItemRarity.css({
+            color: RarityColors[item.rarity as Rarity],
+        });
+    }
+
+    /** the character shows what it would look like */
+    private tryOn(elem: JQuery<HTMLElement>) {
+        const item = this.selectedCatItems[elem.data("idx")];
+        this.selectableSlots.removeClass("customize-list-item-selected customize-list-item-tried");
+        elem.addClass("customize-list-item-tried");
+        this.describe(item, item.locked!);
+        this.triedOn = true;
+        this.modalCustomize.addClass("modal-customize-trying");
+        if (this.loadoutDisplay?.initialized) {
+            this.loadoutDisplay.setLoadout({ ...this.loadout, [item.loadoutType]: item.type });
+        }
+    }
+
+    private takeOff() {
+        if (!this.triedOn) return;
+        this.triedOn = false;
+        this.modalCustomize.removeClass("modal-customize-trying");
+        if (this.loadoutDisplay?.initialized) this.loadoutDisplay.setLoadout(this.loadout);
+    }
+
+    /** what it takes to get something */
+    private howToGet(type: string) {
+        const t = (key: string) => this.localization.translate(key);
+        const rank = AuraRanks.find((r) => r.item === type);
+        if (rank) {
+            const have = wallet.mine ? wallet.now.aura : wallet.waitingAura;
+            return t("loadout-how-aura").replace("{0}", thousands(rank.from)).replace("{1}", thousands(have));
+        }
+        const inShop = dailyShop(shopDay(Date.now())).find((s) => s.item === type);
+        if (inShop) return t("loadout-how-shop").replace("{0}", thousands(inShop.price));
+        const { items } = PassDefs[PASS_TYPE];
+        const level = items.find((reward) => reward.item === type)?.level;
+        return level ? t("loadout-how-pass").replace("{0}", String(level)) : t("loadout-how-market");
     }
 
     updateSlot(parent: JQuery<HTMLElement>, img: string, type: string) {
@@ -919,6 +992,20 @@ export class LoadoutMenu {
         } else {
             this.equippedItems[slotIdx] = {} as EquippedItem;
         }
+    }
+
+    private lockedItems(gameType: string, owned: Item[]): Item[] {
+        const have = new Set(owned.map((item) => item.type));
+        const place = (type: string) => {
+            const rank = AuraRanks.findIndex((r) => r.item === type);
+            return rank < 0 ? AuraRanks.length : rank;
+        };
+        const rarity = (type: string) => (GameObjectDefs.typeToDef(type) as LoadoutItemDef).rarity ?? 0;
+        return GameObjectDefs.getAllTypes()
+            .filter((type) => GameObjectDefs.typeToDef(type).type === gameType && !have.has(type))
+            .filter((type) => gameType === "aura" || isTradable(type))
+            .sort((a, b) => place(a) - place(b) || rarity(a) - rarity(b))
+            .map((type) => ({ type, source: "", timeAcquired: 0, status: loadout.ItemStatus.Ackd }));
     }
 
     selectCat(catIdx: number) {
@@ -1002,11 +1089,16 @@ export class LoadoutMenu {
             return source;
         };
 
+        // (they see what else there is, except where the list is long enough as it is)
+        const locked = category.gameType === "emote" ? [] : this.lockedItems(category.gameType, loadoutItems);
+        this.takeOff();
+
         this.selectedCatItems = [];
         let loadoutItemDiv: JQuery<HTMLElement> | "" = "";
         const listItems = $("<div/>");
-        for (let i = 0; i < loadoutItems.length; i++) {
-            const item = loadoutItems[i];
+        for (let i = 0; i < loadoutItems.length + locked.length; i++) {
+            const isLocked = i >= loadoutItems.length;
+            const item = isLocked ? locked[i - loadoutItems.length] : loadoutItems[i];
             const objDef = GameObjectDefs.typeToDef(item.type) as LoadoutItemDef;
 
             const itemInfo: ItemInfo = {
@@ -1020,18 +1112,21 @@ export class LoadoutMenu {
                 idx: i,
                 subcat: (objDef as EmoteDef).category,
                 outerDiv: null,
+                locked: isLocked ? this.howToGet(item.type) : undefined,
             };
 
             // Create div for emote customization list
             const outerDiv = $("<div/>", {
-                class: "customize-list-item customize-list-item-unlocked",
+                class: `customize-list-item customize-list-item-${isLocked ? "locked" : "unlocked"}`,
                 "data-idx": i,
             });
 
             const svg = helpers.getSvgFromGameType(item.type);
             const transform = helpers.getCssTransformFromGameType(item.type);
             const innerDiv = $("<div/>", {
-                class: `customize-item-image${objDef.type === "outfit" ? " customize-item-portrait" : ""}`,
+                class: `customize-item-image${
+                    objDef.type === "outfit" || objDef.type === "aura" ? " customize-item-portrait" : ""
+                }`,
                 css: {
                     "background-image": `url(${svg})`,
                     transform,

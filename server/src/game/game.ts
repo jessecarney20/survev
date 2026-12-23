@@ -5,6 +5,7 @@ import { math } from "../../../shared/utils/math.ts";
 import { Config } from "../config.ts";
 import { ServerLogger } from "../utils/logger.ts";
 import { type FindGamePrivateBody, type ServerGameConfig } from "../utils/types.ts";
+import type { MatchReward } from "./auraTracker.ts";
 import { BotBarn } from "./botBarn.ts";
 import { ClientBarn } from "./client.ts";
 import { Director } from "./director.ts";
@@ -447,6 +448,7 @@ export class Game {
             // forcefully flush progress, because after this point, any unsynced updates are lost
             for (const player of this.playerBarn.players) {
                 player.questManager.flushProgress(this.winningTeamId);
+                player.aura.settle(this.winningTeamId);
             }
             this.updateData();
             this.replay.finish();
@@ -507,6 +509,10 @@ export class Game {
     updateData() {}
     protected _saveGameToDatabase() {}
     sendQuestProgress(_userId: string, _progress: Array<{ id: string; delta: number }>) {}
+    /** coins and aura go to people's accounts: not where there are none */
+    paysRewards = false;
+    sendReward(_reward: MatchReward) {}
+    giveCoins(_userId: string, _coins: number) {}
 
     /**
      * Steps the game X seconds in the future

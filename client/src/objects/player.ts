@@ -4,6 +4,7 @@ import type { LootDef } from "../../../shared/defs/gameObjectDefs.ts";
 import type { BoostDef, HealDef } from "./../../../shared/defs/gameObjects/gearDefs.ts";
 import type { GunDef } from "../../../shared/defs/gameObjects/gunDefs.ts";
 import { type MeleeDef } from "../../../shared/defs/gameObjects/meleeDefs.ts";
+import type { OutfitDef } from "../../../shared/defs/gameObjects/outfitDefs.ts";
 import type { CookImg, ThrowableDef, ThrowableHandImgKey } from "../../../shared/defs/gameObjects/throwableDefs.ts";
 import type { ObstacleDef } from "../../../shared/defs/mapObjects/obstacles/obstacleDefs.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../../shared/defs/register.ts";
@@ -16,6 +17,7 @@ import {
     type PlayerInfo,
     type PlayerStatus,
 } from "../../../shared/net/updateMsg.ts";
+import { MAX_AURA_LEVEL } from "../../../shared/utils/aura.ts";
 import { coldet } from "../../../shared/utils/coldet.ts";
 import { collider } from "../../../shared/utils/collider.ts";
 import { collisionHelpers } from "../../../shared/utils/collisionHelpers.ts";
@@ -25,6 +27,7 @@ import { assert, util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import { Animations, Bones, IdlePoses, Pose } from "../animData.ts";
 import type { AudioManager } from "../audioManager.ts";
+import { AuraArt } from "../aura/auraArt.ts";
 import type { Camera } from "../camera.ts";
 import type { DebugRendererOpts } from "../config.ts";
 import { lights } from "../daylight.ts";
@@ -38,7 +41,8 @@ import type { InputBinds } from "./../inputBinds.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
 import { people } from "../people/people.ts";
-import { Person } from "../people/person.ts";
+import { Person, PLAN, PORTRAIT } from "../people/person.ts";
+import { tipped } from "../people/pose.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import { depthInTheAir, sizeInTheAir, SKY_LAYER } from "../sleighFlight.ts";
@@ -393,6 +397,7 @@ export class Player implements AbstractObject {
         }>;
         m_dropState: DropState;
         m_dropSeat: number;
+        m_auraLevel: number;
     };
 
     m_localData!: {
@@ -422,6 +427,10 @@ export class Player implements AbstractObject {
     /** a Frost Geyser's jump: seconds left in the air (just a look; the server moves them) */
     geyserJump = 0;
     onGeyser = false;
+    /** the aura they have on (aura/auraArt.ts); how much of it there is, and how far up on the screen */
+    readonly glow = new AuraArt();
+    private glowFade = 0;
+    private glowUp = 0;
     /** what they ride on, set each frame before the players (vehicle.ts) */
     vehicle: Vehicle | null = null;
     /** in the Snowcat's hatch: behind armour, with both hands on the cannon */
@@ -599,6 +608,7 @@ export class Player implements AbstractObject {
             m_perks: [],
             m_dropState: DropState.None,
             m_dropSeat: 0,
+            m_auraLevel: 0,
         };
         this.dropTime = 0;
         this.dropSeatPos = null;
@@ -616,11 +626,13 @@ export class Player implements AbstractObject {
 
         this.playAnim(Anim.None, -1);
         this.person.reset();
+        this.glow.reset();
     }
 
     m_free() {
         this.container.visible = false;
         this.person.hide();
+        this.glow.hide();
         this.auraContainer.visible = false;
         for (const emitter of this.useItemEmitters) {
             emitter.stop();
@@ -700,6 +712,7 @@ export class Player implements AbstractObject {
             }
             this.m_netData.m_dropState = data.dropState;
             this.m_netData.m_dropSeat = data.dropSeat;
+            this.m_netData.m_auraLevel = data.auraLevel;
             if (data.animSeq != this.anim.seq) {
                 this.playAnim(data.animType, data.animSeq);
             }
@@ -1628,6 +1641,7 @@ export class Player implements AbstractObject {
             person.move(dt, this);
             renderer.addPIXIObj(person.shadow, this.renderLayer, Z_SHADOW, this.renderZIdx);
         }
+        this.wearAura(dt, playerInfo.loadout.aura, renderer);
 
         renderer.addPIXIObj(
             this.auraContainer,
@@ -1643,6 +1657,7 @@ export class Player implements AbstractObject {
             || (this.layer & 1) == 0;
 
         this.auraContainer.visible = Boolean(!this.m_netData.m_dead && auraLayerMatch);
+        this.glow.under.visible = this.glow.over.visible = !!auraLayerMatch;
 
         renderer.addPIXIObj(
             this.container,
@@ -1668,6 +1683,10 @@ export class Player implements AbstractObject {
         this.container.visible = !this.m_netData.m_dead;
         this.auraContainer.position.set(screenPos.x, screenPos.y);
         this.auraContainer.scale.set(screenScale, screenScale);
+        for (const half of [this.glow.under, this.glow.over]) {
+            half.position.set(screenPos.x, screenPos.y - this.glowUp * screenScale);
+            half.scale.set(screenScale, screenScale);
+        }
 
         if (IS_DEV && debug.players) {
             debugLines.addCircle(this.m_pos, this.m_rad, 0xff0000, 0);
@@ -2093,6 +2112,35 @@ export class Player implements AbstractObject {
         const figure = people.dress(this, team);
         this.bodyEffectSprite.renderable = !figure;
         if (figure) { for (const sprite of this.flatSprites) sprite.visible = false; }
+    }
+
+    /** The aura they have on stands round them: the far side of it behind them, the near one before them. */
+    private wearAura(dt: number, type: string, renderer: Renderer) {
+        const { glow, person } = this;
+        if (renderer.canvasMode) return;
+        const outfit = GameObjectDefs.typeToDefSafe(this.m_netData.m_outfit) as OutfitDef | undefined;
+        // (nobody dressed up as a barrel wants to be the barrel that burns)
+        const off = this.m_netData.m_dead || this.downed || this.vehicle || this.aloft || this.geyserJump > 0
+            || this.submersion > 0.02 || outfit?.obstacleType || outfit?.ghillie;
+        this.glowFade += ((off ? 0 : 1) - this.glowFade) * (1 - Math.exp(-dt * (off ? 14 : 5)));
+
+        // in the Loadout they are tipped back, to be seen from the front
+        const portrait = this.isLoadoutAvatar ? tipped(PORTRAIT, person.stance.heading) : undefined;
+        this.glowUp = portrait ? portrait.line * (1 - portrait.flat) * PLAN : 0;
+        // there at its best, but the one that everybody starts with must not hide the skin
+        const shown = type === "aura_spark" ? 1 : MAX_AURA_LEVEL;
+        glow.update(dt, {
+            type,
+            level: this.isLoadoutAvatar ? shown : this.m_netData.m_auraLevel,
+            alpha: this.glowFade * this.auraViewFade,
+            dusk: lights.dusk,
+            pos: this.isLoadoutAvatar ? undefined : this.m_visualPos,
+            flat: portrait?.flat,
+            high: portrait?.high,
+            simple: perfMode.enabled,
+        });
+        renderer.addPIXIObj(glow.under, this.renderLayer, this.renderZOrd - 0.1, this.renderZIdx);
+        renderer.addPIXIObj(glow.over, this.renderLayer, this.renderZOrd + 0.1, this.renderZIdx);
     }
 
     updateAura(dt: number, isActivePlayer: boolean, activePlayer: Player) {

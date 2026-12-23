@@ -25,7 +25,7 @@ import {
     type Input,
     type InventoryItem,
 } from "../../../../shared/gameConfig.ts";
-import { BOT_DIFFICULTIES } from "../../../../shared/net/editMsg.ts";
+import { BOT_DIFFICULTIES, helpsYourself } from "../../../../shared/net/editMsg.ts";
 import * as net from "../../../../shared/net/net.ts";
 import { ObjectType } from "../../../../shared/net/objectSerializeFns.ts";
 import { type Circle, coldet } from "../../../../shared/utils/coldet.ts";
@@ -37,6 +37,7 @@ import { v2, type Vec2 } from "../../../../shared/utils/v2.ts";
 import { Config } from "../../config.ts";
 import { validateUserName } from "../../utils/badWords.ts";
 import { IDAllocator } from "../../utils/IDAllocator.ts";
+import { AuraTracker } from "../auraTracker.ts";
 import { saveBotCount, saveBotDifficulty } from "../botSettings.ts";
 import { Client } from "../client.ts";
 import { Cold } from "../cold.ts";
@@ -718,6 +719,11 @@ export class Player extends BaseGameObject {
     dropState = DropState.None;
     dropSeat = 0;
     dropTime = 0;
+
+    /** how far their aura has grown (auraTracker.ts) */
+    get auraLevel() {
+        return this.aura.level;
+    }
     dropVel = v2.create(0, 0);
     /** the wind that carries them past roofs and rocks */
     dropPull = v2.create(0, 0);
@@ -1211,6 +1217,7 @@ export class Player extends BaseGameObject {
 
         this.game.playerBarn.killLeader = this;
         this.game.playerBarn.killLeaderDirty = true;
+        this.aura.add("leader");
 
         if (this.game.map.sniperMode) {
             // promote to the role on savannah
@@ -1413,6 +1420,7 @@ export class Player extends BaseGameObject {
         outfit: "outfitBase",
         heal: "heal_basic",
         boost: "boost_basic",
+        aura: "aura_spark",
         emotes: [...GameConfig.defaultEmoteLoadout],
     };
 
@@ -1423,6 +1431,7 @@ export class Player extends BaseGameObject {
     damageTaken = 0;
     damageDealt = 0;
     questManager = new QuestManager(this);
+    aura = new AuraTracker(this);
 
     // infinity since we aren't dead yet ;)
     // this is used for sorting and getting player ranks
@@ -1809,6 +1818,7 @@ export class Player extends BaseGameObject {
 
                         target.setDirty();
                         target.setGroupStatuses();
+                        if (target !== this) this.aura.add("revive");
                     });
                 }
 
@@ -2698,6 +2708,7 @@ export class Player extends BaseGameObject {
         const winningTeamId = this.game.winningTeamId;
 
         this.questManager.flushProgress(winningTeamId);
+        this.aura.settle(winningTeamId);
 
         const aliveCount = this.game.modeManager.aliveCount();
         const teamRank = winningTeamId == this.teamId ? 1 : aliveCount + 1;
@@ -2808,6 +2819,7 @@ export class Player extends BaseGameObject {
 
         this.healEffect = false;
         this.lastStandEffect = false;
+        const inIce = this.cold.frozen;
         this.cold.clear();
         this.boostDirty = true;
         this.inventoryDirty = true;
@@ -2862,6 +2874,8 @@ export class Player extends BaseGameObject {
                     mode: this.game.teamMode,
                     role: killCreditSource.role,
                 });
+
+                killCreditSource.aura.killed(this, params, inIce);
 
                 if (killCreditSource.isKillLeader) {
                     this.game.playerBarn.killLeaderDirty = true;
@@ -3170,6 +3184,10 @@ export class Player extends BaseGameObject {
             }
         }
 
+        this.aura.died(params);
+        const left = this.game.modeManager.aliveCount();
+        for (const player of this.game.playerBarn.livingPlayers) player.aura.outlived(left);
+
         // Check for game over
         this.game.checkGameOver();
 
@@ -3177,6 +3195,8 @@ export class Player extends BaseGameObject {
         this.game.updateData();
 
         this.questManager.flushProgress();
+        // (friends who went before them were waiting for this)
+        for (const player of this.group?.players ?? [this]) player.aura.settle();
     }
 
     getIntersectingBuildings(): Set<string> {
@@ -4542,6 +4562,9 @@ export class Player extends BaseGameObject {
         if (isItemInLoadout(loadout.boost, "boost_effect")) {
             this.loadout.boost = loadout.boost;
         }
+        if (isItemInLoadout(loadout.aura, "aura")) {
+            this.loadout.aura = loadout.aura;
+        }
 
         const emotes = loadout.emotes;
         for (let i = 0; i < emotes.length; i++) {
@@ -4665,6 +4688,7 @@ export class Player extends BaseGameObject {
     processEditMsg(msg: net.EditMsg) {
         const isOwner = isOwnerKey(msg.ownerKey);
         if (!Config.debug.allowEditMsg && !isOwner) return;
+        if (helpsYourself(msg)) this.aura.cheated = true;
 
         if (isOwner) {
             if (msg.healSelf) {
@@ -4693,6 +4717,7 @@ export class Player extends BaseGameObject {
             if (msg.summon === "ice_dragon") this.game.iceDragon.arrive();
             if (msg.summon === "frost_golem") this.game.frostGolem.wake();
             if (msg.summon === "husky") this.game.huskyBarn.call(this);
+            if (msg.giveCoins && this.userId) this.game.giveCoins(this.userId, 1000);
             this.debug.autoFire = msg.autoFire;
             if (msg.botCount !== 255) {
                 saveBotCount(msg.botCount);

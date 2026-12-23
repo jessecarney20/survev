@@ -177,6 +177,7 @@ function emptyPending() {
         maxGearNew: false,
         giveGun: "",
         summon: "",
+        giveCoins: false,
     };
 }
 
@@ -374,6 +375,7 @@ class OwnerMenu {
                 <button data-ride="snowmobile_turbo">Turbo snowmobile</button>
                 <button data-ride="snowcat" class="gold">Snowcat</button>
                 <button data-summon="husky" class="gold">Husky</button>
+                <button id="om-coins" title="For the market. You need to be signed in.">1,000 coins</button>
             </div>
             <div class="row"><select id="om-role"><option value="">Remove role</option>${
             roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
@@ -511,6 +513,7 @@ class OwnerMenu {
             };
         }
         action("om-max", () => (this.pending.maxGear = true));
+        action("om-coins", () => (this.pending.giveCoins = true));
         action("om-max-new", () => (this.pending.maxGearNew = true));
         for (const btn of el.querySelectorAll<HTMLButtonElement>("button.gun")) {
             btn.onclick = () => {
@@ -600,6 +603,7 @@ class OwnerMenu {
         msg.maxGearNew = p.maxGearNew;
         msg.giveGun = p.giveGun;
         msg.summon = p.summon;
+        msg.giveCoins = p.giveCoins;
 
         this.pending = emptyPending();
         return msg;

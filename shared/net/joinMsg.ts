@@ -12,6 +12,7 @@ export class JoinMsg implements AbstractMsg {
         melee: "",
         heal: "",
         boost: "",
+        aura: "",
         emotes: [] as string[],
     };
 
@@ -30,6 +31,7 @@ export class JoinMsg implements AbstractMsg {
         s.writeGameType(this.loadout.melee);
         s.writeGameType(this.loadout.heal);
         s.writeGameType(this.loadout.boost);
+        s.writeGameType(this.loadout.aura);
 
         s.writeArray(this.loadout.emotes, 8, (emote) => {
             s.writeGameType(emote);
@@ -49,6 +51,7 @@ export class JoinMsg implements AbstractMsg {
         this.loadout.melee = s.readGameType();
         this.loadout.heal = s.readGameType();
         this.loadout.boost = s.readGameType();
+        this.loadout.aura = s.readGameType();
 
         this.loadout.emotes = s.readArray(8, () => {
             return s.readGameType();

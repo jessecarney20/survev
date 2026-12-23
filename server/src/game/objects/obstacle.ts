@@ -520,6 +520,7 @@ export class Obstacle extends BaseGameObject {
         }
 
         if (def.airdropCrate && this.interactedBy) {
+            this.interactedBy.aura.openedCrate(this.type);
             this.interactedBy.questManager.trackEvent("airdrop_unlocked", {
                 obstacleType: this.type,
                 obstacleCategory: def.category,

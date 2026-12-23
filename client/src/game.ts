@@ -71,6 +71,7 @@ import type { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
 import { SleighFlight } from "./sleighFlight.ts";
 import type { Mood, Soundtrack } from "./soundtrack.ts";
+import { AuraPopups } from "./ui/auraPopups.ts";
 import { BossBar } from "./ui/bossBar.ts";
 import type { Localization } from "./ui/localization.ts";
 import { ownerMenu } from "./ui/ownerMenu.ts";
@@ -78,6 +79,7 @@ import { Speedometer } from "./ui/speedometer.ts";
 import { Touch } from "./ui/touch.ts";
 import { RESULTS_DELAY, UiManager } from "./ui/ui.ts";
 import { UiManager2 } from "./ui/ui2.ts";
+import { wallet } from "./wallet.ts";
 import { WatchMode } from "./watchMode.ts";
 
 export interface Ctx {
@@ -111,6 +113,7 @@ export class Game {
     m_damageFeedback!: DamageFeedback;
     m_killStreak!: KillStreak;
     m_announcer!: Announcer;
+    m_auraPopups!: AuraPopups;
     m_matchEvents!: MatchEvents;
     /** the whole match on the map, next to the results */
     m_replay!: MatchReplay;
@@ -301,6 +304,8 @@ export class Game {
         this.m_bulletBarn.onLocalHurt = (dir) => this.m_damageFeedback.hurt(dir);
         // (nothing across your results)
         this.m_announcer = new Announcer(() => !!this.m_uiManager?.displayingStats);
+        this.m_auraPopups = new AuraPopups(this.m_localization, this.m_audioManager);
+        wallet.paid = undefined;
         this.m_killStreak = new KillStreak(this.m_audioManager, this.m_announcer);
         this.m_matchEvents = new MatchEvents(this.m_audioManager, this.m_announcer);
         this.m_replay = new MatchReplay(this.m_localization);
@@ -647,6 +652,7 @@ export class Game {
             this.m_audioManager.stopAll();
             this.m_killStreak.reset();
             this.m_announcer.clear();
+            this.m_auraPopups.clear();
             this.m_matchEvents.reset();
             this.m_replay.free();
             this.m_blizzard.reset();
@@ -1350,6 +1356,7 @@ export class Game {
             this.m_renderer,
         );
         this.m_decalBarn.m_update(dt, this.m_camera, this.m_renderer);
+        this.m_auraPopups.update(dt);
         this.m_uiManager.m_update(
             dt,
             this.m_activePlayer,
@@ -2158,6 +2165,19 @@ export class Game {
                         }
                     }
                 }
+                break;
+            }
+            case net.MsgType.Aura: {
+                const msg = new net.AuraMsg();
+                msg.deserialize(stream);
+                this.m_auraPopups.add(msg.event, msg.total);
+                break;
+            }
+            case net.MsgType.Rewards: {
+                const msg = new net.RewardsMsg();
+                msg.deserialize(stream);
+                wallet.matchPaid(msg);
+                this.m_uiManager.placeRewards();
                 break;
             }
             case net.MsgType.PlayerStats: {

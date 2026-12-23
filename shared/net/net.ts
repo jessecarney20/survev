@@ -305,6 +305,10 @@ export enum MsgType {
     Dragon,
     /** how the Frost Golem is doing */
     Boss,
+    /** you gained some aura, or lost some */
+    Aura,
+    /** what the match paid */
+    Rewards,
 }
 
 export enum PickupMsgType {
@@ -323,6 +327,7 @@ export class UpdatePassMsg {
 }
 
 export { AliveCountsMsg } from "./aliveCountsMsg.ts";
+export { AuraMsg, RewardsMsg, RewardState } from "./auraMsg.ts";
 export { BossMsg, DragonMsg } from "./dragonMsg.ts";
 export { DropItemMsg } from "./dropItemMsg.ts";
 export { EditMsg } from "./editMsg.ts";

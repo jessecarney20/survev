@@ -652,6 +652,13 @@ export class DayCycle {
                 add(1e6 + b.__id * 16 + k, 0, lamp.pos, b.layer, lamp.rad, 0xffc673, 0.95, getLampTexture());
             }
         }
+        // whoever wears an aura shines in its colour
+        for (const p of players) {
+            if (!p.active || p.glow.light < 0.05) continue;
+            const shine = Math.min(1.2, p.glow.light);
+            const flicker = 0.92 + 0.08 * Math.sin(this.time * 11 + p.__id * 2.3);
+            add(7e6 + p.__id, p.__id, p.m_visualPos, p.layer, 4 + 5 * shine, p.glow.color, 0.75 * shine * flicker);
+        }
         // from high up: no roof in the way, and nothing to throw a shadow
         for (const [id, g] of lights.glows) {
             add(5e6 + id, 0, g.pos, 0, g.rad, g.color, g.intensity, getLightTexture(), 0, true);

@@ -16,6 +16,8 @@ import { getRedisClient } from "../../cache/index.ts";
 import { leaderboardCache } from "../../cache/leaderboard.ts";
 import { db } from "../../db/index.ts";
 import { itemsTable, type MatchDataTable, matchDataTable, userQuestTable, usersTable } from "../../db/schema.ts";
+import { takeItem } from "../../economy/market.ts";
+import { addCoins, rewardMatch } from "../../economy/wallet.ts";
 import type { Context } from "../../index.ts";
 import { MOCK_USER_ID } from "../user/auth/mock.ts";
 import { isBanned, logPlayerIPs, ModerationRouter } from "./ModerationRouter.ts";
@@ -203,6 +205,44 @@ export const PrivateRouter = new Hono<Context>()
         },
     )
     .post(
+        "/match_reward",
+        databaseEnabledMiddleware,
+        validateParams(
+            z.object({
+                code: z.string().uuid(),
+                userId: z.string().nullable(),
+                gameId: z.string().min(1).max(64),
+                coins: z.number().int().min(0).max(5000),
+                aura: z.number().int().min(-1000).max(20000),
+                xp: z.number().int().min(0).max(5000),
+            }),
+        ),
+        async (c) => {
+            await rewardMatch(c.req.valid("json"));
+            return c.json({ success: true }, 200);
+        },
+    )
+    // (the owner menu's button knows who it is; by hand it is easier with the slug of their stats page)
+    .post(
+        "/give_coins",
+        databaseEnabledMiddleware,
+        validateParams(z.object({
+            userId: z.string().max(64).optional(),
+            slug: z.string().max(64).optional(),
+            coins: z.number().int().min(1).max(100_000),
+        })),
+        async (c) => {
+            const { userId, slug, coins } = c.req.valid("json");
+            const user = await db.query.usersTable.findFirst({
+                where: userId ? eq(usersTable.id, userId) : eq(usersTable.slug, slug ?? ""),
+                columns: { id: true },
+            });
+            if (!user) return c.json({ message: "User not found" }, 200);
+            await db.transaction((tx) => addCoins(tx, user.id, coins, "owner"));
+            return c.json({ message: `${coins} coins given` }, 200);
+        },
+    )
+    .post(
         "/give_item",
         databaseEnabledMiddleware,
         validateParams(zGiveItemParams),
@@ -265,9 +305,7 @@ export const PrivateRouter = new Hono<Context>()
                 return c.json({ message: "User not found" }, 200);
             }
 
-            await db
-                .delete(itemsTable)
-                .where(and(eq(itemsTable.userId, user.id), eq(itemsTable.type, item)));
+            await db.transaction((tx) => takeItem(tx, user.id, item));
 
             return c.json({ message: `Item "${item}" removed from ${slug}` }, 200);
         },

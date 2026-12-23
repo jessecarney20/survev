@@ -1,4 +1,5 @@
 import { type Item, type Loadout } from "../utils/loadout.ts";
+import type { Wallet } from "./economy.ts";
 
 export type ProfileResponse =
     | {
@@ -20,6 +21,9 @@ export type ProfileResponse =
         };
         loadout: Loadout;
         items: Item[];
+        wallet: Wallet;
+        /** how many of their offers in the market found a buyer since they last looked */
+        sold: number;
     };
 
 export type UsernameResponse =

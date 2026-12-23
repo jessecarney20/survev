@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import type { AuraDef } from "../defs/gameObjects/auraDefs.ts";
 import type { CrosshairDef } from "../defs/gameObjects/crosshairDefs.ts";
 import type { EmoteDef } from "../defs/gameObjects/emoteDefs.ts";
 import type { HealEffectDef } from "../defs/gameObjects/healEffectDefs.ts";
@@ -27,7 +28,7 @@ export enum ItemStatus {
     Ackd,
 }
 
-export type LoadoutItemDef = OutfitDef | MeleeDef | EmoteDef | HealEffectDef | CrosshairDef;
+export type LoadoutItemDef = OutfitDef | MeleeDef | EmoteDef | HealEffectDef | CrosshairDef | AuraDef;
 
 export const loadout = {
     ItemStatus,
@@ -61,6 +62,7 @@ export const loadout = {
             melee: getGameType("melee", mergedLoadout.melee, "fists"),
             heal: getGameType("heal_effect", mergedLoadout.heal, "heal_basic"),
             boost: getGameType("boost_effect", mergedLoadout.boost, "boost_basic"),
+            aura: getGameType("aura", mergedLoadout.aura, "aura_spark"),
             player_icon: getGameType("emote", mergedLoadout.player_icon, ""),
             crosshair: {
                 type: getGameType(
@@ -106,7 +108,7 @@ export const loadout = {
             emotes: [],
             ...userLoadout as Partial<Loadout>,
         } as Loadout;
-        const itemsToCheck = ["outfit", "melee", "heal", "boost", "player_icon"] as const;
+        const itemsToCheck = ["outfit", "melee", "heal", "boost", "aura", "player_icon"] as const;
 
         itemsToCheck.forEach((item) => {
             newLoadout[item] = checkTypeExists(newLoadout[item]);

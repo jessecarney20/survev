@@ -522,6 +522,7 @@ export class IceDragon {
         if (this.health > 0) return;
         this.slayer = by ?? null;
         this.slayerId = by?.__id ?? 0;
+        by?.aura.shotDragon();
         this.strike = null;
         this.breathing = false;
         this.stats.fell = this.game.startedTime;

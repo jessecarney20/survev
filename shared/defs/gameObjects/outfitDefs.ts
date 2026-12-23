@@ -288,6 +288,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitWheat: defineOutfitSkin("outfitBase", {
         name: "Splintered Wheat",
+        rarity: Rarity.Uncommon,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitWheat.img",
@@ -305,6 +306,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitNoir: defineOutfitSkin("outfitBase", {
         name: "Neo Noir",
+        rarity: Rarity.Rare,
         skinImg: {
             baseTint: 0x1b1b1b,
             baseSprite: "player-base-02.img",
@@ -322,6 +324,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitRedLeaderAged: defineOutfitSkin("outfitBase", {
         name: "Red Victorious",
+        rarity: Rarity.Rare,
         skinImg: {
             baseTint: 0x9a1818,
             baseSprite: "player-base-02.img",
@@ -340,6 +343,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitBlueLeaderAged: defineOutfitSkin("outfitBase", {
         name: "Stifled Blue",
+        rarity: Rarity.Rare,
         skinImg: {
             baseTint: 0x173e99,
             baseSprite: "player-base-02.img",
@@ -396,6 +400,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitSpetsnaz: defineOutfitSkin("outfitBase", {
         name: "Siberian Assault",
+        rarity: Rarity.Uncommon,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitSpetsnaz.img",
@@ -413,6 +418,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitWoodsCloak: defineOutfitSkin("outfitBase", {
         name: "Greencloak",
+        rarity: Rarity.Rare,
         skinImg: {
             baseTint: 0x2aff00,
             baseSprite: "player-base-02.img",
@@ -430,6 +436,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitElf: defineOutfitSkin("outfitBase", {
         name: "Tallow's Little Helper",
+        rarity: Rarity.Rare,
         skinImg: {
             baseTint: 0xc40000,
             baseSprite: "player-base-01.img",
@@ -548,6 +555,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitImperial: defineOutfitSkin("outfitBase", {
         name: "Imperial Seal",
+        rarity: Rarity.Rare,
         skinImg: {
             baseTint: 0xbc002d,
             baseSprite: "player-base-01.img",
@@ -566,6 +574,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitLumber: defineOutfitSkin("outfitBase", {
         name: "Woodcutter's Wrap",
+        rarity: Rarity.Uncommon,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitLumber.img",
@@ -584,6 +593,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitVerde: defineOutfitSkin("outfitBase", {
         name: "Poncho Verde",
+        rarity: Rarity.Uncommon,
         skinImg: {
             baseTint: 0x1b400c,
             baseSprite: "player-base-02.img",
@@ -601,6 +611,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitPineapple: defineOutfitSkin("outfitBase", {
         name: "Valiant Pineapple",
+        rarity: Rarity.Rare,
         skinImg: {
             baseTint: 0x990000,
             baseSprite: "player-base-02.img",
@@ -619,6 +630,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitTarkhany: defineOutfitSkin("outfitBase", {
         name: "Tarkhany Regal",
+        rarity: Rarity.Epic,
         skinImg: {
             baseTint: 0x4b2e83,
             baseSprite: "player-base-02.img",
@@ -636,6 +648,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitWaterElem: defineOutfitSkin("outfitBase", {
         name: "Water Elemental",
+        rarity: Rarity.Epic,
         skinImg: {
             baseTint: 0x6cffe9,
             baseSprite: "player-base-02.img",
@@ -654,6 +667,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitHeaven: defineOutfitSkin("outfitBase", {
         name: "Celestial Garb",
+        rarity: Rarity.Epic,
         skinImg: {
             baseTint: 0xffffff,
             baseSprite: "player-base-outfitHeaven.img",
@@ -671,6 +685,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitMeteor: defineOutfitSkin("outfitBase", {
         name: "Falling Star",
+        rarity: Rarity.Epic,
         skinImg: {
             baseTint: 0x950000,
             baseSprite: "player-base-02.img",
@@ -689,6 +704,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitIslander: defineOutfitSkin("outfitBase", {
         name: "Island Time",
+        rarity: Rarity.Uncommon,
         skinImg: {
             baseTint: 0xffc600,
             baseSprite: "player-base-01.img",
@@ -706,6 +722,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitAqua: defineOutfitSkin("outfitBase", {
         name: "Aquatic Avenger",
+        rarity: Rarity.Common,
         skinImg: {
             baseTint: 0xbaa2,
             baseSprite: "player-base-01.img",
@@ -724,6 +741,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitCoral: defineOutfitSkin("outfitBase", {
         name: "Coral Guise",
+        rarity: Rarity.Common,
         skinImg: {
             baseTint: 0xff5f67,
             baseSprite: "player-base-01.img",
@@ -799,6 +817,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitCasanova: defineOutfitSkin("outfitBase", {
         name: "Casanova Silks",
+        rarity: Rarity.Epic,
         skinImg: {
             baseTint: 0x42080c,
             baseSprite: "player-base-01.img",
@@ -817,6 +836,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitPrisoner: defineOutfitSkin("outfitBase", {
         name: "The New Black",
+        rarity: Rarity.Uncommon,
         skinImg: {
             baseTint: 0xff5c22,
             baseSprite: "player-base-01.img",
@@ -834,6 +854,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitJester: defineOutfitSkin("outfitBase", {
         name: "Jester's Folly",
+        rarity: Rarity.Rare,
         skinImg: {
             baseTint: 0x770078,
             baseSprite: "player-base-01.img",
@@ -1140,6 +1161,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitBeachCamo: defineOutfitSkin("outfitBase", {
         name: "Beach Shored",
+        rarity: Rarity.Common,
         skinImg: {
             baseTint: 0xedca7e,
             baseSprite: "player-base-01.img",
@@ -1235,6 +1257,7 @@ const SkinDefs: Record<string, OutfitDef> = {
     }),
     outfitGold: defineOutfitSkin("outfitBase", {
         name: "Capital Gains",
+        rarity: Rarity.Mythic,
         lore: "Justice for Chrome",
         skinImg: {
             baseTint: 0xffffff,

@@ -327,6 +327,7 @@ export class LoadoutDisplay {
             dropState: DropState.None,
             dropSeat: 0,
             dropTime: 0,
+            auraLevel: 0,
             pos: this.place(),
             dir: v2.create(Math.cos(this.heading), Math.sin(this.heading)),
         };
@@ -341,6 +342,7 @@ export class LoadoutDisplay {
             loadout: {
                 heal: this.loadout.heal,
                 boost: this.loadout.boost,
+                aura: this.loadout.aura,
             },
         });
     }

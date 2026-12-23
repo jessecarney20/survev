@@ -1,4 +1,5 @@
 import type { PassState, QuestState } from "../../shared/types/user.ts";
+import { auraRank } from "../../shared/utils/aura.ts";
 import type { Item, ItemStatus } from "../../shared/utils/loadout.ts";
 import { type Loadout, loadout as loadouts } from "../../shared/utils/loadout.ts";
 import { util } from "../../shared/utils/util.ts";
@@ -8,6 +9,7 @@ import { errorLogManager } from "./errorLogs.ts";
 import { helpers } from "./helpers.ts";
 import { offlineItems } from "./offline/items.ts";
 import { proxy } from "./proxy.ts";
+import { type GuestReward, wallet } from "./wallet.ts";
 
 import { hc } from "hono/client";
 import type { UserRouterApp } from "../../server/src/api/routes/user/UserRouter.ts";
@@ -23,6 +25,10 @@ type AccountEventMap = {
     error: (error: string, reason?: string) => void;
     pass: (pass: PassState, quests: QuestState[], resetRefresh: boolean) => void;
 };
+
+/** the server keeps what guests earned for three days */
+const freshRewards = (rewards: GuestReward[] | undefined) =>
+    (Array.isArray(rewards) ? rewards : []).filter((r) => Date.now() - r.at < 3 * 24 * 60 * 60 * 1000);
 
 export class Account {
     events: Record<string, Array<(...args: any[]) => void>> = {};
@@ -80,6 +86,14 @@ export class Account {
         }
     }
 
+    /** the same as a promise. Nothing comes back when the server cannot be reached */
+    ask<Path extends keyof UserRouter>(path: Path, body: Parameters<UserRouter[Path]["$post"]>[0]) {
+        type Answer = Awaited<ReturnType<Awaited<ReturnType<UserRouter[Path]["$post"]>>["json"]>>;
+        return new Promise<Answer | undefined>((resolve) => {
+            void this.fetchApi(path, body, (err, answer) => resolve(err ? undefined : answer));
+        });
+    }
+
     addEventListener<E extends keyof AccountEventMap>(
         event: E,
         callback: AccountEventMap[E],
@@ -108,6 +122,10 @@ export class Account {
     }
 
     init() {
+        wallet.fetch = () => this.loadWallet();
+        wallet.keep = (waiting) => this.config.set("rewards", waiting);
+        wallet.setWaiting(freshRewards(this.config.get("rewards")));
+
         if (this.config.get("sessionCookie")) {
             this.setSessionCookies();
         }
@@ -170,18 +188,48 @@ export class Account {
                 this.profile = data.profile;
                 this.items = data.items;
                 this.loadout = data.loadout;
+                wallet.set(data.wallet);
+                wallet.setSold(data.sold);
                 const profile = this.config.get("profile") || { slug: "" };
                 profile.slug = data.profile.slug;
                 this.config.set("profile", profile);
             }
             if (!this.loggedIn) {
                 this.config.set("sessionCookie", null);
+                wallet.set(undefined);
             }
             if (wasLogginIn && this.loggedIn) {
                 this.emit("login", this);
             }
             this.emit("items", this.items);
             this.emit("loadout", this.loadout);
+            if (this.loggedIn && wallet.waiting.length > 0) this.claimRewards();
+        });
+    }
+
+    /** the coins and the aura, after a match or a purchase */
+    loadWallet() {
+        if (!this.loggedIn) return;
+        const { bestAura } = wallet.now;
+        this.fetchApi("wallet", {}, (err, data) => {
+            if (err || !data.success) return;
+            wallet.set(data.wallet);
+            // a new rank brings something new to wear
+            if (auraRank(data.wallet.bestAura).rank > auraRank(bestAura).rank) this.loadProfile();
+        });
+    }
+
+    /** what they earned before they had an account comes along */
+    private claimRewards() {
+        const codes = wallet.waiting.map((reward) => reward.code);
+        this.fetchApi("claim_rewards", { json: { codes } }, (err, data) => {
+            // (without an answer they wait for the next time)
+            if (err || !data.success) return;
+            wallet.setWaiting([]);
+            wallet.keep([]);
+            const old = auraRank(wallet.now.bestAura).rank;
+            wallet.set(data.wallet);
+            if (auraRank(data.wallet.bestAura).rank > old) this.loadProfile();
         });
     }
 

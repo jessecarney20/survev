@@ -64,6 +64,20 @@
       "when": 1797982895988,
       "tag": "0008_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798005969340,
+      "tag": "0009_wallet",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798008032071,
+      "tag": "0010_market",
+      "breakpoints": true
     }
   ]
 }

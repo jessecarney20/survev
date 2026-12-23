@@ -2028,6 +2028,20 @@ const Sounds: Record<string, Record<string, SoundDef>> = {
             path: "audio/ui/streak_04.mp3",
             volume: 1,
         },
+        // something changed hands for coins (ui/marketWindow.ts)
+        coins_01: {
+            path: "audio/ui/coins_01.mp3",
+            volume: 0.7,
+        },
+        // aura gained or lost (ui/auraPopups.ts)
+        aura_up_01: {
+            path: "audio/ui/aura_up_01.mp3",
+            volume: 0.55,
+        },
+        aura_down_01: {
+            path: "audio/ui/aura_down_01.mp3",
+            volume: 0.6,
+        },
         // match callouts, victory and death (matchEvents.ts, deathFx.ts)
         callout_01: {
             path: "audio/ui/callout_01.mp3",

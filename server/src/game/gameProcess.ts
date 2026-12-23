@@ -10,6 +10,7 @@ import { logErrorToWebhook } from "../utils/logger.ts";
 import { HTTPRateLimit, WebSocketRateLimit } from "../utils/rateLimit.ts";
 import type { SaveGameBody } from "../utils/types.ts";
 import { uwsHelpers } from "../utils/uwsHelpers.ts";
+import type { MatchReward } from "./auraTracker.ts";
 import type { Client } from "./client.ts";
 import { Game } from "./game.ts";
 import { type ProcessMsg, ProcessMsgType } from "./ipcTypes.ts";
@@ -115,10 +116,38 @@ async function sendQuestProgress(userId: string, progress: Array<{ id: string; d
     }
 }
 
+async function sendReward(reward: MatchReward) {
+    // (told twice it still pays once: safe to try again)
+    for (const wait of [0, 2, 10, 30]) {
+        await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+        try {
+            const res = await apiPrivateRouter.match_reward.$post({ json: reward });
+            if (res.ok) return;
+            procLogger.error(`Failed to save a match's reward: ${res.status}`);
+        } catch (err) {
+            procLogger.error("Failed to save a match's reward:", err);
+        }
+    }
+}
+
 /**
  * Implements methods only used when the game is actually running on a server
  */
 class ServerGame extends Game {
+    override paysRewards = Config.database.enabled;
+
+    override sendReward(reward: MatchReward) {
+        sendReward(reward);
+    }
+
+    override giveCoins(userId: string, coins: number) {
+        if (!Config.database.enabled) return;
+        apiPrivateRouter.give_coins.$post({ json: { userId, coins } }).then(
+            (res) => res.ok || procLogger.error(`Failed to give coins: ${res.status}`),
+            (err) => procLogger.error("Failed to give coins:", err),
+        );
+    }
+
     override updateData() {
         sendMsg({
             type: ProcessMsgType.UpdateData,

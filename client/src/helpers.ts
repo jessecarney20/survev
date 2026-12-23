@@ -187,6 +187,9 @@ export const helpers = {
                 return `img/emotes/${def.texture.slice(0, -4)}.svg`;
             case "crosshair":
                 return `img/crosshairs/${def.texture.slice(0, -4)}.svg`;
+            case "aura":
+                // (client/art/prismfall3d/auras.sh)
+                return `img/auras/${gameType}.webp`;
             default:
                 return "";
         }

@@ -285,6 +285,7 @@ export class ClientBarn {
         player.group?.checkPlayers();
         player.setGroupStatuses();
         player.questManager.flushProgress();
+        player.aura.settle();
 
         if (player.canDespawn()) {
             player.game.playerBarn.removePlayer(player);

@@ -161,6 +161,7 @@ export class Bot {
                     outfit: util.randomItem(outfits),
                     heal: "heal_basic",
                     boost: "boost_basic",
+                    aura: "aura_spark",
                     emotes: this.emotes,
                 };
                 joinMsg.joinToken = joinToken;

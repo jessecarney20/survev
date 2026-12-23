@@ -4,6 +4,14 @@ import type { AbstractMsg, BitStream } from "./net.ts";
 export const BOT_DIFFICULTIES = ["easy", "normal", "hard", "pro"] as const;
 export type BotDifficulty = (typeof BOT_DIFFICULTIES)[number];
 
+/** more than looking round and setting the match up: whoever does this earns nothing in the match */
+export function helpsYourself(msg: EditMsg): boolean {
+    return msg.godMode || msg.autoFire || msg.noClip || msg.healSelf || msg.maxGear || msg.maxGearNew
+        || msg.speedEnabled || msg.gameSpeedEnabled || msg.zoomEnabled || msg.teleportToPings || msg.skipGas
+        || msg.tpRandomPlayer || msg.toggleLayer || msg.promoteToRole || msg.moveObjs
+        || [msg.spawnLootType, msg.giveGun, msg.summon, msg.tpBuilding].some((what) => what !== "");
+}
+
 export class EditMsg implements AbstractMsg {
     zoomEnabled = false;
     zoom = 1;
@@ -50,6 +58,8 @@ export class EditMsg implements AbstractMsg {
     giveGun = "";
     /** come here now: "ice_dragon", "frost_golem" or "husky" */
     summon = "";
+    /** onto the owner's account */
+    giveCoins = false;
 
     serialize(s: BitStream) {
         s.writeBoolean(this.zoomEnabled);
@@ -99,6 +109,7 @@ export class EditMsg implements AbstractMsg {
         s.writeBoolean(this.maxGearNew);
         s.writeGameType(this.giveGun);
         s.writeString(this.summon, 16);
+        s.writeBoolean(this.giveCoins);
     }
 
     deserialize(s: BitStream) {
@@ -149,5 +160,6 @@ export class EditMsg implements AbstractMsg {
         this.maxGearNew = s.readBoolean();
         this.giveGun = s.readGameType();
         this.summon = s.readString(16);
+        this.giveCoins = s.readBoolean();
     }
 }

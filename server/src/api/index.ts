@@ -19,6 +19,8 @@ import { server } from "./apiServer.ts";
 import { deleteExpiredSessions, validateSessionToken } from "./auth/index.ts";
 import { rateLimitMiddleware, validateParams } from "./auth/middleware.ts";
 import type { SessionTableSelect, UsersTableSelect } from "./db/schema.ts";
+import { cleanupMarket } from "./economy/market.ts";
+import { cleanupRewards } from "./economy/wallet.ts";
 import { cleanupOldLogs, isBanned } from "./routes/private/ModerationRouter.ts";
 import { PrivateRouter } from "./routes/private/private.ts";
 import { StatsRouter } from "./routes/stats/StatsRouter.ts";
@@ -242,6 +244,8 @@ new Cron("0 0 * * *", async () => {
     try {
         await cleanupOldLogs();
         await deleteExpiredSessions();
+        await cleanupRewards();
+        await cleanupMarket();
         server.logger.info("Deleted old logs and expired sessions");
     } catch (err) {
         server.logger.error("Failed to run cleanup script", err);

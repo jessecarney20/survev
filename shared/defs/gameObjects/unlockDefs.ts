@@ -18,6 +18,7 @@ export const UnlockDefs: Record<UnlockDefKey, UnlockDef> = {
             "outfitObsidianGhost",
             "outfitAuroraKnight",
             "fists",
+            "aura_spark",
             "heal_basic",
             "boost_basic",
             "crosshair_default",

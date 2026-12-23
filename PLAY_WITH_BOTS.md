@@ -187,6 +187,40 @@ that folder up and you have everybody's accounts. Passwords are only stored as s
 scrypt hashes, so nobody can read them there, not even you. To stop new sign-ups, set
 `accounts: { signUp: false }` in `survev-config.hjson`.
 
+## Coins and aura
+
+Every match pays **coins** and changes your **aura**; the results screen shows both.
+
+- Coins come from how long you lived, kills, your place and bosses. An average match pays
+  about 60. After 2,500 in a day they get fewer, until the next day.
+- Aura comes from doing something great: a long shot, a kill with almost no health left, a
+  spree, the leader, a boss, a win. It goes down when something embarrassing happens to
+  you: walking into the gas, blowing yourself up, being the first one out.
+- In the match your aura glows brighter the more you earned in it, and everybody sees it.
+  Your account keeps the sum. It unlocks new auras (ember at 300, frost at 1,000, up to
+  the Living Legend at 50,000), which you put on in the Loadout.
+- Guests can take what they earned along: whoever signs up within three days gets it.
+
+Nothing counts for whoever uses the owner menu to help themselves in that match (god mode,
+aimbot, giving themselves items). Everybody else in it still gets theirs.
+
+## The market
+
+The **Market** button on the start screen (you need an account to trade, everybody may look):
+
+- **Shop**: eight things from the game itself, others every day (at midnight UTC).
+- **Buy** and **Sell**: what players sell to each other. Everything has a lowest and a highest
+  price, which depend on how rare it is; you choose one in between and get it as soon as
+  somebody buys. 5 % of it go to the market. Who is in a hurry sells to the shop, for the
+  lowest price.
+- An item belongs to one player at a time. It stays with the seller, who can wear it, until it
+  is sold. Coins and item change hands in one step on the server: either both or neither.
+- What everybody has, what is earned with aura, and the owner's skins cannot be sold. The
+  `admin` account has everything already, so it cannot trade: sign up for a normal account to
+  try it. In a match the owner menu (F8) gives it 1,000 coins at a time.
+
+The prices are in `shared/utils/market.ts`.
+
 ## Performance mode
 
 For slower computers: tick **Performance mode** in Settings (the gear on the

@@ -234,6 +234,7 @@ export class EditorDisplay {
             dropState: DropState.None,
             dropSeat: 0,
             dropTime: 0,
+            auraLevel: 0,
             pos: pos,
             dir: v2.create(0, -1),
         };
@@ -253,6 +254,7 @@ export class EditorDisplay {
             loadout: {
                 heal: "heal_basic",
                 boost: "boost_basic",
+                aura: "",
             },
         });
 

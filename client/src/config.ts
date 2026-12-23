@@ -5,6 +5,7 @@ import { v2 } from "../../shared/utils/v2.ts";
 
 import type { MapDefKey } from "../../shared/defs/mapDefs.ts";
 import type { Locale } from "./ui/localization.ts";
+import type { GuestReward } from "./wallet.ts";
 
 type AimStyle = "locked" | "anywhere";
 
@@ -127,6 +128,9 @@ const defaultConfig = {
 
     loadout: loadout.defaultLoadout(),
     perkModeRole: "",
+
+    /** what matches paid while nobody was signed in (wallet.ts) */
+    rewards: [] as GuestReward[],
 
     prerollGamesPlayed: 0,
     lastNewsTimestamp: 0,

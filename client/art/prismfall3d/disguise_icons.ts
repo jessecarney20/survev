@@ -10,8 +10,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { RawGameObjectDefs } from "../../../shared/defs/gameObjectDefs.ts";
 import type { OutfitDef } from "../../../shared/defs/gameObjects/outfitDefs.ts";
-import { MapObjectDefs } from "../../../shared/defs/register.ts";
 import type { ObstacleDef } from "../../../shared/defs/mapObjectsTyping.ts";
+import { MapObjectDefs } from "../../../shared/defs/register.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const pictures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public/img");

@@ -30,6 +30,7 @@ import type { ClientPlayerStatus, Player, PlayerBarn } from "../objects/player.t
 import { SDK } from "../sdk/sdk.ts";
 import type { Localization } from "./localization.ts";
 import { PieTimer } from "./pieTimer.ts";
+import { Rewards } from "./rewards.ts";
 import type { Touch } from "./touch.ts";
 import type { UiManager2 } from "./ui2.ts";
 
@@ -86,6 +87,9 @@ export class UiManager {
     statsHeader = $("#ui-stats-header");
     statsInfoBox = $("#ui-stats-info-box");
     statsOptions = $("#ui-stats-options");
+    /** the results of the match are on screen */
+    resultsUp = false;
+    readonly rewards: Rewards;
     statsAds = $(".ui-stats-ad-container");
     statsLogo = $("#ui-stats-logo");
     escMenuElem = $("#ui-game-menu");
@@ -284,6 +288,7 @@ export class UiManager {
         public inputBinds: InputBinds,
         public inputBindUi: InputBindUi,
     ) {
+        this.rewards = new Rewards(this.localization);
         this.roleMenuConfirm.on("click", (e) => {
             e.stopPropagation();
             this.roleSelected = this.roleDisplayed;
@@ -1559,6 +1564,9 @@ export class UiManager {
                 this.statsOptions.append(q);
             }
 
+            this.resultsUp = true;
+            this.placeRewards(statsDelay + 900);
+
             let elemIdx = 0;
             const elemFadeTime = 500;
             const elemDelay = 250 / math.max(1, playerStats.length);
@@ -1619,7 +1627,15 @@ export class UiManager {
         }
     }
 
+    /** What the match paid, between the results and the buttons. The two can come in any order. */
+    placeRewards(delay = 0) {
+        if (!this.resultsUp) return;
+        this.rewards.make(delay, () => this.quitGame())?.insertBefore(this.statsOptions);
+    }
+
     clearStatsElems() {
+        this.resultsUp = false;
+        this.rewards.clear();
         this.statsHeader.empty();
         this.statsInfoBox.empty();
         this.statsOptions.empty();

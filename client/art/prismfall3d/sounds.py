@@ -10,6 +10,7 @@ New sounds, synthesized from scratch with numpy (no recordings):
   audio/sfx/ice_shatter_01.mp3        a player shattering on the snow maps (python3 sounds.py shatter)
   audio/sfx/cryo_blast_01.mp3         the Cryo Grenade going off (python3 sounds.py cryo)
   audio/sfx/ice_{wall,melt}_01.mp3    an Ice Wall coming up and melting (python3 sounds.py icewall)
+  audio/ui/aura_{up,down}_01.mp3      your aura growing, and losing some (python3 sounds.py aura)
   audio/sfx/geyser_whoosh_01.mp3      a Frost Geyser throwing someone (python3 sounds.py geyser)
   audio/sfx/golem_{roar,step}_01.mp3  the Frost Golem waking and walking (python3 sounds.py golem)
   audio/sfx/sled_*                    the snowmobiles: engine, snow, starting, crashing
@@ -409,6 +410,66 @@ def geyser_whoosh():
     env = np.clip(tt / 0.04, 0, 1) * np.exp(-np.clip(tt - 0.25, 0, None) * 4)
     pop = np.sin(2 * np.pi * np.cumsum(180 * np.exp(-tt * 20) + 60) / SR) * np.exp(-tt * 25) * 0.6
     return reverb(y * env * 0.8 + pop, 0.6, 0.15)[: len(tt)]
+
+
+def aura_up():
+    """Your aura grows: a flame catching, air drawn upwards, and three glassy notes climbing out of it."""
+    dur = 1.25
+    tt = t(dur)
+    noise = rng.standard_normal(len(tt))
+    y = np.zeros(len(tt))
+    chunk = int(0.05 * SR)
+    for i in range(0, len(tt) - chunk, chunk // 2):
+        c = (i + chunk / 2) / SR
+        lo = 180 + 1700 * min(1, c / 0.5) ** 2
+        y[i:i + chunk] += fft_filter(noise[i:i + chunk] * np.hanning(chunk), lo, lo * 2.6)
+    y *= np.clip(tt / 0.09, 0, 1) * np.exp(-np.clip(tt - 0.38, 0, None) * 6)
+    # the flame catches: a soft thump under it
+    y = y * 0.75 + np.sin(2 * np.pi * np.cumsum(70 + 110 * np.exp(-tt * 14)) / SR) * np.exp(-tt * 9) * 0.55
+    for k, name in enumerate(("E5", "B5", "E6")):
+        at = 0.16 + 0.085 * k
+        hz = note_hz(name)
+        s = np.clip(tt - at, 0, None)
+        ring = np.sin(2 * np.pi * hz * s) + 0.35 * np.sin(2 * np.pi * hz * 2.01 * s) + 0.12 * np.sin(2 * np.pi * hz * 4.2 * s)
+        y += ring * np.where(tt >= at, np.clip(s / 0.012, 0, 1) * np.exp(-s * 5.5), 0) * 0.2
+    return reverb(y, 1.0, 0.22)[: int(1.7 * SR)]
+
+
+def aura_down():
+    """And you lose some: two notes sinking through the floor, and the flame blown out."""
+    dur = 0.95
+    tt = t(dur)
+    y = np.zeros(len(tt))
+    for at, hz, long in ((0.0, 233.0, 0.3), (0.24, 174.6, 0.62)):
+        s = np.clip(tt - at, 0, None)
+        # (a muted horn: a buzz with its mouth half shut, sagging at the end)
+        bend = hz * (1 - 0.16 * np.clip((s - long * 0.35) / long, 0, 1) ** 1.5)
+        phase = np.cumsum(np.where(tt >= at, bend, 0)) / SR
+        horn = sum(np.sin(2 * np.pi * phase * n) / n ** 1.25 for n in range(1, 9))
+        env = np.where(tt >= at, np.clip(s / 0.025, 0, 1) * np.clip((long - s) / (long * 0.45), 0, 1), 0)
+        y += fft_filter(horn * env, 140, 1500) * 0.5
+    puff = fft_filter(rng.standard_normal(len(tt)), 250, 1800)
+    y += puff * np.clip(tt / 0.02, 0, 1) * np.exp(-tt * 7) * 0.12
+    return reverb(y, 0.5, 0.14)
+
+
+def coins():
+    """Coins changing hands: a few of them landing on each other, and a small bright bell that says it worked."""
+    dur = 1.1
+    tt = t(dur)
+    y = np.zeros(len(tt))
+    for at, hz, loud in ((0.0, 3150, 0.5), (0.055, 3720, 0.8), (0.125, 2890, 0.6), (0.17, 4080, 0.9), (0.26, 3460, 0.45)):
+        s = np.clip(tt - at, 0, None)
+        # (a disc of metal rings on several notes that do not fit together)
+        ring = sum(a * np.sin(2 * np.pi * hz * m * s) * np.exp(-s * d) for m, a, d in ((1, 1, 26), (1.61, 0.55, 34), (2.37, 0.3, 48)))
+        y += np.where(tt >= at, ring * np.clip(s / 0.0012, 0, 1), 0) * loud * 0.34
+    for k, name in enumerate(("G5", "D6")):
+        at = 0.3 + 0.07 * k
+        hz = note_hz(name)
+        s = np.clip(tt - at, 0, None)
+        bell = np.sin(2 * np.pi * hz * s) + 0.4 * np.sin(2 * np.pi * hz * 2.76 * s) * np.exp(-s * 9)
+        y += np.where(tt >= at, bell * np.clip(s / 0.004, 0, 1) * np.exp(-s * 5), 0) * 0.3
+    return reverb(y, 0.7, 0.18)[: int(1.3 * SR)]
 
 
 def watch_wipe():
@@ -1241,6 +1302,13 @@ if __name__ == "__main__":
             write_mp3(sound, os.path.join(AUDIO, "sfx", f"dragon_{name}_01.mp3"), "96k")
         for v in (0, 1, 2):
             write_mp3(dragon_hit(v), os.path.join(AUDIO, "hits", f"dragon_hit_0{v + 1}.mp3"), "96k")
+        sys.exit()
+    if sys.argv[1:] == ["aura"]:
+        write_mp3(aura_up(), os.path.join(AUDIO, "ui", "aura_up_01.mp3"), "96k")
+        write_mp3(aura_down(), os.path.join(AUDIO, "ui", "aura_down_01.mp3"), "96k")
+        sys.exit()
+    if sys.argv[1:] == ["coins"]:
+        write_mp3(coins(), os.path.join(AUDIO, "ui", "coins_01.mp3"), "96k")
         sys.exit()
     if sys.argv[1:] == ["geyser"]:
         write_mp3(geyser_whoosh(), os.path.join(AUDIO, "sfx", "geyser_whoosh_01.mp3"), "96k")

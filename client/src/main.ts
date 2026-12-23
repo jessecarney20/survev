@@ -35,13 +35,17 @@ import { Soundtrack } from "./soundtrack.ts";
 import { AccountWindow } from "./ui/accountWindow.ts";
 import { LoadoutMenu } from "./ui/loadoutMenu.ts";
 import { Localization } from "./ui/localization.ts";
+import { MarketWindow } from "./ui/marketWindow.ts";
 import Menu from "./ui/menu.ts";
 import { MenuModal } from "./ui/menuModal.ts";
 import { LoadoutDisplay } from "./ui/opponentDisplay.ts";
 import { Pass } from "./ui/pass.ts";
 import { ProfileUi } from "./ui/profileUi.ts";
+import { Rewards } from "./ui/rewards.ts";
 import { TeamMenu } from "./ui/teamMenu.ts";
 import { loadStaticDomImages } from "./ui/ui2.ts";
+import { WalletUi } from "./ui/walletUi.ts";
+import { wallet } from "./wallet.ts";
 import { watchWipe } from "./watchMode.ts";
 
 /** stands in for a game mode's number: watch a match between bots instead of playing */
@@ -136,6 +140,20 @@ export class Application {
             this.accountWindow,
             this.errorModal,
         );
+        const market = new MarketWindow(
+            this.account,
+            this.localization,
+            this.loadoutMenu,
+            this.audioManager,
+            (reason) => this.accountWindow.show({ reason }),
+        );
+        $(".account-market-link").parent().parent().on("click", () => market.show(wallet.sold > 0 ? "mine" : "shop"));
+        new WalletUi(this.localization, {
+            coins: () => wallet.mine ? market.show("mine") : this.showWallet(),
+            aura: () => this.loadoutMenu.show("aura"),
+        });
+        // on the results screen: "make an account and keep them"
+        Rewards.onKeep = () => setTimeout(() => this.showWallet(), 300);
         this.siteInfo = new SiteInfo(this.config, this.localization);
 
         this.teamMenu = new TeamMenu(
@@ -155,6 +173,12 @@ export class Application {
             });
         };
         this.loadBrowserDeps(onLoadComplete);
+    }
+
+    private showWallet() {
+        this.accountWindow.show(
+            this.account.loggedIn ? {} : { reason: this.localization.translate("rewards-reason") },
+        );
     }
 
     async loadBrowserDeps(onLoadCompleteCb: () => void) {

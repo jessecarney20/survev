@@ -136,6 +136,9 @@ export interface ObjectsFullData {
         dropSeat: number;
         /** seconds into falling, or into hanging under the parachute */
         dropTime: number;
+
+        /** how far their aura has grown in this match (utils/aura.ts) */
+        auraLevel: number;
     };
     [ObjectType.Obstacle]: {
         healthT: number;
@@ -335,6 +338,8 @@ export const ObjectSerializeFns: {
             } else if (data.dropState !== DropState.None) {
                 s.writeFloat(Math.min(data.dropTime, DropConfig.maxTime), 0, DropConfig.maxTime, 8);
             }
+
+            s.writeBits(data.auraLevel, 2);
         },
         /* STRIP_FROM_PROD_CLIENT:END */
         deserializePart: (s, data) => {
@@ -418,6 +423,8 @@ export const ObjectSerializeFns: {
             } else if (data.dropState !== DropState.None) {
                 data.dropTime = s.readFloat(0, DropConfig.maxTime, 8);
             }
+
+            data.auraLevel = s.readBits(2);
         },
     },
     [ObjectType.Obstacle]: {

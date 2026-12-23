@@ -8,10 +8,16 @@ import {
     type ChangePasswordResponse,
     passwordProblem,
     type RecoverResponse,
-    settingsSchema,
     type SettingsResponse,
+    settingsSchema,
 } from "../../../../../shared/types/account.ts";
 import { loadoutSchema } from "../../../../../shared/types/api.ts";
+import {
+    type ClaimResponse,
+    claimSchema,
+    type HistoryResponse,
+    type WalletResponse,
+} from "../../../../../shared/types/economy.ts";
 import { type ProfileResponse, type UsernameResponse } from "../../../../../shared/types/user.ts";
 import loadout, { ItemStatus } from "../../../../../shared/utils/loadout.ts";
 import { validateUserName } from "../../../utils/badWords.ts";
@@ -33,6 +39,8 @@ import {
     userSettingsTable,
     usersTable,
 } from "../../db/schema.ts";
+import { countFreshSales } from "../../economy/market.ts";
+import { claimRewards, getHistory, getWallet } from "../../economy/wallet.ts";
 import type { Context } from "../../index.ts";
 import {
     getTimeUntilNextUsernameChange,
@@ -42,6 +50,7 @@ import {
     logoutUser,
     sanitizeSlug,
 } from "./auth/authUtils.ts";
+import { MarketRouter } from "./MarketRouter.ts";
 import { PassRouter } from "./PassRouter.ts";
 
 /** guesses at the current password, by somebody who found an open game */
@@ -52,11 +61,12 @@ export const UserRouter = new Hono<Context>()
     .use(rateLimitMiddleware(120, 60 * 1000))
     .use(authMiddleware)
     .route("/", PassRouter)
+    .route("/", MarketRouter)
     .post("/profile", async (c) => {
         const user = c.get("user")!;
 
         const {
-            loadout,
+            loadout: savedLoadout,
             slug,
             linked,
             username,
@@ -111,11 +121,24 @@ export const UserRouter = new Hono<Context>()
                     usernameChangeTime: timeUntilNextChange,
                     hasPassword: !!password,
                 },
-                loadout,
+                loadout: loadout.validate(savedLoadout),
                 items: items,
+                wallet: await getWallet(user.id),
+                sold: await countFreshSales(user.id),
             },
             200,
         );
+    })
+    .post("/wallet", async (c) => {
+        return c.json<WalletResponse>({ success: true, wallet: await getWallet(c.get("user")!.id) }, 200);
+    })
+    .post("/coin_history", async (c) => {
+        return c.json<HistoryResponse>({ success: true, entries: await getHistory(c.get("user")!.id) }, 200);
+    })
+    .post("/claim_rewards", validateParams(claimSchema), async (c) => {
+        const { id } = c.get("user")!;
+        const sum = await claimRewards(id, c.req.valid("json").codes);
+        return c.json<ClaimResponse>({ success: true, ...sum, wallet: await getWallet(id) }, 200);
     })
     .post(
         "/username",
@@ -187,22 +210,17 @@ export const UserRouter = new Hono<Context>()
         const user = c.get("user")!;
         const { loadout: userLoadout } = c.req.valid("json");
 
-        const items = await db
-            .select({
-                type: itemsTable.type,
-                timeAcquired: itemsTable.timeAcquired,
-                source: itemsTable.source,
-                status: itemsTable.status,
-            })
-            .from(itemsTable)
-            .where(eq(itemsTable.userId, user.id));
-
-        const validatedLoadout = loadout.validateWithAvailableItems(userLoadout, items);
-
-        await db
-            .update(usersTable)
-            .set({ loadout: validatedLoadout })
-            .where(eq(usersTable.id, user.id));
+        const validatedLoadout = await db.transaction(async (tx) => {
+            // (somebody may be buying one of these items from them just now: one after the other)
+            await tx.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, user.id)).for("update");
+            const items = await tx
+                .select({ type: itemsTable.type })
+                .from(itemsTable)
+                .where(eq(itemsTable.userId, user.id));
+            const validated = loadout.validateWithAvailableItems(userLoadout, items);
+            await tx.update(usersTable).set({ loadout: validated }).where(eq(usersTable.id, user.id));
+            return validated;
+        });
 
         return c.json(
             {

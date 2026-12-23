@@ -805,6 +805,8 @@
                         </div>
                     </div>
                 </div>
+                <!-- aura gained or lost (ui/auraPopups.ts) -->
+                <div id="ui-aura" class="click-through"></div>
                 <div id="ui-bottom-center-1" class="click-through">
                     <div id="ui-kills">
                         <div id="ui-kill-text"></div>
@@ -927,6 +929,19 @@
                             <button type="button" class="win-close close" aria-label="Close"></button>
                         </div>
                         <div id="your-account-body" class="win-body"></div>
+                    </div>
+                </div>
+                <!-- buying and selling for coins (ui/marketWindow.ts) -->
+                <div id="modal-market" class="modal modal-win">
+                    <div id="market" class="win win-wide modal-close" role="dialog" aria-labelledby="market-title">
+                        <div class="win-head">
+                            <button type="button" id="market-back" class="win-back" aria-label="Back"></button>
+                            <h2 id="market-title" data-l10n="market-title">Market</h2>
+                            <div id="market-tabs" class="win-tabs" role="tablist"></div>
+                            <button type="button" id="market-coins" class="win-coins" aria-label="Your coins"></button>
+                            <button type="button" class="win-close close" aria-label="Close"></button>
+                        </div>
+                        <div id="market-body" class="win-body"></div>
                     </div>
                 </div>
                 <!-- behind "How to Play" (ui/guide.ts) -->
@@ -1263,6 +1278,14 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="account-details-button-wrapper account-details-button-market server-only menu-option btn-darken-alt">
+                                    <div class="account-details-button">
+                                        <div class="account-alert-main account-alert js-market-alert"></div>
+                                        <div class="account-link account-market-link">
+                                            <span data-l10n="market-title">Market</span>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="account-details-button-wrapper account-details-link-out menu-option btn-darken hide-on-mobile">
                                     <div class="account-details-button">
                                         <div class="account-link account-stats-link">
@@ -1299,6 +1322,20 @@
                                         <div class="account-loading"></div>
                                     </div>
                                 </div>
+                            </div>
+                            <!-- coins and aura (ui/walletUi.ts) -->
+                            <div class="wallet">
+                                <button type="button" class="wallet-coins js-wallet-coins">
+                                    <img src="img/gui/coin.svg" alt="">
+                                    <b>0</b>
+                                </button>
+                                <button type="button" class="wallet-aura js-wallet-aura">
+                                    <span class="wallet-aura-image"></span>
+                                    <span class="wallet-aura-text">
+                                        <span class="wallet-aura-name"></span>
+                                        <span class="wallet-aura-bar"><i></i></span>
+                                    </span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1712,6 +1749,24 @@
                                         <h3 class="news-header">What's New!</h3>
                                         <div id="news-current" data-date="2026-12-23">
                                             <small class="news-date">December 23rd, 2026</small>
+                                            <p class="news-paragraph server-only"><strong>The Market</strong></p>
+                                            <p class="news-paragraph server-only">
+                                                Spend your coins in the shop, where there are
+                                                <span class="highlight">eight new things every day</span>, or trade with
+                                                other players: skins, auras, knives, emotes. You say what you want for
+                                                yours, and as soon as somebody buys it the coins are on your account.
+                                            </p>
+                                            <p class="news-paragraph"><strong>Aura</strong></p>
+                                            <p class="news-paragraph">
+                                                Do something great and your aura grows: a long shot, a clutch, a boss, a
+                                                win. It <span class="highlight">burns brighter around you</span> with
+                                                every one, and everybody can see it. Walk into the gas and it shrinks.
+                                            </p>
+                                            <p class="news-paragraph server-only">
+                                                <span class="highlight">Fourteen glowing auras</span> are waiting in the
+                                                Loadout, from a few sparks to the crown of a Living Legend. Every match
+                                                pays <span class="highlight">coins</span> now too.
+                                            </p>
                                             <p class="news-paragraph server-only"><strong>Your Own Account</strong></p>
                                             <p class="news-paragraph server-only">
                                                 All it takes is a name and a password, no email. Your skins, loadout,
@@ -2515,23 +2570,24 @@
             </div>
             <div id="modal-screen-block">
                 <div id="modal-item-confirm" class="modal">
-                    <div class="modal-content modal-close">
-                        <div class="modal-header modal-header-name">
-                            <h2 id="modal-account-name-title">You got a new item!</h2>
+                    <div id="new-item" class="modal-close" role="dialog" aria-labelledby="new-item-title">
+                        <h2 id="new-item-title" data-l10n="index-new-item">You got a new item!</h2>
+                        <div id="new-item-picture">
+                            <div id="modal-item-confirm-image-inner"></div>
                         </div>
-                        <div class="modal-body modal-body-name">
-                            <div id="modal-item-confirm-image-outer">
-                                <div id="modal-item-confirm-image-inner"></div>
-                            </div>
-                            <div class="modal-settings-item">
-                                <p id="modal-item-confirm-name" class="modal-body-text"></p>
-                            </div>
-                        </div>
-                        <div class="modal-footer modal-footer-name modal-footer-round">
-                            <h3 class="close close-footer" data-l10n="index-confirm">Confirm</h3>
-                            <h3 class="close close-footer" data-l10n="index-confirm-all" data-confirm-all="true">
+                        <p id="modal-item-confirm-name"></p>
+                        <p id="new-item-rarity"></p>
+                        <div class="new-item-buttons">
+                            <button type="button" class="close" data-l10n="index-confirm">Confirm</button>
+                            <button
+                                type="button"
+                                class="close"
+                                id="new-item-all"
+                                data-l10n="index-confirm-all"
+                                data-confirm-all="true"
+                            >
                                 Confirm All
-                            </h3>
+                            </button>
                         </div>
                     </div>
                 </div>

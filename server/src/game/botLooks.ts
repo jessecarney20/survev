@@ -176,6 +176,23 @@ const BOOSTS = [
     "boost_gearshift",
 ];
 
+/** some have earned something to show off with */
+const AURAS = [
+    "aura_ember",
+    "aura_frost",
+    "aura_blaze",
+    "aura_blossom",
+    "aura_storm",
+    "aura_toxin",
+    "aura_riptide",
+    "aura_candy",
+    "aura_eclipse",
+    "aura_borealis",
+    "aura_nightmare",
+    "aura_prism",
+    "aura_legend",
+];
+
 /** a number from a name, always the same one */
 function hash(text: string) {
     let h = 2166136261;
@@ -193,6 +210,10 @@ export function botLoadout(name: string): net.JoinMsg["loadout"] {
         melee: "fists",
         heal: HEALS[(h >>> 14) % HEALS.length],
         boost: BOOSTS[(h >>> 19) % BOOSTS.length],
+        // (one in three, and the simple ones more often)
+        aura: hash(`${name}*`) % 3
+            ? "aura_spark"
+            : AURAS[Math.floor(((hash(`${name}!`) % 1000) / 1000) ** 1.5 * AURAS.length)],
         emotes: [],
     };
 }

@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm";
 import {
     bigint,
     boolean,
+    check,
     index,
     integer,
     json,
@@ -97,6 +99,120 @@ export const itemsTable = pgTable(
     },
     (table) => [uniqueIndex("uq_items_user_type").on(table.userId, table.type)],
 );
+
+/** coins and aura (economy/wallet.ts is the only one who changes them) */
+export const userWalletTable = pgTable(
+    "user_wallet",
+    {
+        userId: text("user_id")
+            .primaryKey()
+            .references(() => usersTable.id, {
+                onDelete: "cascade",
+                onUpdate: "cascade",
+            }),
+        coins: integer("coins").notNull().default(0),
+        aura: integer("aura").notNull().default(0),
+        /** the most they ever had: a rank once reached stays */
+        bestAura: integer("best_aura").notNull().default(0),
+        /** what matches paid on this day, as they get less after a while */
+        day: text("day").notNull().default(""),
+        dayCoins: integer("day_coins").notNull().default(0),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (table) => [
+        check("wallet_coins", sql`${table.coins} >= 0`),
+        check("wallet_aura", sql`${table.aura} >= 0`),
+    ],
+);
+
+/** where every coin came from and went */
+export const coinLedgerTable = pgTable(
+    "coin_ledger",
+    {
+        id: serial("id").primaryKey(),
+        userId: text("user_id")
+            .notNull()
+            .references(() => usersTable.id, {
+                onDelete: "cascade",
+                onUpdate: "cascade",
+            }),
+        amount: integer("amount").notNull(),
+        /** what was in the wallet after it */
+        balance: integer("balance").notNull(),
+        reason: text("reason").notNull(),
+        item: text("item").notNull().default(""),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (table) => [index("idx_coin_ledger_user").on(table.userId, table.id)],
+);
+
+/** what each match paid each player: once, and guests can sign up for theirs later */
+export const matchRewardsTable = pgTable(
+    "match_rewards",
+    {
+        /** the player's game knows it too */
+        code: text("code").primaryKey(),
+        /** nobody yet: a guest's */
+        userId: text("user_id")
+            .references(() => usersTable.id, {
+                onDelete: "cascade",
+                onUpdate: "cascade",
+            }),
+        gameId: text("game_id").notNull(),
+        coins: integer("coins").notNull(),
+        aura: integer("aura").notNull(),
+        xp: integer("xp").notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (table) => [
+        uniqueIndex("uq_match_rewards_user_game").on(table.userId, table.gameId),
+        index("idx_match_rewards_created").on(table.createdAt),
+    ],
+);
+
+/** what players sell each other. An item stays with its seller until somebody buys it */
+export const marketOffersTable = pgTable(
+    "market_offers",
+    {
+        id: serial("id").primaryKey(),
+        sellerId: text("seller_id")
+            .notNull()
+            .references(() => usersTable.id, {
+                onDelete: "cascade",
+                onUpdate: "cascade",
+            }),
+        item: text("item").notNull(),
+        price: integer("price").notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (table) => [
+        uniqueIndex("uq_market_offers_seller_item").on(table.sellerId, table.item),
+        index("idx_market_offers_item").on(table.item, table.price),
+        check("market_offers_price", sql`${table.price} > 0`),
+    ],
+);
+
+/** what was sold, and for how much */
+export const marketSalesTable = pgTable(
+    "market_sales",
+    {
+        id: serial("id").primaryKey(),
+        item: text("item").notNull(),
+        price: integer("price").notNull(),
+        /** the part of the price that the market kept */
+        fee: integer("fee").notNull(),
+        sellerId: text("seller_id").references(() => usersTable.id, { onDelete: "set null", onUpdate: "cascade" }),
+        buyerId: text("buyer_id").references(() => usersTable.id, { onDelete: "set null", onUpdate: "cascade" }),
+        /** the seller has not looked since */
+        fresh: boolean("fresh").notNull().default(true),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (table) => [
+        index("idx_market_sales_item").on(table.item, table.id),
+        index("idx_market_sales_seller").on(table.sellerId, table.id),
+    ],
+);
+
 export const userPassTable = pgTable(
     "user_pass",
     {

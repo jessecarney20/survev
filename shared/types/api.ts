@@ -26,6 +26,8 @@ export const loadoutSchema = z.object({
     melee: z.string(),
     heal: z.string(),
     boost: z.string(),
+    /** (loadouts from before there were auras do not have one) */
+    aura: z.string().default("aura_spark"),
     player_icon: z.string(),
     crosshair: z.object({
         type: z.string(),
