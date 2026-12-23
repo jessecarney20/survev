@@ -12,6 +12,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { QuestDefs } from "../shared/defs/gameObjects/questDefs.ts";
 import { MapDefs } from "../shared/defs/mapDefs.ts";
 import { OFFLINE_MODES } from "../shared/types/offline.ts";
 
@@ -140,8 +141,11 @@ const icons = { svg: {} as Record<string, string>, png: {} as Record<string, [nu
 const rendered: Buffer[] = [];
 let end = 0;
 
+// (what the quests show: crates, barrels, …)
+const onQuests = new Set(Object.values(QuestDefs).flatMap((quest) => quest.icon?.urls ?? []));
+
 for (const rel of filesIn("img")) {
-    if (/^img\/(map|guns|player|proj|melee)\//.test(rel)) continue;
+    if (/^img\/(map|guns|player|proj|melee)\//.test(rel) && !onQuests.has(rel)) continue;
     // (the names and signs of others: the website, its shop, its friends)
     if (/^img\/([^/]+\.(png|svg)$|ui\/(icon|stats)_)/.test(rel)) continue;
     // (and the start screens of other seasons)

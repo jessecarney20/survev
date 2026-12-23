@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Config } from "../../server/src/config.ts";
 import { LocalAccount, merged, newAccount, repaired } from "../../server/src/offline/account.ts";
 import { botOffer, botOffers, botSales, OWN_OFFERS, timeToSell } from "../../server/src/offline/traders.ts";
-import { QuestDefs } from "../../shared/defs/gameObjects/questDefs.ts";
+import { QuestDefs, QuestDifficulty } from "../../shared/defs/gameObjects/questDefs.ts";
 import type { AccountNews, SavedAccount } from "../../shared/types/offline.ts";
 import { AuraRanks, PayRules } from "../../shared/utils/aura.ts";
 import { ItemStatus, loadout as loadouts } from "../../shared/utils/loadout.ts";
@@ -254,6 +254,20 @@ describe("the pass and its quests", () => {
             expect(quests[0].timeToRefresh).toBeGreaterThan(0);
             expect(account.questTypes()).toEqual(quests.map((q: any) => q.type));
         }
+    });
+
+    test("beginners get easy ones, those who know the game all of them", () => {
+        const easy = (xp: number) => {
+            let count = 0;
+            for (let i = 0; i < 100; i++) {
+                const account = open((state) => state.passes[PASS] = { xp, premium: false, claimed: [] });
+                ask(account, "refresh_quest", { idx: 0 });
+                count += account.questTypes().filter((q) => QuestDefs[q].difficulty === QuestDifficulty.Easy).length;
+            }
+            return count;
+        };
+        expect(easy(0)).toBe(200);
+        expect(easy(5000)).toBeLessThan(150);
     });
 
     test("a quest pays when it is done, and only once", () => {

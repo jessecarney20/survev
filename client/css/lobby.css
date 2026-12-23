@@ -542,6 +542,13 @@ body.lobby {
 }
 
 /* -------- a computer -------- */
+/* (a low window: the language is in the settings too, and the pass needs the room) */
+@media (min-width: 851px) and (min-height: 501px) and (max-height: 660px) {
+    .lobby #start-bottom-right > .language-select-wrap {
+        display: none;
+    }
+}
+
 @media (min-width: 1051px), (min-width: 851px) and (min-height: 501px) {
     .lobby #right-column {
         position: absolute;
@@ -591,14 +598,8 @@ body.lobby {
     .lobby #start-bottom-middle {
         bottom: 13px;
         display: flex;
-        align-items: center;
         gap: 12px;
         line-height: 16px;
-    }
-
-    .lobby #start-bottom-middle > .site-buttons {
-        order: 1;
-        margin: -10px 0;
     }
 
     .lobby #social-share-block-wrapper {
@@ -780,7 +781,7 @@ body.lobby {
         top: 0;
     }
 
-    .lobby #btn-hamburger, .lobby #mobile-settings-front .btn-settings {
+    .lobby #btn-hamburger, .lobby #mobile-settings-front .btn-start-option {
         box-sizing: border-box;
         width: 40px;
         height: 40px;
@@ -796,6 +797,12 @@ body.lobby {
     .lobby #start-top-left, .lobby #start-bottom-left {
         z-index: 1;
         margin: 0;
+    }
+
+    .lobby #mobile-settings-front {
+        display: flex !important;
+        gap: 6px;
+        transform: none;
     }
 
     .lobby #left-column, .lobby #right-column {
@@ -827,6 +834,32 @@ body.lobby {
         height: 100%;
         margin: 0;
         padding: 14px 16px;
+        background: rgba(8, 17, 40, 0.9);
+        opacity: 1;
+    }
+
+    .lobby #news-block .news-paragraph {
+        font-size: 14px;
+        line-height: 19px;
+    }
+
+    .lobby #news-block .news-paragraph > strong:only-child {
+        display: block;
+        margin-top: 12px;
+        font-size: 17px;
+    }
+
+    .lobby #news-close {
+        position: absolute;
+        right: 10px;
+        top: 10px;
+        z-index: 1;
+        display: block;
+    }
+
+    .lobby #news-block .news-date {
+        color: #9fb6dd;
+        font-size: 13px;
     }
 
     .lobby #lobby-name {
@@ -913,6 +946,10 @@ body.lobby {
         bottom: 10px;
     }
 
+    .lobby #mobile-settings-front {
+        flex-direction: row-reverse;
+    }
+
     .lobby #start-main.news #right-column {
         left: calc(356px + var(--edge));
         right: 78px;
@@ -975,11 +1012,27 @@ body.lobby {
         bottom: auto;
     }
 
+    /* (no button with the three lines above it there) */
+    .no-server .lobby #start-bottom-left {
+        top: 62px;
+    }
+
+    .lobby #mobile-settings-front {
+        flex-direction: column;
+    }
+
     .lobby #start-main.news #right-column {
         position: relative;
         grid-row: 2;
-        margin: 6px 74px 12px 58px;
+        align-self: stretch;
+        min-height: 0;
+        margin: 6px 78px 14px var(--edge);
         overflow: hidden;
+    }
+
+    /* (the news lie where these buttons are) */
+    .lobby #start-main.news #start-bottom-left {
+        visibility: hidden;
     }
 
     .lobby #start-main.news #news-wrapper {

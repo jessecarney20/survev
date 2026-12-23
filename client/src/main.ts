@@ -45,6 +45,7 @@ import { PassCard } from "./ui/passCard.ts";
 import { PassScreen } from "./ui/passScreen.ts";
 import { ProfileUi } from "./ui/profileUi.ts";
 import { Rewards } from "./ui/rewards.ts";
+import { SettingsWindow } from "./ui/settingsWindow.ts";
 import { TeamMenu } from "./ui/teamMenu.ts";
 import { loadStaticDomImages } from "./ui/ui2.ts";
 import { WalletUi } from "./ui/walletUi.ts";
@@ -82,6 +83,7 @@ export class Application {
     musicSliders = $<HTMLInputElement>(".sl-music-volume");
     serverWarning = $("#server-warning");
     languageSelect = $<HTMLSelectElement>(".language-select");
+    settingsWindow?: SettingsWindow;
     startMenuWrapper = $("#start-menu-wrapper");
     gameAreaWrapper = $("#game-area-wrapper");
     playButtons = $(".play-button-container");
@@ -292,13 +294,7 @@ export class Application {
                 this.audioManager.setMusicVolume(r);
                 this.config.set("musicVolume", r);
             });
-            this.showSwitches();
-            $(".modal-settings-item > input:checkbox:not(#perfModeToggle)").on("change", (t) => {
-                const r = $(t.target);
-                this.config.set(r.prop("id"), r.is(":checked"));
-                // (who switches the hints on wants to see them, also the ones they know)
-                if (r.is("#hints:checked")) this.config.set("lessons", {});
-            });
+            this.settingsWindow = new SettingsWindow(this.config);
             // performance mode is saved by perfMode.ts (changing it reloads the page)
             $("#perfModeToggle")
                 .prop("checked", perfMode.enabled)
@@ -630,18 +626,9 @@ export class Application {
 
     // Config
     /** the switches in the settings window */
-    showSwitches() {
-        $(".modal-settings-item")
-            .children("input:not(#perfModeToggle)")
-            .each((_i, el) => {
-                const box = $(el);
-                box.prop("checked", this.config.get(box.prop("id")));
-            });
-    }
-
     /** the player's own settings came from their account (settingsSync.ts) */
     showSettings() {
-        this.showSwitches();
+        this.settingsWindow?.refresh();
         this.nameInput.val(this.config.get("playerName")!);
         this.languageSelect.val(this.localization.getLocale());
         this.inputBinds?.loadBinds();
@@ -694,6 +681,7 @@ export class Application {
         const musicVolume = this.config.get("musicVolume")!;
         this.musicSliders.val(musicVolume * 100);
         this.audioManager.setMusicVolume(musicVolume);
+        this.settingsWindow?.refresh();
 
         if (key == "language") {
             const language = this.config.get("language")!;

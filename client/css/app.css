@@ -2697,6 +2697,10 @@ a:active {
     display: none;
 }
 
+#news-close {
+    display: none;
+}
+
 #news-block {
     width: 300px;
     height: 323px;
@@ -3187,40 +3191,6 @@ input [type="image"]:focus {
     bottom: 50%;
     animation-name: fadeIn;
     animation-duration: 0.2s;
-}
-
-#modal-settings {
-    background-color: #000000;
-    background-color: rgba(0, 0, 0, 0.4);
-}
-
-#modal-settings .modal-content {
-    right: 50px;
-    bottom: 0;
-    animation-name: slideIn;
-    animation-duration: 0.2s;
-}
-
-#modal-settings .modal-settings-checkbox-text {
-    overflow-wrap: break-word;
-}
-
-#modal-settings > .modal-content > .modal-body > #settings-links {
-    margin-left: auto;
-    margin-right: auto;
-    margin-top: 28px;
-    text-align: center;
-}
-
-#modal-settings > .modal-content > .modal-body > #settings-links > a {
-    color: #ffffff;
-    text-decoration: none;
-}
-
-#modal-settings > .modal-content > .modal-body > #settings-links > .footer-after::after {
-    content: "\B7";
-    margin: 0 10px;
-    color: #83af50;
 }
 
 #modal-refresh {
@@ -3944,14 +3914,6 @@ input [type="image"]:focus {
     top: 10px;
 }
 
-@media (max-height: 768px) {
-    #modal-customize-sort-wrap {
-        bottom: 50px;
-        display: block;
-        position: absolute;
-    }
-}
-
 #modal-customize-sort-wrap:after {
     content: "\25BC";
     padding: 12px 8px;
@@ -4008,6 +3970,13 @@ input [type="image"]:focus {
     position: absolute;
     right: 12px;
     top: 0;
+}
+
+/* (more room for a finger than the cross itself) */
+#modal-customize-close span.close-corner::after {
+    content: "";
+    position: absolute;
+    inset: -6px -14px -8px;
 }
 
 #modal-customize-close span.close-corner {
@@ -4277,10 +4246,16 @@ input [type="image"]:focus {
     }
 }
 
+/* (laptops: it is 641 px high) */
+@media (max-height: 760px) {
+    #modal-customize-wrapper {
+        top: 50%;
+    }
+}
+
 @media (max-height: 650px) {
     #modal-customize-wrapper {
-        top: 0;
-        transform: translateX(-50%) scale(0.75);
+        transform: translateY(-50%) translateX(-50%) scale(0.75);
     }
 }
 
@@ -4471,12 +4446,7 @@ input [type="image"]:focus {
     }
 }
 
-#start-rotate-reminder,
-#modal-hamburger,
-#btn-hamburger,
-#mobile-settings-front,
-#mobile-download-app,
-#language-select-mobile-wrapper {
+#start-rotate-reminder, #modal-hamburger, #btn-hamburger, #mobile-settings-front, #mobile-download-app {
     display: none;
 }
 
@@ -4852,15 +4822,6 @@ input [type="image"]:focus {
         font-weight: 700;
     }
 
-    #modal-settings {
-        background-color: #000000;
-        background-color: rgba(0, 0, 0, 0.4);
-    }
-
-    #modal-settings-body {
-        height: 100%;
-    }
-
     #modal-notification {
         background-color: #000000;
         background-color: rgba(0, 0, 0, 0.75);
@@ -4869,21 +4830,6 @@ input [type="image"]:focus {
     .modal-content {
         position: fixed;
         width: 400px;
-    }
-
-    #modal-settings .modal-content {
-        right: 0;
-        bottom: 0;
-        height: 100%;
-        animation-name: slideInRight;
-        animation-duration: 0.2s;
-        animation-name: slideInRight;
-        animation-duration: 0.2s;
-    }
-
-    #modal-settings .modal-settings-checkbox-text {
-        margin: 0;
-        overflow-wrap: break-word;
     }
 
     .modal-divider {
@@ -4982,10 +4928,6 @@ input [type="image"]:focus {
     #modal-refresh .modal-content {
         top: 10%;
         bottom: 65%;
-    }
-
-    #settings-links {
-        display: block;
     }
 
     .slider-container {
@@ -5178,13 +5120,12 @@ input [type="image"]:focus {
     #social-share-block-wrapper,
     #start-bottom-right,
     #start-bottom-middle,
-    #modal-settings-high-res,
     .hide-on-mobile,
     #surviv-io_728x90 {
         display: none !important;
     }
 
-    #language-select-mobile-wrapper, #mobile-settings-front, #btn-hamburger {
+    #mobile-settings-front, #btn-hamburger {
         display: block !important;
     }
 }
@@ -5342,10 +5283,6 @@ input [type="image"]:focus {
     #leaderboard-main-select select {
         font-size: 12px;
         padding-left: 0;
-    }
-
-    #modal-settings .modal-content {
-        width: 100%;
     }
 
     #modal-hamburger .modal-content {
@@ -6399,6 +6336,189 @@ body:has(.modal[style*="display: block"]) #perf-offer {
     }
 }
 
+/* The settings (ui/settingsWindow.ts): every row is one big button */
+#settings {
+    width: min(560px, calc(100% - 24px));
+}
+
+#settings-body {
+    padding-top: 4px;
+}
+
+#settings-body h3 {
+    margin: 16px 0 4px;
+    color: #ffd86b;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.setting, .win .setting {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-sizing: border-box;
+    width: calc(100% + 20px);
+    min-height: 46px;
+    margin: 0 -10px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #ffffff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.setting:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.setting-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.setting b {
+    display: block;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 21px;
+}
+
+.setting small {
+    display: block;
+    color: #b9cdf0;
+    font-size: 14px;
+    line-height: 18px;
+}
+
+.switch {
+    position: relative;
+    flex: none;
+    width: 48px;
+    height: 26px;
+    margin: 0;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: background-color 0.15s;
+}
+
+.switch::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.15s;
+}
+
+.switch:checked {
+    background: #35b46b;
+}
+
+.switch:checked::after {
+    transform: translateX(22px);
+}
+
+.setting-volume b {
+    flex: 0 0 112px;
+}
+
+.setting-volume input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.setting-volume output {
+    flex: 0 0 46px;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.setting-volume.silent output, .setting-volume.silent b {
+    opacity: 0.55;
+}
+
+/* (it opens another window) */
+.setting-link::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    margin-right: 8px;
+    border-top: 3px solid #ffffff;
+    border-right: 3px solid #ffffff;
+    transform: rotate(45deg);
+}
+
+.setting .language-select {
+    width: auto;
+    max-width: 200px;
+    height: 36px;
+    margin: 0;
+    padding: 0 14px 0 38px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 9px;
+    background-color: rgba(4, 10, 26, 0.6);
+    background-size: 20px;
+    background-position: 10px 50%;
+    font-size: 16px;
+}
+
+.setting .language-select option {
+    background: #0d1c39;
+    color: #ffffff;
+    opacity: 1;
+}
+
+#settings .settings-credits {
+    display: block;
+    padding: 16px 0 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 14px;
+}
+
+#settings-links {
+    margin-top: 16px;
+    text-align: center;
+}
+
+#settings-links > a {
+    color: #ffffff;
+    font-size: 14px;
+}
+
+#settings-links > .footer-after::after {
+    color: #ffd86b !important;
+}
+
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    #settings-body h3 {
+        margin-top: 10px;
+    }
+
+    .setting-volume b {
+        flex-basis: 98px;
+        font-size: 16px;
+    }
+
+    .setting-volume {
+        gap: 10px;
+    }
+}
+
 /* The account (ui/accountWindow.ts) */
 .account-tabs {
     display: flex;
@@ -7362,7 +7482,7 @@ body:has(.modal[style*="display: block"]) #perf-offer {
 }
 
 .guide-rows .help-control {
-    flex: none;
+    flex: 0 1 auto;
     max-width: 60%;
     text-align: right;
 }
@@ -7568,7 +7688,6 @@ body:has(.modal[style*="display: block"]) #perf-offer {
 .theme-holiday #modal-content-left,
 .theme-holiday .modal-content-right,
 .theme-holiday .ui-modal-keybind-content,
-.theme-holiday #modal-settings .modal-content,
 .theme-holiday #modal-hamburger .modal-content {
     border-radius: 12px;
     background: var(--pane) border-box;
@@ -7581,30 +7700,22 @@ body:has(.modal[style*="display: block"]) #perf-offer {
 
 .theme-holiday #modal-customize-header,
 .theme-holiday #ui-modal-keybind-header,
-.theme-holiday #modal-settings .modal-header,
 .theme-holiday #modal-hamburger .modal-header {
     border-radius: 12px 12px 0 0;
     background: var(--pane-bar);
 }
 
-.theme-holiday #modal-customize-body,
-.theme-holiday #ui-modal-keybind-body,
-.theme-holiday #modal-settings-body,
-.theme-holiday #modal-hamburger-body {
+.theme-holiday #modal-customize-body, .theme-holiday #ui-modal-keybind-body, .theme-holiday #modal-hamburger-body {
     background: none;
     color: #e3ebf9;
 }
 
-.theme-holiday #modal-customize-footer,
-.theme-holiday #ui-modal-keybind-footer,
-.theme-holiday #modal-settings .modal-footer {
+.theme-holiday #modal-customize-footer, .theme-holiday #ui-modal-keybind-footer {
     border-radius: 0 0 12px 12px;
     background: var(--pane-bar);
 }
 
-.theme-holiday #modal-customize-cat-title,
-.theme-holiday #ui-modal-keybind-header > h2,
-.theme-holiday #modal-settings .modal-header > h2 {
+.theme-holiday #modal-customize-cat-title, .theme-holiday #ui-modal-keybind-header > h2 {
     color: var(--gold);
     font-weight: 700;
 }
@@ -7689,24 +7800,6 @@ body:has(.modal[style*="display: block"]) #perf-offer {
 
 .theme-holiday #ui-modal-keybind-list .btn-keybind-display {
     font-weight: 700;
-}
-
-.theme-holiday #modal-settings-body input[type="checkbox"] {
-    accent-color: var(--gold);
-}
-
-.theme-holiday #modal-settings-body .slider {
-    background: #3b5587;
-    opacity: 1;
-}
-
-.theme-holiday #modal-settings-body .slider::-webkit-slider-thumb {
-    background: var(--gold);
-}
-
-.theme-holiday #modal-settings-body .slider::-moz-range-thumb {
-    border: 0;
-    background: var(--gold);
 }
 
 .theme-holiday #settings-links > .footer-after::after {
@@ -7797,6 +7890,7 @@ body:has(.modal[style*="display: block"]) #perf-offer {
  * The version without a server (offline/page.ts, `pnpm offline`)
  */
 .no-server .server-only,
+.no-server #btn-hamburger,
 .no-server #btn-discord-top-right,
 .no-server #featured-streamers,
 .no-server #featured-youtuber,
@@ -7804,27 +7898,15 @@ html:not(.no-server) .no-server-only {
     display: none !important;
 }
 
-.site-buttons {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 10px;
-    --claude-color: #ffffff;
-    --claude-background: rgba(8, 17, 40, 0.68);
-    --claude-radius: 9px;
-    --claude-height: 34px;
-    --claude-font-family: inherit;
+.btn-share, .btn-comment {
+    padding: 0;
+    background-image: url(/img/gui/share.svg);
+    background-position: center 42%;
+    background-size: 30px;
 }
 
-#modal-hamburger-body > .site-buttons {
-    justify-content: center;
-    --claude-height: 44px;
-}
-
-#modal-hamburger-body > a.no-server-only {
-    display: block;
-    padding: 8px;
-    color: #ffffff;
-    text-align: center;
+.btn-comment {
+    background-image: url(/img/gui/comment.svg);
 }
 
 .no-server #start-row-header, .no-server #ui-stats-logo {
@@ -8764,7 +8846,7 @@ html:not(.no-server) .no-server-only {
     -webkit-appearance: none;
 }
 
-.market-slider input::-webkit-slider-runnable-track {
+.market-slider input::-webkit-slider-runnable-track, .setting-volume input::-webkit-slider-runnable-track {
     height: 8px;
     background: linear-gradient(
         90deg,
@@ -8775,7 +8857,7 @@ html:not(.no-server) .no-server-only {
     );
 }
 
-.market-slider input::-moz-range-track {
+.market-slider input::-moz-range-track, .setting-volume input::-moz-range-track {
     height: 8px;
     background: linear-gradient(
         90deg,
@@ -8786,7 +8868,7 @@ html:not(.no-server) .no-server-only {
     );
 }
 
-.market-slider input::-webkit-slider-thumb {
+.market-slider input::-webkit-slider-thumb, .setting-volume input::-webkit-slider-thumb {
     width: 26px;
     height: 26px;
     margin-top: -9px;
@@ -8798,7 +8880,7 @@ html:not(.no-server) .no-server-only {
     -webkit-appearance: none;
 }
 
-.market-slider input::-moz-range-thumb {
+.market-slider input::-moz-range-thumb, .setting-volume input::-moz-range-thumb {
     width: 20px;
     height: 20px;
     border: 3px solid #0d1c39;
@@ -9088,8 +9170,8 @@ html:not(.no-server) .no-server-only {
     }
 
     .win .market-kinds button {
-        flex: 1 1 auto;
-        padding: 0 8px;
+        flex: 0 1 auto;
+        padding: 0 11px;
     }
 
     .win .market-search {

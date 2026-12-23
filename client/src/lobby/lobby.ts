@@ -45,7 +45,7 @@ export class Lobby {
         }
         $("#lobby-skin").on("click", () => this.loadoutMenu.show("outfit"));
         // (phones: what is new, in place of the character)
-        $(".account-details-button-news").on("click", () => {
+        $(".account-details-button-news, #news-close").on("click", () => {
             const shown = $("#start-main").toggleClass("news").hasClass("news");
             $("#lobby-spot").toggle(!shown);
         });

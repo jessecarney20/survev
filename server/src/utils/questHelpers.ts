@@ -9,6 +9,7 @@ import {
 } from "../../../shared/defs/gameObjects/questDefs.ts";
 import { type MapDefKey, MapDefs } from "../../../shared/defs/mapDefs.ts";
 import { MapId } from "../../../shared/gameConfig.ts";
+import { passUtil } from "../../../shared/utils/passUtil.ts";
 
 const questTypes = Object.keys(QuestDefs);
 
@@ -30,11 +31,20 @@ const incompatibleQuestMap = new Map(
         .filter(([, groups]) => groups.size > 0),
 );
 
+/** from here on every quest can come up */
+const BEGINNER_UNTIL = 3;
+
 export const questHelpers = {
+    /** with so much XP in their pass */
+    isBeginner(passType: string, totalXp: number): boolean {
+        return totalXp < passUtil.xpForLevel(passType, BEGINNER_UNTIL);
+    },
+
     getAvailableQuestsForModes(
         modes: ConfigType["modes"],
         currentQuests: ReadonlySet<string>,
         rerollingId?: string,
+        beginner = false,
     ): string[] {
         modes = modes.filter(mode => mode.enabled);
         const serverMapNames = modes.map(mode => mode.mapName);
@@ -46,7 +56,7 @@ export const questHelpers = {
             .filter(m => MapDefs[m.mapName].mapId !== MapId.Main)
             .map(m => m.teamMode);
 
-        return questTypes.filter(questType => {
+        const available = questTypes.filter(questType => {
             if (currentQuests.has(questType)) return false;
 
             const questDef = QuestDefs[questType];
@@ -77,6 +87,11 @@ export const questHelpers = {
             // (`isDisjointFrom` is too new for some phones, and this runs in browsers too)
             return ![...incompatibleQuests].some((quest) => validBlockers.has(quest));
         });
+        if (!beginner) return available;
+
+        // ("Fight the Ice Dragon" is no way to begin)
+        const easy = available.filter((type) => QuestDefs[type].difficulty === QuestDifficulty.Easy);
+        return easy.length > 0 ? easy : available;
     },
 
     satisfiesMapFilter(serverMaps: MapDefKey[], mapFilter: QuestMapFilter): boolean {

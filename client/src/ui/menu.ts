@@ -124,6 +124,7 @@ function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi, localizat
         inputBindUi.cancelBind();
     });
     $(".btn-keybind").on("click", () => {
+        modalSettings.hide();
         modalKeybind.show();
         return false;
     });
@@ -162,22 +163,9 @@ function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi, localizat
 
     // Settings Modal
     const modalSettings = new MenuModal($("#modal-settings"));
-    modalSettings.onShow(() => {
-        startBottomRight.fadeOut(200);
-        startTopRight.fadeOut(200);
-    });
-    modalSettings.onHide(() => {
-        startBottomRight.fadeIn(200);
-        startTopRight.fadeIn(200);
-    });
     $(".btn-settings").on("click", () => {
         modalSettings.show();
         return false;
-    });
-    $(".modal-settings-text").on("click", function(_e) {
-        const checkbox = $(this).siblings("input:checkbox");
-        checkbox.prop("checked", !checkbox.is(":checked"));
-        checkbox.trigger("change");
     });
 
     // Hamburger Modal

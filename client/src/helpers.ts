@@ -131,10 +131,22 @@ export const helpers = {
             elem.webkitRequestFullscreen?.();
         }
     },
-    copyTextToClipboard: async function(text: string) {
-        navigator.clipboard.writeText(text).catch(err => {
-            console.error("Failed to copy text to clipboard", err);
-        });
+    /** @returns if it worked. There is no clipboard without https (friends on http://192.168…), and a page in a frame may not use it */
+    copyTextToClipboard: async function(text: string): Promise<boolean> {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            const box = document.createElement("textarea");
+            box.value = text;
+            box.readOnly = true;
+            box.style.cssText = "position: fixed; left: 0; top: 0; opacity: 0; font-size: 16px";
+            document.body.append(box);
+            box.select();
+            const done = document.execCommand("copy");
+            box.remove();
+            return done;
+        }
     },
     formatTime(time: number) {
         const minutes = Math.floor(time / 60) % 60;
@@ -184,7 +196,8 @@ export const helpers = {
             case "boost_effect":
                 return `img/particles/${def.texture.slice(0, -4)}.svg`;
             case "emote":
-                return `img/emotes/${def.texture.slice(0, -4)}.svg`;
+                // (an empty place on the wheel has none)
+                return def.texture ? `img/emotes/${def.texture.slice(0, -4)}.svg` : "";
             case "crosshair":
                 return `img/crosshairs/${def.texture.slice(0, -4)}.svg`;
             case "aura":

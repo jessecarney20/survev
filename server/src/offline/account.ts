@@ -321,7 +321,8 @@ export class LocalAccount {
     }
 
     private newQuest(idx: number, now: number, others: ReadonlySet<string>, rerolling?: string): SavedQuest {
-        const types = questHelpers.getAvailableQuestsForModes(OFFLINE_MODES, others, rerolling);
+        const beginner = questHelpers.isBeginner(Config.passType, this.pass.xp);
+        const types = questHelpers.getAvailableQuestsForModes(OFFLINE_MODES, others, rerolling, beginner);
         return {
             idx,
             type: util.randomItem(types) ?? "quest_kills",

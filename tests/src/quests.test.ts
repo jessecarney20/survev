@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { questHelpers } from "../../server/src/utils/questHelpers.ts";
-import { exclusivityGroups } from "../../shared/defs/gameObjects/questDefs.ts";
+import { exclusivityGroups, QuestDefs, QuestDifficulty } from "../../shared/defs/gameObjects/questDefs.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../shared/defs/register.ts";
 import { DamageType, GameConfig, MapId, TeamMode, WeaponSlot } from "../../shared/gameConfig.ts";
+import { OFFLINE_MODES } from "../../shared/types/offline.ts";
+import { passUtil } from "../../shared/utils/passUtil.ts";
 import { v2 } from "../../shared/utils/v2.ts";
 import { createGame } from "./gameTestHelpers.ts";
 import { predicates } from "./testHelpers.ts";
@@ -179,6 +181,43 @@ describe("Quest helpers", () => {
 
             // still blocked by quest_top_duo
             expect.soft(available).not.toContain("quest_win_any");
+        });
+    });
+
+    describe("Beginners", () => {
+        const main = [{ mapName: "main", enabled: true, teamMode: TeamMode.Solo }] as const;
+        const easy = (type: string) => QuestDefs[type].difficulty === QuestDifficulty.Easy;
+
+        test("get quests that everybody can do, on every map", () => {
+            for (const modes of [OFFLINE_MODES, [...main]]) {
+                const all = questHelpers.getAvailableQuestsForModes(modes, new Set());
+                const first = questHelpers.getAvailableQuestsForModes(modes, new Set(), undefined, true);
+                expect(first.length).toBeGreaterThan(4);
+                expect(first).toEqual(all.filter(easy));
+                expect(all.length).toBeGreaterThan(first.length * 2);
+                expect(first).not.toContain("quest_dragon");
+                expect(first).not.toContain("quest_damage_rare_ammo");
+            }
+        });
+
+        test("still never the same one twice, and another one when they swap it", () => {
+            const first = questHelpers.getAvailableQuestsForModes([...main], new Set(), undefined, true);
+            const rest = questHelpers.getAvailableQuestsForModes([...main], new Set([first[0]]), first[0], true);
+            expect(rest).toEqual(first.slice(1));
+        });
+
+        test("get any other quest when there is no easy one left", () => {
+            const every = new Set(Object.keys(QuestDefs).filter(easy));
+            const rest = questHelpers.getAvailableQuestsForModes([...main], every, undefined, true);
+            expect(rest.length).toBeGreaterThan(0);
+            expect(rest.some(easy)).toBe(false);
+        });
+
+        test("are no beginners any more from level 3 on", () => {
+            const enough = passUtil.xpForLevel("pass_long_night", 3);
+            expect(questHelpers.isBeginner("pass_long_night", 0)).toBe(true);
+            expect(questHelpers.isBeginner("pass_long_night", enough - 1)).toBe(true);
+            expect(questHelpers.isBeginner("pass_long_night", enough)).toBe(false);
         });
     });
 

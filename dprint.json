@@ -30,7 +30,9 @@
   "excludes": [
     "**/node_modules",
     "**/*-lock.json",
-    "**/*.svg"
+    "**/*.svg",
+    "client/src/lobby/lights.json",
+    "server/src/api/db/drizzle/meta"
   ],
   "plugins": [
     "npm:@dprint/typescript@0.96.1",

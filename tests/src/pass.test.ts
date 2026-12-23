@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Config } from "../../server/src/config.ts";
 import { PassDefs, PassOnly } from "../../shared/defs/gameObjects/passDefs.ts";
+import { QuestDefs, QuestDifficulty } from "../../shared/defs/gameObjects/questDefs.ts";
 import { dailyShop, isPaidSource, isSellableSource, shopDay, shopPays } from "../../shared/utils/market.ts";
 import { passUtil } from "../../shared/utils/passUtil.ts";
 import { api, Browser, useDatabase } from "./apiTestHelpers.ts";
@@ -175,6 +176,24 @@ describe("on the server", () => {
             progress: [{ id: quest.type, delta: quest.target }],
         });
         expect((await get()).totalXp).toBeGreaterThan(0);
+    });
+
+    test("a new player's quests are easy ones, swapped ones too", async () => {
+        const easy = (quests: Array<{ type: string }>) =>
+            quests.every(({ type }) => QuestDefs[type].difficulty === QuestDifficulty.Easy);
+        const ask = async (of: Browser) => (await of.post("user/get_pass", { tryRefreshQuests: true })).quests;
+        const other = await Browser.player(`beginner${n}`);
+        for (const one of [player, other]) {
+            const before = await ask(one);
+            expect(easy(before)).toBe(true);
+            for (const idx of [1, 0]) {
+                expect(await one.post("user/refresh_quest", { idx })).toMatchObject({ success: true });
+            }
+            const after = await ask(one);
+            expect(easy(after)).toBe(true);
+            expect(after.map((quest: { idx: number }) => quest.idx)).toEqual([0, 1]);
+            for (const idx of [0, 1]) expect(after[idx].type).not.toBe(before[idx].type);
+        }
     });
 
     test("what a guest played comes along", async () => {

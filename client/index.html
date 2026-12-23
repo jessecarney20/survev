@@ -1630,6 +1630,8 @@
                             </div>
                             <div id="news-wrapper">
                                 <div class="right-column-toggle pass-toggle"></div>
+                                <!-- (phones, where the news lie over the character) -->
+                                <button type="button" id="news-close" class="win-close" aria-label="Close"></button>
                                 <div id="news-block" class="menu-block">
                                     <div id="news">
                                         <h3 class="news-header">What's New!</h3>
@@ -2060,14 +2062,24 @@
                 <div id="start-bottom-left">
                     <div id="mobile-settings-front">
                         <div class="btn-settings menu-option btn-darken btn-start-option"></div>
+                        <!-- (the site around the play link shows them where it can share it) -->
+                        <claude-share class="no-server-only" hidden>
+                            <button
+                                type="button"
+                                class="btn-share menu-option btn-darken btn-start-option"
+                                title="Share"
+                            ></button>
+                        </claude-share>
+                        <claude-comment class="no-server-only" hidden>
+                            <button
+                                type="button"
+                                class="btn-comment menu-option btn-darken btn-start-option"
+                                title="Comment"
+                            ></button>
+                        </claude-comment>
                     </div>
                 </div>
                 <div id="start-bottom-middle">
-                    <!-- (drawn by the site around the play link, where it offers them) -->
-                    <div class="site-buttons no-server-only">
-                        <claude-share></claude-share>
-                        <claude-comment></claude-comment>
-                    </div>
                     <a href="https://github.com/leia-uwu/survev" target="_blank" class="no-server-only"
                     >Built on survev, free software (GPL-3.0)</a>
                     <a href="changelogRec.html" target="_blank" class="footer-after server-only"
@@ -2086,6 +2098,21 @@
                         <div class="language-select-wrap">
                             <select class="language-select"></select>
                         </div>
+                        <!-- (the site around the play link shows them where it can share it) -->
+                        <claude-share class="no-server-only" hidden>
+                            <button
+                                type="button"
+                                class="btn-share menu-option btn-darken btn-start-option"
+                                title="Share"
+                            ></button>
+                        </claude-share>
+                        <claude-comment class="no-server-only" hidden>
+                            <button
+                                type="button"
+                                class="btn-comment menu-option btn-darken btn-start-option"
+                                title="Comment"
+                            ></button>
+                        </claude-comment>
                         <div class="btn-settings menu-option btn-darken btn-start-option"></div>
                         <div class="btn-keybind menu-option btn-darken btn-start-option"></div>
                         <div
@@ -2357,91 +2384,108 @@
                     </div>
                 </div>
             </div>
-            <div id="modal-settings" class="modal">
-                <div class="modal-content modal-close">
-                    <div class="modal-header">
-                        <span class="close close-corner"></span>
-                        <h2 data-l10n="index-settings">Settings</h2>
+            <!-- (ui/settingsWindow.ts) -->
+            <div id="modal-settings" class="modal modal-win">
+                <div id="settings" class="win modal-close" role="dialog" aria-labelledby="settings-title">
+                    <div class="win-head">
+                        <h2 id="settings-title" data-l10n="index-settings">Settings</h2>
+                        <button type="button" class="win-close close" aria-label="Close"></button>
                     </div>
-                    <div id="modal-settings-body" class="modal-body">
-                        <div id="language-select-mobile-wrapper" class="modal-settings-item">
-                            <div class="language-select-wrap">
-                                <select class="language-select"></select>
-                            </div>
-                        </div>
-                        <div id="modal-settings-high-res" class="modal-settings-item">
-                            <input id="highResTex" type="checkbox"><p
-                                class="modal-settings-checkbox-text"
-                                data-l10n="index-high-resolution"
-                            >
-                                High resolution (check to increase visual quality)
-                            </p>
-                        </div>
-                        <div id="modal-settings-perf" class="modal-settings-item">
-                            <input id="perfModeToggle" type="checkbox"><p class="modal-settings-checkbox-text">
-                                Performance mode (smoother on slower computers)
-                            </p>
-                        </div>
-                        <div id="modal-settings-sharpness" class="modal-settings-item">
-                            <input id="autoSharpness" type="checkbox"><p
-                                class="modal-settings-checkbox-text"
-                                data-l10n="index-auto-sharpness"
-                            >
-                                Automatic sharpness (keeps the game smooth)
-                            </p>
-                        </div>
-                        <div id="modal-settings-interp" class="modal-settings-item">
-                            <input id="interpolation" type="checkbox"><p
-                                class="modal-settings-checkbox-text"
-                                data-l10n="index-client-side-interp"
-                            >
-                                Client side interpolation
-                            </p>
-                        </div>
-                        <div id="modal-settings-rotation" class="modal-settings-item hide-on-mobile">
-                            <input id="localRotation" type="checkbox"><p
-                                class="modal-settings-checkbox-text"
-                                data-l10n="index-client-side-rotation"
-                            >
-                                Client side player rotation
-                            </p>
-                        </div>
-                        <div class="modal-settings-item hide-on-mobile">
-                            <input id="screenShake" type="checkbox"><p
-                                class="modal-settings-checkbox-text"
-                                data-l10n="index-screen-shake"
-                            >
-                                Screen shake
-                            </p>
-                        </div>
-                        <div class="modal-settings-item">
-                            <input id="hints" type="checkbox"><p
-                                class="modal-settings-checkbox-text"
-                                data-l10n="index-hints"
-                            >
-                                Hints for new players
-                            </p>
-                        </div>
-                        <div class="modal-settings-item">
-                            <input id="anonPlayerNames" type="checkbox"><p
-                                class="modal-settings-checkbox-text"
-                                data-l10n="index-anon-player-names"
-                            >
-                                Anonymize player names
-                            </p>
-                        </div>
-                        <div class="modal-settings-item slider-container main-volume-slider">
-                            <p class="modal-slider-text" data-l10n="index-master-volume">Master Volume</p>
-                            <input type="range" min="0" max="100" value="50" class="slider sl-master-volume" id="">
-                        </div>
-                        <div class="modal-settings-item slider-container main-volume-slider">
-                            <p class="modal-slider-text" data-l10n="index-sfx-volume">SFX Volume</p>
-                            <input type="range" min="0" max="100" value="50" class="slider sl-sound-volume" id="">
-                        </div>
-                        <div class="modal-settings-item slider-container main-volume-slider">
-                            <p class="modal-slider-text" data-l10n="index-music-volume">Music Volume</p>
-                            <input type="range" min="0" max="100" value="50" class="slider sl-music-volume" id="">
-                        </div>
+                    <div id="settings-body" class="win-body">
+                        <h3 data-l10n="settings-sound">Sound</h3>
+                        <label class="setting setting-volume">
+                            <b data-l10n="index-master-volume">Master Volume</b>
+                            <output></output>
+                            <input type="range" min="0" max="100" value="100" class="sl-master-volume">
+                        </label>
+                        <label class="setting setting-volume">
+                            <b data-l10n="index-sfx-volume">SFX Volume</b>
+                            <output></output>
+                            <input type="range" min="0" max="100" value="100" class="sl-sound-volume">
+                        </label>
+                        <label class="setting setting-volume">
+                            <b data-l10n="index-music-volume">Music Volume</b>
+                            <output></output>
+                            <input type="range" min="0" max="100" value="100" class="sl-music-volume">
+                        </label>
+                        <label class="setting">
+                            <span class="setting-text"><b data-l10n="settings-mute">Mute everything</b></span>
+                            <input id="muteAudio" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <h3 data-l10n="settings-game">Game</h3>
+                        <label class="setting">
+                            <span class="setting-text"><b data-l10n="settings-language">Language</b></span>
+                            <select class="language-select"></select>
+                        </label>
+                        <label class="setting">
+                            <span class="setting-text">
+                                <b data-l10n="index-hints">Hints for new players</b>
+                                <small data-l10n="settings-hints-more"
+                                >How to move, shoot and heal, when you need it</small>
+                            </span>
+                            <input id="hints" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <label class="setting">
+                            <span class="setting-text">
+                                <b data-l10n="index-anon-player-names">Hide the names of others</b>
+                            </span>
+                            <input id="anonPlayerNames" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <label class="setting">
+                            <span class="setting-text">
+                                <b data-l10n="index-screen-shake">Screen shake</b>
+                            </span>
+                            <input id="screenShake" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <label class="setting hide-on-mobile">
+                            <span class="setting-text">
+                                <b data-l10n="index-client-side-rotation">Turn at once</b>
+                                <small data-l10n="settings-rotation-more"
+                                >Your character follows the mouse without waiting for the server</small>
+                            </span>
+                            <input id="localRotation" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <button type="button" class="setting setting-link btn-keybind hide-on-mobile">
+                            <span class="setting-text"><b data-l10n="settings-keys">Change the keys</b></span>
+                        </button>
+                        <h3 data-l10n="settings-picture">Picture</h3>
+                        <label class="setting">
+                            <span class="setting-text">
+                                <b data-l10n="settings-perf">Performance mode</b>
+                                <small data-l10n="settings-perf-more"
+                                >Smoother on slow computers. Loads the game again.</small>
+                            </span>
+                            <input id="perfModeToggle" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <label class="setting hide-on-mobile">
+                            <span class="setting-text">
+                                <b data-l10n="index-high-resolution">High resolution</b>
+                                <small data-l10n="settings-high-res-more"
+                                >Sharper pictures. Loads the game again.</small>
+                            </span>
+                            <input id="highResTex" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <label class="setting">
+                            <span class="setting-text">
+                                <b data-l10n="index-auto-sharpness">Automatic sharpness</b>
+                                <small data-l10n="settings-sharpness-more"
+                                >A little less sharp whenever the game gets slow</small>
+                            </span>
+                            <input id="autoSharpness" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <label class="setting">
+                            <span class="setting-text">
+                                <b data-l10n="index-client-side-interp">Smooth movement</b>
+                                <small data-l10n="settings-interp-more"
+                                >Everybody glides instead of jumping from place to place</small>
+                            </span>
+                            <input id="interpolation" type="checkbox" class="switch" role="switch">
+                        </label>
+                        <a
+                            href="https://github.com/leia-uwu/survev"
+                            target="_blank"
+                            class="settings-credits no-server-only"
+                        >Built on survev, free software (GPL-3.0)</a>
                         <div id="settings-links" class="server-only">
                             <!--
                                 <a href="privacy.html" target="_blank" class="footer-after" data-l10n="index-privacy">privacy</a>
@@ -2455,7 +2499,6 @@
                             <a href="hof.html" target="_blank" data-l10n="index-hof">HOF</a>
                         </div>
                     </div>
-                    <div class="modal-footer"></div>
                 </div>
             </div>
             <div id="modal-hamburger" class="modal">
@@ -2473,13 +2516,7 @@
                                 data-l10n="index-leaderboards"
                             >Leaderboards</a>
                         </div>
-                        <div class="site-buttons no-server-only">
-                            <claude-share></claude-share>
-                            <claude-comment></claude-comment>
-                        </div>
-                        <a href="https://github.com/leia-uwu/survev" target="_blank" class="no-server-only"
-                        >Built on survev, free software (GPL-3.0)</a>
-                        <div class="modal-divider server-only"></div>
+                        <div class="modal-divider"></div>
                         <!--
                             <div class="btn-social-wrapper">
                               <a href="https://facebook.com/survev" target="_blank" class="btn-social btn-darken btn-facebook"></a>
@@ -2489,7 +2526,7 @@
                               <a href="https://www.youtube.com/c/survev?sub_confirmation=1" target="_blank" class="btn-social btn-darken btn-youtube"></a>
                             </div>
                         -->
-                        <div class="modal-divider server-only"></div>
+                        <div class="modal-divider"></div>
                         <div id="modal-hamburger-bottom" class="server-only">
                             <a href="changelogRec.html" class="footer-after">ver %VITE_GAME_VERSION%</a>
                             <!--

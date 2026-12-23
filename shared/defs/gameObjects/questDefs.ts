@@ -106,6 +106,8 @@ export type SupportedFilters<K extends QuestEvent> = SupportedFiltersMap[K];
 export enum QuestDifficulty {
     Normal,
     Hard,
+    /** something everybody can do in their first matches: those get nothing else */
+    Easy,
 }
 
 export type MapFilterEntry = MapId | MapDefKey;
@@ -251,6 +253,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "damage",
         target: 750,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
     },
     quest_damage_hard: {
         type: "quest",
@@ -270,6 +273,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "survived",
         target: 900,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         icon: {
             urls: ["img/gui/timer.svg"],
         },
@@ -696,6 +700,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "destruction",
         target: 25,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         icon: {
             urls: ["img/map/map-crate-01.svg"],
         },
@@ -728,6 +733,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "destruction",
         target: 10,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         icon: {
             urls: [
                 "img/map/map-stand-01.svg",
@@ -748,6 +754,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "destruction",
         target: 10,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         icon: {
             urls: [
                 "img/map/map-barrel-01.svg",
@@ -786,6 +793,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "destruction",
         target: 8,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         icon: {
             urls: ["img/map/map-pot-01.svg"],
         },
@@ -1401,6 +1409,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "deed",
         target: 6,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         icon: { urls: ["img/gui/quest-geyser.svg"] },
         filters: [{ type: "deed", deed: ["geyser"] }],
         mapFilterType: "only_on",
@@ -1411,6 +1420,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "deed",
         target: 1500,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         unit: "m",
         icon: { urls: ["img/gui/quest-ride.svg"] },
         filters: [{ type: "deed", deed: ["ride"] }],
@@ -1452,6 +1462,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "deed",
         target: 2,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         icon: { urls: ["img/gui/quest-husky.svg"] },
         filters: [{ type: "deed", deed: ["husky"] }],
         mapFilterType: "only_on",
@@ -1507,6 +1518,7 @@ export const QuestDefs: Record<string, QuestDef> = {
         event: "destruction",
         target: 12,
         xp: 30,
+        difficulty: QuestDifficulty.Easy,
         icon: { urls: ["img/gui/quest-present.svg"] },
         filters: [
             {

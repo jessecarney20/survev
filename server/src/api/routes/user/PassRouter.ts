@@ -89,7 +89,7 @@ async function getPassAndQuests(
 
         const currentQuests = new Set<string>();
         const inserts = questSlotIndexes.map((slot) => {
-            const questType = getRandomQuestType(currentQuests);
+            const questType = getRandomQuestType(currentQuests, existingPass?.totalXp ?? 0);
             currentQuests.add(questType);
 
             return {
@@ -139,10 +139,15 @@ async function rerollSlot(
     now: number,
     rerolled: boolean,
     loadedQuests: UserQuestTableSelect[],
+    totalXp: number,
     transaction?: Parameters<Parameters<typeof db.transaction>[0]>[0],
 ) {
     const currentQuests = new Set(loadedQuests.map((quest) => quest.questType));
-    const questType = getRandomQuestType(currentQuests, rerolled ? loadedQuests[idx].questType : undefined);
+    const questType = getRandomQuestType(
+        currentQuests,
+        totalXp,
+        rerolled ? loadedQuests.find((quest) => quest.idx === idx)?.questType : undefined,
+    );
 
     await (transaction ?? db)
         .update(userQuestTable)
@@ -186,6 +191,7 @@ export const PassRouter = new Hono<Context>()
                         now,
                         false,
                         activeQuests,
+                        pass.totalXp,
                     );
                     activeQuests = activeQuests.map((current) =>
                         current.idx === quest.idx
@@ -269,7 +275,11 @@ export const PassRouter = new Hono<Context>()
             if (!refreshEnabled) {
                 return false;
             }
-            await rerollSlot(user.id, idx, now, !expired && !badMap, quests, transaction);
+            const [pass] = await transaction
+                .select({ totalXp: userPassTable.totalXp })
+                .from(userPassTable)
+                .where(and(eq(userPassTable.userId, user.id), eq(userPassTable.passType, Config.passType)));
+            await rerollSlot(user.id, idx, now, !expired && !badMap, quests, pass?.totalXp ?? 0, transaction);
             return true;
         });
 
@@ -292,8 +302,13 @@ export const PassRouter = new Hono<Context>()
 const questTypes = Object.keys(QuestDefs);
 const defaultQuestType = questTypes[0] || "quest_kills";
 
-function getRandomQuestType(currentQuests: Set<string>, rerollingId?: string) {
-    const available = questHelpers.getAvailableQuestsForModes(server.modes, currentQuests, rerollingId);
+function getRandomQuestType(currentQuests: Set<string>, totalXp: number, rerollingId?: string) {
+    const available = questHelpers.getAvailableQuestsForModes(
+        server.modes,
+        currentQuests,
+        rerollingId,
+        questHelpers.isBeginner(Config.passType, totalXp),
+    );
 
     const source = available.length > 0 ? available : questTypes;
     return util.randomItem(source) ?? defaultQuestType;

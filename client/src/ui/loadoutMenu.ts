@@ -342,16 +342,7 @@ export class LoadoutMenu {
                 this.sortItems(e.target.value);
             });
             this.modalCustomizeItemName.on("click", () => {
-                const elements = document.getElementsByClassName(
-                    "customize-list-item-selected",
-                );
-                if (elements.length > 0 && window.self === window.top) {
-                    elements[0].scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                        inline: "nearest",
-                    });
-                }
+                this.showInList(this.modalCustomizeList.find(".customize-list-item-selected")[0], "smooth");
             });
             $("#crosshair-size").on("input", () => {
                 this.updateLoadoutFromDOM();
@@ -410,7 +401,7 @@ export class LoadoutMenu {
             this.selectItem(wanted.outerDiv);
             this.updateLoadoutFromDOM();
         }
-        wanted.outerDiv[0].scrollIntoView({ block: "center" });
+        this.showInList(wanted.outerDiv[0]);
     }
 
     hide() {
@@ -972,6 +963,13 @@ export class LoadoutMenu {
         this.updateSlotData(parent, img, type);
     }
 
+    /** scrolls the list to one of its items (scrollIntoView would move everything around the list as well) */
+    showInList(item: HTMLElement | undefined, behavior: ScrollBehavior = "auto") {
+        const list = this.modalCustomizeList[0];
+        if (!item || !list) return;
+        list.scrollTo({ top: item.offsetTop - (list.clientHeight - item.offsetHeight) / 2, behavior });
+    }
+
     deselectItem() {
         this.itemSelected = false;
         this.selectedItem = {} as (typeof this)["selectedItem"];
@@ -1203,9 +1201,7 @@ export class LoadoutMenu {
         }
         this.modalCustomizeList.html("");
         this.modalCustomizeList.append(listItems);
-        if (window.self === window.top) {
-            this.modalCustomizeList.scrollTop(0);
-        }
+        this.modalCustomizeList.scrollTop(0);
 
         // Set itemInfo for equipped emotes
         if (category.loadoutType == "emote") {
@@ -1239,7 +1235,7 @@ export class LoadoutMenu {
             if (category.loadoutType == "crosshair") {
                 this.setSelectedCrosshair();
             }
-            this.modalCustomizeItemName.trigger("click");
+            this.showInList(loadoutItemDiv[0]);
         }
 
         this.onResize();
