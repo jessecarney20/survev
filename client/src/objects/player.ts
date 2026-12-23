@@ -37,6 +37,8 @@ import type { InputHandler } from "../input.ts";
 import type { InputBinds } from "./../inputBinds.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
+import { people } from "../people/people.ts";
+import { Person } from "../people/person.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import { depthInTheAir, sizeInTheAir, SKY_LAYER } from "../sleighFlight.ts";
@@ -49,6 +51,8 @@ import { createCasingParticle } from "./shot.ts";
 import { type Vehicle, Z_IN_THE_AIR, Z_IN_THE_HATCH } from "./vehicle.ts";
 
 const submergeMaskScaleFactor = 0.1;
+/** a figure's shadow lies on floors and tracks, under everything that stands around */
+const Z_SHADOW = 9.6;
 
 function perksEqual(a: Array<{ type: string }>, b: Array<{ type: string }>) {
     if (a.length != b.length) {
@@ -251,6 +255,8 @@ export class Player implements AbstractObject {
     rimeSprite = createSprite();
     dropShadowSprite = createSprite();
     patchSprite = createSprite();
+    /** them as a real 3D figure (people/); most of the flat pictures above are hidden then */
+    person = new Person();
     handLContainer = new PIXI.Container();
     handRContainer = new PIXI.Container();
 
@@ -263,6 +269,9 @@ export class Player implements AbstractObject {
     nameText = createPlayerNameText();
     auraContainer = new PIXI.Container();
     auraCircle = createSprite();
+
+    /** the pictures that the 3D figure replaces */
+    flatSprites: PIXI.Sprite[];
 
     // Anim
     bones: Pose[] = [];
@@ -491,13 +500,30 @@ export class Player implements AbstractObject {
         this.dropShadowSprite.scale.set(0.3, 0.3);
         this.dropShadowSprite.visible = false;
         this.container.addChild(this.dropShadowSprite);
+        this.container.addChild(this.person.under);
         this.container.addChild(this.bodyContainer);
+        this.container.addChild(this.person.over);
 
         this.container.addChild(this.nameText);
 
         this.auraContainer.addChild(this.auraCircle);
 
         this.initSubmergeSprites();
+        this.flatSprites = [
+            this.bodySprite,
+            this.chestSprite,
+            this.flakSprite,
+            this.steelskinSprite,
+            this.helmetSprite,
+            this.visorSprite,
+            this.backpackSprite,
+            this.hipSprite,
+            this.patchSprite,
+            this.handLSprite,
+            this.handRSprite,
+            this.footLSprite,
+            this.footRSprite,
+        ];
 
         const boneCount = Object.keys(Bones).length / 2;
         for (let i = 0; i < boneCount; i++) {
@@ -589,10 +615,12 @@ export class Player implements AbstractObject {
         };
 
         this.playAnim(Anim.None, -1);
+        this.person.reset();
     }
 
     m_free() {
         this.container.visible = false;
+        this.person.hide();
         this.auraContainer.visible = false;
         for (const emitter of this.useItemEmitters) {
             emitter.stop();
@@ -1568,7 +1596,8 @@ export class Player implements AbstractObject {
         }
         this.throwableStatePrev = this.throwableState;
 
-        if (this.visualsDirty) {
+        // (dressed again when the 3D figures have loaded, or are gone)
+        if (this.visualsDirty || this.person.version !== people.version) {
             this.updateVisuals(playerBarn, map);
         }
         this.visualsDirty = false;
@@ -1590,9 +1619,15 @@ export class Player implements AbstractObject {
         this.updateRenderLayer(isActivePlayer, activePlayer, map);
 
         // Prismfall: round bodies shaded like spheres, with a shadow on the ground
-        const shaded = (this.alwaysShaded || !!map.getMapDef().biome.playerShading) && !perfMode.enabled;
+        const { person } = this;
+        const shaded = (this.alwaysShaded || !!map.getMapDef().biome.playerShading) && !perfMode.enabled
+            && !person.shown;
         this.shadeSprite.visible = shaded;
         this.dropShadowSprite.visible = shaded && !this.bodySubmergeSprite.visible && !this.vehicle && !this.aloft;
+        if (person.shown) {
+            person.move(dt, this);
+            renderer.addPIXIObj(person.shadow, this.renderLayer, Z_SHADOW, this.renderZIdx);
+        }
 
         renderer.addPIXIObj(
             this.auraContainer,
@@ -2051,6 +2086,13 @@ export class Player implements AbstractObject {
             this.visorSprite.visible = false;
         }
         this.bodyContainer.scale.set(bodyScale, bodyScale);
+
+        // as a figure they need nothing of this but what they hold
+        const { teamId } = playerBarn.getPlayerInfo(this.__id);
+        const team = !map.factionMode ? "" : teamId == GameConfig.FactionTeam.Red ? "Red" : "Blue";
+        const figure = people.dress(this, team);
+        this.bodyEffectSprite.renderable = !figure;
+        if (figure) { for (const sprite of this.flatSprites) sprite.visible = false; }
     }
 
     updateAura(dt: number, isActivePlayer: boolean, activePlayer: Player) {
@@ -3035,6 +3077,7 @@ export class PlayerBarn {
                 p.render(camera, debug);
             }
         }
+        people.draw(players);
     }
 
     getPlayerById(id: number) {

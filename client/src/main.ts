@@ -23,6 +23,7 @@ import { helpers } from "./helpers.ts";
 import { InputHandler } from "./input.ts";
 import { InputBinds, InputBindUi } from "./inputBinds.ts";
 import { menuReady } from "./offline.ts";
+import { people } from "./people/people.ts";
 import { perfMode } from "./perfMode.ts";
 import { PingTest } from "./pingTest.ts";
 import { proxy } from "./proxy.ts";
@@ -355,6 +356,7 @@ export class Application {
             }
             this.pixi = pixi;
             const { renderer } = pixi;
+            people.init(renderer);
             if (renderer instanceof PIXI.Renderer) {
                 this.sharpness = new AutoSharpness(rendererRes, (resolution) => {
                     renderer.resolution = resolution;
