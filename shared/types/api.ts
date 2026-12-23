@@ -120,7 +120,9 @@ export interface ProxyDef {
     google?: boolean;
     discord?: boolean;
     mock?: boolean;
-    /** username and password sign-in (config localAccounts) */
+    /** signing in with a name and a password */
     password?: boolean;
+    /** making such an account (config accounts.signUp) */
+    signUp?: boolean;
     all?: boolean;
 }

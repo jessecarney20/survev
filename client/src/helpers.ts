@@ -153,6 +153,12 @@ export const helpers = {
     getSvgFromGameType: function(gameType: string) {
         return pictureUrl(helpers.getPicturePath(gameType));
     },
+    /** the icon a player chose for themselves, or else a portrait of what they wear */
+    getPlayerPicture: function(loadout: { player_icon: string; outfit: string }) {
+        return helpers.getSvgFromGameType(loadout.player_icon)
+            || helpers.getSvgFromGameType(loadout.outfit)
+            || "img/gui/player-gui.svg";
+    },
     getPicturePath: function(gameType: string) {
         const def = GameObjectDefs.typeToDefSafe(gameType);
         if (!def) return "";

@@ -29,6 +29,8 @@ if (!config.database || (config.database.enabled === false && !config.database.h
 }
 // sign in with username and password; this account owns every skin
 config.localAccounts ??= [{ username: "admin", password: "admin123", unlockAll: true }];
+// players make their own accounts with a name and a password
+config.accounts ??= { signUp: true };
 // friends joining through the Cloudflare link all come from the same address
 config.rateLimitsEnabled ??= false;
 config.clientTheme ??= "holiday";

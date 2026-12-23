@@ -49,7 +49,9 @@ function findRepoRoot() {
  */
 async function createEmbeddedDb(): Promise<Database> {
     const root = findRepoRoot();
-    const dataDir = path.resolve(root, Config.database.embeddedDir ?? "user-data/database");
+    // (another folder to try things out, without touching the players' accounts)
+    const chosen = process.env.SURVEV_DATABASE_DIR || Config.database.embeddedDir;
+    const dataDir = path.resolve(root, chosen ?? "user-data/database");
     fs.mkdirSync(dataDir, { recursive: true });
 
     const client = new PGlite(dataDir);

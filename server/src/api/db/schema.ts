@@ -13,6 +13,7 @@ import {
     uuid,
 } from "drizzle-orm/pg-core";
 import { TeamMode } from "../../../../shared/gameConfig.ts";
+import type { SyncedSettings } from "../../../../shared/types/account.ts";
 import { ItemStatus, type Loadout, loadout } from "../../../../shared/utils/loadout.ts";
 
 export const sessionTable = pgTable("session", {
@@ -50,6 +51,35 @@ export const usersTable = pgTable("users", {
 
 export type UsersTableInsert = typeof usersTable.$inferInsert;
 export type UsersTableSelect = typeof usersTable.$inferSelect;
+
+/** accounts made with a name and a password */
+export const userPasswordTable = pgTable("user_password", {
+    userId: text("user_id")
+        .primaryKey()
+        .references(() => usersTable.id, {
+            onDelete: "cascade",
+            onUpdate: "cascade",
+        }),
+    /** the name they sign in with, in lower case */
+    login: text("login").notNull().unique(),
+    /** see auth/password.ts */
+    hash: text("hash").notNull(),
+    recoveryHash: text("recovery_hash").notNull(),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** settings, key binds and the like: they follow a player to every device */
+export const userSettingsTable = pgTable("user_settings", {
+    userId: text("user_id")
+        .primaryKey()
+        .references(() => usersTable.id, {
+            onDelete: "cascade",
+            onUpdate: "cascade",
+        }),
+    data: json("data").notNull().$type<SyncedSettings>(),
+    rev: integer("rev").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const itemsTable = pgTable(
     "items",

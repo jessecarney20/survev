@@ -169,17 +169,23 @@ In a match, press **F8** (on a phone or tablet, tap the **Owner** button at the 
 
 Anyone can open the F8 window, but the server ignores it without the right key.
 
-## Your account
+## Accounts
 
-Sign in from the start screen ("Log In / Create Account") with:
+Everybody can make an account on the start screen: a name and a password, no email.
+Skins, loadout, level, stats, settings and key binds are kept with it and come back on
+any device. Right after signing up the game shows a recovery code, the only way back in
+for somebody who forgets the password.
 
-- Username: `admin`
-- Password: `admin123`
+Your own account, which owns every outfit, melee skin, emote, crosshair and heal/boost
+effect, is there from the start:
 
-This account owns every outfit, melee skin, emote, crosshair and heal/boost effect.
-Your loadout is saved to the account. Accounts are stored in a built-in database in
-`user-data/database` (no PostgreSQL needed). Change the password in `survev-config.hjson`
-under `localAccounts`.
+- Name: `admin`
+- Password: `admin123` (change it in `survev-config.hjson` under `localAccounts`)
+
+Accounts live in a built-in database in `user-data/database` (no PostgreSQL needed). Back
+that folder up and you have everybody's accounts. Passwords are only stored as salted
+scrypt hashes, so nobody can read them there, not even you. To stop new sign-ups, set
+`accounts: { signUp: false }` in `survev-config.hjson`.
 
 ## Performance mode
 

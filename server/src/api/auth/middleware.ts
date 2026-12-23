@@ -6,7 +6,7 @@ import { Config } from "../../config.ts";
 import { HTTPRateLimit } from "../../utils/rateLimit.ts";
 import { getHonoIp } from "../apiHelpers.ts";
 import { server } from "../apiServer.ts";
-import { cookieDomain, deleteSessionTokenCookie } from "../routes/user/auth/authUtils.ts";
+import { cookieDomain, deleteSessionTokenCookie, secureCookie } from "../routes/user/auth/authUtils.ts";
 import { validateSessionToken } from "./index.ts";
 
 export const authMiddleware = async (c: Context, next: Next) => {
@@ -27,7 +27,7 @@ export const authMiddleware = async (c: Context, next: Next) => {
         if (session) {
             setCookie(c, "session", sessionToken, {
                 httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
+                secure: secureCookie(c),
                 sameSite: "lax",
                 path: "/",
                 expires: session.expiresAt,

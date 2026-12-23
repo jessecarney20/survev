@@ -15,6 +15,8 @@ export type ProfileResponse =
             usernameSet: boolean;
             linked: boolean;
             usernameChangeTime: number;
+            /** they sign in with a password of their own, which they can change */
+            hasPassword: boolean;
         };
         loadout: Loadout;
         items: Item[];

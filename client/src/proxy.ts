@@ -29,6 +29,11 @@ export const proxy = {
         return proxyDef ? !!(proxyDef.def[loginType] || proxyDef.def.all) : false;
     },
 
+    /** may players make their own accounts here? */
+    signUpOpen() {
+        return !!proxy.getProxyDef()?.def.signUp;
+    },
+
     anyLoginSupported() {
         return (
             proxy.loginSupported("google")

@@ -29,8 +29,10 @@ import { PingTest } from "./pingTest.ts";
 import { proxy } from "./proxy.ts";
 import { ResourceManager } from "./resources.ts";
 import { SDK } from "./sdk/sdk.ts";
+import { SettingsSync } from "./settingsSync.ts";
 import { SiteInfo } from "./siteInfo.ts";
 import { Soundtrack } from "./soundtrack.ts";
+import { AccountWindow } from "./ui/accountWindow.ts";
 import { LoadoutMenu } from "./ui/loadoutMenu.ts";
 import { Localization } from "./ui/localization.ts";
 import Menu from "./ui/menu.ts";
@@ -71,6 +73,8 @@ export class Application {
     localization = new Localization();
 
     account!: Account;
+    settingsSync!: SettingsSync;
+    accountWindow!: AccountWindow;
     loadoutMenu!: LoadoutMenu;
     pass!: Pass;
     profileUi!: ProfileUi;
@@ -121,12 +125,15 @@ export class Application {
 
     constructor() {
         this.account = new Account(this.config);
+        this.settingsSync = new SettingsSync(this.config, this.account, () => this.showSettings());
+        this.accountWindow = new AccountWindow(this.account, this.localization, this.settingsSync);
         this.loadoutMenu = new LoadoutMenu(this.account, this.localization);
         this.pass = new Pass(this.account, this.loadoutMenu, this.localization);
         this.profileUi = new ProfileUi(
             this.account,
             this.localization,
             this.loadoutMenu,
+            this.accountWindow,
             this.errorModal,
         );
         this.siteInfo = new SiteInfo(this.config, this.localization);
@@ -241,12 +248,7 @@ export class Application {
                 this.audioManager.setMusicVolume(r);
                 this.config.set("musicVolume", r);
             });
-            $(".modal-settings-item")
-                .children("input:not(#perfModeToggle)")
-                .each((_t, r) => {
-                    const a = $(r);
-                    a.prop("checked", this.config.get(a.prop("id")));
-                });
+            this.showSwitches();
             $(".modal-settings-item > input:checkbox:not(#perfModeToggle)").on("change", (t) => {
                 const r = $(t.target);
                 this.config.set(r.prop("id"), r.is(":checked"));
@@ -561,6 +563,25 @@ export class Application {
     }
 
     // Config
+    /** the switches in the settings window */
+    showSwitches() {
+        $(".modal-settings-item")
+            .children("input:not(#perfModeToggle)")
+            .each((_i, el) => {
+                const box = $(el);
+                box.prop("checked", this.config.get(box.prop("id")));
+            });
+    }
+
+    /** the player's own settings came from their account (settingsSync.ts) */
+    showSettings() {
+        this.showSwitches();
+        this.nameInput.val(this.config.get("playerName")!);
+        this.languageSelect.val(this.localization.getLocale());
+        this.inputBinds?.loadBinds();
+        this.inputBindUi?.refresh();
+    }
+
     setConfigFromDOM() {
         const playerName = helpers.sanitizeNameInput(this.nameInput.val() as string);
         this.config.set("playerName", playerName);

@@ -20,12 +20,13 @@ AuthRouter.onError((err, c) => {
 });
 
 AuthRouter.use(databaseEnabledMiddleware);
-AuthRouter.use(rateLimitMiddleware(5, 60 * 1000));
+// (a name that is taken, a password that is too short: signing up can take a few tries)
+AuthRouter.use(rateLimitMiddleware(20, 60 * 1000));
 
 AuthRouter.route("/discord", DiscordRouter);
 AuthRouter.route("/google", GoogleRouter);
 
-if (Config.localAccounts?.length) {
+if (Config.accounts.signUp || Config.localAccounts?.length) {
     AuthRouter.route("/password", PasswordRouter);
 }
 

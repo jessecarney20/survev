@@ -54,6 +54,9 @@ export function getConfig(isProduction: boolean, dir: string) {
             database: "survev",
             port: 5432,
         },
+        accounts: {
+            signUp: true,
+        },
         oauthRedirectURI: "",
         oauthBasePath: "/",
         secrets: {
@@ -125,13 +128,15 @@ export function getConfig(isProduction: boolean, dir: string) {
         config.secrets.DISCORD_CLIENT_ID && config.secrets.DISCORD_SECRET_ID
     );
 
-    const passwordLogin = !!config.localAccounts?.length && config.database.enabled;
+    const signUp = config.accounts.signUp && config.database.enabled;
+    const passwordLogin = signUp || (!!config.localAccounts?.length && config.database.enabled);
 
     config.proxies[baseUrl.hostname] = {
         google: googleLogin,
         discord: discordLogin,
         mock: config.debug.allowMockAccount,
         password: passwordLogin,
+        signUp,
         ...config.proxies[baseUrl.hostname],
     };
 

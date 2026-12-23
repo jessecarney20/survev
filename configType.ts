@@ -249,6 +249,14 @@ export interface ConfigType {
     };
 
     /**
+     * Accounts with a name and a password. They need the database.
+     */
+    accounts: {
+        /** Lets everybody make one on the start screen. @default true */
+        signUp: boolean;
+    };
+
+    /**
      * Used for account oauth2 redirects (https://www.oauth.com/oauth2-servers/redirect-uris/).
      * Should be the full hosted website url, example: https://mycoolsurvevserver.io.
      */

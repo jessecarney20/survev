@@ -1,151 +1,25 @@
 import $ from "jquery";
 import loadout, { type Item } from "../../../shared/utils/loadout.ts";
 import type { Account } from "../account.ts";
-import { api } from "../api.ts";
-import { device } from "../device.ts";
 import { helpers } from "../helpers.ts";
 import { proxy } from "../proxy.ts";
 import { SDK } from "../sdk/sdk.ts";
+import type { AccountWindow } from "./accountWindow.ts";
 import type { LoadoutMenu } from "./loadoutMenu.ts";
 import type { Localization } from "./localization.ts";
-import { MenuModal } from "./menuModal.ts";
+import type { MenuModal } from "./menuModal.ts";
 
-function createLoginOptions(
-    parentElem: JQuery<HTMLElement>,
-    linkAccount: boolean | undefined,
-    account: Account,
-    localization: Localization,
-) {
-    const contentsElem = parentElem.find(".login-options-content");
-    contentsElem.empty();
-    if (linkAccount) {
-        contentsElem.append(
-            $("<div/>", {
-                class: "account-login-desc",
-            }).append(
-                $("<p/>", {
-                    html: localization.translate("index-link-account-to"),
-                }),
-            ),
-        );
-    }
-    const buttonParentElem = $("<div/>", {
-        class: "account-buttons",
-    });
-    contentsElem.append(buttonParentElem);
-    const addLoginOption = function(method: string, onClick: () => void) {
-        const el = $("<div/>", {
-            class: `menu-option btn-darken btn-standard btn-login-${method}`,
-        });
-        el.append(
-            $("<span/>", {
-                class: "login-button-name",
-            })
-                .append(
-                    $("<span/>", {
-                        html: localization.translate(`index-${method}`),
-                    }),
-                )
-                .append(
-                    $("<div/>", {
-                        class: "icon",
-                    }),
-                ),
-        );
-
-        el.on("click", (_e) => {
-            onClick();
-        });
-
-        buttonParentElem.append(el);
-    };
-
-    // Define the available login methods
-    if (proxy.loginSupported("google")) {
-        addLoginOption("google", () => {
-            window.location.href = api.resolveUrl("/api/auth/google");
-        });
-    }
-    if (proxy.loginSupported("discord")) {
-        addLoginOption("discord", () => {
-            window.location.href = api.resolveUrl("/api/auth/discord");
-        });
-    }
-
-    if (proxy.loginSupported("mock")) {
-        addLoginOption("mock", () => {
-            window.location.href = api.resolveUrl("/api/auth/mock");
-        });
-    }
-
-    if (proxy.loginSupported("password")) {
-        const form = $("<form/>", { class: "account-password-login" });
-        const user = $("<input/>", {
-            type: "text",
-            class: "account-password-input",
-            placeholder: "Username",
-            autocomplete: "username",
-            maxlength: 32,
-        });
-        const pass = $("<input/>", {
-            type: "password",
-            class: "account-password-input",
-            placeholder: "Password",
-            autocomplete: "current-password",
-            maxlength: 128,
-        });
-        const submit = $("<button/>", {
-            type: "submit",
-            class: "menu-option btn-darken btn-standard btn-login-password",
-            text: "Sign in",
-        });
-        const error = $("<div/>", { class: "account-password-error" });
-        form.append(user, pass, submit, error);
-        form.on("submit", (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            error.text("");
-            submit.prop("disabled", true);
-            fetch(api.resolveUrl("/api/auth/password"), {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username: user.val(), password: pass.val() }),
-            })
-                .then((res) => {
-                    if (res.ok) {
-                        window.location.reload();
-                        return;
-                    }
-                    error.text(res.status === 401 ? "Wrong username or password." : "Could not sign in. Try again.");
-                    submit.prop("disabled", false);
-                })
-                .catch(() => {
-                    error.text("Could not reach the server.");
-                    submit.prop("disabled", false);
-                });
-        });
-        // typing in the form must not trigger menu shortcuts
-        form.on("keydown keyup", (e) => e.stopPropagation());
-        contentsElem.append(form);
-    }
-}
+//
+// The block with the player's name in the corner of the start screen, and the buttons
+// around it. Everything about the account itself is in accountWindow.ts.
+//
 
 export class ProfileUi {
-    setNameModal: MenuModal | null = null;
-    resetStatsModal: MenuModal | null = null;
-    deleteAccountModal: MenuModal | null = null;
-    userSettingsModal: MenuModal | null = null;
-    loginOptionsModal: MenuModal | null = null;
-    createAccountModal: MenuModal | null = null;
-
-    loginOptionsModalMobile!: MenuModal;
-    modalMobileAccount!: MenuModal;
-
     constructor(
         public account: Account,
         public localization: Localization,
         public loadoutMenu: LoadoutMenu,
+        public accountWindow: AccountWindow,
         public errorModal: MenuModal,
     ) {
         account.addEventListener("error", this.onError.bind(this));
@@ -158,134 +32,6 @@ export class ProfileUi {
     }
 
     initUi() {
-        // Set username
-        const clearNamePrompt = function() {
-            $("#modal-body-warning").css("display", "none");
-            $("#modal-account-name-input").val("");
-        };
-        this.setNameModal = new MenuModal($("#modal-account-name-change"));
-        this.setNameModal.onShow(clearNamePrompt);
-        this.setNameModal.onHide(clearNamePrompt);
-        $("#modal-account-name-finish").on("click", (t) => {
-            t.stopPropagation();
-            const name = $("#modal-account-name-input").val() as string;
-            this.account.setUsername(name, (error?: string) => {
-                if (error) {
-                    const ERROR_CODE_TO_LOCALIZATION = {
-                        failed: "Failed setting username.",
-                        invalid: "Invalid username.",
-                        taken: "Name already taken!",
-                        change_time_not_expired: "Username has already been set recently.",
-                    };
-                    const message = ERROR_CODE_TO_LOCALIZATION[
-                        error as keyof typeof ERROR_CODE_TO_LOCALIZATION
-                    ] || ERROR_CODE_TO_LOCALIZATION.failed;
-                    $("#modal-body-warning").hide();
-                    $("#modal-body-warning").html(message);
-                    $("#modal-body-warning").fadeIn();
-                } else {
-                    this.setNameModal!.hide();
-                }
-            });
-        });
-        $("#modal-account-name-input").on("keypress", (e) => {
-            if (e.key === "Enter") {
-                $("#modal-account-name-finish").trigger("click");
-            }
-        });
-
-        // Reset stats
-        this.resetStatsModal = new MenuModal($("#modal-account-reset-stats"));
-        this.resetStatsModal.onShow(() => {
-            $("#modal-account-reset-stats-input").val("");
-            this.modalMobileAccount.hide();
-        });
-        $("#modal-account-reset-stats-finish").on("click", (t) => {
-            t.stopPropagation();
-            if ($("#modal-account-reset-stats-input").val() == "RESET STATS") {
-                this.account.resetStats();
-                this.resetStatsModal!.hide();
-            }
-        });
-        $("#modal-account-reset-stats-input").on("keypress", (e) => {
-            if (e.key === "Enter") {
-                $("#modal-account-reset-stats-finish").trigger("click");
-            }
-        });
-        // Delete account
-        this.deleteAccountModal = new MenuModal($("#modal-account-delete"));
-        this.deleteAccountModal.onShow(() => {
-            $("#modal-account-delete-input").val("");
-            this.modalMobileAccount.hide();
-        });
-        $("#modal-account-delete-finish").on("click", (t) => {
-            t.stopPropagation();
-            if ($("#modal-account-delete-input").val() == "DELETE") {
-                this.account.deleteAccount();
-                this.deleteAccountModal!.hide();
-            }
-        });
-        $("#modal-account-delete-input").on("keypress", (e) => {
-            if (e.key === "Enter") {
-                $("#modal-account-delete-finish").trigger("click");
-            }
-        });
-
-        // User settings
-        this.userSettingsModal = new MenuModal($(".account-buttons-settings"));
-        this.userSettingsModal.checkSelector = false;
-        this.userSettingsModal.skipFade = true;
-        this.userSettingsModal.onShow(() => {
-            $(".account-details-top").css("display", "none");
-        });
-        this.userSettingsModal.onHide(() => {
-            $(".account-details-top").css("display", "block");
-        });
-
-        // Login and link options
-        this.loginOptionsModal = new MenuModal($("#account-login-options"));
-        this.loginOptionsModal.checkSelector = false;
-        this.loginOptionsModal.skipFade = true;
-        this.loginOptionsModal.onShow(() => {
-            $(".account-details-top").css("display", "none");
-        });
-        this.loginOptionsModal.onHide(() => {
-            $(".account-details-top").css("display", "block");
-        });
-
-        // Login and link options mobile
-        this.loginOptionsModalMobile = new MenuModal($("#account-login-options-mobile"));
-        this.loginOptionsModalMobile.checkSelector = false;
-        this.loginOptionsModalMobile.skipFade = true;
-        this.loginOptionsModalMobile.onShow(() => {
-            $(".account-details-top").css("display", "none");
-        });
-        this.loginOptionsModalMobile.onHide(() => {
-            $(".account-details-top").css("display", "block");
-        });
-
-        // Create account
-        this.createAccountModal = new MenuModal($("#modal-create-account"));
-        this.createAccountModal.onHide(() => {
-            this.loadoutMenu.hide();
-        });
-
-        // Mobile Accounts Modal
-        this.modalMobileAccount = new MenuModal($("#modal-mobile-account"));
-        this.modalMobileAccount.onShow(() => {
-            $("#start-top-right").css("display", "none");
-            $(".account-details-top").css("display", "none");
-        });
-        this.modalMobileAccount.onHide(() => {
-            $("#start-top-right").css("display", "block");
-            $(".account-details-top").css("display", "block");
-            this.userSettingsModal!.hide();
-        });
-
-        //
-        // Main-menu buttons
-        //
-
         // Leaderboard
         $(".account-leaderboard-link").on("click", (_e) => {
             window.open("/stats", "_blank");
@@ -293,17 +39,13 @@ export class ProfileUi {
         });
         $(".account-stats-link").on("click", () => {
             this.waitOnLogin(() => {
-                if (this.account.loggedIn) {
-                    if (this.account.profile.usernameSet) {
-                        const slug = this.account.profile.slug || "";
-                        window.open(`/stats/?slug=${slug}`, "_blank");
-                    } else {
-                        this.setNameModal!.show(true);
-                    }
+                if (!this.account.loggedIn) {
+                    this.accountWindow.show({ reason: this.localization.translate("account-reason-stats") });
+                } else if (this.account.profile.usernameSet) {
+                    const slug = this.account.profile.slug || "";
+                    window.open(`/stats/?slug=${slug}`, "_blank");
                 } else {
-                    this.showLoginMenu({
-                        modal: true,
-                    });
+                    this.accountWindow.show({ view: "name" });
                 }
             });
             return false;
@@ -313,66 +55,11 @@ export class ProfileUi {
             return false;
         });
         $(".account-details-user").on("click", () => {
-            if (
-                this.userSettingsModal!.isVisible()
-                || this.loginOptionsModal!.isVisible()
-            ) {
-                this.userSettingsModal!.hide();
-                this.loginOptionsModal!.hide();
-            } else {
-                this.waitOnLogin(() => {
-                    if (device.mobile) {
-                        this.modalMobileAccount.show();
-                    }
-                    if (this.account.loggedIn) {
-                        this.loginOptionsModal!.hide();
-                        this.userSettingsModal!.show();
-                    } else {
-                        this.showLoginMenu({
-                            modal: false,
-                        });
-                    }
-                });
-            }
-            return false;
-        });
-        $(".btn-account-link").on("click", () => {
-            this.userSettingsModal!.hide();
-            this.showLoginMenu({
-                modal: false,
-                link: true,
-            });
-            return false;
-        });
-        $(".btn-account-change-name").on("click", () => {
-            if (this.account.profile.usernameChangeTime <= 0) {
-                this.userSettingsModal!.hide();
-                this.modalMobileAccount.hide();
-                $("#modal-account-name-title").html(
-                    this.localization.translate("index-change-account-name"),
-                );
-                this.setNameModal!.show();
-            }
-            return false;
-        });
-        $(".btn-account-reset-stats").on("click", () => {
-            this.userSettingsModal!.hide();
-            this.resetStatsModal!.show();
-            return false;
-        });
-        $(".btn-account-delete").on("click", () => {
-            this.userSettingsModal!.hide();
-            this.deleteAccountModal!.show();
-            return false;
-        });
-        $(".btn-account-logout").on("click", () => {
-            this.account.logout();
+            this.waitOnLogin(() => this.accountWindow.show());
             return false;
         });
         $("#btn-pass-locked").on("click", () => {
-            this.showLoginMenu({
-                modal: true,
-            });
+            this.accountWindow.show({ reason: this.localization.translate("account-reason-pass") });
             return false;
         });
 
@@ -399,12 +86,8 @@ export class ProfileUi {
     }
 
     onLogin() {
-        this.createAccountModal!.hide();
-        this.loginOptionsModalMobile.hide();
-        this.loginOptionsModal!.hide();
-        if (!this.account.profile.usernameSet) {
-            this.setNameModal!.show(true);
-        }
+        // (whoever comes in through Google or Discord chooses a name first)
+        if (!this.account.profile.usernameSet) this.accountWindow.show({ view: "name" });
     }
 
     onLoadoutUpdated() {
@@ -412,26 +95,9 @@ export class ProfileUi {
     }
 
     onItemsUpdated(items: Array<Item>) {
-        let unconfirmedItemCount = 0;
-        let unackedItemCount = 0;
-        for (let i = 0; i < items.length; i++) {
-            const item = items[i];
-            if (item.status < loadout.ItemStatus.Confirmed) {
-                unconfirmedItemCount++;
-            }
-            if (item.status < loadout.ItemStatus.Ackd) {
-                unackedItemCount++;
-            }
-        }
-        items.filter((e) => {
-            return e.status < loadout.ItemStatus.Confirmed;
-        });
-        items.filter((e) => {
-            return e.status < loadout.ItemStatus.Ackd;
-        });
-        const displayAlert = unconfirmedItemCount > 0 || unackedItemCount > 0;
+        const news = items.some((item) => item.status < loadout.ItemStatus.Ackd);
         $("#loadout-alert-main").css({
-            display: displayAlert ? "block" : "none",
+            display: news ? "block" : "none",
         });
     }
 
@@ -447,28 +113,10 @@ export class ProfileUi {
         }
     }
 
-    showLoginMenu(opts: { modal?: boolean; link?: boolean }) {
-        opts = {
-            modal: false,
-            link: false,
-            ...opts,
-        };
-
-        const modal = opts.modal
-            ? this.createAccountModal
-            : device.mobile
-            ? this.loginOptionsModalMobile
-            : this.loginOptionsModal;
-        createLoginOptions(modal!.selector, opts.link, this.account, this.localization);
-        modal!.show();
-    }
-
     updateUserIcon() {
-        const icon = helpers.getSvgFromGameType(this.account.loadout.player_icon)
-            || "img/gui/player-gui.svg";
         $(".account-details-user .account-avatar").css(
             "background-image",
-            `url(${icon})`,
+            `url(${helpers.getPlayerPicture(this.account.loadout)})`,
         );
     }
 
@@ -490,10 +138,5 @@ export class ProfileUi {
         );
         $("#account-login").css("display", this.account.loggedIn ? "none" : "block");
         this.updateUserIcon();
-        if (this.account.profile.usernameChangeTime <= 0) {
-            $(".btn-account-change-name").removeClass("btn-account-disabled");
-        } else {
-            $(".btn-account-change-name").addClass("btn-account-disabled");
-        }
     }
 }

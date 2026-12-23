@@ -35,6 +35,8 @@ export class Account {
         username: "",
         slug: "",
         usernameChangeTime: 0,
+        /** (not if they come through Google or Discord) */
+        hasPassword: false,
     };
 
     loadout = loadouts.defaultLoadout();

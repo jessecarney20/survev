@@ -1,12 +1,21 @@
-import { and, eq, inArray, ne, notInArray } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import z from "zod";
 import { UnlockDefs } from "../../../../../shared/defs/gameObjects/unlockDefs.ts";
 import { Constants } from "../../../../../shared/net/net.ts";
+import {
+    AccountRules,
+    type ChangePasswordResponse,
+    passwordProblem,
+    type RecoverResponse,
+    settingsSchema,
+    type SettingsResponse,
+} from "../../../../../shared/types/account.ts";
 import { loadoutSchema } from "../../../../../shared/types/api.ts";
 import { type ProfileResponse, type UsernameResponse } from "../../../../../shared/types/user.ts";
 import loadout, { ItemStatus } from "../../../../../shared/utils/loadout.ts";
 import { validateUserName } from "../../../utils/badWords.ts";
+import { HTTPRateLimit } from "../../../utils/rateLimit.ts";
 import { server } from "../../apiServer.ts";
 import {
     authMiddleware,
@@ -14,15 +23,33 @@ import {
     rateLimitMiddleware,
     validateParams,
 } from "../../auth/middleware.ts";
+import { BusyError, checkPassword, hashPassword, hashRecoveryCode, newRecoveryCode } from "../../auth/password.ts";
 import { db } from "../../db/index.ts";
-import { itemsTable, matchDataTable, usersTable } from "../../db/schema.ts";
+import {
+    itemsTable,
+    matchDataTable,
+    sessionTable,
+    userPasswordTable,
+    userSettingsTable,
+    usersTable,
+} from "../../db/schema.ts";
 import type { Context } from "../../index.ts";
-import { getTimeUntilNextUsernameChange, logoutUser, sanitizeSlug } from "./auth/authUtils.ts";
+import {
+    getTimeUntilNextUsernameChange,
+    isReservedName,
+    isUniqueViolation,
+    loginName,
+    logoutUser,
+    sanitizeSlug,
+} from "./auth/authUtils.ts";
 import { PassRouter } from "./PassRouter.ts";
+
+/** guesses at the current password, by somebody who found an open game */
+const passwordGuesses = new HTTPRateLimit(8, 60 * 1000);
 
 export const UserRouter = new Hono<Context>()
     .use(databaseEnabledMiddleware)
-    .use(rateLimitMiddleware(40, 60 * 1000))
+    .use(rateLimitMiddleware(120, 60 * 1000))
     .use(authMiddleware)
     .route("/", PassRouter)
     .post("/profile", async (c) => {
@@ -51,6 +78,11 @@ export const UserRouter = new Hono<Context>()
 
         const timeUntilNextChange = getTimeUntilNextUsernameChange(lastUsernameChangeTime);
 
+        const password = await db.query.userPasswordTable.findFirst({
+            where: eq(userPasswordTable.userId, user.id),
+            columns: { userId: true },
+        });
+
         const defaultUnlockItems = UnlockDefs["unlock_default"].unlocks;
 
         const items = await db
@@ -77,6 +109,7 @@ export const UserRouter = new Hono<Context>()
                     username,
                     usernameSet,
                     usernameChangeTime: timeUntilNextChange,
+                    hasPassword: !!password,
                 },
                 loadout,
                 items: items,
@@ -118,21 +151,31 @@ export const UserRouter = new Hono<Context>()
                 },
             });
 
-            if (slugTaken) {
+            if (slugTaken || (isReservedName(validName) && loginName(user.username) !== loginName(validName))) {
                 return c.json<UsernameResponse>({ result: "taken" }, 200);
             }
 
             try {
-                await db
-                    .update(usersTable)
-                    .set({
-                        username: validName,
-                        slug: slug,
-                        usernameSet: true,
-                        lastUsernameChangeTime: new Date(),
-                    })
-                    .where(eq(usersTable.id, user.id));
+                await db.transaction(async (tx) => {
+                    await tx
+                        .update(usersTable)
+                        .set({
+                            username: validName,
+                            slug: slug,
+                            usernameSet: true,
+                            lastUsernameChangeTime: new Date(),
+                        })
+                        .where(eq(usersTable.id, user.id));
+                    // it is the name they sign in with from now on
+                    await tx
+                        .update(userPasswordTable)
+                        .set({ login: loginName(validName) })
+                        .where(eq(userPasswordTable.userId, user.id));
+                });
             } catch (err) {
+                if (isUniqueViolation(err)) {
+                    return c.json<UsernameResponse>({ result: "taken" }, 200);
+                }
                 server.logger.error("/api/username: Error updating username", err);
                 return c.json<UsernameResponse>({ result: "failed" }, 500);
             }
@@ -168,6 +211,89 @@ export const UserRouter = new Hono<Context>()
             200,
         );
     })
+    .post("/settings", async (c) => {
+        const user = c.get("user")!;
+        const saved = await db.query.userSettingsTable.findFirst({ where: eq(userSettingsTable.userId, user.id) });
+        return c.json<SettingsResponse>({ settings: saved?.data ?? null, rev: saved?.rev ?? 0 }, 200);
+    })
+    .post("/save_settings", validateParams(z.object({ settings: settingsSchema })), async (c) => {
+        const user = c.get("user")!;
+        const { settings } = c.req.valid("json");
+
+        const [saved] = await db
+            .insert(userSettingsTable)
+            .values({ userId: user.id, data: settings })
+            .onConflictDoUpdate({
+                target: userSettingsTable.userId,
+                set: { data: settings, rev: sql`${userSettingsTable.rev} + 1`, updatedAt: new Date() },
+            })
+            .returning({ rev: userSettingsTable.rev });
+
+        return c.json({ rev: saved.rev }, 200);
+    })
+    .post(
+        "/change_password",
+        validateParams(z.object({
+            current: z.string().max(AccountRules.maxPassword),
+            password: z.string().max(AccountRules.maxPassword * 2),
+        })),
+        async (c) => {
+            const user = c.get("user")!;
+            const session = c.get("session")!;
+            const { current, password } = c.req.valid("json");
+
+            const saved = await db.query.userPasswordTable.findFirst({ where: eq(userPasswordTable.userId, user.id) });
+            if (!saved) return c.json<ChangePasswordResponse>({ error: "no_password" }, 400);
+            if (passwordGuesses.isRateLimited(user.id)) {
+                return c.json<ChangePasswordResponse>({ error: "rate_limited" }, 429);
+            }
+            const problem = passwordProblem(password, user.username);
+            if (problem) return c.json<ChangePasswordResponse>({ error: problem }, 400);
+
+            try {
+                if (!await checkPassword(current, saved.hash)) {
+                    return c.json<ChangePasswordResponse>({ error: "wrong_password" }, 400);
+                }
+                await db
+                    .update(userPasswordTable)
+                    .set({ hash: await hashPassword(password), changedAt: new Date() })
+                    .where(eq(userPasswordTable.userId, user.id));
+            } catch (err) {
+                if (err instanceof BusyError) return c.json<ChangePasswordResponse>({ error: "busy" }, 503);
+                throw err;
+            }
+            // everywhere else they have to sign in again
+            await db
+                .delete(sessionTable)
+                .where(and(eq(sessionTable.userId, user.id), ne(sessionTable.id, session.id)));
+            return c.json<ChangePasswordResponse>({ success: true }, 200);
+        },
+    )
+    .post(
+        "/new_recovery_code",
+        validateParams(z.object({ current: z.string().max(AccountRules.maxPassword) })),
+        async (c) => {
+            const user = c.get("user")!;
+            const { current } = c.req.valid("json");
+            const saved = await db.query.userPasswordTable.findFirst({ where: eq(userPasswordTable.userId, user.id) });
+            if (!saved) return c.json<RecoverResponse>({ error: "invalid_login" }, 400);
+            if (passwordGuesses.isRateLimited(user.id)) return c.json<RecoverResponse>({ error: "rate_limited" }, 429);
+            try {
+                if (!await checkPassword(current, saved.hash)) {
+                    return c.json<RecoverResponse>({ error: "invalid_login" }, 400);
+                }
+            } catch (err) {
+                if (err instanceof BusyError) return c.json<RecoverResponse>({ error: "busy" }, 503);
+                throw err;
+            }
+            const recoveryCode = newRecoveryCode();
+            await db
+                .update(userPasswordTable)
+                .set({ recoveryHash: hashRecoveryCode(recoveryCode) })
+                .where(eq(userPasswordTable.userId, user.id));
+            return c.json<RecoverResponse>({ success: true, recoveryCode }, 200);
+        },
+    )
     .post("/logout", async (c) => {
         const session = c.get("session")!;
 

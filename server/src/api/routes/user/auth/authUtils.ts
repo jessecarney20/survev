@@ -46,13 +46,21 @@ export function sanitizeSlug(username: string) {
     return slug;
 }
 
+/**
+ * A browser throws secure cookies away on a page without https, and nobody could sign in
+ * there: friends who play over the owner's own network (http://192.168…) are on such a page.
+ */
+export function secureCookie(c: Context) {
+    return process.env.NODE_ENV === "production" && !c.req.header("origin")?.startsWith("http:");
+}
+
 export async function setSessionTokenCookie(userId: string, c: Context) {
     const sessionToken = crypto.randomUUID();
     const session = await createSession(sessionToken, userId);
 
     setCookie(c, "session", sessionToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: secureCookie(c),
         sameSite: "lax",
         path: "/",
         expires: session.expiresAt,
@@ -70,7 +78,7 @@ export async function logoutUser(c: Context, sessionId: string) {
 export function deleteSessionTokenCookie(c: Context) {
     setCookie(c, "session", "", {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: secureCookie(c),
         sameSite: "lax",
         path: "/",
         maxAge: 0,
@@ -131,26 +139,52 @@ export async function handleAuthUser(c: Context, provider: Provider, authId: str
     await setSessionTokenCookie(userId, c);
 }
 
-export async function createNewUser(payload: UsersTableInsert) {
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** `more` goes into the same transaction: the user is made with it or not at all */
+export async function createNewUser(payload: UsersTableInsert, more?: (tx: Transaction) => Promise<void>) {
     await db.transaction(async (tx) => {
         await tx.insert(usersTable).values(payload);
 
         const unlockType = "unlock_new_account";
         const itemsToUnlock = UnlockDefs[unlockType].unlocks || [];
 
-        if (!itemsToUnlock.length) return;
+        if (itemsToUnlock.length) {
+            const items = itemsToUnlock.map((outfit) => {
+                return {
+                    userId: payload.id,
+                    source: unlockType,
+                    type: outfit,
+                    timeAcquired: Date.now(),
+                };
+            });
 
-        const items = itemsToUnlock.map((outfit) => {
-            return {
-                userId: payload.id,
-                source: unlockType,
-                type: outfit,
-                timeAcquired: Date.now(),
-            };
-        });
+            await tx.insert(itemsTable).values(items);
+        }
 
-        await tx.insert(itemsTable).values(items);
+        await more?.(tx);
     });
+}
+
+/** the name somebody signs in with: neither capitals nor spare spaces matter */
+export function loginName(name: string) {
+    return name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** the accounts in the config keep their names, even before they sign in for the first time */
+export function isReservedName(name: string) {
+    const slug = sanitizeSlug(name);
+    return !!Config.localAccounts?.some((a) =>
+        loginName(a.username) === loginName(name) || sanitizeSlug(a.username) === slug
+    );
+}
+
+/** PostgreSQL's code for "there is one of these already" */
+export function isUniqueViolation(err: unknown): boolean {
+    for (let e = err as { code?: string; cause?: unknown } | undefined; e; e = e.cause as typeof e) {
+        if (e.code === "23505") return true;
+    }
+    return false;
 }
 
 export function getRedirectUri(method: Provider) {
