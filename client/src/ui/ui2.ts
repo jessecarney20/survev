@@ -31,6 +31,7 @@ import type { Loot, LootBarn } from "../objects/loot.ts";
 import type { Obstacle } from "../objects/obstacle.ts";
 import type { Player, PlayerBarn } from "../objects/player.ts";
 import type { Vehicle, VehicleBarn } from "../objects/vehicle.ts";
+import { pictureUrl } from "../offline.ts";
 import type { SleighFlight } from "../sleighFlight.ts";
 import type { Localization } from "./localization.ts";
 
@@ -1078,7 +1079,7 @@ export class UiManager2 {
             }
 
             const bgImg = lootDef?.lootImg?.border
-                ? `url(img/loot/${lootDef.lootImg.border.slice(0, -4)}.svg)`
+                ? `url(${pictureUrl(`img/loot/${lootDef.lootImg.border.slice(0, -4)}.svg`)})`
                 : "none";
             dom.rareLootMessage.imageWrapper.style.backgroundImage = bgImg;
             const lootImg = helpers.getSvgFromGameType(lootType);

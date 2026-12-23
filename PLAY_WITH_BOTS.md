@@ -49,6 +49,17 @@ Stop it with Ctrl+C. Run `pnpm play` again next time.
 Editing the game? `pnpm play:dev` starts the developer servers instead, which
 reload as you save.
 
+### Without a server
+
+```sh
+pnpm offline
+```
+
+puts the whole game, bots and all, into the folder `offline-build/`: plain files that
+any web space can serve, with nothing running behind them. The match runs in the
+player's own browser, so there are no friends in it, no accounts, and every skin is
+unlocked. To try it: `npx serve offline-build`.
+
 ## 3. Share a link with friends (optional)
 
 On Windows, double-click `share-with-friends.bat`. It installs Cloudflare's tunnel

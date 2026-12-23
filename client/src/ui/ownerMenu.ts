@@ -4,6 +4,8 @@ import { RoleDefs } from "../../../shared/defs/gameObjects/roleDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { BOT_DIFFICULTIES, type BotDifficulty, EditMsg } from "../../../shared/net/editMsg.ts";
 import { type TimeOfDay, timeOfDay, TIMES_OF_DAY } from "../daylight.ts";
+import { helpers } from "../helpers.ts";
+import { offline } from "../offline.ts";
 import { perfMode } from "../perfMode.ts";
 
 //
@@ -180,7 +182,8 @@ function emptyPending() {
 
 class OwnerMenu {
     el: HTMLDivElement | null = null;
-    key = readStorage(KEY_STORAGE) ?? "";
+    // (a match in your own browser is yours: nothing to unlock)
+    key = readStorage(KEY_STORAGE) ?? (offline ? "admin123" : "");
     dirty = false;
 
     // aim tools run in your own client only
@@ -380,7 +383,7 @@ class OwnerMenu {
             Object.keys(PrismfallGunDefs).map((type) =>
                 `<button class="gun" data-gun="${type}" title="Hold the ${
                     PrismfallGunDefs[type].name
-                } (full magazine and ammo)"><img src="img/loot/loot-weapon-3d-${type}.png" alt=""><span>${
+                } (full magazine and ammo)"><img src="${helpers.getSvgFromGameType(type)}" alt=""><span>${
                     PrismfallGunDefs[type].name
                 }</span><small>${GUN_KIND[type] ?? "Gun"}</small></button>`
             ).join("")

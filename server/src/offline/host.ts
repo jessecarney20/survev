@@ -1,0 +1,209 @@
+import { TeamMode } from "../../../shared/gameConfig.ts";
+import * as net from "../../../shared/net/net.ts";
+import type { GameWsDisconnectReason } from "../../../shared/types/api.ts";
+import type { FromMatch, OfflineMatch, ToMatch } from "../../../shared/types/offline.ts";
+import { Config } from "../config.ts";
+import type { Client } from "../game/client.ts";
+import { Game } from "../game/game.ts";
+import { ClientSocket } from "../game/socket.ts";
+
+//
+// Runs matches for the version without a server. It does what gameProcess.ts does
+// for a real one, but its only player sits in the same browser: messages take the
+// place of the network, and nothing is saved.
+//
+
+type Post = (msg: FromMatch, transfer?: ArrayBuffer[]) => void;
+
+class PageSocket extends ClientSocket<Client> {
+    private isClosed = false;
+
+    constructor(readonly id: number, private readonly post: Post) {
+        super();
+    }
+
+    ip(): string {
+        return "127.0.0.1";
+    }
+
+    closed(): boolean {
+        return this.isClosed;
+    }
+
+    send(data: Uint8Array<ArrayBuffer>): void {
+        if (this.isClosed) return;
+        // (a copy: the match writes its next message into the same memory)
+        const copy = data.slice().buffer;
+        this.post({ op: "message", socket: this.id, data: copy }, [copy]);
+    }
+
+    close(reason?: GameWsDisconnectReason): void {
+        if (this.isClosed) return;
+        this.isClosed = true;
+        this.post({ op: "closed", socket: this.id, reason });
+    }
+
+    /** the page closed it: nobody has to be told */
+    gone() {
+        this.isClosed = true;
+    }
+}
+
+const same = (a: OfflineMatch, b: OfflineMatch) =>
+    a.mapName === b.mapName && a.teamMode === b.teamMode && a.watch === b.watch;
+
+let made = 0;
+
+export class OfflineHost {
+    /** the matches that somebody is in, or is about to join */
+    readonly matches = new Map<string, Game>();
+    /** the next match, made while nobody has to wait for it. Its clock stands still */
+    spare?: { want: OfflineMatch; match: Game };
+    paused = false;
+
+    private readonly sockets = new Map<number, { socket: PageSocket; match: Game }>();
+    private lastWant: OfflineMatch = { mapName: "prismfall", teamMode: TeamMode.Solo, watch: false };
+    private timers: Array<ReturnType<typeof setInterval>> = [];
+
+    constructor(private readonly post: Post) {}
+
+    handle(msg: ToMatch) {
+        switch (msg.op) {
+            case "start":
+                Config.gameTps = msg.tps;
+                Config.botLobbies.botCount = msg.bots.botCount;
+                Config.botLobbies.enabled = msg.bots.botCount > 0;
+                Config.botLobbies.difficulty = msg.bots.difficulty;
+                this.lastWant = msg.first;
+                this.run();
+                this.prepare();
+                break;
+            case "find":
+                this.find(msg.ask, msg.want);
+                break;
+            case "open": {
+                const match = this.matches.get(msg.match);
+                if (!match || match.stopped) {
+                    this.post({ op: "closed", socket: msg.socket, reason: "host_closed" });
+                    break;
+                }
+                this.sockets.set(msg.socket, { socket: new PageSocket(msg.socket, this.post), match });
+                this.post({ op: "opened", socket: msg.socket });
+                break;
+            }
+            case "message": {
+                const at = this.sockets.get(msg.socket);
+                if (!at) break;
+                if (!at.socket.getUserData()) wearEverything(at.match, msg.data);
+                at.match.clientBarn.handleMsg(msg.data, at.socket);
+                break;
+            }
+            case "close": {
+                const at = this.sockets.get(msg.socket);
+                if (!at) break;
+                this.sockets.delete(msg.socket);
+                at.socket.gone();
+                at.match.clientBarn.handleSocketClose(at.socket);
+                // nobody else can be in it
+                this.end(at.match);
+                break;
+            }
+            case "pause":
+                this.paused = msg.paused;
+                this.run();
+                break;
+        }
+    }
+
+    private find(ask: number, want: OfflineMatch) {
+        this.lastWant = want;
+        // one match at a time: the page has only one screen
+        for (const match of [...this.matches.values()]) this.end(match);
+
+        const match = this.spare && same(this.spare.want, want) ? this.spare.match : this.make(want);
+        this.spare = undefined;
+        this.matches.set(match.id, match);
+
+        const token = `offline-${match.id}`;
+        if (want.watch) {
+            match.addWatchTokens([token]);
+        } else {
+            match.addJoinTokens([{ joinToken: token, userId: null, ip: "127.0.0.1", quests: [] }], true);
+        }
+        this.post({ op: "found", ask, match: match.id, token });
+    }
+
+    private make(want: OfflineMatch): Game {
+        return new Game(`offline-${++made}`, { ...want });
+    }
+
+    /** has a match ready for the next press on Play (drawing up a map takes a moment) */
+    prepare() {
+        if (this.spare && same(this.spare.want, this.lastWant)) return;
+        this.spare = { want: this.lastWant, match: this.make(this.lastWant) };
+    }
+
+    private end(match: Game) {
+        if (!this.matches.delete(match.id)) return;
+        for (const [id, at] of this.sockets) {
+            if (at.match === match) this.sockets.delete(id);
+        }
+        // (what its clients get from this is that it has closed)
+        match.stop();
+        if (this.matches.size === 0) setTimeout(() => this.matches.size === 0 && this.prepare(), 1500);
+    }
+
+    /** (re)starts the clocks, or stops them */
+    private run() {
+        for (const timer of this.timers) clearInterval(timer);
+        this.timers = this.paused ? [] : [
+            setInterval(() => this.update(), 1000 / Config.gameTps),
+            setInterval(() => this.netSync(), 1000 / Config.netSyncTps),
+        ];
+    }
+
+    update(dt?: number) {
+        for (const match of [...this.matches.values()]) {
+            try {
+                match.update(dt);
+            } catch (err) {
+                // (one bad moment must not end the match)
+                console.error(err);
+            }
+            if (match.stopped) this.end(match);
+        }
+    }
+
+    netSync() {
+        for (const match of this.matches.values()) {
+            try {
+                match.netSync();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+    }
+
+    stop() {
+        this.paused = true;
+        this.run();
+    }
+}
+
+/**
+ * Everything is unlocked without a server: what the player wears is taken as it is.
+ * (A real match checks it against the account, unless the token brings it along.)
+ */
+function wearEverything(match: Game, data: ArrayBuffer) {
+    try {
+        const stream = new net.MsgStream(data);
+        if (stream.deserializeMsgType() !== net.MsgType.Join) return;
+        const join = new net.JoinMsg();
+        join.deserialize(stream.getStream());
+        const token = match.joinTokens.get(join.joinToken);
+        // (the crosshair and the icon next to the name are the page's own business)
+        if (token?.type === "join") token.data.loadout = join.loadout as typeof token.data.loadout;
+    } catch {
+        // (the match turns away what it cannot read)
+    }
+}

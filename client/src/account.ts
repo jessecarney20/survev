@@ -6,6 +6,7 @@ import { api } from "./api.ts";
 import type { ConfigManager } from "./config.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { helpers } from "./helpers.ts";
+import { offlineItems } from "./offline/items.ts";
 import { proxy } from "./proxy.ts";
 
 import { hc } from "hono/client";
@@ -115,7 +116,8 @@ export class Account {
         }
 
         this.emit("request", this);
-        this.emit("items", []);
+        this.items = offlineItems();
+        this.emit("items", this.items);
 
         const storedLoadout = this.config.get("loadout")!;
         this.loadout = util.mergeDeep<Loadout>({}, loadouts.defaultLoadout(), storedLoadout);

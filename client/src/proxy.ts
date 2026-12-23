@@ -1,9 +1,13 @@
 import type { ProxyDef } from "../../shared/types/api.ts";
+import { offline } from "./offline.ts";
 
 declare const PROXY_DEFS: Record<string, ProxyDef>;
 
 export const proxy = {
     getProxyDef() {
+        // (no server, nobody to sign in with)
+        if (offline) return null;
+
         for (const proxy in PROXY_DEFS) {
             if (window.location.hostname.indexOf(proxy) !== -1) {
                 return { proxy: proxy, def: PROXY_DEFS[proxy] };

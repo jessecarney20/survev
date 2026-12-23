@@ -11,6 +11,8 @@ import type { Localization } from "./ui/localization.ts";
 export class SiteInfo {
     info = {} as SiteInfoRes;
     loaded = false;
+    /** done when the info is here, or cannot be had */
+    loading: Promise<void> = Promise.resolve();
 
     constructor(
         public config: ConfigManager,
@@ -33,10 +35,12 @@ export class SiteInfo {
         }
 
         const siteInfoUrl = api.resolveUrl(`/api/site_info?language=${locale}`);
-        fetch(siteInfoUrl).then(res => res.json()).then((data: SiteInfoRes) => {
+        this.loading = fetch(siteInfoUrl).then(res => res.json()).then((data: SiteInfoRes) => {
             this.info = data || {};
             this.loaded = true;
             this.updatePageFromInfo();
+        }).catch((err) => {
+            console.error("Failed loading the site info", err);
         });
     }
 

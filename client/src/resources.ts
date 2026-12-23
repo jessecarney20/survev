@@ -158,6 +158,28 @@ export class ResourceManager {
         this.atlases[name].loaded = true;
     }
 
+    /** how much of the pictures that were asked for is here, 0 to 1 */
+    get progress() {
+        const sheets = Object.values(this.atlases).flatMap((atlas) => atlas.spritesheets);
+        if (!sheets.length) return 1;
+        return sheets.filter((sheet) => sheet.baseTexture.valid).length / sheets.length;
+    }
+
+    /**
+     * Loads what a map needs and waits for its pictures. Over the internet they take a
+     * moment, and nobody wants to jump onto an empty white island. (Gives up after
+     * `limit` ms: rather a match whose trees come late than none.)
+     */
+    async prepareMap(mapName: string, limit: number, onProgress: (part: number) => void) {
+        this.loadMapAssets(mapName);
+        const end = performance.now() + limit;
+        while (this.progress < 1 && performance.now() < end) {
+            onProgress(this.progress);
+            await new Promise((done) => setTimeout(done, 100));
+        }
+        onProgress(1);
+    }
+
     unloadAtlas(name: Atlas) {
         if (!this.isAtlasLoaded(name)) {
             return;

@@ -1071,8 +1071,8 @@
                                     <img data-src="img/guide/win.webp" alt="" width="720" height="450">
                                     <strong data-l10n="guide-last">Be the Last One Standing</strong>
                                     <p data-l10n="index-tips-1-desc">
-                                        The goal of survev.io is to be the last player standing. You only live once per
-                                        game - there is no respawn!
+                                        The goal is to be the last player standing. You only live once per game - there
+                                        is no respawn!
                                     </p>
                                 </div>
                             </section>
@@ -1551,7 +1551,7 @@
                                     <div id="showcase-dots"></div>
                                 </div>
                             </div>
-                            <div id="social-share-block-wrapper">
+                            <div id="social-share-block-wrapper" class="server-only">
                                 <div id="social-share-block" class="menu-block">
                                     <div class="btn-social-wrapper">
                                         <!--
@@ -1603,7 +1603,7 @@
                                 </div>
                                 <select
                                     id="server-select-main"
-                                    class="server-select menu-option btn-hollow btn-hollow-selected"
+                                    class="server-select server-only menu-option btn-hollow btn-hollow-selected"
                                 >
                                     <optgroup id="server-opts" label="Region" data-l10n="index-region"></optgroup>
                                 </select>
@@ -1636,7 +1636,13 @@
                                     data-l10n="index-watch-match"
                                     style="display: none"
                                 >Watch a Match</a>
-                                <div class="btns-double-row">
+                                <!-- (without a server there are no teams to join, but all skins are free) -->
+                                <a
+                                    class="btn-darken menu-option account-loadout-link no-server-only"
+                                    id="btn-loadout"
+                                    data-l10n="index-loadout"
+                                >Loadout</a>
+                                <div class="btns-double-row server-only">
                                     <a
                                         class="btn-darken menu-option btn-team-option"
                                         id="btn-join-team"
@@ -2246,13 +2252,17 @@
                     </div>
                 </div>
                 <div id="start-bottom-middle">
-                    <a href="changelogRec.html" target="_blank" class="footer-after">ver %VITE_GAME_VERSION%</a>
-                    <a href="changelog.html" target="_blank" data-l10n="index-original-changelog">Original changelog</a>
+                    <a href="https://github.com/leia-uwu/survev" target="_blank" class="no-server-only"
+                    >Built on survev, free software (GPL-3.0)</a>
+                    <a href="changelogRec.html" target="_blank" class="footer-after server-only"
+                    >ver %VITE_GAME_VERSION%</a>
+                    <a href="changelog.html" target="_blank" class="server-only" data-l10n="index-original-changelog"
+                    >Original changelog</a>
                     <!--
                         <a href="changelog.html" target="_blank" class="footer-after">ver 0.8.82</a>
                         <a href="proxy.txt" target="_blank" data-l10n="index-proxy-sites">proxy sites</a>
                     -->
-                    <a href="privacy.html" class="footer-after" target="_blank">Privacy Policy</a>
+                    <a href="privacy.html" class="footer-after server-only" target="_blank">Privacy Policy</a>
                 </div>
 
                 <div id="start-bottom-right-wrapper">
@@ -2569,7 +2579,7 @@
                             <p class="modal-slider-text" data-l10n="index-music-volume">Music Volume</p>
                             <input type="range" min="0" max="100" value="50" class="slider sl-music-volume" id="">
                         </div>
-                        <div id="settings-links">
+                        <div id="settings-links" class="server-only">
                             <!--
                                 <a href="privacy.html" target="_blank" class="footer-after" data-l10n="index-privacy">privacy</a>
                             -->
@@ -2592,7 +2602,7 @@
                         <h2>&nbsp;</h2>
                     </div>
                     <div id="modal-hamburger-body" class="modal-body">
-                        <div id="modal-hamburger-leaderboards">
+                        <div id="modal-hamburger-leaderboards" class="server-only">
                             <a
                                 href="/stats"
                                 target="_blank"
@@ -2611,7 +2621,7 @@
                             </div>
                         -->
                         <div class="modal-divider"></div>
-                        <div id="modal-hamburger-bottom">
+                        <div id="modal-hamburger-bottom" class="server-only">
                             <a href="changelogRec.html" class="footer-after">ver %VITE_GAME_VERSION%</a>
                             <!--
                                 <a href="changelog.html" class="footer-after">ver 0.8.82</a>

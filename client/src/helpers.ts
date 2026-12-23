@@ -3,6 +3,7 @@ import { type MapDefKey, MapDefs } from "../../shared/defs/mapDefs.ts";
 import { GameObjectDefs } from "../../shared/defs/register.ts";
 import * as net from "../../shared/net/net.ts";
 import { util } from "../../shared/utils/util.ts";
+import { pictureUrl } from "./offline.ts";
 
 const truncateCanvas = document.createElement("canvas");
 
@@ -150,6 +151,9 @@ export const helpers = {
         return img && img.length > 4 ? `../img/emotes/${img.slice(0, -4)}.svg` : "";
     },
     getSvgFromGameType: function(gameType: string) {
+        return pictureUrl(helpers.getPicturePath(gameType));
+    },
+    getPicturePath: function(gameType: string) {
         const def = GameObjectDefs.typeToDefSafe(gameType);
         if (!def) return "";
 

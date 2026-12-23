@@ -22,6 +22,7 @@ import { Game } from "./game.ts";
 import { helpers } from "./helpers.ts";
 import { InputHandler } from "./input.ts";
 import { InputBinds, InputBindUi } from "./inputBinds.ts";
+import { menuReady } from "./offline.ts";
 import { perfMode } from "./perfMode.ts";
 import { PingTest } from "./pingTest.ts";
 import { proxy } from "./proxy.ts";
@@ -101,6 +102,8 @@ export class Application {
 
     errorMessage = "";
     quickPlayPendingModeIdx = -1;
+    /** how much of the map's pictures is here while a play button waits for them */
+    picturesLoaded = 1;
     findGameAttempts = 0;
     findGameTime = 0;
     pauseTime = 0;
@@ -366,7 +369,14 @@ export class Application {
                 this.audioManager,
                 this.config,
             );
-            this.resourceManager.loadMapAssets("main");
+            // start with the pictures of the map that is first on the start screen:
+            // most people play that one, and it should be there when they press the button
+            this.siteInfo.loading.then(() => {
+                if (this.game?.initialized || this.quickPlayPendingModeIdx !== -1) return;
+                const first = this.siteInfo.info.modes?.find((mode) => mode.enabled);
+                this.resourceManager!.loadMapAssets(first?.mapName ?? "main");
+                menuReady();
+            });
             this.input = new InputHandler(document.getElementById("game-touch-area")!);
             this.inputBinds = new InputBinds(this.input, this.config);
             this.inputBindUi = new InputBindUi(
@@ -652,9 +662,13 @@ export class Application {
         this.serverWarning.html(this.errorMessage);
 
         const updateButton = (ele: JQuery<HTMLElement>, gameModeIdx: number) => {
+            const pending = this.quickPlayPendingModeIdx === gameModeIdx;
+            const part = pending && this.picturesLoaded < 1
+                ? `<span class="play-progress">${Math.round(this.picturesLoaded * 100)}%</span>`
+                : "";
             ele.html(
-                this.quickPlayPendingModeIdx === gameModeIdx
-                    ? "<div class=\"ui-spinner\"></div>"
+                pending
+                    ? `<div class="ui-spinner"></div>${part}`
                     : this.localization.translate(ele.data("l10n")),
             );
         };
@@ -664,6 +678,18 @@ export class Application {
         updateButton(this.playMode2Btn, 2);
         updateButton(this.playMode3Btn, 3);
         updateButton(this.watchBtn, WATCH_MODE);
+    }
+
+    /** the match starts when its pictures are here, so that nobody lands on an empty island */
+    async waitOnPictures(gameModeIdx: number) {
+        const modes = this.siteInfo.info.modes ?? [];
+        const mapName = modes[gameModeIdx === WATCH_MODE ? 0 : gameModeIdx]?.mapName;
+        if (!mapName || !this.resourceManager) return;
+        await this.resourceManager.prepareMap(mapName, 60 * 1000, (part) => {
+            if (part === this.picturesLoaded) return;
+            this.picturesLoaded = part;
+            this.refreshUi();
+        });
     }
 
     waitOnAccount(cb: () => void) {
@@ -753,7 +779,8 @@ export class Application {
                 watch: gameModeIdx === WATCH_MODE,
             };
 
-            const tryQuickStartGameImpl = () => {
+            const tryQuickStartGameImpl = async () => {
+                await this.waitOnPictures(gameModeIdx);
                 this.waitOnAccount(() => {
                     this.findGame(matchArgs, {
                         error: (err) => {
@@ -1045,6 +1072,8 @@ function onPageLoad() {
 
 document.addEventListener("DOMContentLoaded", onPageLoad);
 window.addEventListener("load", onPageLoad);
+// (without a server this script only starts when its pictures are here)
+if (document.readyState === "complete") onPageLoad();
 window.addEventListener("unload", (_e) => {
     App.onUnload();
 });

@@ -25,6 +25,11 @@ declare global {
         mobile?: boolean;
         webkitAudioContext?: AudioContext;
         CP: any;
+        /** there is no server behind this page: what stands in for it (offline/page.ts) */
+        survevOffline?: {
+            picture(path: string): string | undefined;
+            ready(): void;
+        };
 
         fusetag?: {
             que: Array<() => any>;
