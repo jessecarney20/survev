@@ -1,5 +1,6 @@
 import type { MapDefKey } from "../../../shared/defs/mapDefs.ts";
 import { TeamMode } from "../../../shared/gameConfig.ts";
+import type { MatchDeeds } from "../../../shared/utils/aura.ts";
 import type { Loadout } from "../../../shared/utils/loadout.ts";
 import { math } from "../../../shared/utils/math.ts";
 import { Config } from "../config.ts";
@@ -511,7 +512,7 @@ export class Game {
     sendQuestProgress(_userId: string, _progress: Array<{ id: string; delta: number }>) {}
     /** coins and aura go to people's accounts: not where there are none */
     paysRewards = false;
-    sendReward(_reward: MatchReward) {}
+    sendReward(_reward: MatchReward, _deeds: MatchDeeds) {}
     giveCoins(_userId: string, _coins: number) {}
 
     /**

@@ -453,7 +453,7 @@ body.lobby {
     --under: #132a45;
 }
 
-.lobby #start-menu .btn-team-option, .lobby #start-menu #btn-loadout {
+.lobby #start-menu .btn-team-option {
     --high: #f0c04a;
     --low: #c08a16;
     --under: #7c560a;
@@ -931,7 +931,10 @@ body.lobby {
         gap: 6px;
     }
 
-    .lobby #start-menu .play-loading-outer, .lobby #btn-start-mode-0, .lobby #btns-quick-start {
+    .lobby #start-menu .play-loading-outer,
+    .lobby #btn-start-mode-0,
+    .lobby #btns-quick-start,
+    .no-server .lobby #btn-help {
         grid-column: 1 / -1;
     }
 

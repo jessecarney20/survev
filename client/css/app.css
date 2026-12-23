@@ -4005,6 +4005,65 @@ input [type="image"]:focus {
     opacity: 0.72;
 }
 
+/* (without a server) worn to try it: not theirs yet */
+.customize-list-item-trial::after {
+    content: "";
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 18px;
+    height: 18px;
+    background: url(/img/gui/lock.svg) center / contain no-repeat;
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+#loadout-trial {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    float: right;
+    height: 36px;
+    margin: 0 0 0 12px;
+    padding: 0 0 0 12px;
+    border: 0;
+    background: none;
+    color: #ffffff;
+    font: 700 16px "Roboto Condensed", Arial, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#loadout-trial i {
+    position: relative;
+    box-sizing: border-box;
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.22);
+    transition: background-color 0.15s;
+}
+
+#loadout-trial i::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.15s;
+}
+
+#loadout-trial[aria-checked="true"] i {
+    background: #35b46b;
+}
+
+#loadout-trial[aria-checked="true"] i::after {
+    transform: translateX(20px);
+}
+
 /* on the character, just to look at */
 .customize-list-item-tried {
     border: 3px dashed #ffffff;
@@ -7353,6 +7412,38 @@ body:has(.modal[style*="display: block"]) #perf-offer {
     background: #ff6257;
 }
 
+/* (without a server: their own statistics) */
+.account-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    min-height: 136px;
+    margin-bottom: 16px;
+}
+
+.account-stats > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 64px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.account-stats b {
+    font-size: 22px;
+    line-height: 24px;
+    font-variant-numeric: tabular-nums;
+}
+
+.account-stats span {
+    color: #a9bada;
+    font-size: 14px;
+    line-height: 16px;
+}
+
 .account-list {
     margin-bottom: 16px;
     overflow: hidden;
@@ -8372,14 +8463,6 @@ html:not(.no-server) .no-server-only {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-}
-
-#btn-loadout {
-    background: linear-gradient(180deg, #e2a83a, #b97a18);
-    border-bottom: 4px solid #74480b;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* how much of the map is here, next to the spinner on the button that was pressed */

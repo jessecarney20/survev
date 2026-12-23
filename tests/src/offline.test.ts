@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Config } from "../../server/src/config.ts";
+import { Client } from "../../server/src/game/client.ts";
 import { OfflineHost } from "../../server/src/offline/host.ts";
 import { MapDefs } from "../../shared/defs/mapDefs.ts";
 import { GameConfig, TeamMode } from "../../shared/gameConfig.ts";
@@ -18,7 +19,14 @@ describe("the match without a server", () => {
         Config.logging.infoLogs = false;
         said = [];
         host = new OfflineHost((msg) => said.push(msg));
-        host.handle({ op: "start", tps: 60, bots: { botCount: 7, difficulty: "normal" }, first: solo });
+        host.handle({
+            op: "start",
+            tps: 60,
+            bots: { botCount: 7, difficulty: "normal" },
+            first: solo,
+            account: null,
+            loadout: null,
+        });
     });
 
     afterEach(() => {
@@ -91,6 +99,101 @@ describe("the match without a server", () => {
         expect(types[0]).toBe(net.MsgType.Joined);
         expect(got[0].data.byteLength).toBeGreaterThan(100);
         expect(types).toContain(net.MsgType.Update);
+    });
+
+    test("without trying everything on, they wear what is theirs", () => {
+        host.handle({
+            op: "ask",
+            ask: 1,
+            path: "everything",
+            body: { on: false, loadout: host.account.state.loadout },
+        });
+        const [me] = play().playerBarn.players;
+        expect(me.outfit).toBe("outfitBase");
+        expect(me.weapons[2].type).toBe("fists");
+        host.account.state.items.push({ type: "karambit_rugged", source: "shop", timeAcquired: 1, status: 2 });
+        const [again] = play(solo, 2).playerBarn.players;
+        expect(again.weapons[2].type).toBe("karambit_rugged");
+    });
+
+    describe("the account", () => {
+        const kept = () => last("account")!.account;
+
+        /** they were in it for a while, and now they are out */
+        function playOn(change: (match: ReturnType<typeof play>) => void = () => {}) {
+            const match = play();
+            const [me] = match.playerBarn.players;
+            match.playerBarn.addTestPlayer({ team: undefined } as never);
+            match.started = true;
+            me.timeAlive = 150;
+            me.kills = 2;
+            change(match);
+            me.kill({ damageType: GameConfig.DamageType.Bleeding, dir: { x: 1, y: 0 } });
+            vi.advanceTimersByTime(100);
+            return match;
+        }
+
+        test("gets what a match pays, and the page keeps it", () => {
+            const sent = vi.spyOn(Client.prototype, "sendMsg");
+            playOn();
+            const { wallet, stats, passes, at } = kept();
+            // (two and a half minutes, two kills)
+            expect(wallet.coins).toBe(1000 + 5 + 12);
+            expect(stats).toMatchObject({ matches: 1, kills: 2, best: 2, time: 150 });
+            expect(passes.pass_long_night.xp).toBeGreaterThan(20);
+            expect(at).toBeGreaterThan(0);
+            // (and the results screen hears of it)
+            const [, msg] = sent.mock.calls.find(([type]) => type === net.MsgType.Rewards)!;
+            expect(msg).toMatchObject({ state: net.RewardState.Saved });
+            sent.mockRestore();
+        });
+
+        test("a match that ends because the page left it counts as well", () => {
+            const match = play();
+            match.playerBarn.addTestPlayer({ team: undefined } as never);
+            match.started = true;
+            match.playerBarn.players[0].timeAlive = 130;
+            host.handle({ op: "close", socket: 1 });
+            expect(kept()).toMatchObject({ wallet: { coins: 1004 }, stats: { matches: 1, best: 0 } });
+        });
+
+        test("its quests count in the match", () => {
+            host.handle({ op: "ask", ask: 1, path: "get_pass", body: {} });
+            Object.assign(host.account.state.quests[0], { type: "quest_kills", progress: 0, target: 5 });
+            playOn((match) => {
+                const [me, other] = match.playerBarn.players;
+                expect(me.questManager.quests.map((quest) => quest.id)).toContain("quest_kills");
+                other.kill({ damageType: GameConfig.DamageType.Player, dir: { x: 1, y: 0 }, source: me });
+            });
+            expect(kept().quests[0]).toMatchObject({ type: "quest_kills", progress: 1, complete: false });
+        });
+
+        test("answers what the page asks, in the order it was asked", () => {
+            host.handle({ op: "ask", ask: 7, path: "wallet", body: {} });
+            host.handle({ op: "ask", ask: 8, path: "there_is_no_such_thing", body: {} });
+            const answers = said.filter((msg) => msg.op === "answer");
+            expect(answers).toMatchObject([{ ask: 7, body: { wallet: { coins: 1000 } } }, { ask: 8, body: undefined }]);
+        });
+
+        test("a question that breaks it is answered all the same", () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            vi.spyOn(host.account, "answer").mockImplementationOnce(() => {
+                throw new Error("oops");
+            });
+            host.handle({ op: "ask", ask: 9, path: "wallet", body: {} });
+            expect(last("answer")).toEqual({ op: "answer", ask: 9, body: undefined });
+        });
+
+        test("what is sold in the meantime is paid during the match too", () => {
+            host.account.state.items.push({ type: "outfitMeteor", source: "shop", timeAcquired: 1, status: 2 });
+            const body = { item: "outfitMeteor", price: 1500 };
+            host.handle({ op: "ask", ask: 1, path: "market_sell", body });
+            const [offer] = host.account.state.offers;
+            offer.sellsAt = Date.now() + 1000;
+            play();
+            vi.advanceTimersByTime(16_000);
+            expect(last("account")).toMatchObject({ news: "wallet", account: { offers: [], wallet: { coins: 2425 } } });
+        });
     });
 
     test("turns away an old page with the reason", () => {

@@ -198,7 +198,7 @@ export class AuraTracker {
                 coins: totalPay(msg.pay),
                 aura: this.points,
                 xp: msg.xp,
-            });
+            }, deeds);
         }
         if (!player.disconnected) player.client.sendMsg(MsgType.Rewards, msg);
     }

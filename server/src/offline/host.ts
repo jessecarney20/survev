@@ -2,15 +2,18 @@ import { TeamMode } from "../../../shared/gameConfig.ts";
 import * as net from "../../../shared/net/net.ts";
 import type { GameWsDisconnectReason } from "../../../shared/types/api.ts";
 import type { FromMatch, OfflineMatch, ToMatch } from "../../../shared/types/offline.ts";
+import type { MatchDeeds } from "../../../shared/utils/aura.ts";
 import { Config } from "../config.ts";
+import type { MatchReward } from "../game/auraTracker.ts";
 import type { Client } from "../game/client.ts";
 import { Game } from "../game/game.ts";
 import { ClientSocket } from "../game/socket.ts";
+import { LocalAccount } from "./account.ts";
 
 //
 // Runs matches for the version without a server. It does what gameProcess.ts does
 // for a real one, but its only player sits in the same browser: messages take the
-// place of the network, and nothing is saved.
+// place of the network, and what they earn goes to the account in here (account.ts).
 //
 
 type Post = (msg: FromMatch, transfer?: ArrayBuffer[]) => void;
@@ -54,12 +57,40 @@ const same = (a: OfflineMatch, b: OfflineMatch) =>
 
 let made = 0;
 
+/** whose account it is: there is only one */
+const YOU = "you";
+
+/** a match that pays into the account */
+class LocalGame extends Game {
+    override paysRewards = true;
+
+    constructor(want: OfflineMatch, private readonly account: () => LocalAccount) {
+        super(`offline-${++made}`, { ...want });
+    }
+
+    override sendReward(reward: MatchReward, deeds: MatchDeeds) {
+        if (reward.userId === YOU) this.account().reward(reward, deeds);
+    }
+
+    override sendQuestProgress(userId: string, progress: Array<{ id: string; delta: number }>) {
+        if (userId === YOU) this.account().questProgress(progress);
+    }
+
+    override giveCoins(userId: string, coins: number) {
+        if (userId === YOU) this.account().gift(coins);
+    }
+}
+
+/** how often the others in the market look round */
+const MARKET_MS = 15_000;
+
 export class OfflineHost {
     /** the matches that somebody is in, or is about to join */
     readonly matches = new Map<string, Game>();
     /** the next match, made while nobody has to wait for it. Its clock stands still */
     spare?: { want: OfflineMatch; match: Game };
     paused = false;
+    account!: LocalAccount;
 
     private readonly sockets = new Map<number, { socket: PageSocket; match: Game }>();
     private lastWant: OfflineMatch = { mapName: "prismfall", teamMode: TeamMode.Solo, watch: false };
@@ -74,9 +105,27 @@ export class OfflineHost {
                 Config.botLobbies.botCount = msg.bots.botCount;
                 Config.botLobbies.enabled = msg.bots.botCount > 0;
                 Config.botLobbies.difficulty = msg.bots.difficulty;
+                this.account = new LocalAccount(
+                    msg.account,
+                    msg.loadout,
+                    (account, news) => this.post({ op: "account", account, news }),
+                );
                 this.lastWant = msg.first;
                 this.run();
                 this.prepare();
+                break;
+            case "ask": {
+                let body: unknown;
+                try {
+                    body = this.account.answer(msg.path, msg.body);
+                } catch (err) {
+                    console.error(msg.path, err);
+                }
+                this.post({ op: "answer", ask: msg.ask, body });
+                break;
+            }
+            case "account":
+                this.account.take(msg.account, msg.merge);
                 break;
             case "find":
                 this.find(msg.ask, msg.want);
@@ -94,7 +143,7 @@ export class OfflineHost {
             case "message": {
                 const at = this.sockets.get(msg.socket);
                 if (!at) break;
-                if (!at.socket.getUserData()) wearEverything(at.match, msg.data);
+                if (!at.socket.getUserData()) this.dress(at.match, msg.data);
                 at.match.clientBarn.handleMsg(msg.data, at.socket);
                 break;
             }
@@ -128,13 +177,14 @@ export class OfflineHost {
         if (want.watch) {
             match.addWatchTokens([token]);
         } else {
-            match.addJoinTokens([{ joinToken: token, userId: null, ip: "127.0.0.1", quests: [] }], true);
+            const quests = this.account.questTypes();
+            match.addJoinTokens([{ joinToken: token, userId: YOU, ip: "127.0.0.1", quests }], true);
         }
         this.post({ op: "found", ask, match: match.id, token });
     }
 
     private make(want: OfflineMatch): Game {
-        return new Game(`offline-${++made}`, { ...want });
+        return new LocalGame(want, () => this.account);
     }
 
     /** has a match ready for the next press on Play (drawing up a map takes a moment) */
@@ -159,7 +209,28 @@ export class OfflineHost {
         this.timers = this.paused ? [] : [
             setInterval(() => this.update(), 1000 / Config.gameTps),
             setInterval(() => this.netSync(), 1000 / Config.netSyncTps),
+            setInterval(() => this.account.tick(), MARKET_MS),
         ];
+    }
+
+    /**
+     * What they wear in a match is what the page says, as far as the account lets them.
+     * (On a server it comes with the token, from the account's own server.)
+     */
+    private dress(match: Game, data: ArrayBuffer) {
+        try {
+            const stream = new net.MsgStream(data);
+            if (stream.deserializeMsgType() !== net.MsgType.Join) return;
+            const join = new net.JoinMsg();
+            join.deserialize(stream.getStream());
+            const token = match.joinTokens.get(join.joinToken);
+            // (the crosshair and the icon next to the name are the page's own business)
+            if (token?.type !== "join") return;
+            const worn = this.account.wear({ ...this.account.state.loadout, ...join.loadout });
+            token.data.loadout = worn;
+        } catch {
+            // (the match turns away what it cannot read)
+        }
     }
 
     update(dt?: number) {
@@ -187,23 +258,5 @@ export class OfflineHost {
     stop() {
         this.paused = true;
         this.run();
-    }
-}
-
-/**
- * Everything is unlocked without a server: what the player wears is taken as it is.
- * (A real match checks it against the account, unless the token brings it along.)
- */
-function wearEverything(match: Game, data: ArrayBuffer) {
-    try {
-        const stream = new net.MsgStream(data);
-        if (stream.deserializeMsgType() !== net.MsgType.Join) return;
-        const join = new net.JoinMsg();
-        join.deserialize(stream.getStream());
-        const token = match.joinTokens.get(join.joinToken);
-        // (the crosshair and the icon next to the name are the page's own business)
-        if (token?.type === "join") token.data.loadout = join.loadout as typeof token.data.loadout;
-    } catch {
-        // (the match turns away what it cannot read)
     }
 }

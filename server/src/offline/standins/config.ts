@@ -17,4 +17,7 @@ export const Config = {
     botLobbies: { enabled: true, botCount: 50, difficulty: "easy" },
     debug: { spawnMode: "default", allowBots: false, allowEditMsg: false, allowMockAccount: false },
     defaultItems: {},
+    // (rolldown.offline.config.ts puts in the season that the owner has chosen)
+    passType: process.env.PASS_TYPE,
+    payments: { passPrice: 0, currency: "usd", testCheckout: true },
 } as Partial<ConfigType> as ConfigType;

@@ -1,3 +1,4 @@
+import type { OfflineStats } from "../../shared/types/offline.ts";
 import type { PassOffer, PassState, QuestState } from "../../shared/types/user.ts";
 import { auraRank } from "../../shared/utils/aura.ts";
 import type { Item, ItemStatus } from "../../shared/utils/loadout.ts";
@@ -8,7 +9,7 @@ import { api } from "./api.ts";
 import type { ConfigManager } from "./config.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { helpers } from "./helpers.ts";
-import { offlineItems } from "./offline/items.ts";
+import { offline, onAccountNews } from "./offline.ts";
 import { proxy } from "./proxy.ts";
 import type { PassNow } from "./ui/passView.ts";
 import { type GuestReward, wallet } from "./wallet.ts";
@@ -49,6 +50,8 @@ export class Account {
 
     loadout = loadouts.defaultLoadout();
     items: Item[] = [];
+    /** without a server: they can wear all there is, to try it */
+    everything = false;
     quests: QuestState[] = [];
     /** (nothing before they are signed in) */
     pass: PassState | undefined;
@@ -137,18 +140,35 @@ export class Account {
             this.setSessionCookies();
         }
 
-        if (helpers.getCookie("app-data")) {
+        if (this.signedIn) {
             this.login();
+            onAccountNews((news) => {
+                this.loadProfile();
+                void this.getPass(false);
+                // (from another device: the settings as well)
+                if (news === "device") this.emit("login", this);
+            });
+            if (offline) {
+                this.config.addModifiedListener((key) => {
+                    if (key !== "playerName" || !this.loggedIn) return;
+                    this.profile.username = this.config.get("playerName") ?? "";
+                    this.emit("request", this);
+                });
+            }
             return;
         }
 
         this.emit("request", this);
-        this.items = offlineItems();
         this.emit("items", this.items);
 
         const storedLoadout = this.config.get("loadout")!;
         this.loadout = util.mergeDeep<Loadout>({}, loadouts.defaultLoadout(), storedLoadout);
         this.emit("loadout", this.loadout);
+    }
+
+    /** somebody was signed in the last time. (Without a server there is one account, and it is theirs) */
+    private get signedIn() {
+        return offline || !!helpers.getCookie("app-data");
     }
 
     setSessionCookies() {
@@ -163,7 +183,7 @@ export class Account {
     }
 
     login() {
-        if (helpers.getCookie("app-data")) {
+        if (this.signedIn) {
             this.loadProfile();
             this.getPass(true);
         }
@@ -193,6 +213,8 @@ export class Account {
             } else if (data.success) {
                 this.loggedIn = true;
                 this.profile = data.profile;
+                if (offline) this.profile.username = this.config.get("playerName") ?? "";
+                this.everything = !!data.everything;
                 this.items = data.items;
                 this.loadout = data.loadout;
                 wallet.set(data.wallet);
@@ -257,10 +279,27 @@ export class Account {
                 this.emit("error", "server_error");
                 return;
             }
+            if (offline) {
+                this.login();
+                return;
+            }
             this.config.set("profile", null);
             this.config.set("sessionCookie", null);
             window.location.reload();
         });
+    }
+
+    /** (without a server) may they wear what is not theirs yet? */
+    async setEverything(on: boolean, loadout: Loadout) {
+        const body = JSON.stringify({ on, loadout });
+        await fetch(api.resolveUrl("/api/user/everything"), { method: "POST", body });
+        this.loadProfile();
+    }
+
+    /** (without a server) what they have done in all their matches */
+    async localStats(): Promise<OfflineStats | undefined> {
+        const res = await fetch(api.resolveUrl("/api/user/stats"), { method: "POST", body: "{}" });
+        return (await res.json() as { stats?: OfflineStats }).stats;
     }
 
     setUsername(username: string, callback: (err?: string) => void) {
@@ -286,7 +325,7 @@ export class Account {
         this.emit("loadout", this.loadout);
         this.config.set("loadout", loadout);
 
-        if (!helpers.getCookie("app-data")) return;
+        if (!this.signedIn) return;
 
         this.fetchApi("loadout", { json: { loadout } }, (err, res) => {
             if (err) {

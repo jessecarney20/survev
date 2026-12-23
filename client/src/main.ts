@@ -23,7 +23,7 @@ import { helpers } from "./helpers.ts";
 import { InputHandler } from "./input.ts";
 import { InputBinds, InputBindUi } from "./inputBinds.ts";
 import { Lobby } from "./lobby/lobby.ts";
-import { menuReady } from "./offline.ts";
+import { menuReady, offline } from "./offline.ts";
 import { people } from "./people/people.ts";
 import { perfMode } from "./perfMode.ts";
 import { PingTest } from "./pingTest.ts";
@@ -334,7 +334,7 @@ export class Application {
             });
 
             // the news are there by default where nobody can have an account, and so no battle pass
-            if (!SDK.isAnySDK && proxy.anyLoginSupported() && PASS_TYPE) {
+            if (!SDK.isAnySDK && (offline || proxy.anyLoginSupported()) && PASS_TYPE) {
                 $("#news-wrapper").hide();
                 $("#pass-wrapper").show();
                 this.newsDisplayed = false;

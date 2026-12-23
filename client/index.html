@@ -1280,7 +1280,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="account-details-button-wrapper account-details-button-market server-only menu-option btn-darken-alt">
+                                <div class="account-details-button-wrapper account-details-button-market menu-option btn-darken-alt">
                                     <div class="account-details-button">
                                         <div class="account-alert-main account-alert js-market-alert"></div>
                                         <div class="account-link account-market-link">
@@ -1288,7 +1288,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="account-details-button-wrapper account-details-button-pass pass-only server-only menu-option btn-darken-alt">
+                                <div class="account-details-button-wrapper account-details-button-pass pass-only menu-option btn-darken-alt">
                                     <div class="account-details-button">
                                         <div class="account-alert-main account-alert js-pass-alert"></div>
                                         <div class="account-link">
@@ -1312,7 +1312,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="account-details-button-wrapper account-details-link-out account-details-button-ranks menu-option btn-darken hide-on-mobile">
+                                <div class="account-details-button-wrapper account-details-link-out account-details-button-ranks server-only menu-option btn-darken hide-on-mobile">
                                     <div class="account-details-button">
                                         <div class="account-link account-leaderboard-link">
                                             <span data-l10n="index-leaderboards">Leaderboards</span>
@@ -1520,12 +1520,6 @@
                                     data-l10n="index-watch-match"
                                     style="display: none"
                                 >Watch a Match</a>
-                                <!-- (without a server there are no teams to join, but all skins are free) -->
-                                <a
-                                    class="btn-darken menu-option account-loadout-link no-server-only"
-                                    id="btn-loadout"
-                                    data-l10n="index-loadout"
-                                >Loadout</a>
                                 <div class="btns-double-row server-only">
                                     <a
                                         class="btn-darken menu-option btn-team-option"
@@ -1676,17 +1670,17 @@
                                         <h3 class="news-header">What's New!</h3>
                                         <div id="news-current" data-date="2026-12-23">
                                             <small class="news-date">December 23rd, 2026</small>
-                                            <p class="news-paragraph server-only">
+                                            <p class="news-paragraph">
                                                 <strong>Season 1: The Long Night</strong>
                                             </p>
-                                            <p class="news-paragraph server-only">
+                                            <p class="news-paragraph">
                                                 The battle pass is here:
                                                 <span class="highlight">50 levels, 76 rewards</span>, nine skins that
                                                 exist nowhere else. Every match gives XP and two quests a day give more.
                                                 The free row is for everybody.
                                             </p>
-                                            <p class="news-paragraph server-only"><strong>Winter Quests</strong></p>
-                                            <p class="news-paragraph server-only">
+                                            <p class="news-paragraph"><strong>Winter Quests</strong></p>
+                                            <p class="news-paragraph">
                                                 Sixteen new ones: ride a snowmobile, fly with the geysers, make friends
                                                 with a husky, take a bite out of the
                                                 <span class="highlight">Ice Dragon</span>.
@@ -1697,12 +1691,12 @@
                                                 <span class="highlight">you are standing in it</span>: you wave, warm
                                                 your hands and look at the mouse. Drag to turn round, click to dance.
                                             </p>
-                                            <p class="news-paragraph server-only"><strong>The Market</strong></p>
-                                            <p class="news-paragraph server-only">
+                                            <p class="news-paragraph"><strong>The Market</strong></p>
+                                            <p class="news-paragraph">
                                                 Spend your coins in the shop, where there are
                                                 <span class="highlight">eight new things every day</span>, or trade with
-                                                other players: skins, auras, knives, emotes. You say what you want for
-                                                yours, and as soon as somebody buys it the coins are on your account.
+                                                others: skins, auras, knives, emotes. You say what you want for yours,
+                                                and as soon as somebody buys it the coins are on your account.
                                             </p>
                                             <p class="news-paragraph"><strong>Aura</strong></p>
                                             <p class="news-paragraph">
@@ -1710,7 +1704,7 @@
                                                 win. It <span class="highlight">burns brighter around you</span> with
                                                 every one, and everybody can see it. Walk into the gas and it shrinks.
                                             </p>
-                                            <p class="news-paragraph server-only">
+                                            <p class="news-paragraph">
                                                 <span class="highlight">Fourteen glowing auras</span> are waiting in the
                                                 Loadout, from a few sparks to the crown of a Living Legend. Every match
                                                 pays <span class="highlight">coins</span> now too.
@@ -2227,6 +2221,16 @@
                         </div>
                         <div id="modal-customize-body" class="modal-body">
                             <div id="modal-customize-item-header">
+                                <!-- (without a server everything can be worn, to try it) -->
+                                <button
+                                    type="button"
+                                    id="loadout-trial"
+                                    class="no-server-only"
+                                    role="switch"
+                                    aria-checked="false"
+                                >
+                                    <span data-l10n="loadout-try-all">Try Everything</span><i></i>
+                                </button>
                                 <div id="modal-customize-item-name"></div>
                                 <div id="modal-customize-item-rarity"></div>
                                 <div id="modal-customize-loading-container">

@@ -1,7 +1,9 @@
+import type { AccountNews } from "../../shared/types/offline.ts";
+
 //
 // Does this page run without a server? Then offline/page.ts stands in for one, and left
-// this here before the game started. (Nothing is imported here: the small pages of the
-// website use this file too.)
+// this here before the game started. (Nothing but types is imported here: the small pages of
+// the website use this file too.)
 //
 
 const page = typeof window === "undefined" ? undefined : window.survevOffline;
@@ -11,6 +13,14 @@ export const offline = !!page;
 /** the address of a picture in a menu: without a server the small ones come out of one big file */
 export function pictureUrl(path: string): string {
     return page?.picture(path) ?? path;
+}
+
+/** where the progress is safe */
+export const kept = () => page?.kept() ?? "online";
+
+/** something happened to the account that nobody here has asked for */
+export function onAccountNews(listener: (news: AccountNews) => void) {
+    if (page) window.addEventListener("survev-account", (e) => listener((e as CustomEvent<AccountNews>).detail));
 }
 
 /** the start screen can be used now */

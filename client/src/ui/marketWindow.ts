@@ -18,6 +18,7 @@ import {
 } from "../../../shared/utils/market.ts";
 import type { Account } from "../account.ts";
 import type { AudioManager } from "../audioManager.ts";
+import { offline } from "../offline.ts";
 import { wallet } from "../wallet.ts";
 import { coins, itemKind, itemName, itemPicture, rarityColor, rarityName, slotOf } from "./itemCard.ts";
 import type { LoadoutMenu } from "./loadoutMenu.ts";
@@ -296,7 +297,7 @@ export class MarketWindow {
         return [
             this.title("market-shop-title", left),
             $("<div/>", { class: "item-grid shop" }).append(cards),
-            $("<p/>", { class: "market-note", text: this.t("market-shop-note") }),
+            $("<p/>", { class: "market-note", text: this.t(offline ? "market-shop-note-bots" : "market-shop-note") }),
         ];
     }
 
@@ -387,7 +388,8 @@ export class MarketWindow {
                 show();
             });
         show();
-        return [$("<div/>", { class: "market-filters" }).append(kinds, search, sort), results];
+        const bots = offline ? $("<p/>", { class: "market-note", text: this.t("market-bots") }) : $();
+        return [$("<div/>", { class: "market-filters" }).append(kinds, search, sort), results, bots];
     }
 
     //

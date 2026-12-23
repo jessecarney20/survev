@@ -1,5 +1,6 @@
 import path from "node:path";
 import { defineConfig, type Plugin, type RolldownOptions } from "rolldown";
+import { getConfig } from "../config.ts";
 import { stripBlockPlugin } from "../shared/utils/stripBlockPlugin.ts";
 
 //
@@ -37,6 +38,7 @@ const common: RolldownOptions = {
             "process.env.NODE_ENV": "'production'",
             "process.env.VITEST": "undefined",
             "process.env.SURVEV_MAP_SEED": "undefined",
+            "process.env.PASS_TYPE": JSON.stringify(getConfig(true, "").passType),
         },
     },
 };

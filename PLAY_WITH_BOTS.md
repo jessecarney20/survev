@@ -57,8 +57,21 @@ pnpm offline
 
 puts the whole game, bots and all, into the folder `offline-build/`: plain files that
 any web space can serve, with nothing running behind them. The match runs in the
-player's own browser, so there are no friends in it, no accounts, and every skin is
-unlocked. To try it: `npx serve offline-build`.
+player's own browser, so there are no friends in it. To try it: `npx serve offline-build`.
+
+There is one account, made by itself, and it works like one on a server:
+
+- Matches pay coins, aura and pass XP, and the two quests of the day count. It begins
+  with 1,000 coins.
+- The battle pass, the shop and the market are all there. The others in the market are
+  bots, and say so. What a player puts up for sale finds a buyer sooner or later,
+  depending on the price, also while the page is closed.
+- **Try Everything** (in the Loadout) lets them wear every skin before they own it.
+  It is on in the beginning. Switched off, only their own things can be worn.
+- Everything is kept in the browser. On a page that can keep something online for its
+  visitors (an artifact on claude.ai with the `db` and `user` capabilities), it is kept
+  there too, and is the same on all their devices.
+- The premium row of the pass is a free test purchase there: no real money in this version.
 
 ## 3. Share a link with friends (optional)
 

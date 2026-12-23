@@ -1,17 +1,19 @@
 import type { FindGameBody, FindGameResponse, GameWsDisconnectReason, SiteInfoRes } from "../../../shared/types/api.ts";
 import {
+    type AccountNews,
     type FromMatch,
     OFFLINE_MODES,
     type OfflineBots,
     type OfflineMatch,
     type ToMatch,
 } from "../../../shared/types/offline.ts";
+import { Keeper } from "./keeper.ts";
 
 //
 // The game without a server: this script runs before the game's own and stands in
 // for everything the game would ask one for. Matches run in a worker (server/src/offline/),
-// the socket to them is made of messages, and the few questions to the API are
-// answered here. The game itself does not notice. `pnpm offline` puts it together.
+// the socket to them is made of messages, and so are the questions to the player's account,
+// which is in there too. The game itself does not notice. `pnpm offline` puts it together.
 //
 
 const BOTS_KEY = "survev_offline_bots";
@@ -60,14 +62,37 @@ function matchFor(modeIdx: number, watch: boolean): OfflineMatch {
 let sockets = 0;
 const open = new Map<number, MatchSocket>();
 let asks = 0;
-const waiting = new Map<number, (found: { match: string; token: string }) => void>();
+const waiting = new Map<number, (answer: unknown) => void>();
+
+/** asks the worker something. Nothing comes back when it does not know, or is not there any more */
+function askMatch<T>(question: (ask: number) => ToMatch): Promise<T | undefined> {
+    const ask = ++asks;
+    return new Promise((done) => {
+        waiting.set(ask, done as (answer: unknown) => void);
+        send(question(ask));
+    });
+}
+
+function answered(ask: number, answer: unknown) {
+    waiting.get(ask)?.(answer);
+    waiting.delete(ask);
+}
+
+const keeper = new Keeper((account, merge) => send({ op: "account", account, merge }));
+keeper.onChange = () => window.dispatchEvent(new Event("survev-kept"));
 
 worker.onmessage = (event: MessageEvent<FromMatch>) => {
     const msg = event.data;
     switch (msg.op) {
         case "found":
-            waiting.get(msg.ask)?.(msg);
-            waiting.delete(msg.ask);
+            answered(msg.ask, msg);
+            break;
+        case "answer":
+            answered(msg.ask, msg.body);
+            break;
+        case "account":
+            keeper.keep(msg.account);
+            if (msg.news) window.dispatchEvent(new CustomEvent<AccountNews>("survev-account", { detail: msg.news }));
             break;
         case "opened":
             open.get(msg.socket)?.opened();
@@ -86,9 +111,19 @@ worker.onmessage = (event: MessageEvent<FromMatch>) => {
 worker.onerror = (event) => {
     console.error("The match stopped:", event.message, event.filename, event.lineno);
     for (const socket of [...open.values()]) socket.closed("server_crashed");
+    for (const ask of [...waiting.keys()]) answered(ask, undefined);
 };
 
-send({ op: "start", tps: small ? 60 : 100, bots, first: matchFor(read(MODE_KEY) ?? 0, false) });
+send({
+    op: "start",
+    tps: small ? 60 : 100,
+    bots,
+    first: matchFor(read(MODE_KEY) ?? 0, false),
+    account: keeper.account ?? null,
+    // (the game has kept this one itself for as long as there was no account here)
+    loadout: read("surviv_config")?.loadout ?? null,
+});
+keeper.start();
 
 // the match waits while nobody is looking
 const onVisibility = () => send({ op: "pause", paused: document.hidden });
@@ -183,19 +218,22 @@ const siteInfo: SiteInfoRes = {
 };
 
 async function findGame(body: FindGameBody): Promise<FindGameResponse> {
-    const ask = ++asks;
     const want = matchFor(body.gameModeIdx, !!body.watch);
     if (!body.watch) write(MODE_KEY, body.gameModeIdx);
-    const found = await new Promise<{ match: string; token: string }>((done) => {
-        waiting.set(ask, done);
-        send({ op: "find", ask, want });
-    });
+    const found = await askMatch<{ match: string; token: string }>((ask) => ({ op: "find", ask, want }));
+    if (!found) return { type: "error", error: "find_game_failed" };
     return { type: "success", res: { urls: [`wss://${HOST}/${found.match}`], joinToken: found.token } };
 }
 
-async function answer(path: string, body: unknown): Promise<unknown> {
+const ACCOUNT = "/api/user/";
+
+async function answer(path: string, text: unknown): Promise<unknown> {
     if (path.startsWith("/api/site_info")) return siteInfo;
-    if (path.startsWith("/api/find_game")) return findGame(JSON.parse(String(body)) as FindGameBody);
+    const body = typeof text === "string" && text ? JSON.parse(text) as unknown : {};
+    if (path.startsWith("/api/find_game")) return findGame(body as FindGameBody);
+    if (path.startsWith(ACCOUNT)) {
+        return askMatch((ask) => ({ op: "ask", ask, path: path.slice(ACCOUNT.length), body }));
+    }
     return { success: true };
 }
 
@@ -260,6 +298,7 @@ window.survevOffline = {
         clearTimeout(patience);
         document.documentElement.classList.add("menu-ready");
     },
+    kept: () => keeper.where,
 };
 
 /** The start screen does not come: say so instead of a bar that never ends, and say why if that is known. */
@@ -341,7 +380,9 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const path = url.startsWith(window.location.origin) ? url.slice(window.location.origin.length) : url;
     if (path.startsWith("/api/")) {
-        return new Response(JSON.stringify(await answer(path, init?.body)), {
+        const got = await answer(path, init?.body);
+        return new Response(JSON.stringify(got ?? {}), {
+            status: got === undefined ? 404 : 200,
             headers: { "Content-Type": "application/json" },
         });
     }

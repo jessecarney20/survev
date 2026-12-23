@@ -146,8 +146,8 @@ export function tradableItems(): readonly string[] {
 export const shopDay = (now: number) => Math.floor(now / DAY);
 export const nextShopDay = (now: number) => (shopDay(now) + 1) * DAY;
 
-/** always the same row of numbers for the same start */
-function dice(seed: number) {
+/** always the same row of numbers (0 to 1) for the same start */
+export function dice(seed: number): () => number {
     let a = seed >>> 0;
     return () => {
         a = (a + 0x6d2b79f5) >>> 0;

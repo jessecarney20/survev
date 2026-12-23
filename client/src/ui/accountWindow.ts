@@ -9,15 +9,18 @@ import {
 import type { Account } from "../account.ts";
 import { api } from "../api.ts";
 import { helpers } from "../helpers.ts";
+import { kept, offline } from "../offline.ts";
 import { proxy } from "../proxy.ts";
 import type { SettingsSync } from "../settingsSync.ts";
 import type { Localization } from "./localization.ts";
 import { MenuModal } from "./menuModal.ts";
+import { thousands } from "./rewards.ts";
 
 //
 // Everything about the player's account in one window, the same on computers and phones:
 // making one, signing in, getting back in with the recovery code, and once signed in
-// the name, the password, the statistics and the way out.
+// the name, the password, the statistics and the way out. (Without a server there is one
+// account, which needs no password: it only shows how far they have come.)
 //
 
 type View =
@@ -79,6 +82,7 @@ export class AccountWindow {
             if (e.key !== "Escape") e.stopPropagation();
         });
         sync.onStatus = () => this.showSaved();
+        window.addEventListener("survev-kept", () => this.showSaved());
         account.addEventListener("requestsComplete", () => {
             if (this.modal.isVisible() && this.view === "home") this.open("home");
         });
@@ -415,7 +419,7 @@ export class AccountWindow {
                 `url(${helpers.getPlayerPicture(this.account.loadout)})`,
             ),
             $("<div/>").append(
-                $("<strong/>", { text: profile.username || "" }),
+                $("<strong/>", { text: profile.username || this.t("lobby-you") }),
                 $("<span/>", { class: "account-saved" }),
             ),
         );
@@ -432,6 +436,13 @@ export class AccountWindow {
             button.on("click", onClick);
             list.append(button);
         };
+        if (offline) {
+            entry("index-reset-stats", () => this.open("reset"));
+            entry("account-start-over", () => this.open("delete"), { cls: "danger" });
+            this.body.append(card, this.statTiles(), list);
+            this.showSaved();
+            return;
+        }
         entry("index-my-stats", () => {
             window.open(`/stats/?slug=${profile.slug || ""}`, "_blank");
         });
@@ -462,9 +473,33 @@ export class AccountWindow {
     }
 
     private showSaved() {
-        this.body.find(".account-saved")
-            .text(this.t(`account-sync-${this.sync.status}`))
-            .attr("data-status", this.sync.status);
+        const where = kept();
+        const line = this.body.find(".account-saved");
+        if (offline) {
+            line.text(this.t(`account-kept-${where}`)).attr("data-status", where === "nowhere" ? "failed" : "");
+        } else line.text(this.t(`account-sync-${this.sync.status}`)).attr("data-status", this.sync.status);
+    }
+
+    /** (without a server) what they have done so far */
+    private statTiles() {
+        const tiles = $("<div/>", { class: "account-stats" });
+        void this.account.localStats().then((stats) => {
+            if (!stats) return;
+            const { matches, wins, kills, mostKills, best, time } = stats;
+            const minutes = Math.round(time / 60);
+            const tile = (key: string, value: string) =>
+                tiles.append($("<div/>").append($("<b/>", { text: value }), $("<span/>", { text: this.t(key) })));
+            tile("account-stat-matches", thousands(matches));
+            tile("account-stat-wins", thousands(wins));
+            tile("account-stat-kills", thousands(kills));
+            tile("account-stat-most", thousands(mostKills));
+            tile("account-stat-best", best ? `#${best}` : "-");
+            tile(
+                "account-stat-time",
+                minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`,
+            );
+        });
+        return tiles;
     }
 
     private nameView() {
@@ -520,13 +555,21 @@ export class AccountWindow {
     }
 
     private resetView() {
-        this.confirmView("account-reset-text", "RESET", "index-reset-stats", () => {
+        this.confirmView(offline ? "account-reset-here" : "account-reset-text", "RESET", "index-reset-stats", () => {
             this.account.resetStats();
             this.open("home");
         });
     }
 
     private deleteView() {
+        if (offline) {
+            this.root.find("h2").text(this.t("account-start-over"));
+            this.confirmView("account-over-text", "NEW", "account-start-over", () => {
+                this.account.deleteAccount();
+                this.open("home");
+            });
+            return;
+        }
         this.confirmView("account-delete-text", "DELETE", "index-delete-account", () => {
             this.account.deleteAccount();
         });

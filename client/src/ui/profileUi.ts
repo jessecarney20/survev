@@ -2,6 +2,7 @@ import $ from "jquery";
 import loadout, { type Item } from "../../../shared/utils/loadout.ts";
 import type { Account } from "../account.ts";
 import { helpers } from "../helpers.ts";
+import { offline } from "../offline.ts";
 import { proxy } from "../proxy.ts";
 import { SDK } from "../sdk/sdk.ts";
 import type { AccountWindow } from "./accountWindow.ts";
@@ -39,7 +40,9 @@ export class ProfileUi {
         });
         $(".account-stats-link").on("click", () => {
             this.waitOnLogin(() => {
-                if (!this.account.loggedIn) {
+                if (offline) {
+                    this.accountWindow.show();
+                } else if (!this.account.loggedIn) {
                     this.accountWindow.show({ reason: this.localization.translate("account-reason-stats") });
                 } else if (this.account.profile.usernameSet) {
                     const slug = this.account.profile.slug || "";
@@ -59,7 +62,7 @@ export class ProfileUi {
             return false;
         });
 
-        const loginSupported = !SDK.isAnySDK && proxy.anyLoginSupported();
+        const loginSupported = offline || (!SDK.isAnySDK && proxy.anyLoginSupported());
 
         $(".account-block").toggle(loginSupported);
     }
@@ -121,7 +124,9 @@ export class ProfileUi {
         const loading = this.account.requestsInFlight > 0;
         $(".account-loading").css("opacity", loading ? 1 : 0);
 
-        let usernameText = helpers.htmlEscape(this.account.profile.username || "");
+        let usernameText = helpers.htmlEscape(
+            this.account.profile.username || this.localization.translate("lobby-you"),
+        );
         if (!this.account.loggedIn) {
             usernameText = this.account.loggingIn
                 ? `${this.localization.translate("index-logging-in")}...`

@@ -74,7 +74,8 @@ export const questHelpers = {
             if (rerollingId !== undefined) {
                 validBlockers.delete(rerollingId);
             }
-            return incompatibleQuests.isDisjointFrom(validBlockers);
+            // (`isDisjointFrom` is too new for some phones, and this runs in browsers too)
+            return ![...incompatibleQuests].some((quest) => validBlockers.has(quest));
         });
     },
 

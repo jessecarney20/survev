@@ -29,6 +29,8 @@ declare global {
         survevOffline?: {
             picture(path: string): string | undefined;
             ready(): void;
+            /** where the player's progress is safe */
+            kept(): "online" | "browser" | "nowhere";
         };
 
         fusetag?: {

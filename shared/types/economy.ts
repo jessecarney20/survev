@@ -21,7 +21,9 @@ export type CoinReason =
     | "shop_buy"
     | "shop_sell"
     | "pass"
-    | "owner";
+    | "owner"
+    /** (without a server) something to begin with */
+    | "welcome";
 
 export interface CoinEntry {
     amount: number;
