@@ -125,6 +125,8 @@ const defaultConfig = {
 
     gameModeIdx: 2,
     teamAutoFill: true,
+    /** what is picked on the start screen (ui/modePicker.ts) */
+    play: { map: "", team: 0 },
 
     loadout: loadout.defaultLoadout(),
     perkModeRole: "",

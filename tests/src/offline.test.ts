@@ -83,6 +83,26 @@ describe("the match without a server", () => {
         expect(match.teamMode).toBe(TeamMode.Squad);
     });
 
+    test("draws up the map they picked before they press Play, but not while they are playing", () => {
+        const squad: OfflineMatch = { ...solo, teamMode: TeamMode.Squad };
+        const first = host.spare!.match;
+        host.handle({ op: "prepare", want: squad });
+        const ready = host.spare!.match;
+        expect(ready).not.toBe(first);
+        expect(ready.teamMode).toBe(TeamMode.Squad);
+        // (the same again: nothing to do)
+        host.handle({ op: "prepare", want: { ...squad } });
+        expect(host.spare!.match).toBe(ready);
+        expect(play(squad)).toBe(ready);
+
+        host.handle({ op: "prepare", want: solo });
+        expect(host.spare).toBeUndefined();
+        // it is made when they come back
+        host.handle({ op: "close", socket: 1 });
+        vi.advanceTimersByTime(2000);
+        expect(host.spare!.want).toEqual(solo);
+    });
+
     test("lets the page in, wearing whatever it likes, and sends it the match", () => {
         const match = play();
         expect(last("opened")).toMatchObject({ socket: 1 });

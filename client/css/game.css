@@ -3828,41 +3828,60 @@ span.ui-stats-header-value {
     color: lawngreen;
 }
 
+/* what to do next: play again, look on, back to the menu */
 #ui-stats-options {
-    cursor: pointer;
-    position: absolute;
-    left: 50%;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
     margin-top: 20px;
-    min-height: 60px;
+    min-height: 50px;
     z-index: 1;
 }
 
 @media (max-height: 768px) {
     #ui-stats-options {
         margin-top: 8px;
-        transform: scale(0.9);
-        transform-origin: top;
     }
 }
 
-.ui-stats-restart {
-    cursor: inherit;
-    margin: auto;
-    margin-bottom: 20px;
-    position: absolute;
-    transform: translateX(-50%);
-    width: 200px;
+#ui-stats-options .menu-option {
+    box-sizing: border-box;
+    width: auto;
+    height: 48px;
+    margin: 0;
+    padding: 0 24px;
+    border: 0;
+    border-bottom: 4px solid rgba(0, 0, 0, 0.32);
+    border-radius: 9px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+    font: 700 19px "Roboto Condensed", Arial, sans-serif;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.ui-stats-spectate {
-    background: #50afab;
-    border-bottom: 2px solid #387c79;
-    box-shadow: inset 0 -2px #387c79;
-    cursor: inherit;
-    left: 102px;
-    position: absolute;
-    transform: translateX(-50%);
-    width: 125px;
+#ui-stats-options .ui-stats-restart {
+    min-width: 210px;
+    background: linear-gradient(180deg, #58d874, #1c8a3f);
+    font-size: 22px;
+}
+
+#ui-stats-options .ui-stats-spectate {
+    background: linear-gradient(180deg, #4a97f5, #2261bd);
+}
+
+#ui-stats-options .ui-stats-menu {
+    background: linear-gradient(180deg, #6b7894, #434e66);
+}
+
+#ui-stats-options .menu-option:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
 }
 
 .ui-stats-ad-container {
@@ -6132,30 +6151,20 @@ span.ui-stats-header-value {
     }
 
     #ui-stats-options {
-        position: absolute;
-        left: 50%;
-        margin-top: 2px;
-        min-height: 30px;
-        transform: scale(1.1);
-        z-index: 1;
+        gap: 8px;
+        margin-top: 4px;
+        min-height: 40px;
     }
 
-    .ui-stats-restart {
-        position: absolute;
-        transform: translateX(-50%);
-        width: 130px;
-        margin: auto;
-        margin-bottom: 20px;
+    #ui-stats-options .menu-option {
+        height: 40px;
+        padding: 0 18px;
+        font-size: 16px;
     }
 
-    .ui-stats-spectate {
-        position: absolute;
-        transform: translateX(-50%);
-        left: 68px;
-        width: 88px;
-        background: #50afab;
-        border-bottom: 2px solid #387c79;
-        box-shadow: none;
+    #ui-stats-options .ui-stats-restart {
+        min-width: 160px;
+        font-size: 18px;
     }
 
     .ui-stats-ad-container {
@@ -6636,6 +6645,11 @@ span.ui-stats-header-value {
         margin-top: 32px;
     }
 
+    /* (which moves its lower end off the screen) */
+    #ui-stats-logo {
+        bottom: 36px;
+    }
+
     #ui-stats-info-box {
         transform: scale(1);
     }
@@ -6645,28 +6659,21 @@ span.ui-stats-header-value {
         transform: scale(1);
     }
 
+    /* (the big one above the other two) */
     #ui-stats-options {
-        display: block;
-        left: initial;
-        position: initial;
-        margin: auto;
-        margin-top: 24px;
-        width: 100%;
+        width: 280px;
+        margin: 22px auto 0;
     }
 
-    .ui-stats-restart {
-        display: block;
-        position: initial;
-        transform: initial;
-        margin-bottom: 0px;
+    #ui-stats-options .menu-option {
+        flex: 1;
+        height: 46px;
     }
 
-    .ui-stats-spectate {
-        display: block;
-        margin: auto;
-        margin-top: 6px;
-        position: initial;
-        transform: initial;
+    #ui-stats-options .ui-stats-restart {
+        flex: 1 0 100%;
+        height: 54px;
+        font-size: 22px;
     }
 }
 

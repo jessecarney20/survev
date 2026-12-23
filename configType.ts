@@ -134,7 +134,8 @@ export interface ConfigType {
      *
      * Defaults to Solo, Duo and Squad, all enabled and on "main" / normal map.
      *
-     * NOTE: The client side UI currently only supports a maximum of 3 modes!
+     * Each map gets a picture on the start screen and each of its team sizes a button (client/src/ui/modePicker.ts),
+     * in the order of this list. There can be any number of them.
      */
     modes: Array<{
         /**

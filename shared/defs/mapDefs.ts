@@ -85,6 +85,8 @@ export interface MapDef {
         icon: string;
         buttonCss: string;
         buttonText?: string;
+        /** the picture people pick it by on the start screen, 480×300 (client/art/prismfall3d/map_cards.py) */
+        cardImg?: string;
         backgroundImg: string;
     };
     assets: {

@@ -1,0 +1,345 @@
+/* *
+ * The team room (ui/teamMenu.ts) and the box to get into one (ui/menu.ts). They stand where the
+ * start menu stands, are as wide as it, and are made of its parts (play.css).
+ */
+#team-menu, #team-mobile-link {
+    display: none;
+    box-sizing: border-box;
+    width: 336px;
+    height: auto;
+    max-height: none;
+    padding: 16px;
+    text-align: left;
+}
+
+#team-menu-connecting {
+    padding: 48px 0;
+    text-align: center;
+}
+
+#team-menu-connecting .ui-spinner {
+    margin-bottom: 10px;
+}
+
+#team-menu-contents {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 9px;
+}
+
+#team-menu-contents > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+}
+
+/* -------- what friends need to get in -------- */
+#team-desc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding-bottom: 2px;
+}
+
+#team-code-text {
+    flex: 1;
+    min-width: 0;
+}
+
+#invite-code-text {
+    display: block;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 14px;
+    line-height: 16px;
+}
+
+#team-code {
+    color: #ffd86b;
+    font-size: 28px;
+    letter-spacing: 0.05em;
+    line-height: 30px;
+    user-select: text;
+}
+
+#team-copy-url {
+    --high: #2f86f0;
+    --low: #1a55b8;
+    --under: #0d3478;
+}
+
+#team-copy-url::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: url(/img/gui/copy.svg) center / 26px no-repeat;
+}
+
+/* (whoever streams does not want strangers in the team) */
+#team-hide-url {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    background: url(/img/gui/eye.svg) center / 24px no-repeat;
+    cursor: pointer;
+}
+
+#team-desc-text {
+    flex: 1 0 100%;
+    width: 0;
+    overflow: hidden;
+    color: rgba(255, 255, 255, 0.6);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#team-url {
+    font-size: 13px;
+}
+
+/* -------- who is here -------- */
+#team-menu-member-list {
+    display: grid;
+    gap: 5px;
+}
+
+.team-menu-member {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(160, 205, 255, 0.12);
+}
+
+.team-menu-member.open {
+    background: none;
+    box-shadow: inset 0 0 0 1px rgba(160, 205, 255, 0.16);
+}
+
+.team-menu-member > .icon {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: center / 20px no-repeat;
+}
+
+.team-menu-member > .icon-leader {
+    background-image: url(/img/gui/crown.svg);
+}
+
+.team-menu-member > .icon-kick {
+    background-image: url(/img/gui/close.svg);
+    background-size: 16px;
+    cursor: pointer;
+}
+
+.team-menu-member > .icon-in-game {
+    background-image: url(/img/gui/player-gui.svg);
+    animation: msgStartWaitingPulse 3s ease-out infinite;
+}
+
+.team-menu-member > .icon-submit-name-change {
+    background-image: url(/img/gui/submit.svg);
+    cursor: pointer;
+}
+
+.team-menu-member > .icon-kick:hover, .team-menu-member > .icon-submit-name-change:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.team-menu-member > .name-text {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: none;
+    color: #ffffff;
+    font-size: 17px;
+    line-height: 34px;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* (that is you: a press changes the name) */
+.team-menu-member > .name-self {
+    color: #86f7a0;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.team-menu-member > .name-in-game {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.team-menu-member > .name-self-input {
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #0a1330;
+    line-height: 28px;
+}
+
+/* -------- what they play -------- */
+#team-menu .server-select {
+    box-sizing: border-box;
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    background-color: rgba(3, 8, 24, 0.62);
+    box-shadow: inset 0 0 0 1px rgba(160, 205, 255, 0.3);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* (only the leader chooses) */
+#team-menu .server-select:disabled, #team-fill button:disabled {
+    color: rgba(255, 255, 255, 0.5);
+    opacity: 1;
+    cursor: default;
+}
+
+#team-fill button.on:disabled {
+    background: rgba(120, 170, 240, 0.28);
+    color: #ffffff;
+}
+
+#btn-team-leave {
+    order: 2;
+}
+
+#btn-start-team, #msg-wait-reason {
+    order: 1;
+}
+
+#msg-wait-reason {
+    display: none;
+    padding: 12px 0;
+    font-size: 16px;
+    line-height: 22px;
+    text-align: center;
+    animation: msgStartWaitingPulse 3s ease-out infinite;
+}
+
+/* -------- the box for a code or a link -------- */
+#team-mobile-link-desc, #team-mobile-link-warning {
+    margin: 4px 0 12px;
+    font-size: 17px;
+    text-align: center;
+}
+
+#team-mobile-link-warning {
+    display: none;
+    color: #ff8f8f;
+    font-weight: 700;
+}
+
+#team-link-input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    background: rgba(3, 8, 24, 0.62);
+    box-shadow: inset 0 0 0 1px rgba(160, 205, 255, 0.4);
+    color: #ffffff;
+    font: inherit;
+    font-size: 17px;
+    text-align: center;
+}
+
+#team-link-input::placeholder {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+#btn-team-mobile-link-join {
+    --high: #58d874;
+    --low: #1c8a3f;
+    --under: #0c5427;
+}
+
+#btn-team-mobile-link-join, #btn-team-mobile-link-leave {
+    width: 100%;
+    margin: 9px 0 0;
+}
+
+/* -------- phones -------- */
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    #team-menu, #team-mobile-link {
+        padding: 12px;
+    }
+
+    #team-menu-contents {
+        gap: 7px;
+    }
+
+    #team-menu-member-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .team-menu-member > .icon {
+        width: 30px;
+    }
+
+    .team-menu-member > .name-text {
+        font-size: 15px;
+    }
+
+    /* the thumb is down here */
+    #btn-team-leave {
+        order: 0;
+        grid-column: span 4;
+        height: auto;
+    }
+
+    #btn-start-team, #msg-wait-reason {
+        grid-column: span 6;
+    }
+
+    #msg-wait-reason {
+        padding: 8px 0;
+        font-size: 14px;
+        line-height: 19px;
+    }
+}
+
+@media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
+    #team-desc-text {
+        display: none;
+    }
+
+    .team-menu-member {
+        height: 32px;
+    }
+
+    #team-menu-contents > .server-select, #team-fill {
+        height: 34px;
+    }
+}
+
+/* upright, and without the scene behind it (with it: lobby.css) */
+@media (max-width: 850px) and (orientation: portrait) {
+    #team-menu, #team-mobile-link {
+        position: absolute;
+        top: 48px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(100% - 20px, 440px);
+    }
+}

@@ -18,6 +18,7 @@ bash client/art/prismfall3d/regenerate.sh ground          # snow ground, Heart c
 bash client/art/prismfall3d/regenerate.sh arsenal m870 awc   # chosen guns
 bash client/art/prismfall3d/regenerate.sh melee katana    # chosen melee weapons
 bash client/art/prismfall3d/regenerate.sh gear icon:frag  # chosen ammo, medicine, armour, grenades …
+bash client/art/prismfall3d/regenerate.sh people|auras|lobby|cards   # the players, and the start screen's pictures
 bash client/art/prismfall3d/regenerate.sh vehicles|snowcat|drop|icewall|dragon|camp|blast|husky|frostmaw   # everything made since
 ```
 
@@ -68,6 +69,12 @@ a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
 | `breath.py`, `frozen.py`, `ferns.py`, `finish_breath.py` | What it does: the clouds of its breath, the block of ice round somebody who froze solid and its splinters, the floes on the water, the frost on people's backs and the ferns that grow over your screen |
 | `camp.py`, `camp_rug.py`, `render_camp.py`, `finish_camp.py` | The winter camp behind the Loadout screen: cabin, fire, snowmobile, husky, trees and lights at dusk, the knitted rug you stand on, and the list of lamps the game lets twinkle |
 | `blast.py`, `finish_blast.py` | The explosions' fireball and the burning meteors, picture by picture, on one sheet (needs `$PRISMFALL_BPY` too) |
+| `people.py`, `people_body.py`, `people_kit.py`, `people_gear.py` | The players as live 3D models: heads, faces, hair, coats, boots, helmets, vests and backpacks, written into one file (`people.bin`) that `client/src/people/` moves and paints. `people.sh` makes all of them, one Blender for each processor core |
+| `people_outfits.py`, `people_season.py`, `people_patterns.py` | What they wear: one function for each skin, the nine of the season pass, and the cloth, scales and camouflage on them |
+| `people_look.mjs`, `people_icons.mjs`, `disguise_icons.ts`, `aura_look.mjs`, `auras.sh` | Pictures painted by the game's own code: test sheets of the characters, the portraits of the skins, the auras in the menus |
+| `lobby.py`, `finish_lobby.py` | The clearing at night on the start screen, in layers that move against each other (needs `$PRISMFALL_BPY` too) |
+| `map_cards.py`, `finish_map_cards.py` | The small pictures of the maps on the start screen (needs `$PRISMFALL_BPY` too) |
+| `logo.py` | The PRISMFALL title, cut from ice |
 | `sounds.py` | Makes the newer sounds from scratch (`python3 sounds.py <name>`) |
 | `orchestra.py`, `music.py` | The original Prismfall music, played by an orchestra made of numpy. `python3 music.py menu` (or `flight`, `boss`, `final`, `victory`, `defeat`) writes a piece of the game's own soundtrack to `client/public/audio/music/` (loops that go round without a seam, in up to two layers; `client/src/soundtrack.ts` plays them), `python3 music.py trailer OUT.wav` the trailer's |
 | `regenerate.sh` | The one command that runs all of the above |

@@ -58,6 +58,7 @@ function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi, localizat
         newsBlock.css("display", "none");
         socialShareBlock.css("display", "none");
         $("#right-column").css("display", "none");
+        teamMobileLinkInput.trigger("focus");
         return false;
     });
     $("#btn-team-mobile-link-leave").on("click", () => {

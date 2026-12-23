@@ -111,6 +111,9 @@ class Fighter {
     }
 }
 
+/** ms until it covers the screen (0.28 s in game.css) */
+export const WIPE_TIME = 320;
+
 /** the panel that sweeps over the screen between two places, and between two matches */
 class Wipe {
     private state: "open" | "closed" = "open";

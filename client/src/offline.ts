@@ -23,6 +23,11 @@ export function onAccountNews(listener: (news: AccountNews) => void) {
     if (page) window.addEventListener("survev-account", (e) => listener((e as CustomEvent<AccountNews>).detail));
 }
 
+/** they will play this one next (its place in the list of modes): time to draw up its map */
+export function prepareMatch(mode: number) {
+    page?.prepare(mode);
+}
+
 /** the start screen can be used now */
 export function menuReady() {
     page?.ready();

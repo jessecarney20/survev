@@ -419,32 +419,11 @@ body.lobby {
     padding: 20px 16px 16px;
 }
 
-/* every button is a slab with a lighter top, its colour comes from the map it starts */
+/* the smaller buttons are slabs with a lighter top (Play has a look of its own: play.css) */
 .lobby #start-menu .menu-option {
     --high: #2f86f0;
     --low: #1a55b8;
     --under: #0d3478;
-}
-
-.lobby #start-menu .btn-mode-prismfall {
-    --icon: url(/img/gui/prismfall-icon.svg);
-    --high: #9a6cff;
-    --low: #5a2bc6;
-    --under: #35167f;
-}
-
-.lobby #start-menu .btn-mode-holiday {
-    --icon: url(/img/gui/holiday-gift.svg);
-    --high: #ff5d63;
-    --low: #b81d2a;
-    --under: #6f0f18;
-}
-
-.lobby #start-menu .btn-mode-northpole {
-    --icon: url(/img/gui/northpole-icon.svg);
-    --high: #35b46b;
-    --low: #16713d;
-    --under: #0a4021;
 }
 
 .lobby #start-menu #btn-watch {
@@ -465,7 +444,7 @@ body.lobby {
     --under: #272f42;
 }
 
-.lobby #start-menu a.menu-option, .lobby #start-menu #btn-help {
+.lobby #start-menu a.menu-option, .lobby #start-menu #btn-watch, .lobby #start-menu #btn-help {
     position: relative;
     box-sizing: border-box;
     height: 44px;
@@ -475,10 +454,7 @@ body.lobby {
     border: 0;
     border-bottom: 4px solid var(--under) !important;
     border-radius: 9px;
-    background: 10px 50% / 30px no-repeat, 0 0 / 100%;
-    background-image:
-        var(--icon, none),
-        linear-gradient(180deg, var(--high), var(--low)) !important;
+    background-image: linear-gradient(180deg, var(--high), var(--low)) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
     color: #ffffff;
     font-size: 17px;
@@ -489,30 +465,20 @@ body.lobby {
     transition: filter 0.12s, transform 0.08s;
 }
 
-.lobby #start-menu a.menu-option:hover, .lobby #start-menu #btn-help:hover {
+.lobby #start-menu a.menu-option:hover, .lobby #start-menu #btn-watch:hover, .lobby #start-menu #btn-help:hover {
     filter: brightness(1.14);
 }
 
-.lobby #start-menu a.menu-option:active, .lobby #start-menu #btn-help:active {
+.lobby #start-menu a.menu-option:active, .lobby #start-menu #btn-watch:active, .lobby #start-menu #btn-help:active {
     transform: translateY(2px);
 }
 
-.lobby #start-menu .play-button-container {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-}
-
-.lobby #start-menu .play-button-container > * {
-    flex: none;
-}
-
-.lobby #btns-quick-start, .lobby #start-menu .btns-double-row {
+.lobby #start-menu .btns-double-row {
     display: flex;
     gap: 9px;
 }
 
-.lobby #btns-quick-start > a, .lobby #start-menu .btns-double-row > a {
+.lobby #start-menu .btns-double-row > a {
     flex: 1;
 }
 
@@ -559,47 +525,6 @@ body.lobby {
 .lobby #start-menu .player-name-input:focus, .lobby #start-menu .server-select:focus-visible {
     border-color: var(--gold) !important;
     outline: 0;
-}
-
-/* (the sign of the map is to the left of the words, not under them) */
-.lobby #btns-quick-start > a.menu-option {
-    padding: 0 8px 0 40px;
-}
-
-/* the first one is where nearly everybody goes */
-.lobby #start-menu #btn-start-mode-0.menu-option {
-    height: 66px;
-    padding: 0 12px 0 60px;
-    border-radius: 11px;
-    background-position: 14px 50%, 0 0;
-    background-size: 44px, 100%;
-    font-size: 26px;
-    line-height: 62px;
-}
-
-.lobby #start-menu #btn-start-mode-0::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -40%;
-    width: 26%;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
-    transform: skewX(-20deg);
-    animation: lobby-shine 5.5s ease-in-out infinite;
-}
-
-.perf-mode #start-menu #btn-start-mode-0::before {
-    content: none;
-}
-
-@keyframes lobby-shine {
-    0%, 62% {
-        left: -40%;
-    }
-    88%, 100% {
-        left: 125%;
-    }
 }
 
 .lobby #ad-block-left {
@@ -925,20 +850,7 @@ body.lobby {
         padding: 12px 10px 10px;
     }
 
-    .lobby #start-menu .play-button-container {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
-    }
-
-    .lobby #start-menu .play-loading-outer,
-    .lobby #btn-start-mode-0,
-    .lobby #btns-quick-start,
-    .no-server .lobby #btn-help {
-        grid-column: 1 / -1;
-    }
-
-    .lobby #btns-quick-start, .lobby #start-menu .btns-double-row {
+    .lobby #start-menu .btns-double-row {
         gap: 6px;
     }
 
@@ -954,35 +866,11 @@ body.lobby {
         font-size: 13px;
     }
 
-    .lobby #start-menu a.menu-option, .lobby #start-menu #btn-help {
-        height: 36px;
+    .lobby #start-menu a.menu-option, .lobby #start-menu #btn-watch, .lobby #start-menu #btn-help {
+        height: 38px;
         border-bottom-width: 3px !important;
-        background-position: 6px 50%, 0 0;
-        background-size: 24px, 100%;
         font-size: 15px;
         line-height: 34px;
-    }
-
-    .lobby #start-menu a.menu-option[class*="btn-mode-"] {
-        padding: 0 6px 0 32px;
-    }
-
-    .lobby #start-menu .btns-double-row > a.menu-option {
-        font-size: 13px;
-    }
-
-    /* (its map fits on the same line) */
-    .lobby #start-menu #btn-start-mode-3.menu-option {
-        font-size: clamp(11px, 3.2vw, 13px);
-        white-space: nowrap;
-    }
-
-    .lobby #start-menu #btn-start-mode-0.menu-option {
-        height: 48px;
-        padding: 0 10px 0 44px;
-        background-size: 32px, 100%;
-        font-size: 21px;
-        line-height: 45px;
     }
 }
 
@@ -1049,7 +937,7 @@ body.lobby {
         transform: none;
     }
 
-    .lobby #start-menu {
+    .lobby #start-menu, .lobby #team-menu, .lobby #team-mobile-link {
         width: min(100% - 20px, 440px);
     }
 

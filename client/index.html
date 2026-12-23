@@ -42,6 +42,8 @@
         <link href="css/app.css" rel="stylesheet">
         <link href="css/game.css" rel="stylesheet">
         <link href="css/lobby.css" rel="stylesheet">
+        <link href="css/play.css" rel="stylesheet">
+        <link href="css/team.css" rel="stylesheet">
         <link href="css/pass.css" rel="stylesheet">
         %VITE_DEBUG_CSS_LINK%
     </head>
@@ -1487,39 +1489,34 @@
                                 </div>
                                 <select
                                     id="server-select-main"
-                                    class="server-select server-only menu-option btn-hollow btn-hollow-selected"
+                                    class="server-select server-select-region server-only menu-option btn-hollow btn-hollow-selected"
                                 >
                                     <optgroup id="server-opts" label="Region" data-l10n="index-region"></optgroup>
                                 </select>
-                                <a
-                                    class="btn-green btn-darken menu-option"
-                                    id="btn-start-mode-0"
-                                    data-l10n="index-play-solo"
-                                >Play Solo</a>
-                                <div id="btns-quick-start">
-                                    <a
-                                        class="btn-green btn-darken menu-option"
-                                        id="btn-start-mode-1"
-                                        data-l10n="index-play-duo"
-                                    >Play Duo</a>
-                                    <a
-                                        class="btn-green btn-darken menu-option"
-                                        id="btn-start-mode-2"
-                                        data-l10n="index-play-squad"
-                                    >Play Squad</a>
-                                </div>
-                                <a
-                                    class="btn-green btn-darken menu-option"
-                                    id="btn-start-mode-3"
-                                    data-l10n="index-play-solo"
-                                    style="display: none"
-                                >Play Solo</a>
-                                <a
-                                    class="btn-darken menu-option"
+                                <!-- a picture for each map and the team sizes it has (ui/modePicker.ts) -->
+                                <div id="mode-maps" class="alone" role="radiogroup" aria-label="Map"></div>
+                                <div id="mode-sizes" class="alone" role="radiogroup" aria-label="Team"></div>
+                                <button type="button" id="btn-play" class="play-big">
+                                    <span class="play-word" data-l10n="index-play">Play</span>
+                                    <span class="play-what"></span>
+                                    <span class="play-wait"><span class="ui-spinner"></span><span
+                                            class="play-progress"
+                                        ></span></span>
+                                </button>
+                                <button
+                                    type="button"
                                     id="btn-watch"
-                                    data-l10n="index-watch-match"
+                                    class="btn-darken menu-option"
                                     style="display: none"
-                                >Watch a Match</a>
+                                >
+                                    <span class="play-word" data-l10n="index-watch-match">Watch a Match</span>
+                                    <span class="play-wait"><span class="ui-spinner"></span><span
+                                            class="play-progress"
+                                        ></span></span>
+                                </button>
+                                <div id="btn-help" class="menu-option btn-darken" data-l10n="index-how-to-play">
+                                    How to Play
+                                </div>
                                 <div class="btns-double-row server-only">
                                     <a
                                         class="btn-darken menu-option btn-team-option"
@@ -1532,119 +1529,85 @@
                                         data-l10n="index-create-team"
                                     >Create Team</a>
                                 </div>
-                                <div id="btn-help" class="menu-option btn-darken" data-l10n="index-how-to-play">
-                                    How to Play
-                                </div>
                             </div>
                         </div>
+                        <!-- the team room, and the box to get into one (css/team.css) -->
                         <div id="team-menu" class="menu-column menu-block">
-                            <div class="play-loading-outer">
-                                <div class="play-loading-inner">
-                                    <div class="play-loading-spinner"></div>
+                            <div id="team-menu-connecting">
+                                <div class="ui-spinner"></div>
+                                <div id="team-menu-joining-text">
+                                    <span data-l10n="index-joining-team">Joining team</span> ...
+                                </div>
+                                <div id="team-menu-creating-text">
+                                    <span data-l10n="index-creating-team">Creating team</span> ...
                                 </div>
                             </div>
-                            <div class="play-button-container">
-                                <a class="btn-darken menu-option" id="btn-team-leave" data-l10n="index-leave-team"
-                                >Leave Team</a>
-                                <div id="team-menu-connecting">
-                                    <div class="ui-spinner"></div>
-                                    <div class="team-menu-connecting-text" id="team-menu-joining-text">
-                                        <span data-l10n="index-joining-team">Joining team</span> ...
+                            <div id="team-menu-contents">
+                                <div id="team-desc">
+                                    <div id="team-code-text">
+                                        <span id="invite-code-text" data-l10n="index-invite-code">Invite code</span>
+                                        <b id="team-code"></b>
                                     </div>
-                                    <div class="team-menu-connecting-text" id="team-menu-creating-text">
-                                        <span data-l10n="index-creating-team">Creating team</span> ...
-                                    </div>
+                                    <button type="button" id="team-hide-url" aria-label="Hide the code"></button>
+                                    <button type="button" id="team-copy-url" class="slab">
+                                        <span data-l10n="index-copy-invite">Copy invite</span>
+                                    </button>
+                                    <div id="team-desc-text"><span id="team-url"></span></div>
                                 </div>
-                                <div id="team-menu-contents">
-                                    <div id="team-desc">
-                                        <div id="team-desc-text">
-                                            <span id="invite-link-text" data-l10n="index-invite-link"
-                                            >Invite link</span>: <span id="team-url"></span>
-                                        </div>
-                                        <a id="team-copy-url" class="copy-item btn-darken"></a>
-                                        <a id="team-hide-url" class="hide-item btn-darken"></a>
-                                        <div id="team-code-text">
-                                            <span id="invite-code-text" data-l10n="index-invite-code"
-                                            >Invite code</span>: <span id="team-code"></span>
-                                        </div>
-                                    </div>
-                                    <div id="team-menu-columns">
-                                        <div id="team-menu-members" class="team-menu-block">
-                                            <div id="team-menu-member-list"></div>
-                                        </div>
-                                        <div id="team-menu-options" class="team-menu-block">
-                                            <select
-                                                id="team-server-select"
-                                                class="btn-hollow btn-hollow-selected server-select menu-option"
-                                            >
-                                                <optgroup id="team-server-opts" label="Region"></optgroup>
-                                            </select>
-                                            <div class="team-menu-options-buttons">
-                                                <a
-                                                    class="btn-hollow btn-hollow-selected btn-darken team-menu-option btn-team-queue"
-                                                    id="btn-team-queue-mode-1"
-                                                    data-l10n="index-duo"
-                                                >Duo</a>
-                                                <a
-                                                    class="btn-hollow btn-hollow-selected btn-darken team-menu-option btn-team-queue"
-                                                    id="btn-team-queue-mode-2"
-                                                    data-l10n="index-squad"
-                                                >Squad</a>
-                                            </div>
-                                            <div class="team-menu-options-buttons">
-                                                <a
-                                                    class="btn-hollow btn-hollow-selected btn-darken team-menu-option btn-team-fill"
-                                                    id="btn-team-fill-auto"
-                                                    data-l10n="index-auto-fill"
-                                                >Auto Fill</a>
-                                                <a
-                                                    class="btn-hollow btn-darken team-menu-option btn-team-fill"
-                                                    id="btn-team-fill-none"
-                                                    data-l10n="index-no-fill"
-                                                >No Fill</a>
-                                            </div>
-                                            <div id="team-menu-options-start">
-                                                <a
-                                                    class="btn-green btn-darken menu-option"
-                                                    id="btn-start-team"
-                                                    data-label="Play"
-                                                    data-l10n="index-play"
-                                                >Play</a>
-                                                <div id="msg-wait-reason"></div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div id="team-menu-member-list"></div>
+                                <select id="team-server-select" class="server-select server-select-region">
+                                    <optgroup id="team-server-opts" label="Region"></optgroup>
+                                </select>
+                                <select id="team-mode-select" class="server-select" aria-label="Map"></select>
+                                <div id="team-fill">
+                                    <button type="button" id="btn-team-fill-auto" data-l10n="index-auto-fill">
+                                        Auto Fill
+                                    </button>
+                                    <button type="button" id="btn-team-fill-none" data-l10n="index-no-fill">
+                                        No Fill
+                                    </button>
                                 </div>
+                                <button type="button" id="btn-team-leave" class="slab" data-l10n="index-leave-team">
+                                    Leave Team
+                                </button>
+                                <button type="button" id="btn-start-team" class="play-big">
+                                    <span class="play-word" data-l10n="index-play">Play</span>
+                                    <span class="play-what"></span>
+                                    <span class="play-wait"><span class="ui-spinner"></span></span>
+                                </button>
+                                <div id="msg-wait-reason"></div>
                             </div>
                         </div>
                         <div id="team-mobile-link" class="menu-column menu-block">
-                            <div
-                                id="team-mobile-link-desc"
-                                class="team-mobile-link-text"
-                                data-l10n="index-join-team-help"
-                            >
+                            <div id="team-mobile-link-desc" data-l10n="index-join-team-help">
                                 Got a team link or code? Paste it here:
                             </div>
-                            <div id="team-mobile-link-warning" class="team-mobile-link-text">Invalid link!</div>
+                            <div id="team-mobile-link-warning">Invalid link!</div>
                             <input
                                 type="text"
-                                class="menu-option"
-                                contenteditable="false"
                                 tabindex="0"
-                                autofocus
+                                autocomplete="off"
+                                autocapitalize="off"
+                                spellcheck="false"
                                 placeholder="Paste team link or enter code here"
                                 id="team-link-input"
                             />
-                            <a
-                                class="btn-darken menu-option btn-team-option"
+                            <button
+                                type="button"
+                                class="slab"
                                 id="btn-team-mobile-link-join"
                                 data-l10n="index-join-team"
-                            >Join Team</a>
-                            <a
-                                class="btn-darken menu-option"
+                            >
+                                Join Team
+                            </button>
+                            <button
+                                type="button"
+                                class="slab"
                                 id="btn-team-mobile-link-leave"
                                 data-l10n="index-back-to-main"
-                            >Back to Main Menu</a>
+                            >
+                                Back to Main Menu
+                            </button>
                         </div>
                         <div id="right-column" class="menu-column">
                             <!-- the battle pass, in short (ui/passCard.ts) -->
@@ -1670,6 +1633,13 @@
                                         <h3 class="news-header">What's New!</h3>
                                         <div id="news-current" data-date="2026-12-23">
                                             <small class="news-date">December 23rd, 2026</small>
+                                            <p class="news-paragraph"><strong>One Big Play Button</strong></p>
+                                            <p class="news-paragraph">
+                                                Pick a map by its picture, say if you go in
+                                                <span class="highlight">solo or as a squad</span>, press Play. When a
+                                                match is over, <span class="highlight">Play Again</span> takes you
+                                                straight into the next one.
+                                            </p>
                                             <p class="news-paragraph">
                                                 <strong>Season 1: The Long Night</strong>
                                             </p>

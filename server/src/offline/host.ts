@@ -130,6 +130,11 @@ export class OfflineHost {
             case "find":
                 this.find(msg.ask, msg.want);
                 break;
+            case "prepare":
+                // (making a match takes a moment: not while one is being played)
+                this.lastWant = msg.want;
+                if (this.matches.size === 0) this.prepare();
+                break;
             case "open": {
                 const match = this.matches.get(msg.match);
                 if (!match || match.stopped) {

@@ -179,6 +179,8 @@ export class Game {
     victoryCamTime = -1;
     /** the next match joined is one between bots, to watch (main.ts) */
     m_watchNext = false;
+    /** a team started this match together, from its room: that is where it goes afterwards */
+    m_fromRoom = false;
     /** set while watching a match between bots */
     m_watch: WatchMode | null = null;
     m_debugZoom!: number;
@@ -210,6 +212,8 @@ export class Game {
         public onQuit: (err?: GameWsDisconnectReason) => void,
         /** watch mode: this match is over, on to the next */
         public onWatchNext: () => void,
+        /** "Play Again" on the results screen */
+        public onPlayAgain: () => void,
     ) {
         if (IS_DEV) {
             this.editor = new Editor(this.m_config);

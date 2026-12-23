@@ -15,6 +15,7 @@ const mapDef: PartialMapDef = {
         icon: "img/gui/holiday-gift.svg",
         buttonCss: "btn-mode-holiday",
         backgroundImg: "img/splashes/holiday.svg",
+        cardImg: "img/lobby/map-holiday.webp",
     },
     assets: {
         atlases: ["loadout", "shared", "snow", "holiday"],

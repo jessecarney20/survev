@@ -1119,269 +1119,6 @@ a:active {
     }
 }
 
-#btn-team-leave {
-    background: #7a7a7a;
-    border-bottom: 2px solid #3e3e3e;
-    bottom: -32px;
-    box-shadow: inset 0 -2px #3e3e3e;
-    color: #ffffff;
-    cursor: pointer;
-    font-size: 16px;
-    position: absolute;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-    right: 14px;
-    top: 20px;
-    transform: scale(1);
-    transform-origin: top right;
-    width: 140px;
-}
-
-@media (max-height: 800px) {
-    #btn-team-leave {
-        font-size: 16px;
-        right: 14px;
-        top: 20px;
-        transform: scale(0.9);
-        transform-origin: top right;
-        width: 140px;
-    }
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #btn-team-leave {
-        box-shadow: none;
-        font-size: 14px;
-        line-height: 28px;
-        right: 0;
-        top: 0;
-        width: 124px;
-    }
-}
-
-#team-menu {
-    display: none;
-    height: 325px;
-    padding: 12px;
-    position: relative;
-    width: 625px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #team-menu {
-        height: 230px;
-        width: 418px;
-    }
-}
-
-/* (next to each other also when the frame around the menu takes a few pixels) */
-#team-menu-columns {
-    display: flex;
-    justify-content: space-between;
-    height: 225px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #team-menu-columns {
-        margin-top: -4px;
-    }
-}
-
-#team-menu-connecting {
-    display: none;
-    margin-top: 120px;
-    text-align: center;
-    width: 100%;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #team-menu-connecting {
-        margin-top: 64px;
-    }
-}
-
-.team-menu-connecting-text {
-    font-size: 18px;
-}
-
-.team-menu-block {
-    background-color: transparent;
-    border-radius: 5px;
-    box-sizing: border-box;
-    display: block;
-    margin-bottom: 0;
-    margin-left: auto;
-    margin-right: auto;
-    margin-top: 0;
-    max-height: 350px;
-}
-
-#team-menu-members {
-    float: left;
-    padding: 12px 0;
-    width: 320px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #team-menu-members {
-        width: 220px;
-    }
-}
-
-.team-menu-member {
-    display: flex;
-}
-
-.team-menu-member > .icon {
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 100%;
-    border-radius: 6px;
-    height: 36px;
-    margin: 2px 4px 0;
-    width: 36px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    .team-menu-member > .icon {
-        height: 28px;
-        width: 28px;
-    }
-}
-
-.team-menu-member > .icon-leader {
-    background-image: url(/img/gui/crown.svg);
-}
-
-.team-menu-member > .icon-kick {
-    background-image: url(/img/gui/close.svg);
-    background-position: 49%;
-    background-size: 65%;
-    opacity: 1;
-    cursor: pointer;
-}
-
-.team-menu-member > .icon-kick:hover {
-    color: inherit;
-    filter: brightness(60%);
-}
-
-.team-menu-member > .icon-in-game {
-    background-image: url(/img/gui/player-gui.svg);
-    background-size: 85%;
-    animation: msgStartWaitingPulse 3s ease-out infinite;
-}
-
-.team-menu-member > .icon-submit-name-change {
-    background-image: url(/img/gui/submit.svg);
-    background-size: 75%;
-    cursor: pointer;
-}
-
-.team-menu-member > .icon-submit-name-change:hover {
-    color: inherit;
-    filter: brightness(60%);
-}
-
-.name {
-    background-color: rgba(255, 255, 255, 0.1);
-    border: none;
-    border-radius: 5px;
-    box-sizing: border-box;
-    cursor: initial;
-    flex: 1;
-    padding: 10px 12px;
-    width: 230px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    .name {
-        padding: 4px;
-        width: 130px;
-    }
-}
-
-.name-text {
-    color: #ffffff;
-    font-size: 18px;
-    line-height: initial;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    .name-text {
-        font-size: 16px;
-    }
-}
-
-.name-self {
-    color: #00ff00;
-    cursor: pointer;
-    font-weight: 700;
-}
-
-.name-self:hover {
-    background-color: rgba(255, 255, 255, 0.05);
-}
-
-.name-self-input {
-    background-color: #ffffff;
-    color: #000000;
-    font-weight: 700;
-    padding: 0;
-    text-align: center;
-    cursor: initial;
-}
-
-.name-in-game {
-    color: rgba(255, 255, 255, 0.33);
-}
-
-#team-code-text {
-    display: block;
-    font-size: 18px;
-    margin: 2px auto 0;
-    color: #ffffff;
-    font-weight: 700;
-    width: 60%;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #team-code-text {
-        font-size: 12px;
-        margin-top: initial;
-    }
-}
-
-#invite-code-text {
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: 400;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #invite-code-text {
-        font-size: 12px;
-        margin-top: initial;
-    }
-}
-
-#msg-wait-reason {
-    animation: msgStartWaitingPulse 3s ease-out infinite;
-    display: none;
-    font-size: 14px;
-    margin: auto;
-    margin-top: 8px;
-    text-align: center;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #msg-wait-reason {
-        margin-top: 0;
-    }
-}
-
 @keyframes msgStartWaitingPulse {
     0% {
         opacity: 1;
@@ -1397,108 +1134,6 @@ a:active {
 
     100% {
         opacity: 1;
-    }
-}
-
-#team-mobile-link {
-    display: none;
-    height: 250px;
-    padding: 12px;
-    width: 625px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #team-mobile-link {
-        width: 418px;
-        height: 186px;
-        padding: 12px;
-    }
-}
-
-.team-mobile-link-text {
-    font-size: 24px;
-    margin-bottom: 12px;
-    margin-left: auto;
-    margin-right: auto;
-    margin-top: 52px;
-    text-align: center;
-    width: 100%;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    .team-mobile-link-text {
-        font-size: 16px;
-        margin-top: 24px;
-    }
-}
-
-#team-mobile-link-desc {
-    display: block;
-}
-
-#team-mobile-link-warning {
-    display: none;
-    color: red;
-    font-weight: 700;
-}
-
-#team-link-input {
-    cursor: initial;
-    margin: auto;
-    width: 75%;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #team-link-input {
-        width: 100%;
-    }
-}
-
-#team-menu-options {
-    float: right;
-    width: 280px;
-    padding: 12px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #team-menu-options {
-        float: right;
-        padding: 12px 0;
-        width: 170px;
-    }
-}
-
-#btn-team-mobile-link-join {
-    width: 150px;
-    margin: auto;
-    margin-top: 10px;
-    margin-bottom: 10px;
-}
-
-#btn-team-mobile-link-leave {
-    background: #7a7a7a;
-    border-bottom: 2px solid #3e3e3e;
-    bottom: 40px;
-    box-shadow: inset 0 -2px #3e3e3e;
-    color: #ffffff;
-    cursor: pointer;
-    font-size: 16px;
-    position: absolute;
-    right: 5px;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-    width: 190px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #btn-team-mobile-link-leave {
-        background: #7a7a7a;
-        border-bottom: none;
-        bottom: initial;
-        cursor: pointer;
-        font-size: 12px;
-        line-height: 28px;
-        margin: auto;
-        position: initial;
     }
 }
 
@@ -2935,63 +2570,6 @@ a:active {
     }
 }
 
-#btns-quick-start {
-    display: flex;
-}
-
-#btns-quick-start > a {
-    display: inline-block;
-}
-
-#btns-quick-start > a:not(:last-child) {
-    margin-right: 4px;
-}
-
-.team-menu-option {
-    height: 40px;
-    margin-bottom: 8px;
-    border-radius: 5px;
-    box-sizing: border-box;
-}
-
-.team-menu-options-buttons {
-    display: flex;
-}
-
-.team-menu-options-buttons > a:not(:last-child) {
-    margin-right: 4px;
-}
-
-#btn-start-team {
-    display: block;
-}
-
-#team-desc {
-    font-size: 14px;
-    display: inline-block;
-    margin-bottom: 10px;
-    text-align: center;
-    width: 85%;
-}
-
-#team-desc-text {
-    display: inline;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-#team-desc-text span#invite-link-text {
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: 400;
-}
-
-#team-desc-text span {
-    color: #ffffff;
-    font-size: 18px;
-    font-weight: 700;
-}
-
 .copy-item {
     display: inline-block;
     position: relative;
@@ -3012,20 +2590,6 @@ a:active {
     left: 0;
     font-size: 18px;
     color: #7cfc00;
-}
-
-.hide-item {
-    display: inline-block;
-    position: relative;
-    top: 12px;
-    height: 30px;
-    width: 30px;
-    border: none;
-    background-repeat: no-repeat;
-    background-color: transparent;
-    background-size: 24px;
-    background-image: url(/img/gui/eye.svg);
-    cursor: pointer;
 }
 
 .server-select {
@@ -4908,7 +4472,6 @@ input [type="image"]:focus {
 }
 
 #start-rotate-reminder,
-#team-mobile-link,
 #modal-hamburger,
 #btn-hamburger,
 #mobile-settings-front,
@@ -4920,15 +4483,6 @@ input [type="image"]:focus {
 @media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #right-column, #pass-wrapper, #news-wrapper {
         width: 210px;
-    }
-
-    .team-menu-option {
-        height: 28px;
-        margin-bottom: 8px;
-        border-radius: 5px;
-        -moz-border-radius: 5px;
-        -webkit-border-radius: 5px;
-        box-sizing: border-box;
     }
 
     .server-select {
@@ -4950,18 +4504,6 @@ input [type="image"]:focus {
         border: 1px solid rgba(0, 0, 0, 0.6);
         border-radius: 5px;
         background-color: #ffffff;
-    }
-
-    .team-menu-options-buttons {
-        display: flex;
-    }
-
-    .team-menu-options-buttons a:not(:last-child) {
-        margin-right: 4px;
-    }
-
-    #btn-start-team {
-        display: block;
     }
 
     .btn-disabled {
@@ -4994,47 +4536,6 @@ input [type="image"]:focus {
         border: 2px solid !important;
         border-color: #00ff00 !important;
         background-color: rgba(0, 0, 0, 0.35);
-    }
-
-    #team-desc {
-        font-size: 14px;
-        display: inline-block;
-        margin-bottom: 0;
-        margin-top: -12px;
-        text-align: left;
-        width: 100%;
-    }
-
-    #team-desc-text {
-        display: inline;
-        font-size: 16px;
-        cursor: pointer;
-    }
-
-    #team-desc-text span#invite-link-text {
-        color: #ffffff;
-        font-size: 14px;
-        font-weight: 400;
-    }
-
-    #team-desc-text span {
-        color: #ffffff;
-        font-size: 16px;
-        font-weight: 700;
-    }
-
-    #team-copy-url {
-        display: inline-block;
-        position: relative;
-        top: 12px;
-        height: 30px;
-        width: 30px;
-        border: none;
-        background-repeat: no-repeat;
-        background-color: transparent;
-        background-size: 24px;
-        background-image: url(/img/gui/copy.svg);
-        cursor: pointer;
     }
 
     .copy-toast {
@@ -5834,71 +5335,6 @@ input [type="image"]:focus {
         transform: scale(0.92);
     }
 
-    #team-menu {
-        position: absolute;
-        width: 275px;
-        height: 392px;
-        top: 48px;
-        left: 50%;
-        transform: translateX(-50%);
-    }
-
-    #team-desc {
-        margin-bottom: initial;
-        margin-top: -16px;
-    }
-
-    #team-desc-text {
-        display: inline;
-        font-size: 12px;
-        cursor: pointer;
-    }
-
-    #team-desc-text span#invite-link-text {
-        color: #ffffff;
-        font-size: 12px;
-        font-weight: 400;
-    }
-
-    #team-desc-text span {
-        color: #ffffff;
-        font-size: 12px;
-        font-weight: 700;
-    }
-
-    #team-menu-columns {
-        display: block;
-    }
-
-    #team-menu-members {
-        float: none;
-        margin-right: auto;
-        height: auto;
-        width: 240px;
-    }
-
-    .team-menu-member .name {
-        width: 150px;
-    }
-
-    #team-menu-options {
-        float: none;
-    }
-
-    #team-mobile-link {
-        position: absolute;
-        width: 275px;
-        height: 230px;
-        top: 48px;
-        left: 50%;
-        transform: translateX(-50%);
-    }
-
-    #btn-team-leave {
-        bottom: initial;
-        top: 400px;
-    }
-
     #leaderboard-main-title .title-one {
         font-size: 24px;
     }
@@ -6054,10 +5490,6 @@ input [type="image"]:focus {
     #start-top-right {
         transform: scale(0.7);
         transform-origin: top right;
-    }
-
-    #team-mobile-link {
-        top: 42px;
     }
 
     #ad-block-left {
@@ -6504,17 +5936,6 @@ body:has(.modal[style*="display: block"]) #perf-offer {
     border-bottom: 3px solid rgba(0, 0, 0, 0.3);
 }
 
-/* each Play button says which map it starts */
-.menu-option[data-map]::after {
-    content: " \00B7  " attr(data-map);
-    font-size: 0.82em;
-    opacity: 0.9;
-}
-/* the half-width buttons have no room for it; their icons show the map */
-#btns-quick-start .menu-option[data-map]::after {
-    content: none;
-}
-
 /* "Watch a Match" (watchMode.ts) */
 #btn-watch {
     background: linear-gradient(180deg, #37618a, #234361);
@@ -6522,18 +5943,6 @@ body:has(.modal[style*="display: block"]) #perf-offer {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
     color: #ffffff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-#btn-watch::before {
-    content: "";
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    margin-right: 9px;
-    border-radius: 50%;
-    background: #ff4757;
-    box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.3);
-    vertical-align: 1px;
 }
 
 /* North Pole: evergreen button with a Christmas tree */
@@ -6604,31 +6013,21 @@ body:has(.modal[style*="display: block"]) #perf-offer {
         padding: 14px 10px 10px;
     }
 
-    #start-menu .play-button-container {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
-    }
-
     #start-menu .play-button-container .menu-option {
         margin: 0;
     }
 
-    #start-menu .play-loading-outer, #btn-start-mode-0, #btns-quick-start {
-        grid-column: 1 / -1;
-    }
-
-    #btn-start-mode-0, #btn-start-mode-3, #btn-watch, #btns-quick-start .menu-option {
+    #btn-watch {
         height: 34px;
         line-height: 32px;
         font-size: 14px;
     }
 
-    #btns-quick-start, #start-menu .btns-double-row {
+    #start-menu .btns-double-row {
         gap: 6px;
     }
 
-    #btns-quick-start > a:not(:last-child), #start-menu .btns-double-row > a:not(:last-child) {
+    #start-menu .btns-double-row > a:not(:last-child) {
         margin-right: 0;
     }
 }
@@ -8463,12 +7862,6 @@ html:not(.no-server) .no-server-only {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-}
-
-/* how much of the map is here, next to the spinner on the button that was pressed */
-.play-progress {
-    margin-left: 10px;
-    font-variant-numeric: tabular-nums;
 }
 
 /*

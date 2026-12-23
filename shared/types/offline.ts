@@ -116,6 +116,8 @@ export type ToMatch =
     /** another device has put this away. `merge`: things have happened on both */
     | { op: "account"; account: SavedAccount; merge: boolean }
     | { op: "find"; ask: number; want: OfflineMatch }
+    /** this is what they will ask for next, it seems */
+    | { op: "prepare"; want: OfflineMatch }
     | { op: "open"; socket: number; match: string }
     | { op: "message"; socket: number; data: ArrayBuffer }
     | { op: "close"; socket: number }

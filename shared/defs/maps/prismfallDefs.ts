@@ -41,6 +41,7 @@ const mapDef: PartialMapDef = {
         icon: "img/gui/prismfall-icon.svg",
         buttonCss: "btn-mode-prismfall",
         backgroundImg: "img/splashes/holiday.svg",
+        cardImg: "img/lobby/map-prismfall.webp",
     },
     assets: {
         atlases: ["loadout", "shared", "snow", "holiday", "prismfall"],

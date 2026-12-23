@@ -23,7 +23,7 @@ import { helpers } from "./helpers.ts";
 import { InputHandler } from "./input.ts";
 import { InputBinds, InputBindUi } from "./inputBinds.ts";
 import { Lobby } from "./lobby/lobby.ts";
-import { menuReady, offline } from "./offline.ts";
+import { menuReady, offline, prepareMatch } from "./offline.ts";
 import { people } from "./people/people.ts";
 import { perfMode } from "./perfMode.ts";
 import { PingTest } from "./pingTest.ts";
@@ -39,6 +39,7 @@ import { Localization } from "./ui/localization.ts";
 import { MarketWindow } from "./ui/marketWindow.ts";
 import Menu from "./ui/menu.ts";
 import { MenuModal } from "./ui/menuModal.ts";
+import { ModePicker } from "./ui/modePicker.ts";
 import { LoadoutDisplay } from "./ui/opponentDisplay.ts";
 import { PassCard } from "./ui/passCard.ts";
 import { PassScreen } from "./ui/passScreen.ts";
@@ -48,18 +49,31 @@ import { TeamMenu } from "./ui/teamMenu.ts";
 import { loadStaticDomImages } from "./ui/ui2.ts";
 import { WalletUi } from "./ui/walletUi.ts";
 import { wallet } from "./wallet.ts";
-import { watchWipe } from "./watchMode.ts";
+import { watchWipe, WIPE_TIME } from "./watchMode.ts";
 
 /** stands in for a game mode's number: watch a match between bots instead of playing */
 const WATCH_MODE = 100;
 
+const brokenParts = new Set<string>();
+/**
+ * Pixi stops its clock for good when somebody on it fails, and the screen freezes. One bad
+ * frame must not do that. (Something that fails in every frame is written down once.)
+ */
+function guarded(part: () => void) {
+    try {
+        part();
+    } catch (err) {
+        const what = String((err as Error)?.stack ?? err);
+        if (brokenParts.has(what)) return;
+        brokenParts.add(what);
+        console.error(err);
+    }
+}
+
 export class Application {
     nameInput = $("#player-name-input-solo");
     serverSelect = $("#server-select-main");
-    playMode0Btn = $("#btn-start-mode-0");
-    playMode1Btn = $("#btn-start-mode-1");
-    playMode2Btn = $("#btn-start-mode-2");
-    playMode3Btn = $("#btn-start-mode-3");
+    playBtn = $("#btn-play");
     watchBtn = $("#btn-watch");
     muteBtns = $(".btn-sound-toggle");
     aimLineBtn = $("#btn-game-aim-line");
@@ -92,6 +106,7 @@ export class Application {
     soundtrack = new Soundtrack(this.audioManager);
 
     siteInfo!: SiteInfo;
+    modePicker!: ModePicker;
     teamMenu!: TeamMenu;
 
     pixi: PIXI.Application<HTMLCanvasElement> | null = null;
@@ -117,6 +132,7 @@ export class Application {
     quickPlayPendingModeIdx = -1;
     /** how much of the map's pictures is here while a play button waits for them */
     picturesLoaded = 1;
+    private gettingReady = 0;
     findGameAttempts = 0;
     findGameTime = 0;
     pauseTime = 0;
@@ -165,7 +181,8 @@ export class Application {
         );
         // on the results screen: "make an account and keep them"
         Rewards.onKeep = () => setTimeout(() => this.showWallet(), 300);
-        this.siteInfo = new SiteInfo(this.config, this.localization);
+        this.modePicker = new ModePicker(this.config, this.localization, () => this.getReady());
+        this.siteInfo = new SiteInfo(this.config, this.localization, this.modePicker);
 
         this.teamMenu = new TeamMenu(
             this.config,
@@ -222,24 +239,9 @@ export class Application {
 
             this.nameInput.attr("maxLength", net.Constants.PlayerNameMaxLen);
 
-            this.playMode0Btn.on("click", () => {
+            this.playBtn.on("click", () => {
                 SDK.requestMidGameAd(() => {
-                    this.tryQuickStartGame(0);
-                });
-            });
-            this.playMode1Btn.on("click", () => {
-                SDK.requestMidGameAd(() => {
-                    this.tryQuickStartGame(1);
-                });
-            });
-            this.playMode2Btn.on("click", () => {
-                SDK.requestMidGameAd(() => {
-                    this.tryQuickStartGame(2);
-                });
-            });
-            this.playMode3Btn.on("click", () => {
-                SDK.requestMidGameAd(() => {
-                    this.tryQuickStartGame(3);
+                    this.tryQuickStartGame(this.modePicker.mode);
                 });
             });
             this.watchBtn.on("click", () => {
@@ -252,6 +254,13 @@ export class Application {
             });
             this.nameInput.on("blur", (_t) => {
                 this.setConfigFromDOM();
+            });
+            // (the name is done: on a phone the keyboard goes, elsewhere Enter once more plays)
+            this.nameInput.on("keydown", (e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                e.currentTarget.blur();
+                if (!device.touch) this.playBtn.trigger("focus");
             });
             this.muteBtns.on("click", (_t) => {
                 this.config.set("muteAudio", !this.config.get("muteAudio"));
@@ -409,12 +418,11 @@ export class Application {
                 this.audioManager,
                 this.config,
             );
-            // start with the pictures of the map that is first on the start screen:
-            // most people play that one, and it should be there when they press the button
+            // start with the pictures of the map that is picked: they should be there when
+            // somebody presses Play
             this.siteInfo.loading.then(() => {
                 if (this.game?.initialized || this.quickPlayPendingModeIdx !== -1) return;
-                const first = this.siteInfo.info.modes?.find((mode) => mode.enabled);
-                this.resourceManager!.loadMapAssets(first?.mapName ?? "main");
+                this.resourceManager!.loadMapAssets(this.modePicker.map ?? "main");
                 menuReady();
             });
             this.input = new InputHandler(document.getElementById("game-touch-area")!);
@@ -464,6 +472,11 @@ export class Application {
 
                 SDK.gamePlayStop();
             };
+            // (the wipe covers the start screen until the next match is there)
+            const toNextMatch = (mode: number) => {
+                onQuit(undefined, true);
+                this.tryQuickStartGame(mode);
+            };
             this.game = new Game(
                 this.pixi,
                 this.audioManager,
@@ -477,10 +490,11 @@ export class Application {
                 this.resourceManager,
                 onJoin,
                 onQuit,
+                () => toNextMatch(WATCH_MODE),
                 () => {
-                    // the wipe covers the menu until the next match is on screen
-                    onQuit(undefined, true);
-                    this.tryQuickStartGame(WATCH_MODE);
+                    watchWipe.close();
+                    watchWipe.title(this.localization.translate("watch-next-match"));
+                    setTimeout(() => toNextMatch(this.modePicker.mode), WIPE_TIME);
                 },
             );
             this.loadoutDisplay = new LoadoutDisplay(
@@ -562,10 +576,9 @@ export class Application {
     }
 
     setPlayLockout(lock: boolean) {
-        let delay = lock ? 0 : 1000;
-        if (IS_DEV) {
-            delay = 0;
-        }
+        // (back from a match the menu can be used at once: only the second half of a double
+        // click on the results screen must not press something here)
+        const delay = lock || IS_DEV ? 0 : 200;
         this.playButtons
             .stop()
             .delay(delay)
@@ -595,7 +608,10 @@ export class Application {
 
     onTeamMenuJoinGame(data: FindGameMatchData) {
         this.waitOnAccount(() => {
-            if (this.game) this.game.m_watchNext = false;
+            if (this.game) {
+                this.game.m_watchNext = false;
+                this.game.m_fromRoom = true;
+            }
             this.joinGame(data);
         });
     }
@@ -732,29 +748,33 @@ export class Application {
         });
         this.serverWarning.html(this.errorMessage);
 
-        const updateButton = (ele: JQuery<HTMLElement>, gameModeIdx: number) => {
-            const pending = this.quickPlayPendingModeIdx === gameModeIdx;
-            const part = pending && this.picturesLoaded < 1
-                ? `<span class="play-progress">${Math.round(this.picturesLoaded * 100)}%</span>`
-                : "";
-            ele.html(
-                pending
-                    ? `<div class="ui-spinner"></div>${part}`
-                    : this.localization.translate(ele.data("l10n")),
-            );
+        // the button they pressed turns its wheel until the match is there
+        const pending = this.quickPlayPendingModeIdx;
+        const loaded = this.picturesLoaded < 1 ? `${Math.round(this.picturesLoaded * 100)}%` : "";
+        const wait = (button: JQuery<HTMLElement>, waiting: boolean) => {
+            button.toggleClass("waiting", waiting).find(".play-progress").text(waiting ? loaded : "");
         };
+        wait(this.playBtn, pending !== -1 && pending !== WATCH_MODE);
+        wait(this.watchBtn, pending === WATCH_MODE);
+        this.modePicker.lock(pending !== -1);
+    }
 
-        updateButton(this.playMode0Btn, 0);
-        updateButton(this.playMode1Btn, 1);
-        updateButton(this.playMode2Btn, 2);
-        updateButton(this.playMode3Btn, 3);
-        updateButton(this.watchBtn, WATCH_MODE);
+    /** the map they picked: its pictures come, and its match is made, before they press Play */
+    private getReady() {
+        clearTimeout(this.gettingReady);
+        // (not for each one they only pass on the way)
+        this.gettingReady = window.setTimeout(() => {
+            const { map, mode } = this.modePicker;
+            if (!map || !this.active || this.quickPlayPendingModeIdx !== -1) return;
+            this.resourceManager?.loadMapAssets(map);
+            prepareMatch(mode);
+        }, 350);
     }
 
     /** the match starts when its pictures are here, so that nobody lands on an empty island */
     async waitOnPictures(gameModeIdx: number) {
         const modes = this.siteInfo.info.modes ?? [];
-        const mapName = modes[gameModeIdx === WATCH_MODE ? 0 : gameModeIdx]?.mapName;
+        const mapName = modes[gameModeIdx === WATCH_MODE ? this.modePicker.mode : gameModeIdx]?.mapName;
         if (!mapName || !this.resourceManager) return;
         await this.resourceManager.prepareMap(mapName, 60 * 1000, (part) => {
             if (part === this.picturesLoaded) return;
@@ -846,7 +866,7 @@ export class Application {
                 zones,
                 playerCount: 1,
                 autoFill: true,
-                gameModeIdx: gameModeIdx === WATCH_MODE ? 0 : gameModeIdx,
+                gameModeIdx: gameModeIdx === WATCH_MODE ? this.modePicker.mode : gameModeIdx,
                 watch: gameModeIdx === WATCH_MODE,
             };
 
@@ -858,7 +878,10 @@ export class Application {
                             this.onJoinGameError(err);
                         },
                         success: (data) => {
-                            if (this.game) this.game.m_watchNext = !!matchArgs.watch;
+                            if (this.game) {
+                                this.game.m_watchNext = !!matchArgs.watch;
+                                this.game.m_fromRoom = false;
+                            }
                             this.joinGame(data);
                         },
                         ban: (ban) => {
@@ -1063,6 +1086,7 @@ export class Application {
         this.ipBanModal.show(true);
 
         this.quickPlayPendingModeIdx = -1;
+        watchWipe.open();
         this.teamMenu.leave("banned");
         this.refreshUi();
     }
@@ -1077,6 +1101,14 @@ export class Application {
 
     update() {
         const dt = math.clamp(this.pixi!.ticker.elapsedMS / 1000, 0.001, 1 / 8);
+        // each part for itself: one that is broken must not take the others with it
+        guarded(() => this.updatePage(dt));
+        guarded(() => this.updateGame(dt));
+        guarded(() => this.updateLobby(dt));
+        guarded(() => this.input!.flush());
+    }
+
+    private updatePage(dt: number) {
         this.pingTest.update(dt);
         if (!this.checkedPingTest && this.pingTest.isComplete()) {
             if (!this.config.get("regionSelected")) {
@@ -1094,8 +1126,9 @@ export class Application {
         this.ambience.update(dt, this.audioManager, !this.active);
         this.soundtrack.enabled = this.ambience.scored;
         this.soundtrack.update(dt, this.game?.initialized ? this.game.m_mood() : null);
+    }
 
-        // Game update
+    private updateGame(dt: number) {
         if (this.game?.initialized && this.game.m_playing) {
             if (this.active) {
                 this.setAppActive(false);
@@ -1104,15 +1137,12 @@ export class Application {
             perfMode.trackFrame(this.pixi!.ticker.elapsedMS);
             if (this.config.get("autoSharpness")) this.sharpness?.frame(this.pixi!.ticker.elapsedMS);
             else this.sharpness?.stop();
-            try {
-                this.game.update(dt);
-            } catch (err) {
-                // pixi stops its ticker for good on an error: one broken frame must not freeze the game
-                console.error(err);
-            }
+            this.game.update(dt);
         }
+    }
 
-        // LoadoutDisplay update
+    /** the character on the start screen, in the Loadout and next to the battle pass */
+    private updateLobby(dt: number) {
         if (this.active && this.loadoutDisplay && this.game && !this.game.initialized) {
             this.lobby!.update();
             const { active: inPass } = this.passScreen;
@@ -1131,7 +1161,6 @@ export class Application {
             if (this.loadoutMenu.active) this.loadoutMenu.hide();
             if (this.passScreen.active) this.passScreen.hide();
         }
-        this.input!.flush();
     }
 }
 
@@ -1146,7 +1175,8 @@ document.addEventListener("DOMContentLoaded", onPageLoad);
 window.addEventListener("load", onPageLoad);
 // (without a server this script only starts when its pictures are here)
 if (document.readyState === "complete") onPageLoad();
-window.addEventListener("unload", (_e) => {
+// (browsers are giving up on "unload", and pages inside other pages do not get it at all)
+window.addEventListener("pagehide", () => {
     App.onUnload();
 });
 if (window.location.hash == "#_=_") {

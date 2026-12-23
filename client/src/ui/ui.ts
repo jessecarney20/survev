@@ -1384,6 +1384,43 @@ export class UiManager {
         this.game.onQuit();
     }
 
+    /**
+     * What to do after a match: play the next one, look on, or go back to the menu. A team
+     * that came from its room goes back there: the leader starts the next match for all of them.
+     */
+    private addStatsButtons(othersPlay: boolean) {
+        const add = (cls: string, text: string, press: () => void) => {
+            $("<button type=\"button\"></button>")
+                .addClass(`btn-darken menu-option ${cls}`)
+                .text(this.localization.translate(text))
+                .on("click", press)
+                .appendTo(this.statsOptions);
+        };
+        const { m_fromRoom: fromRoom } = this.game;
+        add(
+            "ui-stats-restart btn-green",
+            fromRoom ? "game-back-to-team" : "game-play-again",
+            () => SDK.requestFullscreenAd(() => fromRoom ? this.quitGame() : this.playAgain()),
+        );
+        if (othersPlay) add("ui-stats-spectate btn-green", "game-spectate", () => this.beginSpectating());
+        if (!fromRoom) add("ui-stats-menu", "game-main-menu", () => this.quitGame());
+    }
+
+    /** (not the moment they die: whoever is still shooting would press one of them) */
+    private showStatsButtons(delay: number) {
+        this.statsOptions.hide().delay(delay).fadeIn(300);
+    }
+
+    private leaving = false;
+    /** straight into the next match (the wipe covers the way there) */
+    private playAgain() {
+        if (this.leaving) return;
+        this.leaving = true;
+        this.game.m_gameOver = true;
+        this.refreshMainPageAds();
+        this.game.onPlayAgain();
+    }
+
     showStats(
         playerStats: Array<PlayerStatsMsg["playerStats"]>,
         teamId: number,
@@ -1536,44 +1573,15 @@ export class UiManager {
                 this.statsInfoBox.append(B);
                 P += 10;
             }
-            const restartButton = $("<a/>", {
-                class: "ui-stats-restart btn-green btn-darken menu-option",
-                html: this.localization.translate("game-play-new-game"),
-            });
-            restartButton.on("click", () => {
-                SDK.requestFullscreenAd(() => {
-                    this.quitGame();
-                });
-            });
-            this.statsOptions.append(restartButton);
-            const alive = this.m_alive;
-            if (gameOver || alive === 0) {
-                restartButton.css({
-                    width: device.uiLayout != device.UiLayout.Sm || device.tablet
-                        ? 225
-                        : 130,
-                });
-            } else {
-                restartButton.css({
-                    left: device.uiLayout != device.UiLayout.Sm || device.tablet
-                        ? -72
-                        : -46,
-                });
-                const q = $("<a/>", {
-                    class: "btn-green btn-darken menu-option ui-stats-spectate",
-                    html: this.localization.translate("game-spectate"),
-                });
-                q.on("click", this.beginSpectating.bind(this));
-                this.statsOptions.append(q);
-            }
+            this.addStatsButtons(!gameOver && this.m_alive !== 0);
 
             this.resultsUp = true;
             this.placeRewards(statsDelay + 900);
 
             let elemIdx = 0;
-            const elemFadeTime = 500;
-            const elemDelay = 250 / math.max(1, playerStats.length);
-            const baseDelay = 750 / math.max(1, playerStats.length);
+            const elemFadeTime = 350;
+            const elemDelay = 90 / math.max(1, playerStats.length);
+            const baseDelay = 250 / math.max(1, playerStats.length);
             this.statsInfoBox.children().each((idx, elem) => {
                 const e = $(elem);
                 e.css("opacity", 0);
@@ -1602,13 +1610,7 @@ export class UiManager {
                 elemIdx++;
             });
 
-            this.statsOptions.children().each((idx, elem) => {
-                const e = $(elem);
-                e.hide();
-                const delay = statsDelay + baseDelay + (elemIdx + idx) * elemDelay + 500;
-                e.delay(delay).fadeIn(elemFadeTime);
-                elemIdx++;
-            });
+            this.showStatsButtons(statsDelay + 700);
 
             this.statsElem.stop();
             this.statsElem.css("display", "block");
@@ -1641,7 +1643,7 @@ export class UiManager {
         this.rewards.clear();
         this.statsHeader.empty();
         this.statsInfoBox.empty();
-        this.statsOptions.empty();
+        this.statsOptions.stop(true).css({ display: "", opacity: "" }).empty();
         this.statsAds.css("display", "none");
         this.statsContents.stop();
         this.statsContents.css({
@@ -1699,34 +1701,8 @@ export class UiManager {
         this.statsInfoBox.css({
             height: 0,
         });
-        const a = $("<a/>", {
-            class: "ui-stats-restart btn-green btn-darken menu-option",
-            html: this.localization.translate("game-play-new-game"),
-        });
-        a.on("click", () => {
-            SDK.requestFullscreenAd(() => {
-                this.quitGame();
-            });
-        });
-        this.statsOptions.append(a);
-        a.css({
-            left: device.uiLayout != device.UiLayout.Sm || device.tablet ? -72 : -46,
-        });
-        const i = $("<a/>", {
-            class: "btn-green btn-darken menu-option ui-stats-spectate",
-            html: this.localization.translate("game-spectate"),
-        });
-        i.on("click", this.beginSpectating.bind(this));
-        this.statsOptions.append(i);
-        let elemIdx = 0;
-
-        this.statsOptions.children().each((idx, elem) => {
-            const e = $(elem);
-            e.hide();
-            const delay = 4100 + (elemIdx + idx) * 300 + 300;
-            e.delay(delay).fadeIn(750);
-            elemIdx++;
-        });
+        this.addStatsButtons(true);
+        this.showStatsButtons(2500 + 700);
 
         this.statsElem.stop();
         this.statsElem.css("display", "block");

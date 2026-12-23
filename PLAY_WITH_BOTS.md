@@ -35,7 +35,7 @@ pnpm play
 
 `pnpm play` sets up `survev-config.hjson` (Prismfall and the holiday map, bots on,
 built-in database) and starts everything. When it says "The game is running",
-open http://127.0.0.1:3000 and press Play Solo.
+open http://127.0.0.1:3000, pick a map and press **Play**.
 
 `pnpm play` runs the **fast version** of the game: a minified client and
 pre-compiled servers. The first start, and the first start after an update or
@@ -90,7 +90,7 @@ cloudflared tunnel --url http://127.0.0.1:3000
 It prints a link ending in `trycloudflare.com`. Anyone with that link can play
 on your computer while both windows stay open. The link changes each time.
 
-## Prismfall (the first Play Solo button)
+## Prismfall
 
 A frozen Christmas island split open by a crystal meteor. The trees, rocks,
 crystals and new buildings are rendered in 3D with Blender. Tall things (pines,
@@ -119,7 +119,7 @@ The map is in `shared/defs/maps/prismfallDefs.ts`, and the buildings and bunkers
 are in `shared/defs/mapObjects/buildings/prismfallBuildingDefs.ts` and
 `shared/defs/mapObjects/prismfallStructureDefs.ts`.
 
-## North Pole (the second Play Solo button)
+## North Pole
 
 A whole new Christmas map where nothing comes from the original game: every
 building, tree, rock, crate and prop was modeled in Blender.
@@ -156,7 +156,7 @@ In `survev-config.hjson`:
 
 - `botLobbies: { enabled: true, botCount: 50, difficulty: "normal" }`: turn bots off,
   change how many join, or how well they play (`easy`, `normal`, `hard` or `pro`)
-- `modes`: which maps and team sizes the Play buttons start
+- `modes`: which maps and team sizes people can pick on the start screen
 
 ## Owner menu (F8)
 

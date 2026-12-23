@@ -35,6 +35,7 @@ const mapDef: PartialMapDef = {
         icon: "img/gui/northpole-icon.svg",
         buttonCss: "btn-mode-northpole",
         backgroundImg: "img/splashes/holiday.svg",
+        cardImg: "img/lobby/map-northpole.webp",
     },
     biome: {
         paths: {

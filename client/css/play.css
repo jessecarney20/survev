@@ -1,0 +1,412 @@
+/* *
+ * What to play, and starting it: the middle of the start menu (ui/modePicker.ts). A picture
+ * for each map, how many play together, one big button. The same with and without the 3D
+ * scene behind it (lobby.css). The team room (team.css) is made of the same parts.
+ */
+#start-menu .play-button-container {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 9px;
+}
+
+#start-menu .play-button-container > * {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+/* -------- the maps -------- */
+#mode-maps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 8px;
+}
+
+/* (nothing to choose from) */
+#start-menu #mode-maps.alone, #start-menu #mode-sizes.alone, .server-select.alone {
+    display: none;
+}
+
+#mode-maps.locked, #mode-sizes.locked {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.map-card {
+    position: relative;
+    box-sizing: border-box;
+    height: 76px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 9px;
+    background: #0a1330;
+    box-shadow: 0 0 0 1px rgba(160, 205, 255, 0.28);
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+    transition: box-shadow 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.map-card-picture {
+    position: absolute;
+    inset: 0;
+    background: 50% 40% / cover no-repeat;
+    filter: brightness(0.6) saturate(0.75);
+    transition: filter 0.15s, transform 0.25s;
+}
+
+/* a map without a picture: its sign on its colour */
+.map-card-sign {
+    background: #2b5f9e 50% 34% / 34px no-repeat;
+}
+
+.map-card-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 16px 2px 6px;
+    background: linear-gradient(rgba(4, 10, 30, 0), rgba(4, 10, 30, 0.9));
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    white-space: nowrap;
+}
+
+.map-card:hover .map-card-picture {
+    filter: brightness(0.92) saturate(0.95);
+}
+
+.map-card.on {
+    box-shadow: 0 0 0 3px #ffd86b, 0 0 18px rgba(255, 216, 107, 0.4);
+}
+
+.map-card.on .map-card-picture {
+    filter: none;
+    transform: scale(1.05);
+}
+
+.map-card.on .map-card-name {
+    color: #ffe9a8;
+}
+
+/* -------- alone or together; a team filled up or not -------- */
+#mode-sizes, #team-fill {
+    box-sizing: border-box;
+    display: flex;
+    gap: 3px;
+    height: 38px;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgba(3, 8, 24, 0.62);
+    box-shadow: inset 0 0 0 1px rgba(160, 205, 255, 0.2);
+}
+
+#mode-sizes button, #team-fill button {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: rgba(255, 255, 255, 0.78);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#mode-sizes button:hover, #team-fill button:hover {
+    color: #ffffff;
+}
+
+#mode-sizes button.on, #team-fill button.on {
+    background: linear-gradient(180deg, #4a97f5, #2261bd);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* this map has just the one: it says so */
+#mode-sizes button:only-child {
+    background: none;
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.78);
+    cursor: default;
+}
+
+/* -------- Play -------- */
+.play-big {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 70px;
+    padding: 0 8px;
+    overflow: hidden;
+    border: 0;
+    border-bottom: 4px solid #0c5427;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #58d874, #1c8a3f);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 20px rgba(46, 210, 100, 0.28);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 700;
+    text-shadow: 0 2px 3px rgba(0, 30, 10, 0.45);
+    cursor: pointer;
+    transition: filter 0.12s, transform 0.08s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.play-big:hover {
+    background: linear-gradient(180deg, #58d874, #1c8a3f);
+    color: #ffffff;
+    filter: brightness(1.1);
+}
+
+.play-big:active {
+    transform: translateY(2px);
+}
+
+.play-big .play-word {
+    font-size: 30px;
+    line-height: 32px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.play-big .play-what {
+    font-size: 15px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+/* (app.css gives everything 16px) */
+.play-what > *, #btn-watch .play-word, .play-wait > .play-progress, .slab > * {
+    font-size: inherit;
+}
+
+/* a light runs over it now and then */
+.play-big::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -40%;
+    width: 26%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+    transform: skewX(-20deg);
+    animation: play-shine 5.5s ease-in-out infinite;
+}
+
+.perf-mode .play-big::before, .play-big.waiting::before {
+    content: none;
+}
+
+@keyframes play-shine {
+    0%, 62% {
+        left: -40%;
+    }
+    88%, 100% {
+        left: 125%;
+    }
+}
+
+/* a match is being found: a wheel, and how much of the map is here */
+.play-wait {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 24px;
+    line-height: 32px;
+    font-variant-numeric: tabular-nums;
+}
+
+.play-progress:empty {
+    display: none;
+}
+
+.waiting > .play-wait {
+    display: flex;
+}
+
+.waiting > .play-word {
+    display: none;
+}
+
+.waiting:is(button) {
+    pointer-events: none;
+}
+
+/* -------- the smaller ones -------- */
+/* a slab with a lighter top (in the start menu itself: lobby.css) */
+.slab {
+    --high: #64718c;
+    --low: #434e66;
+    --under: #272f42;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 4px solid var(--under);
+    border-radius: 9px;
+    background: linear-gradient(180deg, var(--high), var(--low));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    transition: filter 0.12s, transform 0.08s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.slab:hover {
+    filter: brightness(1.14);
+}
+
+.slab:active {
+    transform: translateY(2px);
+}
+
+#start-menu #btn-watch, #start-menu #btn-help {
+    grid-column: span 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+}
+
+/* (there is nothing to watch on this server) */
+#start-menu #btn-watch[style*="none"] {
+    display: none;
+}
+
+#start-menu #btn-watch[style*="none"] + #btn-help {
+    grid-column: 1 / -1;
+}
+
+#btn-watch .play-word::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 9px;
+    border-radius: 50%;
+    background: #ff4757;
+    box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.3);
+    vertical-align: 1px;
+}
+
+#btn-watch .play-wait {
+    font-size: 17px;
+}
+
+.map-card:focus-visible,
+#mode-sizes button:focus-visible,
+#team-fill button:focus-visible,
+.play-big:focus-visible,
+.slab:focus-visible,
+#start-menu .menu-option:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+}
+
+/* -------- phones -------- */
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    #start-menu .play-button-container {
+        gap: 7px;
+    }
+
+    #mode-maps {
+        gap: 7px;
+    }
+
+    .map-card {
+        height: 68px;
+    }
+
+    .map-card-name {
+        font-size: 14px;
+    }
+
+    /* the thumb is down here: how many of us, and off we go */
+    #start-menu #mode-sizes {
+        grid-column: span 4;
+        height: 54px;
+    }
+
+    #start-menu #btn-play {
+        grid-column: span 6;
+    }
+
+    #start-menu #mode-sizes.alone + #btn-play {
+        grid-column: 1 / -1;
+    }
+
+    .play-big {
+        height: 54px;
+    }
+
+    .play-big .play-word {
+        font-size: 24px;
+        line-height: 25px;
+    }
+
+    .play-big .play-what {
+        font-size: 13px;
+        line-height: 15px;
+    }
+
+    .slab {
+        height: 38px;
+        border-bottom-width: 3px;
+        font-size: 15px;
+    }
+
+    .play-wait {
+        font-size: 19px;
+        line-height: 25px;
+    }
+
+    .play-wait .ui-spinner {
+        font-size: 15px;
+    }
+
+    #btn-watch .play-wait {
+        font-size: 14px;
+    }
+}
+
+/* held sideways there is not much height */
+@media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
+    #start-menu .play-button-container {
+        gap: 6px;
+    }
+
+    .map-card {
+        height: 56px;
+    }
+
+    .map-card-name {
+        padding: 12px 2px 4px;
+        font-size: 13px;
+    }
+
+    #start-menu #mode-sizes, .play-big {
+        height: 48px;
+    }
+}

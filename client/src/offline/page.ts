@@ -299,6 +299,7 @@ window.survevOffline = {
         document.documentElement.classList.add("menu-ready");
     },
     kept: () => keeper.where,
+    prepare: (mode) => send({ op: "prepare", want: matchFor(mode, false) }),
 };
 
 /** The start screen does not come: say so instead of a bar that never ends, and say why if that is known. */

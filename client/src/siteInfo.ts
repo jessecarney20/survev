@@ -7,6 +7,7 @@ import type { ConfigManager } from "./config.ts";
 import { device } from "./device.ts";
 import { applyHolidayMenu } from "./ui/holidayMenu.ts";
 import type { Localization } from "./ui/localization.ts";
+import type { ModePicker } from "./ui/modePicker.ts";
 
 export class SiteInfo {
     info = {} as SiteInfoRes;
@@ -17,6 +18,7 @@ export class SiteInfo {
     constructor(
         public config: ConfigManager,
         public localization: Localization,
+        readonly modePicker: ModePicker,
     ) {
     }
 
@@ -25,6 +27,8 @@ export class SiteInfo {
 
         const mainSelector = $("#server-opts");
         const teamSelector = $("#team-server-opts");
+        // (one server is nothing to choose from)
+        $(".server-select-region").toggleClass("alone", Object.keys(GAME_REGIONS).length < 2);
 
         for (const region in GAME_REGIONS) {
             const data = GAME_REGIONS[region];
@@ -67,41 +71,7 @@ export class SiteInfo {
 
     updatePageFromInfo() {
         if (this.loaded) {
-            const getGameModeStyles = this.getGameModeStyles();
-            for (let i = 0; i < getGameModeStyles.length; i++) {
-                const style = getGameModeStyles[i];
-                const selector = `index-play-${style.buttonText}`;
-                const btn = $(`#btn-start-mode-${i}`);
-                // the map's name after "Play Solo" (CSS ::after, so it survives text updates)
-                btn.attr("data-map", style.mapName);
-                btn.data("l10n", selector);
-                btn.html(this.localization.translate(selector));
-                if (style.icon || style.buttonCss) {
-                    if (i == 0) {
-                        btn.addClass("btn-custom-mode-no-indent");
-                    } else {
-                        btn.addClass("btn-custom-mode-main");
-                    }
-                    btn.addClass(style.buttonCss);
-                    btn.css({
-                        "background-image": `url(${style.icon})`,
-                    });
-                }
-                const l = $(`#btn-team-queue-mode-${i}`);
-                if (l.length) {
-                    const c = `index-${style.buttonText}`;
-                    l.data("l10n", c);
-                    l.html(this.localization.translate(c));
-                    if (style.icon) {
-                        l.addClass("btn-custom-mode-select");
-                        l.css({
-                            "background-image": `url(${style.icon})`,
-                        });
-                    }
-                }
-
-                btn.toggle(style.enabled);
-            }
+            this.modePicker.show(this.info.modes ?? []);
             $("#btn-watch").toggle(!!this.info.watchMode);
             const supportsTeam = this.info.modes.some((s) => s.enabled && s.teamMode > 1);
             $("#btn-join-team, #btn-create-team").toggle(supportsTeam);

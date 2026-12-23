@@ -43,13 +43,8 @@ export class TeamMenu {
     // Jquery elems
     playBtn = $("#btn-start-team");
     serverWarning = $("#server-warning");
-    teamOptions = $(
-        "#btn-team-queue-mode-1, #btn-team-queue-mode-2, #btn-team-fill-auto, #btn-team-fill-none",
-    );
-
     serverSelect = $("#team-server-select");
-    queueMode1 = $("#btn-team-queue-mode-1");
-    queueMode2 = $("#btn-team-queue-mode-2");
+    modeSelect = $("#team-mode-select");
     fillAuto = $("#btn-team-fill-auto");
     fillNone = $("#btn-team-fill-none");
 
@@ -95,11 +90,8 @@ export class TeamMenu {
             this.pingTest.start([e]);
             this.setRoomProperty("region", e);
         });
-        this.queueMode1.on("click", () => {
-            this.setRoomProperty("gameModeIdx", 1);
-        });
-        this.queueMode2.on("click", () => {
-            this.setRoomProperty("gameModeIdx", 2);
+        this.modeSelect.on("change", () => {
+            this.setRoomProperty("gameModeIdx", Number(this.modeSelect.val()));
         });
         this.fillAuto.on("click", () => {
             this.setRoomProperty("autoFill", true);
@@ -197,7 +189,8 @@ export class TeamMenu {
             this.roomData = {
                 roomUrl,
                 region: this.config.get("region")!,
-                gameModeIdx: this.config.get("gameModeIdx")!,
+                // (the map that is picked on the start screen, if teams can play it)
+                gameModeIdx: this.siteInfo.modePicker.teamMode() ?? this.config.get("gameModeIdx")!,
                 autoFill: this.config.get("teamAutoFill")!,
                 findingGame: false,
                 lastError: undefined,
@@ -382,25 +375,6 @@ export class TeamMenu {
     }
 
     refreshUi() {
-        const setButtonState = function(
-            el: JQuery<HTMLElement>,
-            selected: boolean,
-            enabled: boolean,
-        ) {
-            el.removeClass("btn-darken btn-disabled btn-opaque btn-hollow-selected");
-            if (enabled) {
-                el.addClass("btn-darken");
-            } else {
-                el.addClass("btn-disabled");
-                if (!selected) {
-                    el.addClass("btn-opaque");
-                }
-            }
-            if (selected) {
-                el.addClass("btn-hollow-selected");
-            }
-            el.prop("disabled", !enabled);
-        };
         $("#team-menu").css("display", this.active ? "block" : "none");
         $("#start-menu").css("display", this.active ? "none" : "block");
         $("#right-column").css("display", this.active ? "none" : "block");
@@ -433,8 +407,7 @@ export class TeamMenu {
             $("#team-menu-joining-text").css("display", this.create ? "none" : "block");
             $("#team-menu-creating-text").css("display", this.create ? "block" : "none");
             $("#team-menu-connecting").css("display", this.joined ? "none" : "block");
-            $("#team-menu-contents").css("display", this.joined ? "block" : "none");
-            $("#btn-team-leave").css("display", this.joined ? "block" : "none");
+            $("#team-menu-contents").css("display", this.joined ? "" : "none");
         }
 
         if (this.joined) {
@@ -453,21 +426,21 @@ export class TeamMenu {
                 ele.selected = ele.value == this.roomData.region;
             });
 
-            // Modes btns
-            setButtonState(
-                this.queueMode1,
-                this.roomData.gameModeIdx == 1,
-                this.isLeader && this.roomData.enabledGameModeIdxs.includes(1),
+            // which map, and how many of them
+            const styles = this.siteInfo.getGameModeStyles();
+            this.modeSelect.empty().append(
+                this.roomData.enabledGameModeIdxs.filter((idx) => styles[idx]).map((idx) => {
+                    const size = this.localization.translate(`index-${styles[idx].buttonText}`);
+                    return $("<option>").val(idx).text(`${styles[idx].mapName} · ${size}`);
+                }),
             );
-            setButtonState(
-                this.queueMode2,
-                this.roomData.gameModeIdx == 2,
-                this.isLeader && this.roomData.enabledGameModeIdxs.includes(2),
-            );
+            this.modeSelect.val(this.roomData.gameModeIdx).prop("disabled", !this.isLeader);
+            // (one is nothing to choose from)
+            this.modeSelect.toggleClass("alone", this.roomData.enabledGameModeIdxs.length < 2);
 
             // Fill mode
-            setButtonState(this.fillAuto, this.roomData.autoFill, this.isLeader);
-            setButtonState(this.fillNone, !this.roomData.autoFill, this.isLeader);
+            this.fillAuto.toggleClass("on", this.roomData.autoFill).prop("disabled", !this.isLeader);
+            this.fillNone.toggleClass("on", !this.roomData.autoFill).prop("disabled", !this.isLeader);
             this.serverSelect.prop("disabled", !this.isLeader);
 
             // Invite link
@@ -497,28 +470,11 @@ export class TeamMenu {
             }
 
             // Play button
-            this.playBtn.html(
-                this.roomData.findingGame || this.joiningGame
-                    ? "<div class=\"ui-spinner\"></div>"
-                    : this.playBtn.attr("data-label")!,
-            );
+            this.playBtn.toggleClass("waiting", this.roomData.findingGame || this.joiningGame);
+            const style = styles[this.roomData.gameModeIdx];
+            const size = style ? this.localization.translate(`index-${style.buttonText}`) : "";
+            this.playBtn.find(".play-what").text(style ? `${size} · ${style.mapName}` : "");
 
-            const gameModeStyles = this.siteInfo.getGameModeStyles();
-            for (let i = 0; i < gameModeStyles.length; i++) {
-                this.playBtn.removeClass(gameModeStyles[i].buttonCss);
-            }
-            const style = gameModeStyles[this.roomData.gameModeIdx];
-            if (style) {
-                this.playBtn.addClass("btn-custom-mode-no-indent");
-                this.playBtn.addClass(style.buttonCss);
-                this.playBtn.css({
-                    "background-image": `url(${style.icon})`,
-                });
-            } else {
-                this.playBtn.css({
-                    "background-image": "",
-                });
-            }
             let playersInGame = false;
             for (let i = 0; i < this.players.length; i++) {
                 playersInGame = playersInGame || this.players[i].inGame;
@@ -537,7 +493,7 @@ export class TeamMenu {
 
                 const showWaitMessage = playersInGame && !this.joiningGame;
                 waitReason.css("display", showWaitMessage ? "block" : "none");
-                this.playBtn.css("display", showWaitMessage ? "none" : "block");
+                this.playBtn.css("display", showWaitMessage ? "none" : "");
             } else {
                 if (this.roomData.findingGame || this.joiningGame) {
                     waitReason.html(
@@ -591,7 +547,7 @@ export class TeamMenu {
                 }
 
                 const member = $("<div/>", {
-                    class: "team-menu-member",
+                    class: t < this.players.length ? "team-menu-member" : "team-menu-member open",
                 });
 
                 // Left-side icon
