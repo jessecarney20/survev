@@ -9,7 +9,7 @@ import { api } from "./api.ts";
 import type { ConfigManager } from "./config.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { helpers } from "./helpers.ts";
-import { offline, onAccountNews } from "./offline.ts";
+import { offline, onAccountNews, signedInHere } from "./offline.ts";
 import { proxy } from "./proxy.ts";
 import type { PassNow } from "./ui/passView.ts";
 import { type GuestReward, wallet } from "./wallet.ts";
@@ -26,7 +26,18 @@ type AccountEventMap = {
     loadout: (loadout: Loadout) => void;
     items: (items: Item[]) => void;
     error: (error: string, reason?: string) => void;
-    pass: (pass: PassState, quests: QuestState[]) => void;
+    /** (nothing any more: they have signed out) */
+    pass: (pass: PassState | undefined, quests: QuestState[]) => void;
+};
+
+const NOBODY = {
+    linked: false,
+    usernameSet: false,
+    username: "",
+    slug: "",
+    usernameChangeTime: 0,
+    /** (not if they come through Google or Discord) */
+    hasPassword: false,
 };
 
 /** the server keeps what guests earned for three days */
@@ -38,20 +49,12 @@ export class Account {
     requestsInFlight = 0;
     loggingIn = false;
     loggedIn = false;
-    profile = {
-        linked: false,
-        usernameSet: false,
-        username: "",
-        slug: "",
-        usernameChangeTime: 0,
-        /** (not if they come through Google or Discord) */
-        hasPassword: false,
-    };
+    profile = { ...NOBODY };
+    /** (without a server) the owner is signed in, and this opens the owner menu of their match */
+    ownerKey = "";
 
     loadout = loadouts.defaultLoadout();
     items: Item[] = [];
-    /** without a server: they can wear all there is, to try it */
-    everything = false;
     quests: QuestState[] = [];
     /** (nothing before they are signed in) */
     pass: PassState | undefined;
@@ -140,35 +143,37 @@ export class Account {
             this.setSessionCookies();
         }
 
-        if (this.signedIn) {
-            this.login();
-            onAccountNews((news) => {
-                this.loadProfile();
-                void this.getPass(false);
-                // (from another device: the settings as well)
-                if (news === "device") this.emit("login", this);
-            });
-            if (offline) {
-                this.config.addModifiedListener((key) => {
-                    if (key !== "playerName" || !this.loggedIn) return;
-                    this.profile.username = this.config.get("playerName") ?? "";
-                    this.emit("request", this);
-                });
-            }
-            return;
-        }
+        onAccountNews((news) => {
+            // (another device has deleted the account)
+            if (!this.signedIn) return this.loggedIn ? this.signedOut() : undefined;
+            // (from another device: the settings as well)
+            const settings = news === "device" && this.loggedIn;
+            this.loadProfile();
+            void this.getPass(false);
+            if (settings) this.emit("login", this);
+        });
 
-        this.emit("request", this);
-        this.emit("items", this.items);
-
-        const storedLoadout = this.config.get("loadout")!;
-        this.loadout = util.mergeDeep<Loadout>({}, loadouts.defaultLoadout(), storedLoadout);
-        this.emit("loadout", this.loadout);
+        if (this.signedIn) this.login();
+        else this.signedOut();
     }
 
-    /** somebody was signed in the last time. (Without a server there is one account, and it is theirs) */
+    /** somebody was signed in the last time */
     private get signedIn() {
-        return offline || !!helpers.getCookie("app-data");
+        return offline ? signedInHere() : !!helpers.getCookie("app-data");
+    }
+
+    /** nobody is signed in: everything shows what a guest has */
+    private signedOut() {
+        Object.assign(this, { loggedIn: false, loggingIn: false, profile: { ...NOBODY }, ownerKey: "" });
+        Object.assign(this, { items: [], quests: [], pass: undefined, offer: undefined });
+        wallet.set(undefined);
+        // (what they wore the last time, unless it belongs to an account)
+        const last = util.mergeDeep<Loadout>({}, loadouts.defaultLoadout(), this.config.get("loadout")!);
+        this.loadout = loadouts.validateWithAvailableItems(last, []);
+        this.emit("request", this);
+        this.emit("items", this.items);
+        this.emit("loadout", this.loadout);
+        this.emit("pass", undefined, this.quests);
     }
 
     setSessionCookies() {
@@ -189,13 +194,23 @@ export class Account {
         }
     }
 
-    logout() {
-        this.config.set("profile", null);
+    logout(done = () => {}) {
+        // (somebody has an account here: the window shows them the way in first)
+        this.config.set("profile", { slug: "" });
         this.config.set("sessionCookie", null);
         this.config.set("loadout", loadouts.defaultLoadout());
-        this.fetchApi("logout", {}, () => {
-            window.location.reload();
-        });
+        this.fetchApi("logout", {}, () => this.gone(done));
+    }
+
+    /** The server's page starts afresh. Without one that would load the whole game again */
+    private gone(done: () => void) {
+        const { username } = this.profile;
+        this.loggedIn = false;
+        // (the name they played under leaves with them, if it is the one of the account)
+        if (this.config.get("playerName") === username) this.config.set("playerName", "");
+        if (!offline) return window.location.reload();
+        this.signedOut();
+        done();
     }
 
     loadProfile() {
@@ -204,7 +219,8 @@ export class Account {
             const wasLogginIn = this.loggingIn;
             this.loggingIn = false;
             this.loggedIn = false;
-            this.profile = {} as this["profile"];
+            this.profile = { ...NOBODY };
+            this.ownerKey = "";
             this.items = [];
             if (err) {
                 errorLogManager.storeGeneric("account", "load_profile_error");
@@ -213,8 +229,7 @@ export class Account {
             } else if (data.success) {
                 this.loggedIn = true;
                 this.profile = data.profile;
-                if (offline) this.profile.username = this.config.get("playerName") ?? "";
-                this.everything = !!data.everything;
+                this.ownerKey = data.ownerKey ?? "";
                 this.items = data.items;
                 this.loadout = data.loadout;
                 wallet.set(data.wallet);
@@ -272,28 +287,17 @@ export class Account {
         });
     }
 
-    deleteAccount() {
+    deleteAccount(done = () => {}) {
         this.fetchApi("delete", {}, (err) => {
             if (err) {
                 errorLogManager.storeGeneric("account", "delete_error");
                 this.emit("error", "server_error");
                 return;
             }
-            if (offline) {
-                this.login();
-                return;
-            }
             this.config.set("profile", null);
             this.config.set("sessionCookie", null);
-            window.location.reload();
+            this.gone(done);
         });
-    }
-
-    /** (without a server) may they wear what is not theirs yet? */
-    async setEverything(on: boolean, loadout: Loadout) {
-        const body = JSON.stringify({ on, loadout });
-        await fetch(api.resolveUrl("/api/user/everything"), { method: "POST", body });
-        this.loadProfile();
     }
 
     /** (without a server) what they have done in all their matches */

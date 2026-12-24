@@ -370,6 +370,11 @@ export class AudioManager {
         return this.forcedMute;
     }
 
+    /** everything goes on, but only softly (while an ad is on the screen) */
+    setQuiet(quiet: boolean) {
+        CreateJS.Sound.part = quiet ? 0.25 : 1;
+    }
+
     muteToggle() {
         return this.setMute(!this.mute);
     }

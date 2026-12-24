@@ -18,6 +18,9 @@ export function pictureUrl(path: string): string {
 /** where the progress is safe */
 export const kept = () => page?.kept() ?? "online";
 
+/** (without a server) is somebody signed in, as far as the page knows? */
+export const signedInHere = () => !!page?.signedIn();
+
 /** something happened to the account that nobody here has asked for */
 export function onAccountNews(listener: (news: AccountNews) => void) {
     if (page) window.addEventListener("survev-account", (e) => listener((e as CustomEvent<AccountNews>).detail));

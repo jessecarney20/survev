@@ -45,6 +45,7 @@
         <link href="css/play.css" rel="stylesheet">
         <link href="css/team.css" rel="stylesheet">
         <link href="css/pass.css" rel="stylesheet">
+        <link href="css/ads.css" rel="stylesheet">
         %VITE_DEBUG_CSS_LINK%
     </head>
     <body>
@@ -1667,11 +1668,24 @@
                                         <h3 class="news-header">What's New!</h3>
                                         <div id="news-current" data-date="2026-12-24">
                                             <small class="news-date">December 24th, 2026</small>
+                                            <p class="news-paragraph no-server-only"><strong>Sign In</strong></p>
+                                            <p class="news-paragraph no-server-only">
+                                                Make an account with a name and a password, no email. Coins, skins, aura
+                                                and levels are <span class="highlight">yours</span>, and what you had
+                                                before goes to the first account you sign in to. Click your picture in
+                                                the corner.
+                                            </p>
                                             <p class="news-paragraph"><strong>Smooth From the First Second</strong></p>
                                             <p class="news-paragraph">
                                                 Everything a match needs is made ready while you are on the start
                                                 screen. <span class="highlight">No more freeze when you jump in</span>,
                                                 and no hiccups when somebody new comes into view.
+                                            </p>
+                                            <p class="news-paragraph"><strong>Between Two Matches</strong></p>
+                                            <p class="news-paragraph">
+                                                Now and then the game shows you what else there is on the island. Skip
+                                                it after five seconds.
+                                                <span class="highlight">With the premium pass it never comes.</span>
                                             </p>
                                             <p class="news-paragraph"><strong>A Clear Menu in Matches</strong></p>
                                             <p class="news-paragraph">
@@ -2280,16 +2294,6 @@
                         </div>
                         <div id="modal-customize-body" class="modal-body">
                             <div id="modal-customize-item-header">
-                                <!-- (without a server everything can be worn, to try it) -->
-                                <button
-                                    type="button"
-                                    id="loadout-trial"
-                                    class="no-server-only"
-                                    role="switch"
-                                    aria-checked="false"
-                                >
-                                    <span data-l10n="loadout-try-all">Try Everything</span><i></i>
-                                </button>
                                 <div id="modal-customize-item-name"></div>
                                 <div id="modal-customize-item-rarity"></div>
                                 <div id="modal-customize-loading-container">

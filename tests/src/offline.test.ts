@@ -9,7 +9,7 @@ import { type FromMatch, OFFLINE_MODES, type OfflineMatch } from "../../shared/t
 
 describe("the match without a server", () => {
     const solo: OfflineMatch = { mapName: "test_normal", teamMode: TeamMode.Solo, watch: false };
-    const settings = { tps: Config.gameTps, bots: { ...Config.botLobbies } };
+    const settings = { tps: Config.gameTps, bots: { ...Config.botLobbies }, owners: Config.localAccounts };
 
     let said: FromMatch[];
     let host: OfflineHost;
@@ -17,6 +17,7 @@ describe("the match without a server", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         Config.logging.infoLogs = false;
+        Config.localAccounts = [{ username: "Boss", password: "boss1", unlockAll: true }];
         said = [];
         host = new OfflineHost((msg) => said.push(msg));
         host.handle({
@@ -24,8 +25,7 @@ describe("the match without a server", () => {
             tps: 60,
             bots: { botCount: 7, difficulty: "normal" },
             first: solo,
-            account: null,
-            loadout: null,
+            accounts: null,
         });
     });
 
@@ -33,11 +33,23 @@ describe("the match without a server", () => {
         host.stop();
         vi.useRealTimers();
         Config.gameTps = settings.tps;
+        Config.localAccounts = settings.owners;
         Object.assign(Config.botLobbies, settings.bots);
     });
 
     const last = <T extends FromMatch["op"]>(op: T) =>
         said.findLast((msg) => msg.op === op) as Extract<FromMatch, { op: T }> | undefined;
+
+    let asked = 100;
+    /** a question of the page, and what it is told */
+    async function ask(path: string, body: object = {}) {
+        const id = asked++;
+        host.handle({ op: "ask", ask: id, path, body });
+        await vi.waitUntil(() => last("answer")?.ask === id, { timeout: 20_000 });
+        return last("answer")!;
+    }
+    const signIn = () => ask("auth/password", { username: "Boss", password: "boss1" });
+    const signUp = () => ask("auth/password/signup", { username: "Fox", password: "three-random-words" });
 
     function join(token: string, socket: number, outfit = "outfitBase", protocol = GameConfig.protocolVersion) {
         const msg = new net.JoinMsg();
@@ -103,7 +115,9 @@ describe("the match without a server", () => {
         expect(host.spare!.want).toEqual(solo);
     });
 
-    test("lets the page in, wearing whatever it likes, and sends it the match", () => {
+    test("lets the page in, wearing what is theirs, and sends it the match", async () => {
+        // (the owner has everything)
+        await signIn();
         const match = play();
         expect(last("opened")).toMatchObject({ socket: 1 });
         const [me] = match.playerBarn.players;
@@ -121,23 +135,25 @@ describe("the match without a server", () => {
         expect(types).toContain(net.MsgType.Update);
     });
 
-    test("without trying everything on, they wear what is theirs", () => {
-        host.handle({
-            op: "ask",
-            ask: 1,
-            path: "everything",
-            body: { on: false, loadout: host.account.state.loadout },
-        });
-        const [me] = play().playerBarn.players;
+    test("somebody without an account wears what everybody has, somebody with one their own things", async () => {
+        const [guest] = play().playerBarn.players;
+        expect(guest.userId).toBeNull();
+        expect(guest.outfit).toBe("outfitBase");
+        expect(guest.weapons[2].type).toBe("fists");
+        await signUp();
+        const { state } = host.accounts.current!;
+        state.items.push({ type: "karambit_rugged", source: "shop", timeAcquired: 1, status: 2 });
+        const [me] = play(solo, 2).playerBarn.players;
+        expect(me.userId).toBe(state.id);
         expect(me.outfit).toBe("outfitBase");
-        expect(me.weapons[2].type).toBe("fists");
-        host.account.state.items.push({ type: "karambit_rugged", source: "shop", timeAcquired: 1, status: 2 });
-        const [again] = play(solo, 2).playerBarn.players;
-        expect(again.weapons[2].type).toBe("karambit_rugged");
+        expect(me.weapons[2].type).toBe("karambit_rugged");
     });
 
     describe("the account", () => {
-        const kept = () => last("account")!.account;
+        beforeEach(async () => void await signUp());
+
+        const kept = () => last("accounts")!.accounts.accounts[0];
+        const mine = () => host.accounts.current!.state;
 
         /** they were in it for a while, and now they are out */
         function playOn(change: (match: ReturnType<typeof play>) => void = () => {}) {
@@ -155,13 +171,14 @@ describe("the match without a server", () => {
 
         test("gets what a match pays, and the page keeps it", () => {
             const sent = vi.spyOn(Client.prototype, "sendMsg");
+            mine().at = 1;
             playOn();
             const { wallet, stats, passes, at } = kept();
             // (two and a half minutes, two kills)
             expect(wallet.coins).toBe(1000 + 5 + 12);
             expect(stats).toMatchObject({ matches: 1, kills: 2, best: 2, time: 150 });
             expect(passes.pass_long_night.xp).toBeGreaterThan(20);
-            expect(at).toBeGreaterThan(0);
+            expect(at).toBeGreaterThan(1);
             // (and the results screen hears of it)
             const [, msg] = sent.mock.calls.find(([type]) => type === net.MsgType.Rewards)!;
             expect(msg).toMatchObject({ state: net.RewardState.Saved });
@@ -177,9 +194,40 @@ describe("the match without a server", () => {
             expect(kept()).toMatchObject({ wallet: { coins: 1004 }, stats: { matches: 1, best: 0 } });
         });
 
-        test("its quests count in the match", () => {
-            host.handle({ op: "ask", ask: 1, path: "get_pass", body: {} });
-            Object.assign(host.account.state.quests[0], { type: "quest_kills", progress: 0, target: 5 });
+        test("without one it waits until there is one", async () => {
+            await ask("user/logout");
+            const sent = vi.spyOn(Client.prototype, "sendMsg");
+            playOn();
+            const [, msg] = sent.mock.calls.find(([type]) => type === net.MsgType.Rewards)!;
+            expect(msg).toMatchObject({ state: net.RewardState.Guest });
+            sent.mockRestore();
+            expect(kept().wallet.coins).toBe(1000);
+            const [reward] = last("accounts")!.accounts.rewards;
+            expect(reward).toMatchObject({ coins: 17 });
+            await ask("auth/password", { username: "Fox", password: "three-random-words" });
+            await ask("user/claim_rewards", { codes: [reward.code] });
+            expect(kept().wallet.coins).toBe(1017);
+        });
+
+        test("whoever signs out during a match gets nothing for it, nor does somebody else", async () => {
+            const match = play();
+            match.playerBarn.addTestPlayer({ team: undefined } as never);
+            match.started = true;
+            const [me] = match.playerBarn.players;
+            me.timeAlive = 150;
+            await ask("user/logout");
+            await signIn();
+            me.kill({ damageType: GameConfig.DamageType.Bleeding, dir: { x: 1, y: 0 } });
+            vi.advanceTimersByTime(100);
+            const { accounts, rewards } = last("accounts")!.accounts;
+            expect(accounts.map((one) => [one.name, one.wallet.coins])).toEqual([["Fox", 1000], ["Boss", 1000]]);
+            // (the other one here is a guest, who was in it for no time)
+            expect(rewards.filter((one) => one.coins > 0)).toEqual([]);
+        });
+
+        test("its quests count in the match", async () => {
+            await ask("user/get_pass");
+            Object.assign(mine().quests[0], { type: "quest_kills", progress: 0, target: 5 });
             playOn((match) => {
                 const [me, other] = match.playerBarn.players;
                 expect(me.questManager.quests.map((quest) => quest.id)).toContain("quest_kills");
@@ -188,31 +236,42 @@ describe("the match without a server", () => {
             expect(kept().quests[0]).toMatchObject({ type: "quest_kills", progress: 1, complete: false });
         });
 
-        test("answers what the page asks, in the order it was asked", () => {
-            host.handle({ op: "ask", ask: 7, path: "wallet", body: {} });
-            host.handle({ op: "ask", ask: 8, path: "there_is_no_such_thing", body: {} });
+        test("answers what the page asks, in the order it was asked", async () => {
+            said.length = 0;
+            host.handle({ op: "ask", ask: 7, path: "user/wallet", body: {} });
+            host.handle({ op: "ask", ask: 8, path: "user/there_is_no_such_thing", body: {} });
+            await ask("user/wallet");
             const answers = said.filter((msg) => msg.op === "answer");
-            expect(answers).toMatchObject([{ ask: 7, body: { wallet: { coins: 1000 } } }, { ask: 8, body: undefined }]);
+            expect(answers).toMatchObject([
+                { ask: 7, status: 200, body: { wallet: { coins: 1000 } } },
+                { ask: 8, status: 404 },
+                { status: 200 },
+            ]);
         });
 
-        test("a question that breaks it is answered all the same", () => {
+        test("a question that breaks it is answered all the same", async () => {
             vi.spyOn(console, "error").mockImplementation(() => {});
-            vi.spyOn(host.account, "answer").mockImplementationOnce(() => {
-                throw new Error("oops");
-            });
-            host.handle({ op: "ask", ask: 9, path: "wallet", body: {} });
-            expect(last("answer")).toEqual({ op: "answer", ask: 9, body: undefined });
+            vi.spyOn(host.accounts, "answer").mockRejectedValueOnce(new Error("oops"));
+            expect(await ask("user/wallet")).toMatchObject({ op: "answer", status: 500 });
         });
 
-        test("what is sold in the meantime is paid during the match too", () => {
-            host.account.state.items.push({ type: "outfitMeteor", source: "shop", timeAcquired: 1, status: 2 });
-            const body = { item: "outfitMeteor", price: 1500 };
-            host.handle({ op: "ask", ask: 1, path: "market_sell", body });
-            const [offer] = host.account.state.offers;
+        test("what is sold in the meantime is paid during the match too", async () => {
+            mine().items.push({ type: "outfitMeteor", source: "shop", timeAcquired: 1, status: 2 });
+            await ask("user/market_sell", { item: "outfitMeteor", price: 1500 });
+            const [offer] = mine().offers;
             offer.sellsAt = Date.now() + 1000;
             play();
             vi.advanceTimersByTime(16_000);
-            expect(last("account")).toMatchObject({ news: "wallet", account: { offers: [], wallet: { coins: 2425 } } });
+            expect(last("accounts")!.news).toBe("wallet");
+            expect(kept()).toMatchObject({ offers: [], wallet: { coins: 2425 } });
+        });
+
+        test("what another device has put away comes in", async () => {
+            const theirs = structuredClone(last("accounts")!.accounts);
+            theirs.accounts[0].wallet.coins = 4321;
+            host.handle({ op: "accounts", accounts: { ...theirs, stamp: "theirs" }, merge: false });
+            expect((await ask("user/wallet")).body).toMatchObject({ wallet: { coins: 4321 } });
+            expect(last("accounts")).toMatchObject({ news: "device", accounts: { stamp: "theirs" } });
         });
     });
 

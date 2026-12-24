@@ -1,4 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { plainCode, recoveryCode } from "../../../../shared/types/account.ts";
 
 //
 // Passwords. Only a slow, salted hash of them is kept (scrypt with the cost OWASP
@@ -63,24 +64,11 @@ export async function checkPassword(password: string, hash: string | undefined):
     return wanted.length === got.length && timingSafeEqual(wanted, got) && hash !== undefined;
 }
 
-//
-// The recovery code: accounts have no email, so this is the only way back in
-// for somebody who forgot their password.
-//
-
-// (no I, L, O or U: they are too easy to misread)
-const CODE_LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-
-/** 80 random bits, like 7K2M-XQ4T-9BDA-HW3E */
-export function newRecoveryCode(): string {
-    const letters = [...randomBytes(16)].map((b) => CODE_LETTERS[b & 31]);
-    return letters.join("").replace(/(.{4})(?=.)/g, "$1-");
-}
+export const newRecoveryCode = () => recoveryCode(randomBytes(16));
 
 /** (it is random and long: a fast hash is enough) */
 export function hashRecoveryCode(code: string): string {
-    const plain = code.toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "");
-    return createHash("sha256").update(plain).digest("hex");
+    return createHash("sha256").update(plainCode(code)).digest("hex");
 }
 
 export function checkRecoveryCode(code: string, hash: string | undefined): boolean {

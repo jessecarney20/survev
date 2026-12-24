@@ -138,6 +138,10 @@ export class SettingsSync {
         const known = settings && settingsSchema.safeParse(settings);
         if (known?.success && this.unsent !== this.account.profile.slug) this.apply(known.data);
         else await this.send();
+        // (whoever has an account has a name: they need not type it once more)
+        if (this.account.loggedIn && !this.config.get("playerName")) {
+            this.config.set("playerName", this.account.profile.username);
+        }
     }
 
     private apply(settings: SyncedSettings) {

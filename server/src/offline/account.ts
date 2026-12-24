@@ -3,13 +3,7 @@ import { QuestDefs } from "../../../shared/defs/gameObjects/questDefs.ts";
 import { UnlockDefs } from "../../../shared/defs/gameObjects/unlockDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import type { SettingsResponse, SyncedSettings } from "../../../shared/types/account.ts";
-import type {
-    ClaimResponse,
-    CoinReason,
-    HistoryResponse,
-    Wallet,
-    WalletResponse,
-} from "../../../shared/types/economy.ts";
+import type { CoinReason, HistoryResponse, Wallet, WalletResponse } from "../../../shared/types/economy.ts";
 import type {
     MarketError,
     MarketItemResponse,
@@ -31,7 +25,6 @@ import type {
     PassCheckoutResponse,
     PassState,
     ProfileResponse,
-    UsernameResponse,
 } from "../../../shared/types/user.ts";
 import { AuraRanks, dailyPay, type MatchDeeds } from "../../../shared/utils/aura.ts";
 import { type Item, ItemStatus, type Loadout, loadout as loadouts } from "../../../shared/utils/loadout.ts";
@@ -55,9 +48,9 @@ import { questHelpers } from "../utils/questHelpers.ts";
 import { botOffer, botOffers, botSales, OWN_OFFERS, timeToSell } from "./traders.ts";
 
 //
-// The one account there is without a server. It answers what the game asks a server under
+// Somebody's account in the version without a server. It answers what the game asks a server under
 // /api/user/, in the same words and by the same rules (server/src/api/economy); only the
-// others in the market are bots. The page keeps it from one visit to the next.
+// others in the market are bots. Who is signed in, and where it is kept: accounts.ts.
 //
 
 /** enough for a look round the market */
@@ -75,13 +68,13 @@ class TradeError extends Error {
 
 type Pass = SavedAccount["passes"][string];
 
-const stamp = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+export type Identity = Pick<SavedAccount, "id" | "name" | "password" | "recovery">;
+const NOBODY: Identity = { id: "", name: "", password: "", recovery: "" };
 
-export function newAccount(now: number, loadout?: Loadout | null): SavedAccount {
+export function newAccount(now: number, who = NOBODY): SavedAccount {
     return {
-        v: 1,
-        stamp: stamp(),
-        at: 0,
+        ...who,
+        at: now,
         wallet: { coins: WELCOME, aura: 0, bestAura: 0 },
         day: "",
         dayCoins: 0,
@@ -91,7 +84,7 @@ export function newAccount(now: number, loadout?: Loadout | null): SavedAccount 
             timeAcquired: now,
             status: ItemStatus.Ackd,
         })),
-        loadout: loadouts.validate(loadout ?? {} as Loadout),
+        loadout: loadouts.defaultLoadout(),
         ledger: [{ amount: WELCOME, balance: WELCOME, reason: "welcome", item: "", at: now }],
         passes: {},
         quests: [],
@@ -101,20 +94,20 @@ export function newAccount(now: number, loadout?: Loadout | null): SavedAccount 
         settings: null,
         settingsRev: 0,
         stats: { matches: 0, wins: 0, kills: 0, mostKills: 0, best: 0, time: 0 },
-        everything: true,
     };
 }
 
-const count = (n: unknown, most = 1e9) =>
+export const count = (n: unknown, most = 1e9) =>
     typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(most, Math.floor(n))) : 0;
-const list = <T>(x: unknown, good: (one: T) => boolean): T[] =>
+export const text = (x: unknown) => typeof x === "string" ? x : "";
+export const list = <T>(x: unknown, good: (one: T) => boolean = () => true): T[] =>
     Array.isArray(x) ? x.filter((one) => !!one && typeof one === "object" && good(one as T)) : [];
 const known = (type: unknown) => typeof type === "string" && !!GameObjectDefs.typeToDefSafe(type);
 
 /** What was put away may be from an older version of the game, or damaged: whatever is good of it stays. */
 export function repaired(saved: unknown, now: number): SavedAccount {
     const fresh = newAccount(now);
-    if (!saved || typeof saved !== "object" || (saved as SavedAccount).v !== 1) return fresh;
+    if (!saved || typeof saved !== "object") return fresh;
     const s = structuredClone(saved) as Partial<SavedAccount>;
     const items = new Map<string, Item>();
     for (
@@ -139,15 +132,17 @@ export function repaired(saved: unknown, now: number): SavedAccount {
         // (then they wear what everybody begins with)
     }
     return {
-        ...fresh,
-        stamp: typeof s.stamp === "string" && s.stamp ? s.stamp : fresh.stamp,
+        id: text(s.id),
+        name: text(s.name),
+        password: text(s.password),
+        recovery: text(s.recovery),
         at: count(s.at, Infinity),
         wallet: {
             coins: count(s.wallet?.coins),
             aura: count(s.wallet?.aura),
             bestAura: Math.max(count(s.wallet?.bestAura), count(s.wallet?.aura)),
         },
-        day: typeof s.day === "string" ? s.day : "",
+        day: text(s.day),
         dayCoins: count(s.dayCoins),
         items: [...items.values()],
         loadout,
@@ -171,7 +166,6 @@ export function repaired(saved: unknown, now: number): SavedAccount {
         settings: s.settings && typeof s.settings === "object" ? s.settings : null,
         settingsRev: count(s.settingsRev),
         stats,
-        everything: s.everything !== false,
     };
 }
 
@@ -200,14 +194,18 @@ export function merged(a: SavedAccount, b: SavedAccount): SavedAccount {
         stats[at] = at === "best" ? Math.min(...two.map((n) => n || Infinity)) : Math.max(...two);
         if (!Number.isFinite(stats[at])) stats[at] = 0;
     }
+    const rich = early.wallet.coins > late.wallet.coins ? early : late;
     return {
         ...late,
         wallet: {
-            coins: Math.max(a.wallet.coins, b.wallet.coins),
+            coins: rich.wallet.coins,
             aura: Math.max(a.wallet.aura, b.wallet.aura),
             bestAura: Math.max(a.wallet.bestAura, b.wallet.bestAura),
         },
+        // (the one that says where these coins come from)
+        ledger: rich.ledger,
         items: [...items.values()],
+        loadout: loadouts.validateWithAvailableItems(late.loadout, [...items.values()]),
         passes,
         stats,
         settings: late.settings ?? early.settings,
@@ -216,44 +214,29 @@ export function merged(a: SavedAccount, b: SavedAccount): SavedAccount {
 }
 
 export class LocalAccount {
-    state: SavedAccount;
-
     constructor(
-        saved: SavedAccount | null,
-        loadout: Loadout | null,
+        readonly state: SavedAccount,
         /** put it away */
-        private readonly changed: (state: SavedAccount, news?: AccountNews) => void,
-    ) {
-        this.state = saved ? repaired(saved, Date.now()) : newAccount(Date.now(), loadout);
-    }
+        private readonly changed: (news?: AccountNews) => void,
+        /** it is the owner's: this opens the owner menu */
+        private readonly ownerKey?: string,
+    ) {}
 
-    /** `quietly`: this happens by itself when the page is opened, so it is no reason yet to keep this account */
-    private save(news?: AccountNews, quietly = false) {
-        this.state.stamp = stamp();
-        if (!quietly || this.state.at > 0) this.state.at = Date.now();
-        this.changed(this.state, news);
-    }
-
-    /** another device has put this away */
-    take(other: SavedAccount, merge: boolean) {
-        const theirs = repaired(other, Date.now());
-        this.state = merge ? merged(this.state, theirs) : theirs;
-        if (merge) this.save("device");
-        else this.changed(this.state, "device");
+    private save(news?: AccountNews) {
+        this.state.at = Date.now();
+        this.changed(news);
     }
 
     /** what a match lets them wear */
     wear(loadout: Loadout): Loadout {
-        return this.state.everything
-            ? loadouts.validate(loadout)
-            : loadouts.validateWithAvailableItems(loadout, this.state.items);
+        return loadouts.validateWithAvailableItems(loadout, this.state.items);
     }
 
     //
     // Coins, aura, and what a match brings
     //
 
-    private get wallet(): Wallet {
+    get wallet(): Wallet {
         return { ...this.state.wallet };
     }
 
@@ -280,15 +263,16 @@ export class LocalAccount {
         this.save("wallet");
     }
 
-    /** a match is over for them */
-    reward({ coins, aura, xp }: MatchReward, { place, kills, time }: MatchDeeds) {
+    /** what a match pays, also one from before they had this account. Says how many coins it was */
+    earn({ coins, aura, xp }: Pick<MatchReward, "coins" | "aura" | "xp">): number {
         const { state } = this;
         const day = new Date().toISOString().slice(0, 10);
         const today = state.day === day ? state.dayCoins : 0;
         Object.assign(state, { day, dayCoins: today + coins });
-        this.coins(dailyPay(coins, today), "match");
+        const paid = dailyPay(coins, today);
+        this.coins(paid, "match");
 
-        const { wallet, stats } = state;
+        const { wallet } = state;
         const before = wallet.bestAura;
         wallet.aura = Math.max(0, wallet.aura + Math.round(aura));
         wallet.bestAura = Math.max(before, wallet.aura);
@@ -296,7 +280,13 @@ export class LocalAccount {
             if (from > before && from <= wallet.bestAura && !this.owned(item)) this.give(item, "aura_rank");
         }
         this.pass.xp += Math.max(0, xp);
+        return paid;
+    }
 
+    /** a match is over for them */
+    reward(reward: MatchReward, { place, kills, time }: MatchDeeds) {
+        this.earn(reward);
+        const { stats } = this.state;
         stats.matches++;
         stats.kills += kills;
         stats.mostKills = Math.max(stats.mostKills, kills);
@@ -344,7 +334,7 @@ export class LocalAccount {
             const quest = this.newQuest(idx, now, others);
             if (at >= 0) state.quests[at] = quest;
             else state.quests.push(quest);
-            this.save(undefined, true);
+            this.save();
         }
         return state.quests.sort((a, b) => a.idx - b.idx);
     }
@@ -421,7 +411,7 @@ export class LocalAccount {
         const { state } = this;
         state.items = state.items.filter((item) => item.type !== type);
         state.offers = state.offers.filter((offer) => offer.item !== type);
-        if (!state.everything) state.loadout = loadouts.validateWithAvailableItems(state.loadout, state.items);
+        state.loadout = this.wear(state.loadout);
     }
 
     /** The bots go shopping. Says whether they took something */
@@ -566,30 +556,26 @@ export class LocalAccount {
 
     private readonly answers: Record<string, (body: any) => unknown> = {
         profile: () => {
-            const { items, loadout, sales, everything } = this.state;
+            const { ownerKey, state: { id, name, password, items, loadout, sales } } = this;
             return {
                 success: true,
                 profile: {
-                    slug: "you",
-                    // (the page knows their name: it is the one from the start screen)
-                    username: "",
+                    slug: id,
+                    username: name,
                     usernameSet: true,
                     linked: true,
                     usernameChangeTime: 0,
-                    hasPassword: false,
+                    hasPassword: !!password,
                 },
                 loadout,
                 items: items.filter((item) => !UnlockDefs.unlock_default.unlocks.includes(item.type)),
                 wallet: this.wallet,
                 sold: sales.filter((sale) => sale.fresh).length,
-                everything,
+                ...ownerKey && { ownerKey },
             } satisfies ProfileResponse;
         },
         wallet: () => ({ success: true, wallet: this.wallet }) satisfies WalletResponse,
         coin_history: () => ({ success: true, entries: this.state.ledger }) satisfies HistoryResponse,
-        // (nobody is a guest here)
-        claim_rewards: () => ({ success: true, coins: 0, aura: 0, wallet: this.wallet }) satisfies ClaimResponse,
-        username: () => ({ result: "success" }) satisfies UsernameResponse,
         loadout: ({ loadout }: { loadout: Loadout }) => {
             this.state.loadout = this.wear(loadout);
             this.save();
@@ -600,16 +586,14 @@ export class LocalAccount {
             return { settings, rev } satisfies SettingsResponse;
         },
         save_settings: ({ settings }: { settings: SyncedSettings }) => {
-            // (the first ones are what the browser came with)
-            const first = !this.state.settings;
             this.state.settings = settings;
             this.state.settingsRev++;
-            this.save(undefined, first);
+            this.save();
             return { rev: this.state.settingsRev };
         },
         set_item_status: ({ status, itemTypes }: { status: ItemStatus; itemTypes: string[] }) => {
             for (const item of this.state.items) if (itemTypes.includes(item.type)) item.status = status;
-            this.save(undefined, true);
+            this.save();
             return {};
         },
         get_pass: ({ tryRefreshQuests }: { tryRefreshQuests: boolean }) => {
@@ -645,22 +629,7 @@ export class LocalAccount {
             this.save();
             return {};
         },
-        // all over again. (What they have set up stays, and so does what they can try on)
-        delete: () => {
-            const { settings, settingsRev, everything } = this.state;
-            this.state = { ...newAccount(Date.now()), settings, settingsRev, everything };
-            this.save();
-            return {};
-        },
-
-        // and what only this version of the game asks
-        everything: ({ on, loadout }: { on: boolean; loadout: Loadout }) => {
-            const { state } = this;
-            state.everything = on;
-            state.loadout = this.wear(loadout);
-            this.save();
-            return {};
-        },
+        // (only this version of the game asks that: there is no website with statistics)
         stats: () => ({ stats: this.state.stats }),
     };
 

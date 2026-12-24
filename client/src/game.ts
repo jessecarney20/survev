@@ -216,6 +216,8 @@ export class Game {
         public onWatchNext: () => void,
         /** "Play Again" on the results screen */
         public onPlayAgain: () => void,
+        /** they are done with this match and go on: there may be an ad before `go` */
+        public onGoOn: (go: () => void) => void,
     ) {
         if (IS_DEV) {
             this.editor = new Editor(this.m_config);

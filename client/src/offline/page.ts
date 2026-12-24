@@ -12,8 +12,8 @@ import { Keeper } from "./keeper.ts";
 //
 // The game without a server: this script runs before the game's own and stands in
 // for everything the game would ask one for. Matches run in a worker (server/src/offline/),
-// the socket to them is made of messages, and so are the questions to the player's account,
-// which is in there too. The game itself does not notice. `pnpm offline` puts it together.
+// the socket to them is made of messages, and so is signing in: the accounts are in there
+// too. The game itself does not notice. `pnpm offline` puts it together.
 //
 
 const BOTS_KEY = "survev_offline_bots";
@@ -78,7 +78,7 @@ function answered(ask: number, answer: unknown) {
     waiting.delete(ask);
 }
 
-const keeper = new Keeper((account, merge) => send({ op: "account", account, merge }));
+const keeper = new Keeper((accounts, merge) => send({ op: "accounts", accounts, merge }));
 keeper.onChange = () => window.dispatchEvent(new Event("survev-kept"));
 
 worker.onmessage = (event: MessageEvent<FromMatch>) => {
@@ -88,10 +88,10 @@ worker.onmessage = (event: MessageEvent<FromMatch>) => {
             answered(msg.ask, msg);
             break;
         case "answer":
-            answered(msg.ask, msg.body);
+            answered(msg.ask, msg);
             break;
-        case "account":
-            keeper.keep(msg.account);
+        case "accounts":
+            keeper.keep(msg.accounts, msg.who);
             if (msg.news) window.dispatchEvent(new CustomEvent<AccountNews>("survev-account", { detail: msg.news }));
             break;
         case "opened":
@@ -119,9 +119,8 @@ send({
     tps: small ? 60 : 100,
     bots,
     first: matchFor(read(MODE_KEY) ?? 0, false),
-    account: keeper.account ?? null,
-    // (the game has kept this one itself for as long as there was no account here)
-    loadout: read("surviv_config")?.loadout ?? null,
+    accounts: keeper.accounts ?? null,
+    who: keeper.who,
 });
 keeper.start();
 
@@ -215,6 +214,8 @@ const siteInfo: SiteInfoRes = {
     pops: {},
     youtube: { name: "", link: "" },
     twitch: [],
+    // (nothing from outside can load here: the game speaks for itself)
+    ads: { freeMatches: 0, secondsBetween: 60, skipAfter: 5, own: [], house: true },
 };
 
 async function findGame(body: FindGameBody): Promise<FindGameResponse> {
@@ -225,16 +226,23 @@ async function findGame(body: FindGameBody): Promise<FindGameResponse> {
     return { type: "success", res: { urls: [`wss://${HOST}/${found.match}`], joinToken: found.token } };
 }
 
-const ACCOUNT = "/api/user/";
+interface Answer {
+    status: number;
+    body: unknown;
+}
 
-async function answer(path: string, text: unknown): Promise<unknown> {
-    if (path.startsWith("/api/site_info")) return siteInfo;
+async function answer(path: string, text: unknown): Promise<Answer> {
+    const ok = (body: unknown): Answer => ({ status: 200, body });
+    if (path.startsWith("/api/site_info")) return ok(siteInfo);
     const body = typeof text === "string" && text ? JSON.parse(text) as unknown : {};
-    if (path.startsWith("/api/find_game")) return findGame(body as FindGameBody);
-    if (path.startsWith(ACCOUNT)) {
-        return askMatch((ask) => ({ op: "ask", ask, path: path.slice(ACCOUNT.length), body }));
+    if (path.startsWith("/api/find_game")) return ok(await findGame(body as FindGameBody));
+    if (/^\/api\/(user|auth)\//.test(path)) {
+        // (an account that they made on another device may still be on its way)
+        if (path.startsWith("/api/auth/")) await keeper.known;
+        const got = await askMatch<Answer>((ask) => ({ op: "ask", ask, path: path.slice("/api/".length), body }));
+        return got ?? { status: 503, body: {} };
     }
-    return { success: true };
+    return ok({ success: true });
 }
 
 //
@@ -299,6 +307,7 @@ window.survevOffline = {
         document.documentElement.classList.add("menu-ready");
     },
     kept: () => keeper.where,
+    signedIn: () => !!keeper.who,
     prepare: (mode) => send({ op: "prepare", want: matchFor(mode, false) }),
 };
 
@@ -381,11 +390,8 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const path = url.startsWith(window.location.origin) ? url.slice(window.location.origin.length) : url;
     if (path.startsWith("/api/")) {
-        const got = await answer(path, init?.body);
-        return new Response(JSON.stringify(got ?? {}), {
-            status: got === undefined ? 404 : 200,
-            headers: { "Content-Type": "application/json" },
-        });
+        const { status, body } = await answer(path, init?.body);
+        return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
     }
     if (path.startsWith("audio/")) {
         const sound = await packedSound(path);

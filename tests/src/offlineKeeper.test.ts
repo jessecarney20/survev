@@ -1,28 +1,33 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Cloud } from "../../client/src/offline/cloud.ts";
 import { compare, Keeper } from "../../client/src/offline/keeper.ts";
-import type { SavedAccount } from "../../shared/types/offline.ts";
+import type { SavedAccounts } from "../../shared/types/offline.ts";
 
 //
-// Where the progress of the version without a server is kept: in the browser, and online where
+// Where the accounts of the version without a server are kept: in the browser, and online where
 // the page can do that. The rule above all others: nothing newer is ever overwritten.
 //
 
-const account = (stamp: string, at = 1, coins = 0) =>
-    ({ v: 1, stamp, at, wallet: { coins } }) as unknown as SavedAccount;
+const KEY = "survev_accounts";
+const OLD_KEY = "survev_offline_account";
+
+/** (there is a lot more in them, but this is all that matters here) */
+const kept = (stamp: string, at = 1, coins = 0) =>
+    ({ v: 2, stamp, at, accounts: [{ wallet: { coins } }], before: null }) as unknown as SavedAccounts;
+const coinsOf = (accounts?: SavedAccounts) => accounts?.accounts[0]?.wallet.coins;
 
 describe("which one counts", () => {
-    test.for<[string, SavedAccount | undefined, string, SavedAccount | undefined, string]>([
+    test.for<[string, SavedAccounts | undefined, string, SavedAccounts | undefined, string]>([
         ["nothing anywhere", undefined, "", undefined, "same"],
-        ["nobody has played yet", account("a", 0), "", undefined, "same"],
-        ["the first time online", account("a"), "", undefined, "send"],
-        ["a new device", undefined, "", account("b"), "take"],
-        ["a new device, looked at only", account("a", 0), "", account("b"), "take"],
-        ["the same on both", account("a"), "", account("a"), "same"],
-        ["played here since", account("a2"), "a1", account("a1"), "send"],
-        ["played somewhere else since", account("a1"), "a1", account("a2"), "take"],
-        ["played on both", account("a2"), "a1", account("b1"), "merge"],
-        ["played here before there was anything online", account("a"), "", account("b"), "merge"],
+        ["nobody has played yet", kept("a", 0), "", undefined, "same"],
+        ["the first time online", kept("a"), "", undefined, "send"],
+        ["a new device", undefined, "", kept("b"), "take"],
+        ["a new device, looked at only", kept("a", 0), "", kept("b"), "take"],
+        ["the same on both", kept("a"), "", kept("a"), "same"],
+        ["played here since", kept("a2"), "a1", kept("a1"), "send"],
+        ["played somewhere else since", kept("a1"), "a1", kept("a2"), "take"],
+        ["played on both", kept("a2"), "a1", kept("b1"), "merge"],
+        ["played here before there was anything online", kept("a"), "", kept("b"), "merge"],
     ])("%s", ([, here, synced, there, todo]) => {
         expect(compare(here, synced, there)).toBe(todo);
     });
@@ -30,7 +35,10 @@ describe("which one counts", () => {
 
 /** the database of a page: several of them can look at it */
 class Server {
+    /** what is in the place for the accounts */
     value: unknown;
+    /** …and in the one from the time when there was a single one */
+    old: unknown;
     sets = 0;
     fail: { code?: string } | undefined;
     slow = 0;
@@ -41,8 +49,15 @@ class Server {
     most = 0;
     private readonly watching = new Set<() => void>();
 
+    private readonly paths = new Set<string>();
+
     host() {
         const doc = {
+            get: async () => ({
+                exists: this.old !== undefined,
+                data: () => this.old,
+                metadata: { fromCache: false, hasPendingWrites: false },
+            }),
             set: async (data: unknown) => {
                 this.sets++;
                 this.most = Math.max(this.most, ++this.now);
@@ -67,8 +82,12 @@ class Server {
                 return () => void this.watching.delete(later);
             },
         };
+        const place = (path: string) => {
+            this.paths.add(path);
+            return doc;
+        };
         return {
-            use: async (name: string) => name === "db" ? { doc: vi.fn(() => doc) } : { id: async () => "person" },
+            use: async (name: string) => name === "db" ? { doc: place } : { id: async () => "person" },
         };
     }
 }
@@ -112,29 +131,29 @@ describe("on several devices", () => {
             addEventListener: (type: string, listener: () => void) => listeners.set(type, listener),
         });
         stub("document", { addEventListener: () => {}, hidden: false });
-        const arrived: Array<[SavedAccount, boolean]> = [];
+        const arrived: Array<[SavedAccounts, boolean]> = [];
         const keeper = new Keeper((there, merge) => {
             arrived.push([there, merge]);
             // (what the worker does with it, in short)
-            const coins = Math.max(there.wallet.coins, merge ? keeper.account?.wallet.coins ?? 0 : 0);
+            const coins = Math.max(coinsOf(there) ?? 0, merge ? coinsOf(keeper.accounts) ?? 0 : 0);
             vi.stubGlobal("localStorage", own);
-            keeper.keep(merge ? account(`${there.stamp}+`, there.at + 1, coins) : there);
+            keeper.keep(merge ? kept(`${there.stamp}+`, there.at + 1, coins) : there, keeper.who ?? "");
         });
         keeper.start();
-        const keep = (what: SavedAccount) => {
+        const keep = (what: SavedAccounts, who = "me") => {
             vi.stubGlobal("localStorage", own);
-            keeper.keep(what);
+            keeper.keep(what, who);
         };
         await vi.advanceTimersByTimeAsync(20);
         return { keeper, keep, arrived, memory };
     }
 
     const wait = (ms = 3000) => vi.advanceTimersByTimeAsync(ms);
-    const saved = () => server.value as SavedAccount | undefined;
+    const saved = () => server.value as SavedAccounts | undefined;
 
     test("looking at the page writes nothing", async () => {
         const { keeper, keep } = await device();
-        keep(account("a", 0));
+        keep(kept("a", 0));
         await wait();
         expect(keeper.where).toBe("online");
         // (it is sent when they come back with something, not now)
@@ -143,24 +162,25 @@ describe("on several devices", () => {
 
     test("what they earn is online a moment later, in one piece", async () => {
         const { keep } = await device();
-        for (let i = 1; i <= 20; i++) keep(account(`a${i}`, i, i));
+        for (let i = 1; i <= 20; i++) keep(kept(`a${i}`, i, i));
         expect(server.sets).toBe(0);
         await wait();
         expect(server.sets).toBe(1);
-        expect(saved()).toMatchObject({ stamp: "a20", wallet: { coins: 20 } });
+        expect(saved()!.stamp).toBe("a20");
+        expect(coinsOf(saved())).toBe(20);
     });
 
     test("another device gets it, plays on, and the first one hears of it", async () => {
         const phone = await device();
-        phone.keep(account("p1", 1, 100));
+        phone.keep(kept("p1", 1, 100));
         await wait();
         const computer = await device();
-        expect(computer.arrived).toMatchObject([[{ stamp: "p1", wallet: { coins: 100 } }, false]]);
-        computer.keep(account("c1", 2, 250));
+        expect(computer.arrived).toMatchObject([[{ stamp: "p1", accounts: [{ wallet: { coins: 100 } }] }, false]]);
+        computer.keep(kept("c1", 2, 250));
         await wait();
         expect(saved()!.stamp).toBe("c1");
         expect(phone.arrived.at(-1)).toMatchObject([{ stamp: "c1" }, false]);
-        expect(phone.keeper.account!.stamp).toBe("c1");
+        expect(phone.keeper.accounts!.stamp).toBe("c1");
         // and nobody goes on talking
         const { sets } = server;
         await wait(60_000);
@@ -169,19 +189,20 @@ describe("on several devices", () => {
 
     test("played offline on both: it comes together once, and then both agree", async () => {
         const phone = await device();
-        phone.keep(account("p1", 1, 100));
+        phone.keep(kept("p1", 1, 100));
         await wait();
         const memory = new Map(phone.memory);
-        phone.keep(account("p2", 5, 700));
+        phone.keep(kept("p2", 5, 700));
         await wait();
         // (the same browser again, with what it knew before, and something new of its own)
-        const kept = JSON.parse(memory.get("survev_offline_account")!);
-        memory.set("survev_offline_account", JSON.stringify({ ...kept, account: account("x1", 6, 300) }));
+        const before = JSON.parse(memory.get(KEY)!);
+        memory.set(KEY, JSON.stringify({ ...before, accounts: kept("x1", 6, 300) }));
         const other = await device(memory);
         expect(other.arrived).toMatchObject([[{ stamp: "p2" }, true]]);
         await wait();
-        expect(saved()).toMatchObject({ stamp: "p2+", wallet: { coins: 700 } });
-        expect(phone.keeper.account!.stamp).toBe("p2+");
+        expect(saved()!.stamp).toBe("p2+");
+        expect(coinsOf(saved())).toBe(700);
+        expect(phone.keeper.accounts!.stamp).toBe("p2+");
         const { sets } = server;
         await wait(60_000);
         expect(server.sets).toBe(sets);
@@ -190,10 +211,10 @@ describe("on several devices", () => {
     test("changes while it is being sent are not lost", async () => {
         const { keep } = await device();
         server.slow = 4000;
-        keep(account("a1", 1, 1));
+        keep(kept("a1", 1, 1));
         await wait(2000);
-        keep(account("a2", 2, 2));
-        keep(account("a3", 3, 3));
+        keep(kept("a2", 2, 2));
+        keep(kept("a3", 3, 3));
         await wait(15_000);
         expect(saved()!.stamp).toBe("a3");
         expect(server.sets).toBe(2);
@@ -203,13 +224,10 @@ describe("on several devices", () => {
     test("without the internet it stays in the browser and is sent later", async () => {
         const { keeper, keep, memory } = await device();
         server.fail = { code: "unavailable" };
-        keep(account("a1", 1, 9));
+        keep(kept("a1", 1, 9));
         await wait(5000);
         expect(saved()).toBeUndefined();
-        expect(JSON.parse(memory.get("survev_offline_account")!)).toMatchObject({
-            account: { stamp: "a1" },
-            synced: "",
-        });
+        expect(JSON.parse(memory.get(KEY)!)).toMatchObject({ accounts: { stamp: "a1" }, synced: "", who: "me" });
         server.fail = undefined;
         await wait(20_000);
         expect(saved()!.stamp).toBe("a1");
@@ -219,11 +237,11 @@ describe("on several devices", () => {
     test("where nothing may be saved online, the browser has to do", async () => {
         const { keeper, keep } = await device();
         server.fail = { code: "quota_exceeded" };
-        keep(account("a1", 1, 9));
+        keep(kept("a1", 1, 9));
         await wait();
         expect(keeper.where).toBe("browser");
         const { sets } = server;
-        keep(account("a2", 2, 9));
+        keep(kept("a2", 2, 9));
         await wait(60_000);
         expect(server.sets).toBe(sets);
     });
@@ -234,37 +252,110 @@ describe("on several devices", () => {
         blocked = true;
         const told = vi.fn();
         keeper.onChange = told;
-        keep(account("a1"));
+        keep(kept("a1"));
         expect(keeper.where).toBe("nowhere");
         expect(told).toHaveBeenCalledTimes(1);
-        expect(keeper.account!.stamp).toBe("a1");
+        expect(keeper.accounts!.stamp).toBe("a1");
+    });
+
+    test("who is signed in stays the affair of this browser", async () => {
+        const { keep, memory } = await device();
+        keep(kept("a1", 1, 5), "fox");
+        await wait();
+        expect(saved()).not.toHaveProperty("who");
+        expect((await device(memory)).keeper.who).toBe("fox");
+        // (nobody is something else than not knowing)
+        keep(kept("a2", 2, 5), "");
+        expect((await device(memory)).keeper.who).toBe("");
+        expect((await device(undefined, false)).keeper.who).toBeUndefined();
+    });
+
+    describe("from the time when there was a single account", () => {
+        const single = (stamp: string, at: number, coins: number) => ({ v: 1, stamp, at, wallet: { coins } });
+
+        test("the one in the browser is found, and stays where it was", async () => {
+            const was = JSON.stringify({ account: single("s", 5, 70), synced: "s" });
+            const { keeper, memory } = await device(new Map([[OLD_KEY, was]]), false);
+            expect(keeper.accounts).toMatchObject({
+                v: 2,
+                stamp: "s",
+                accounts: [],
+                before: { wallet: { coins: 70 } },
+            });
+            expect(memory.get(OLD_KEY)).toBe(was);
+        });
+
+        test("the one online as well: it goes to a place of its own", async () => {
+            server.old = single("s", 5, 70);
+            const { arrived, keep } = await device();
+            expect(arrived).toMatchObject([[{ v: 2, stamp: "s", before: { wallet: { coins: 70 } } }, false]]);
+            keep(kept("a1", 6, 70));
+            await wait();
+            expect(saved()!.stamp).toBe("a1");
+            expect(server.old).toEqual(single("s", 5, 70));
+            // (from then on nobody asks for the old one)
+            expect((await device()).arrived).toMatchObject([[{ stamp: "a1" }, false]]);
+        });
+
+        test("nobody had played with it yet: it is not worth keeping", async () => {
+            server.old = single("s", 0, 1000);
+            const { arrived, keeper } = await device(
+                new Map([[OLD_KEY, JSON.stringify({ account: single("s", 0, 1000), synced: "" })]]),
+            );
+            expect(arrived).toEqual([]);
+            expect(keeper.accounts).toBeUndefined();
+        });
+    });
+
+    test("whoever signs in waits until it is known what is online, but not for ever", async () => {
+        const settled = async (known: Promise<unknown>) => {
+            let done = false;
+            void known.then(() => done = true);
+            await wait(0);
+            return done;
+        };
+        server.away = 3000;
+        const slow = await device();
+        expect(await settled(slow.keeper.known)).toBe(false);
+        await wait(3000);
+        expect(slow.keeper.where).toBe("online");
+        expect(await settled(slow.keeper.known)).toBe(true);
+
+        server.away = 60_000;
+        const { keeper } = await device();
+        await wait(7000);
+        expect(await settled(keeper.known)).toBe(false);
+        await wait(1500);
+        expect(await settled(keeper.known)).toBe(true);
+
+        expect(await settled((await device(undefined, false)).keeper.known)).toBe(true);
     });
 
     test("damaged memory is no reason to stop", async () => {
-        const { keeper } = await device(new Map([["survev_offline_account", "{oops"]]));
-        expect(keeper.account).toBeUndefined();
+        for (const key of [KEY, OLD_KEY]) {
+            const { keeper } = await device(new Map([[key, "{oops"]]));
+            expect(keeper.accounts).toBeUndefined();
+            expect(keeper.who).toBeUndefined();
+        }
     });
 
     test("a slow connection: nothing is sent before it has said what is there", async () => {
-        server.value = account("old", 3, 5000);
+        server.value = kept("old", 3, 5000);
         server.away = 20_000;
-        const memory = new Map([[
-            "survev_offline_account",
-            JSON.stringify({ account: account("x", 9, 7), synced: "" }),
-        ]]);
+        const memory = new Map([[KEY, JSON.stringify({ accounts: kept("x", 9, 7), synced: "" })]]);
         const { keep, keeper, arrived } = await device(memory);
-        keep(account("y", 10, 8));
+        keep(kept("y", 10, 8));
         await wait(15_000);
         expect(server.sets).toBe(0);
         expect(keeper.where).toBe("browser");
         await wait(10_000);
         expect(arrived).toMatchObject([[{ stamp: "old" }, true]]);
-        expect(saved()!.wallet.coins).toBe(5000);
+        expect(coinsOf(saved())).toBe(5000);
     });
 
     test("closing the page sends what waits", async () => {
         const { keep } = await device();
-        keep(account("a1", 1, 5));
+        keep(kept("a1", 1, 5));
         listeners.get("pagehide")!();
         await vi.advanceTimersByTimeAsync(0);
         expect(saved()!.stamp).toBe("a1");
@@ -273,14 +364,15 @@ describe("on several devices", () => {
     });
 
     test("nothing is ever sent before what is there has been read", async () => {
-        server.value = account("old", 3, 5000);
+        server.value = kept("old", 3, 5000);
         const sets: unknown[] = [];
         const cloud = new Cloud(() => {}, () => {}, () => {});
         const doc = { set: async (x: unknown) => void sets.push(x), onSnapshot: () => () => {} };
-        await cloud.open({
+        void cloud.open({
             use: async (name: string) => name === "db" ? { doc: () => doc } : { id: async () => "person" },
         } as never);
-        cloud.save(account("new", 9, 1));
+        await wait(100);
+        cloud.save(kept("new", 9, 1));
         cloud.flush();
         await wait(60_000);
         expect(sets).toEqual([]);

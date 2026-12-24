@@ -59,18 +59,21 @@ puts the whole game, bots and all, into the folder `offline-build/`: plain files
 any web space can serve, with nothing running behind them. The match runs in the
 player's own browser, so there are no friends in it. To try it: `npx serve offline-build`.
 
-There is one account, made by itself, and it works like one on a server:
+People sign up and sign in there as they do on a server, with a name and a password:
 
-- Matches pay coins, aura and pass XP, and the two quests of the day count. It begins
-  with 1,000 coins.
+- `admin` / `admin123` is the owner: every skin and aura, and the owner menu (F8) opens
+  by itself. The page can be read by everyone who has it, and so can this password:
+  whoever plays there can sign in as the owner of their own game. Nobody else's game is
+  touched by that, each has its own.
+- Matches pay coins, aura and pass XP, and the two quests of the day count. A new account
+  begins with 1,000 coins. What a guest earns waits three days for them to sign up.
 - The battle pass, the shop and the market are all there. The others in the market are
   bots, and say so. What a player puts up for sale finds a buyer sooner or later,
   depending on the price, also while the page is closed.
-- **Try Everything** (in the Loadout) lets them wear every skin before they own it.
-  It is on in the beginning. Switched off, only their own things can be worn.
-- Everything is kept in the browser. On a page that can keep something online for its
-  visitors (an artifact on claude.ai with the `db` and `user` capabilities), it is kept
-  there too, and is the same on all their devices.
+- Everything is kept in the browser, up to ten accounts. On a page that can keep something
+  online for its visitors (an artifact on claude.ai with the `db` and `user` capabilities),
+  it is kept there too, and is the same on all their devices. Of a password only a salted
+  hash is kept, and it is sent to nobody else.
 - The premium row of the pass is a free test purchase there: no real money in this version.
 
 ## 3. Share a link with friends (optional)
@@ -295,6 +298,65 @@ Selling to people also means rules that depend on where you live (taxes, a right
 back, a parent's permission for children), and only sell what is yours to sell: the season's
 skins were made for this version, while the name and the art of the original game belong to
 others.
+
+## Ads between matches
+
+When somebody is done with a match and goes on to the next one, an ad may come first. There is
+never one during a match, after the very first match on a device, after a match that was over
+within 45 seconds, or for anybody who has bought the battle pass. At least two minutes lie
+between two of them.
+
+Until you change something, the game shows ads for itself: the battle pass, the auras, the
+market, the Ice Dragon... They pay nothing. All of it is set in `survev-config.hjson`:
+
+```hjson
+ads: {
+    enabled: true
+    freeMatches: 1
+    secondsBetween: 120
+    skipAfter: 5
+    googleClient: ""
+    googleTest: true
+    forChildren: false
+    own: []
+    house: true
+}
+```
+
+`enabled: false` takes all of them away, and `house: false` only the game's own. To see what
+they look like, press F8 in a match and then **Show an ad**.
+
+**Your own ads**, for another page of yours or for somebody who pays you for it: put the
+picture into `client/public/img/ads/` (a wide one, about 1280 x 800) and add it to the list.
+They come instead of the game's own, one after the other.
+
+```hjson
+own: [
+    {
+        picture: img/ads/mine.webp
+        title: My Other Game
+        text: Now with dragons.
+        button: Play It
+        link: https://example.com
+    }
+]
+```
+
+**Ads that pay you** come from Google's [H5 Games Ads](https://support.google.com/adsense/answer/9959170).
+You need an account with [AdSense](https://adsense.google.com) in your own name, and the game on
+a server with its own address: Google looks at the site before it says yes.
+
+1. Make the account, add your site to it, and apply for H5 Games Ads.
+2. Put your publisher id into `googleClient` (it looks like `ca-pub-1234567890123456`) and restart.
+   With `googleTest: true` you see Google's pretend ads, which pay nothing.
+3. When Google has said yes, set `googleTest: false`. From then on **never press an ad on your own
+   site**, and don't ask others to: Google closes accounts for that.
+
+The file `ads.txt` that Google asks for is there by itself once `googleClient` is set. For
+visitors from Europe you have to ask before ads may use their data: AdSense has a ready-made
+message for it under **Privacy & messaging**. If your game is made for children, set
+`forChildren: true`, so that only ads come that don't follow them. When Google has nothing to show,
+or an ad blocker is on, your own ads or the game's take the place.
 
 ## Hints for new players
 

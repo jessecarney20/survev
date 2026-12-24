@@ -179,7 +179,7 @@
 .quest-swap::after {
     content: "";
     position: absolute;
-    inset: -8px;
+    inset: -8px -14px;
 }
 
 .quest-swap:hover {

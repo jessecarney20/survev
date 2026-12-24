@@ -6,6 +6,7 @@ import { Constants } from "../../../../../shared/net/net.ts";
 import {
     AccountRules,
     type ChangePasswordResponse,
+    loginName,
     passwordProblem,
     type RecoverResponse,
     type SettingsResponse,
@@ -46,7 +47,6 @@ import {
     getTimeUntilNextUsernameChange,
     isReservedName,
     isUniqueViolation,
-    loginName,
     logoutUser,
     sanitizeSlug,
 } from "./auth/authUtils.ts";

@@ -2,6 +2,7 @@ import type { MapDefKey } from "./shared/defs/mapDefs.ts";
 import type { TeamMode } from "./shared/gameConfig.ts";
 import type { BotDifficulty } from "./shared/net/editMsg.ts";
 import type { ProxyDef } from "./shared/types/api.ts";
+import type { AdSettings } from "./shared/utils/ads.ts";
 import type { DeepPartial } from "./shared/utils/util.ts";
 import type { Vec2 } from "./shared/utils/v2.ts";
 
@@ -191,6 +192,12 @@ export interface ConfigType {
          */
         testCheckout: boolean;
     };
+
+    /**
+     * Ads between two matches, never during one. Whoever has bought the battle pass sees none.
+     * See "Ads between matches" in PLAY_WITH_BOTS.md.
+     */
+    ads: AdSettings;
 
     /**
      * Game tick rate.

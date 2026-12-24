@@ -1,0 +1,261 @@
+/*
+ * The ads between two matches (src/ads/pictureAds.ts): a picture over the whole screen, marked as an
+ * ad, some words, and a button that skips it.
+ */
+
+#ad-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 3500;
+    overflow: hidden;
+    background: #060c1c;
+    color: #ffffff;
+    outline: none;
+    user-select: none;
+    animation: ad-in 0.25s ease-out;
+    transition: opacity 0.3s;
+    --edge-x: max(28px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --edge-y: max(24px, env(safe-area-inset-bottom));
+}
+
+#ad-screen.gone {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@keyframes ad-in {
+    from {
+        opacity: 0;
+    }
+}
+
+#ad-screen .ad-picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: ad-closer calc(var(--length) + 1s) linear both;
+}
+
+@keyframes ad-closer {
+    to {
+        transform: scale(1.09);
+    }
+}
+
+#ad-screen .ad-shade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(4, 9, 24, 0.72), transparent 22%),
+        radial-gradient(120% 95% at 0% 100%, rgba(4, 9, 24, 0.94) 18%, rgba(4, 9, 24, 0.55) 48%, transparent 72%);
+}
+
+#ad-screen .ad-top {
+    position: absolute;
+    top: max(20px, env(safe-area-inset-top));
+    left: var(--edge-x);
+    right: var(--edge-x);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.86);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+#ad-screen .ad-mark {
+    padding: 2px 9px 3px;
+    border-radius: 5px;
+    background: #ffd86b;
+    color: #1a1306;
+    font-size: 14px;
+    text-shadow: none;
+}
+
+#ad-screen .ad-none {
+    margin-left: auto;
+    padding: 9px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 9px;
+    background: rgba(8, 17, 40, 0.6);
+    color: #ffffff;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+#ad-screen .ad-words {
+    position: absolute;
+    left: var(--edge-x);
+    bottom: calc(var(--edge-y) + 10px);
+    width: min(560px, 58vw);
+}
+
+#ad-screen h2 {
+    margin: 0;
+    font-size: clamp(30px, 4.6vw, 58px);
+    line-height: 1.05;
+    font-weight: 800;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+    text-wrap: balance;
+}
+
+#ad-screen p {
+    margin: 12px 0 0;
+    font-size: clamp(16px, 1.6vw, 21px);
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+
+#ad-screen .ad-go {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 13px 26px;
+    border: 0;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #ffe08a, #f2b92f);
+    box-shadow: inset 0 -3px rgba(120, 74, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.4);
+    color: #2a1c02;
+    font-size: 19px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#ad-screen .ad-skip {
+    position: absolute;
+    right: var(--edge-x);
+    bottom: calc(var(--edge-y) + 10px);
+    min-width: 132px;
+    padding: 14px 22px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 11px;
+    background: rgba(8, 17, 40, 0.78);
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+#ad-screen .ad-skip:disabled {
+    border-color: rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.72);
+    cursor: default;
+}
+
+#ad-screen .ad-count {
+    font: inherit;
+}
+
+@media (hover: hover) {
+    #ad-screen .ad-go:hover {
+        filter: brightness(1.07);
+    }
+
+    #ad-screen .ad-skip:not(:disabled):hover, #ad-screen .ad-none:hover {
+        background: rgba(36, 58, 108, 0.9);
+    }
+}
+
+#ad-screen button:focus-visible, #ad-screen a:focus-visible {
+    outline: 3px solid #ffd86b;
+    outline-offset: 3px;
+}
+
+/* how long it stays */
+#ad-screen .ad-line {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 4px;
+    background: #ffd86b;
+    transform-origin: 0 0;
+    animation: ad-time var(--length) linear both;
+}
+
+@keyframes ad-time {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+/* phones held sideways, and small windows */
+@media (max-height: 500px) {
+    #ad-screen {
+        --edge-x: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+        --edge-y: max(12px, env(safe-area-inset-bottom));
+    }
+
+    #ad-screen .ad-top {
+        top: max(12px, env(safe-area-inset-top));
+        font-size: 14px;
+    }
+
+    #ad-screen h2 {
+        font-size: 30px;
+    }
+
+    #ad-screen p {
+        margin-top: 7px;
+        font-size: 15px;
+    }
+
+    #ad-screen .ad-go {
+        margin-top: 11px;
+        padding: 11px 20px;
+        font-size: 16px;
+    }
+
+    #ad-screen .ad-skip {
+        min-width: 108px;
+        padding: 12px 18px;
+        font-size: 16px;
+    }
+}
+
+/* phones held upright: the words over the buttons */
+@media (max-width: 700px) and (orientation: portrait) {
+    #ad-screen {
+        --edge-x: 18px;
+        --edge-y: max(18px, env(safe-area-inset-bottom));
+    }
+
+    #ad-screen .ad-shade {
+        background:
+            linear-gradient(180deg, rgba(4, 9, 24, 0.72), transparent 18%),
+            linear-gradient(0deg, rgba(4, 9, 24, 0.96) 26%, rgba(4, 9, 24, 0.5) 48%, transparent 66%);
+    }
+
+    #ad-screen .ad-words {
+        right: var(--edge-x);
+        bottom: calc(var(--edge-y) + 84px);
+        width: auto;
+    }
+
+    #ad-screen .ad-go {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        text-align: center;
+    }
+
+    #ad-screen .ad-skip {
+        left: var(--edge-x);
+        width: auto;
+    }
+}
+
+/* (a still picture where the computer is slow, or where they want nothing to move) */
+.perf-mode #ad-screen .ad-picture {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #ad-screen .ad-picture {
+        animation: none;
+    }
+}

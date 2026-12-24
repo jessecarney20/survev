@@ -85,6 +85,9 @@ function dropKeys(guide: JQuery, localization: Localization) {
     guide.find(".guide-card kbd").each((_, el) => el.replaceWith(localization.translate("guide-touch-use")));
 }
 
+/** opens the guide at one of its pages, and at one of the cards there (by the name of its picture) */
+export let openGuide = (_tab: string, _card?: string) => {};
+
 export function setupGuide(inputBinds: InputBinds, localization: Localization) {
     const guide = $("#modal-guide");
     const modal = new MenuModal(guide);
@@ -124,4 +127,11 @@ export function setupGuide(inputBinds: InputBinds, localization: Localization) {
         modal.show();
         return false;
     });
+    openGuide = (tab, card) => {
+        modal.show();
+        open(tab);
+        const picture = guide.find(`section[data-tab="${tab}"] img[src$="/${card}.webp"]`)[0];
+        const at = picture?.closest<HTMLElement>(".guide-card");
+        if (at) body.scrollTop(at.offsetTop - at.parentElement!.offsetTop);
+    };
 }

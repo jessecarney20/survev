@@ -33,6 +33,8 @@ config.localAccounts ??= [{ username: "admin", password: "admin123", unlockAll: 
 config.accounts ??= { signUp: true };
 // the battle pass is free to buy here, to try it: with a Stripe key it costs money (PLAY_WITH_BOTS.md)
 config.payments ??= { testCheckout: true };
+// between two matches: the game's own ads until there is an account at Google (PLAY_WITH_BOTS.md)
+config.ads ??= { enabled: true, googleClient: "", googleTest: true, own: [] };
 // friends joining through the Cloudflare link all come from the same address
 config.rateLimitsEnabled ??= false;
 config.clientTheme ??= "holiday";

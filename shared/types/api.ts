@@ -86,6 +86,32 @@ export type FindGameResponse =
         expiresIn: Date | string;
     };
 
+/** an ad of the owner's own: a picture, some words, and where it leads */
+export interface OwnAd {
+    /** wide (16:10 or so) and at least 1280 pixels across: `img/...` of this site, or `https://...` */
+    picture: string;
+    title: string;
+    text?: string;
+    /** the page behind the button; it opens in a new tab */
+    link?: string;
+    button?: string;
+}
+
+/** the ads between two matches, as the page has to know them (client/src/ads) */
+export interface AdRules {
+    /** so many matches on a device come without one */
+    freeMatches: number;
+    /** at least so many seconds lie between two of them */
+    secondsBetween: number;
+    /** they can be skipped after so many seconds (Google decides that for its own) */
+    skipAfter: number;
+    /** Google's ads for browser games */
+    google?: { client: string; test: boolean; forChildren: boolean };
+    own: OwnAd[];
+    /** the game shows what it has to offer when there is no other ad */
+    house: boolean;
+}
+
 export interface SiteInfoRes {
     country: string;
     gitRevision: string;
@@ -115,6 +141,8 @@ export interface SiteInfoRes {
         url: string;
         img: string;
     }>;
+    /** left out where there are no ads */
+    ads?: AdRules;
 }
 
 export interface ProxyDef {

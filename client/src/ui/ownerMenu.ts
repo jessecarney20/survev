@@ -183,9 +183,13 @@ function emptyPending() {
 
 class OwnerMenu {
     el: HTMLDivElement | null = null;
+    private button?: HTMLButtonElement;
     private mapName = "";
-    // (a match in your own browser is yours: nothing to unlock)
-    key = readStorage(KEY_STORAGE) ?? (offline ? "admin123" : "");
+    /** shows the ad whose turn it is (main.ts) */
+    showAd = () => {};
+    key = readStorage(KEY_STORAGE) ?? "";
+    /** (without a server) the one that comes with the owner's account */
+    private accountKey = "";
     dirty = false;
 
     // aim tools run in your own client only
@@ -275,6 +279,7 @@ class OwnerMenu {
             const btn = document.createElement("button");
             btn.id = "owner-menu-btn";
             btn.textContent = "Owner";
+            this.button = btn;
             for (const evt of ["touchstart", "pointerdown", "mousedown"]) {
                 btn.addEventListener(evt, (e) => e.stopPropagation());
             }
@@ -286,6 +291,15 @@ class OwnerMenu {
             (document.getElementById("ui-game") ?? document.body).appendChild(btn);
         }
 
+        this.render();
+    }
+
+    /** (without a server) the owner has signed in, or out again */
+    onAccount(ownerKey: string) {
+        if (ownerKey === this.accountKey) return;
+        this.accountKey = ownerKey;
+        this.key = ownerKey || (readStorage(KEY_STORAGE) ?? "");
+        this.dirty = !!this.key;
         this.render();
     }
 
@@ -311,11 +325,17 @@ class OwnerMenu {
     render() {
         const el = this.el;
         if (!el) return;
+        // (on a server it is also the way to type in the key)
+        if (this.button) this.button.hidden = offline && !this.key;
 
         if (!this.key) {
             el.innerHTML = `<h3>Owner menu <button id="om-close">✕</button></h3>
                 <div class="row"><input id="om-key" type="password" placeholder="Owner key" autocomplete="off"><button class="gold" id="om-save">Unlock</button></div>
-                <p class="note">The owner key is in survev-config.hjson under secrets.SURVEV_OWNER_KEY.</p>
+                <p class="note">${
+                offline
+                    ? "It opens by itself when the owner is signed in."
+                    : "The owner key is in survev-config.hjson under secrets.SURVEV_OWNER_KEY."
+            }</p>
                 <h4>Anyone</h4>
                 ${this.perfRow()}`;
             el.querySelector<HTMLButtonElement>("#om-close")!.onclick = () => this.toggle();
@@ -378,6 +398,7 @@ class OwnerMenu {
                 <button data-ride="snowcat" class="gold">Snowcat</button>
                 <button data-summon="husky" class="gold">Husky</button>
                 <button id="om-coins" title="For the market. You need to be signed in.">1,000 coins</button>
+                <button id="om-ad" title="The next ad that comes between two matches">Show an ad</button>
             </div>
             <div class="row"><select id="om-role"><option value="">Remove role</option>${
             roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
@@ -520,6 +541,7 @@ class OwnerMenu {
         }
         action("om-max", () => (this.pending.maxGear = true));
         action("om-coins", () => (this.pending.giveCoins = true));
+        q<HTMLButtonElement>("om-ad").onclick = () => this.showAd();
         action("om-max-new", () => (this.pending.maxGearNew = true));
         for (const btn of el.querySelectorAll<HTMLButtonElement>("button.gun")) {
             btn.onclick = () => {

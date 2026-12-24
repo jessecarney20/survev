@@ -391,4 +391,5 @@ def main():
                 shoot(os.path.join(OUT, f"husky-{pose}-{h:02d}.png"))
 
 
-main()
+if __name__ == "__main__":
+    main()

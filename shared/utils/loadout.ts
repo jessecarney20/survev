@@ -30,8 +30,14 @@ export enum ItemStatus {
 
 export type LoadoutItemDef = OutfitDef | MeleeDef | EmoteDef | HealEffectDef | CrosshairDef | AuraDef;
 
+/** the kinds of things that belong to an account */
+const COSMETICS = new Set(["outfit", "melee", "aura", "heal_effect", "boost_effect", "emote", "crosshair"]);
+
 export const loadout = {
     ItemStatus,
+    /** all there is to wear and to show: the owner has it from the start */
+    allCosmetics: (): string[] =>
+        GameObjectDefs.getAllTypes().filter((type) => COSMETICS.has(GameObjectDefs.typeToDef(type).type)),
     validate: (userLoadout: Loadout): Loadout => {
         const getGameType = (type: string, gameType: string, defaultValue: string) => {
             const def = GameObjectDefs.typeToDefSafe(gameType);

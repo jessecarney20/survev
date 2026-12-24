@@ -22,6 +22,7 @@
 #   bash client/art/prismfall3d/regenerate.sh auras            # the pictures of the auras in the menus
 #   bash client/art/prismfall3d/regenerate.sh lobby            # the clearing at night on the start screen
 #   bash client/art/prismfall3d/regenerate.sh cards            # the pictures of the maps on the start screen
+#   bash client/art/prismfall3d/regenerate.sh keyart           # the big pictures of the game's own ads
 #   bash client/art/prismfall3d/regenerate.sh blast            # the explosions' fireball and the burning meteors
 #   bash client/art/prismfall3d/regenerate.sh husky            # the husky: 16 pictures from 16 sides
 #   bash client/art/prismfall3d/regenerate.sh frostmaw         # the Frostmaw, its breath, and everything it freezes
@@ -167,12 +168,21 @@ cards() {
     python3 "$HERE/finish_map_cards.py" "$OUT/cards"
 }
 
+# (the big pictures of the game's own ads)
+keyart() {
+    [ $# -gt 0 ] || set -- dragon snowcat husky market
+    local name
+    for name in "$@"; do "${PRISMFALL_BPY:-python3}" "$HERE/keyart.py" "$OUT/keyart" "$name"; done
+    python3 "$HERE/finish_keyart.py" "$OUT/keyart" "$@"
+}
+
 case "$WHAT" in
     players) players "$@" ;;
     people) people "$@" ;;
     auras) bash "$HERE/auras.sh" ;;
     lobby) lobby ;;
     cards) cards "$@" ;;
+    keyart) keyart "$@" ;;
     map) map "$@" ;;
     ground) ground ;;
     guns) guns ;;

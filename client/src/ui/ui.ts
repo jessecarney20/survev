@@ -1390,7 +1390,10 @@ export class UiManager {
         add(
             "ui-stats-restart btn-green",
             fromRoom ? "game-back-to-team" : "game-play-again",
-            () => SDK.requestFullscreenAd(() => fromRoom ? this.quitGame() : this.playAgain()),
+            () => {
+                const go = () => fromRoom ? this.quitGame() : this.playAgain();
+                SDK.requestFullscreenAd(() => this.game.onGoOn(go));
+            },
         );
         if (othersPlay) add("ui-stats-spectate btn-green", "game-spectate", () => this.beginSpectating());
         if (!fromRoom) add("ui-stats-menu", "game-main-menu", () => this.quitGame());

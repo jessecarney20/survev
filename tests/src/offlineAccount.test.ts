@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Config } from "../../server/src/config.ts";
 import { LocalAccount, merged, newAccount, repaired } from "../../server/src/offline/account.ts";
@@ -21,8 +20,9 @@ import { passUtil } from "../../shared/utils/passUtil.ts";
 import { api, Browser, useDatabase } from "./apiTestHelpers.ts";
 
 //
-// The account that the version without a server keeps itself. It must answer like a server
-// (the client cannot tell them apart), and what is saved must survive whatever happens to it.
+// Somebody's account in the version without a server. It must answer like a server (the client
+// cannot tell them apart), and what is saved must survive whatever happens to it.
+// Who is signed in: offlineAccounts.test.ts.
 //
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -32,11 +32,13 @@ const DAY = 24 * HOUR;
 const PASS = "pass_long_night";
 const SKIN = "outfitMeteor";
 
+const ME = { id: "me", name: "Me", password: "hash", recovery: "" };
+
 const saves: Array<{ state: SavedAccount; news?: AccountNews }> = [];
-function open(change: (state: SavedAccount) => void = () => {}, saved = newAccount(Date.now())) {
+function open(change: (state: SavedAccount) => void = () => {}, saved = newAccount(Date.now(), ME)) {
     change(saved);
     saves.length = 0;
-    return new LocalAccount(saved, null, (state, news) => saves.push({ state: structuredClone(state), news }));
+    return new LocalAccount(saved, (news) => saves.push({ state: structuredClone(saved), news }));
 }
 const owning = (type: string, source = "shop") => ({
     type,
@@ -47,7 +49,7 @@ const owning = (type: string, source = "shop") => ({
 const ask = (account: LocalAccount, path: string, body: object = {}) => account.answer(path, body) as any;
 const has = (account: LocalAccount, type: string) => account.state.items.some((item) => item.type === type);
 const coinsOf = (account: LocalAccount) => account.state.wallet.coins;
-const match = { code: "c", userId: "you", gameId: "g", coins: 40, aura: 250, xp: 90 };
+const match = { code: "c", userId: "me", gameId: "g", coins: 40, aura: 250, xp: 90 };
 const deeds = { time: 300, kills: 3, place: 4, of: 50, golems: 0, dragons: 0, legendary: 0 };
 
 /** something a bot sells right now */
@@ -100,9 +102,8 @@ describe("it answers like a server", () => {
         async function same(path: string, body: object = {}, theirs: object = body) {
             const { status, ...server } = await browser.post(`user/${path}`, body);
             const mine = ask(local, path, theirs);
-            const { everything: _, ...rest } = mine;
             expect({ path, status }).toEqual({ path, status: 200 });
-            alike(rest, server, path);
+            alike(mine, server, path);
             return { server, mine };
         }
 
@@ -116,7 +117,6 @@ describe("it answers like a server", () => {
         await same("set_item_status", { status: 2, itemTypes: [SKIN] });
         await same("refresh_quest", { idx: 0 });
         await same("reset_stats");
-        await same("claim_rewards", { codes: [randomUUID()] });
 
         // the pass
         await api.db.update(userPassTable).set({ totalXp: 2000 });
@@ -443,10 +443,7 @@ describe("selling", () => {
     });
 
     test("sold: the coins come, the thing goes, they hear of it, and see it once as new", () => {
-        const account = open((state) => {
-            state.everything = false;
-            state.items.push(owning(SKIN));
-        });
+        const account = open((state) => state.items.push(owning(SKIN)));
         ask(account, "loadout", { loadout: { ...loadouts.defaultLoadout(), outfit: SKIN } });
         const { min } = priceRange(SKIN);
         expect(ask(account, "market_sell", { item: SKIN, price: min })).toMatchObject({ success: true });
@@ -569,25 +566,16 @@ describe("selling", () => {
     });
 });
 
-describe("trying everything", () => {
-    test("with it they wear what they like, without it what is theirs", () => {
-        const account = open();
-        const wish = { ...loadouts.defaultLoadout(), outfit: SKIN, aura: "aura_ember" };
-        expect(ask(account, "profile").everything).toBe(true);
-        expect(account.wear(wish)).toMatchObject({ outfit: SKIN, aura: "aura_ember" });
-        ask(account, "loadout", { loadout: wish });
-        // (it is still not in their things)
-        expect(ask(account, "profile").items.some((item: any) => item.type === SKIN)).toBe(false);
-        expect(ask(account, "market_sell", { item: SKIN, price: 5000 }).error).toBe("not_yours");
-
-        ask(account, "everything", { on: false, loadout: wish });
-        expect(ask(account, "profile")).toMatchObject({ everything: false, loadout: { outfit: "outfitBase" } });
-        expect(account.wear(wish).outfit).toBe("outfitBase");
-        account.state.items.push(owning(SKIN));
-        expect(account.wear(wish)).toMatchObject({ outfit: SKIN, aura: loadouts.defaultLoadout().aura });
-        ask(account, "everything", { on: true, loadout: wish });
-        expect(account.state.loadout).toMatchObject({ outfit: SKIN, aura: "aura_ember" });
-    });
+test("they wear what is theirs, and nothing else", () => {
+    const account = open();
+    const wish = { ...loadouts.defaultLoadout(), outfit: SKIN, aura: "aura_ember" };
+    expect(account.wear(wish).outfit).toBe("outfitBase");
+    ask(account, "loadout", { loadout: wish });
+    expect(ask(account, "profile").loadout).toMatchObject({ outfit: "outfitBase" });
+    account.state.items.push(owning(SKIN));
+    expect(account.wear(wish)).toMatchObject({ outfit: SKIN, aura: loadouts.defaultLoadout().aura });
+    ask(account, "loadout", { loadout: wish });
+    expect(ask(account, "profile").loadout).toMatchObject({ outfit: SKIN });
 });
 
 describe("what is kept", () => {
@@ -609,26 +597,30 @@ describe("what is kept", () => {
         expect(back).toEqual(state);
     });
 
-    test("looking at the page is no reason to keep anything", () => {
+    test("looking at things is no reason to keep anything", () => {
         const account = open();
-        ask(account, "profile");
         ask(account, "get_pass", { tryRefreshQuests: true });
-        ask(account, "save_settings", { settings: {} });
-        ask(account, "market");
-        expect(account.state.at).toBe(0);
+        saves.length = 0;
+        for (const path of ["profile", "wallet", "coin_history", "market", "market_mine", "stats", "settings"]) {
+            ask(account, path);
+        }
+        ask(account, "market_item", { item: SKIN });
+        ask(account, "get_pass", { tryRefreshQuests: true });
+        expect(saves).toEqual([]);
+        account.state.at = 1;
         ask(account, "loadout", { loadout: loadouts.defaultLoadout() });
-        expect(account.state.at).toBeGreaterThan(0);
+        expect(saves).toHaveLength(1);
+        expect(account.state.at).toBeGreaterThan(1);
     });
 
     test("damage stops nothing: what is still good stays", () => {
         expect(repaired(undefined, 5).wallet.coins).toBe(1000);
         expect(repaired("junk", 5).items.length).toBeGreaterThan(0);
-        expect(repaired({ ...full(), v: 7 }, 5).wallet.aura).toBe(0);
         const junk = [undefined, null, 7, -3, Number.NaN, "x", "", [], [null], [{}], {}, { a: 1 }, true, [[1]], 1e300];
         const keys = Object.keys(full()) as Array<keyof SavedAccount>;
         for (const key of keys) {
             for (const bad of junk) {
-                const state = repaired({ ...full(), [key]: bad, ...(key === "v" ? {} : { v: 1 }) }, Date.now());
+                const state = repaired({ ...full(), [key]: bad }, Date.now());
                 const account = open(undefined, state);
                 // it can still be used for everything
                 account.reward(match, deeds);
@@ -664,20 +656,16 @@ describe("what is kept", () => {
         expect(state.passes).toEqual({ [PASS]: { xp: 0, premium: false, claimed: ["f2"] } });
     });
 
-    test("starting over: everything goes but the settings", () => {
+    test("the statistics can start again, and nothing else does", () => {
         const account = open(undefined, full());
-        ask(account, "everything", { on: false, loadout: account.state.loadout });
-        ask(account, "delete");
+        const { stats, at, ...rest } = structuredClone(account.state);
+        expect(stats.matches).toBe(1);
+        ask(account, "reset_stats");
         expect(account.state).toMatchObject({
-            wallet: { coins: 1000, aura: 0 },
-            passes: {},
-            offers: [],
-            stats: { matches: 0 },
-            settings: { screenShake: false },
-            everything: false,
+            ...rest,
+            stats: { matches: 0, wins: 0, kills: 0, mostKills: 0, best: 0, time: 0 },
         });
         expect(saves.at(-1)!.state).toEqual(account.state);
-        expect(account.state.at).toBeGreaterThan(0);
     });
 });
 
@@ -699,7 +687,8 @@ describe("two devices", () => {
             items: [...computer.items, owning("outfitJester")],
             passes: { [PASS]: { xp: 800, premium: false, claimed: ["f2", "f3"] } },
             stats: { matches: 4, wins: 1, kills: 30, mostKills: 11, best: 5, time: 1200 },
-            everything: false,
+            loadout: { ...loadouts.defaultLoadout(), outfit: "outfitJester" },
+            ledger: [{ amount: 500, balance: 1500, reason: "match", item: "", at: 200 }],
         });
         for (const both of [merged(phone, computer), merged(computer, phone)]) {
             expect(both.wallet).toEqual({ coins: 1500, aura: 700, bestAura: 700 });
@@ -710,27 +699,10 @@ describe("two devices", () => {
             expect([...both.passes[PASS].claimed].sort()).toEqual(["f2", "f3", "p1"]);
             expect(both.stats).toEqual({ matches: 9, wins: 1, kills: 30, mostKills: 11, best: 3, time: 1200 });
             // (what they have set last counts)
-            expect(both.everything).toBe(false);
+            expect(both.loadout.outfit).toBe("outfitJester");
             expect(both.settings).toEqual({ screenShake: false });
+            // (the history has to go with the coins)
+            expect(both.ledger[0].balance).toBe(1500);
         }
-    });
-
-    test("the other device's account comes over, or both come together", () => {
-        const other = newAccount(1);
-        Object.assign(other, { at: 50, stamp: "other", wallet: { coins: 77, aura: 0, bestAura: 0 } });
-        const account = open();
-        account.take(other, false);
-        expect(account.state).toMatchObject({ stamp: "other", wallet: { coins: 77 } });
-        expect(saves).toHaveLength(1);
-        expect(saves[0].news).toBe("device");
-
-        account.gift(1000);
-        account.state.items.push(owning(SKIN));
-        account.take({ ...other, wallet: { coins: 5000, aura: 3, bestAura: 3 } }, true);
-        expect(account.state.wallet).toEqual({ coins: 5000, aura: 3, bestAura: 3 });
-        expect(has(account, SKIN)).toBe(true);
-        // (that is a new one, which the other device has to get)
-        expect(account.state.stamp).not.toBe("other");
-        expect(saves.at(-1)).toMatchObject({ news: "device", state: { stamp: account.state.stamp } });
     });
 });

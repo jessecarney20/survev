@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import type { UpgradeWebSocket } from "hono/ws";
 import type { SiteInfoRes } from "../../../shared/types/api.ts";
+import { adRules } from "../../../shared/utils/ads.ts";
 import { Config } from "../config.ts";
 import { readBotSettings } from "../game/botSettings.ts";
 import { TeamMenu } from "../teamMenu.ts";
@@ -66,6 +67,8 @@ export class ApiServer {
 
     captchaEnabled = Config.captchaEnabled;
 
+    ads = adRules(Config.ads, (text) => this.logger.warn(text));
+
     constructor() {
         for (const region in Config.regions) {
             this.regions[region] = new Region(region);
@@ -93,6 +96,7 @@ export class ApiServer {
             captchaEnabled: this.captchaEnabled,
             watchMode: this.watchMode,
             clientTheme: this.clientTheme,
+            ads: this.ads,
         };
 
         for (const region in this.regions) {

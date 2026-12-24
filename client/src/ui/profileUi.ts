@@ -40,10 +40,11 @@ export class ProfileUi {
         });
         $(".account-stats-link").on("click", () => {
             this.waitOnLogin(() => {
-                if (offline) {
-                    this.accountWindow.show();
-                } else if (!this.account.loggedIn) {
+                if (!this.account.loggedIn) {
                     this.accountWindow.show({ reason: this.localization.translate("account-reason-stats") });
+                } else if (offline) {
+                    // (they are in there)
+                    this.accountWindow.show();
                 } else if (this.account.profile.usernameSet) {
                     const slug = this.account.profile.slug || "";
                     window.open(`/stats/?slug=${slug}`, "_blank");
@@ -62,9 +63,7 @@ export class ProfileUi {
             return false;
         });
 
-        const loginSupported = offline || (!SDK.isAnySDK && proxy.anyLoginSupported());
-
-        $(".account-block").toggle(loginSupported);
+        $(".account-block").toggle(!SDK.isAnySDK && proxy.anyLoginSupported());
     }
 
     onError(type: string, data?: string) {

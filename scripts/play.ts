@@ -84,6 +84,7 @@ function fingerprint(config: ReturnType<typeof getConfig>): string {
             regions: config.regions,
             proxies: config.proxies,
             passType: config.passType,
+            ads: config.ads.googleClient,
             keys: [
                 s.TURNSTILE_SITE_KEY,
                 s.AD_PREFIX,

@@ -4,7 +4,6 @@ import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import { bigPicture } from "../bigPictures.ts";
 import type { Camera } from "../camera.ts";
-import { device } from "../device.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import { BLASTS, SCORCH } from "./blastSheet.ts";

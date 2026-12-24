@@ -1,24 +1,30 @@
-import type { SavedAccount } from "../../../shared/types/offline.ts";
-import { Cloud } from "./cloud.ts";
+import type { SavedAccounts } from "../../../shared/types/offline.ts";
+import { Cloud, fromBefore } from "./cloud.ts";
 
 //
-// Keeps the player's account between two visits: in this browser, and online where that is
-// possible (cloud.ts). The account itself lives in the worker with the matches.
+// Keeps the players' accounts between two visits: in this browser, and online where that is
+// possible (cloud.ts). The accounts themselves live in the worker with the matches.
 //
 
-const KEY = "survev_offline_account";
+const KEY = "survev_accounts";
+/** (from the time when there was a single one without a name) */
+const OLD_KEY = "survev_offline_account";
+/** so long somebody who wants to sign in waits at most until it is known what is online */
+const PATIENCE = 8000;
 
 interface Kept {
-    account: SavedAccount;
+    accounts?: SavedAccounts;
     /** the stamp of what was online when the two were last the same */
     synced: string;
+    /** who is signed in here, "" for nobody */
+    who?: string;
 }
 
-/** what to do about the account that is online, seen from this device */
+/** what to do about what is online, seen from this device */
 export function compare(
-    here: SavedAccount | undefined,
+    here: SavedAccounts | undefined,
     synced: string,
-    there: SavedAccount | undefined,
+    there: SavedAccounts | undefined,
 ): "same" | "send" | "take" | "merge" {
     if (!there) return here && here.at > 0 ? "send" : "same";
     if (!here || here.at === 0) return "take";
@@ -28,9 +34,22 @@ export function compare(
     return here.stamp === synced ? "take" : "merge";
 }
 
+function remembered(): Kept {
+    try {
+        const read = (key: string) => JSON.parse(localStorage.getItem(key) ?? "null");
+        return read(KEY) as Kept | null ?? { accounts: fromBefore(read(OLD_KEY)?.account), synced: "" };
+    } catch {
+        // (blocked, or damaged)
+        return { synced: "" };
+    }
+}
+
 export class Keeper {
-    account: SavedAccount | undefined;
-    private synced = "";
+    accounts: SavedAccounts | undefined;
+    who: string | undefined;
+    /** all there is to know about what is online is known (or it takes too long) */
+    known: Promise<unknown> = Promise.resolve();
+    private synced: string;
     /** (what this page has sent may come back while there is something newer already) */
     private readonly sent = new Set<string>();
     private inBrowser = true;
@@ -39,20 +58,14 @@ export class Keeper {
     onChange = () => {};
 
     constructor(
-        /** the account online is another one: over to the worker */
-        private readonly arrived: (account: SavedAccount, merge: boolean) => void,
+        /** what is online is something else: over to the worker */
+        private readonly arrived: (accounts: SavedAccounts, merge: boolean) => void,
     ) {
-        try {
-            const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as Kept | null;
-            this.account = kept?.account;
-            this.synced = kept?.synced ?? "";
-        } catch {
-            // (blocked, or damaged)
-        }
+        ({ accounts: this.accounts, synced: this.synced, who: this.who } = remembered());
         this.cloud = new Cloud(
             (there) => this.found(there),
-            (account) => {
-                this.synced = account.stamp;
+            (accounts) => {
+                this.synced = accounts.stamp;
                 this.store();
                 this.onChange();
             },
@@ -65,29 +78,30 @@ export class Keeper {
     }
 
     start() {
-        void this.cloud.open();
+        this.known = Promise.race([this.cloud.open(), new Promise((done) => setTimeout(done, PATIENCE))]);
         window.addEventListener("pagehide", () => this.cloud.flush());
         document.addEventListener("visibilitychange", () => document.hidden && this.cloud.flush());
     }
 
-    /** the worker says that it has changed */
-    keep(account: SavedAccount) {
-        this.account = account;
+    /** the worker says that something has changed */
+    keep(accounts: SavedAccounts, who: string) {
+        this.accounts = accounts;
+        this.who = who;
         this.store();
         this.send();
     }
 
     private send() {
-        const { account } = this;
-        if (!account || account.stamp === this.synced) return;
-        this.sent.add(account.stamp);
-        this.cloud.save(account);
+        const { accounts } = this;
+        if (!accounts || accounts.stamp === this.synced) return;
+        this.sent.add(accounts.stamp);
+        this.cloud.save(accounts);
     }
 
     private store() {
         const was = this.inBrowser;
         try {
-            const kept = { account: this.account, synced: this.synced };
+            const kept: Kept = { accounts: this.accounts, synced: this.synced, who: this.who };
             localStorage.setItem(KEY, JSON.stringify(kept));
             this.inBrowser = true;
         } catch {
@@ -96,11 +110,11 @@ export class Keeper {
         if (was !== this.inBrowser) this.onChange();
     }
 
-    private found(there: SavedAccount | undefined) {
+    private found(there: SavedAccounts | undefined) {
         this.onChange();
         // (something this page has written itself)
         if (there && this.sent.has(there.stamp)) return;
-        const todo = compare(this.account, this.synced, there);
+        const todo = compare(this.accounts, this.synced, there);
         if (there && todo !== "send") this.synced = there.stamp;
         if (todo === "send") this.send();
         else if (there && todo !== "same") this.arrived(there, todo === "merge");

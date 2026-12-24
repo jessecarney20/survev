@@ -68,11 +68,37 @@ export function passwordProblem(password: string, name: string): PasswordProblem
     return undefined;
 }
 
+/** the name somebody signs in with: neither capitals nor spare spaces matter */
+export function loginName(name: string): string {
+    return name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+//
+// The recovery code: accounts have no email, so this is the only way back in
+// for somebody who forgot their password.
+//
+
+// (no I, L, O or U: they are too easy to misread)
+const CODE_LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+/** 80 random bits, like 7K2M-XQ4T-9BDA-HW3E */
+export function recoveryCode(random: Uint8Array): string {
+    const letters = [...random.subarray(0, 16)].map((b) => CODE_LETTERS[b & 31]);
+    return letters.join("").replace(/(.{4})(?=.)/g, "$1-");
+}
+
+/** what counts of a code, however somebody types it */
+export function plainCode(code: string): string {
+    return code.toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "");
+}
+
 export type SignUpError =
     | "name_short"
     | "name_invalid"
     | "name_taken"
     | "closed"
+    /** (a browser without a server keeps only so many) */
+    | "too_many"
     | "busy"
     | "rate_limited"
     | PasswordProblem;
@@ -80,6 +106,10 @@ export type SignUpError =
 export type SignUpResponse =
     | { success: true; recoveryCode: string }
     | { success?: false; error: SignUpError };
+
+export type SignInResponse =
+    | { success: true }
+    | { success?: false; error: "invalid_login" | "busy" | "rate_limited" };
 
 export type RecoverResponse =
     | { success: true; recoveryCode: string }

@@ -11,6 +11,8 @@ import type {
 } from "../../shared/types/api.ts";
 import { math } from "../../shared/utils/math.ts";
 import { Account } from "./account.ts";
+import type { AdBreaks } from "./ads/adBreaks.ts";
+import { createAds } from "./ads/ads.ts";
 import { Ambiance } from "./ambiance.ts";
 import { api } from "./api.ts";
 import { AudioManager } from "./audioManager.ts";
@@ -34,6 +36,7 @@ import { SettingsSync } from "./settingsSync.ts";
 import { SiteInfo } from "./siteInfo.ts";
 import { Soundtrack } from "./soundtrack.ts";
 import { AccountWindow } from "./ui/accountWindow.ts";
+import { openGuide } from "./ui/guide.ts";
 import { LoadoutMenu } from "./ui/loadoutMenu.ts";
 import { Localization } from "./ui/localization.ts";
 import { MarketWindow } from "./ui/marketWindow.ts";
@@ -41,6 +44,7 @@ import Menu from "./ui/menu.ts";
 import { MenuModal } from "./ui/menuModal.ts";
 import { ModePicker } from "./ui/modePicker.ts";
 import { LoadoutDisplay } from "./ui/opponentDisplay.ts";
+import { ownerMenu } from "./ui/ownerMenu.ts";
 import { PassCard } from "./ui/passCard.ts";
 import { PassScreen } from "./ui/passScreen.ts";
 import { ProfileUi } from "./ui/profileUi.ts";
@@ -137,6 +141,10 @@ export class Application {
     /** how much of the map's pictures is here while a play button waits for them */
     picturesLoaded = 1;
     private gettingReady = 0;
+    ads: AdBreaks;
+    /** when this match began for them; 0: in none, or it is counted already */
+    joinedAt = 0;
+
     findGameAttempts = 0;
     findGameTime = 0;
     pauseTime = 0;
@@ -154,6 +162,9 @@ export class Application {
     constructor() {
         this.account = new Account(this.config);
         this.settingsSync = new SettingsSync(this.config, this.account, () => this.showSettings());
+        this.config.addModifiedListener((key) => {
+            if (key === "playerName") this.nameInput.val(this.config.get("playerName")!);
+        });
         this.accountWindow = new AccountWindow(this.account, this.localization, this.settingsSync);
         this.loadoutMenu = new LoadoutMenu(this.account, this.localization);
         this.profileUi = new ProfileUi(
@@ -183,6 +194,7 @@ export class Application {
             () => this.passScreen.show(),
             () => signIn(this.localization.translate("account-reason-pass")),
         );
+        this.passScreen.sparesAds = () => !!this.siteInfo.info.ads;
         // on the results screen: "make an account and keep them"
         Rewards.onKeep = () => setTimeout(() => this.showWallet(), 300);
         this.modePicker = new ModePicker(this.config, this.localization, () => this.getReady());
@@ -197,6 +209,34 @@ export class Application {
             this.onTeamMenuJoinGame.bind(this),
             this.onTeamMenuLeave.bind(this),
         );
+
+        // (the game's own ads lead somewhere: out of the match, if they are still in one)
+        const from = (open: (ad: string) => void) => (ad: string) => {
+            if (this.game?.initialized) this.game.m_uiManager.quitGame();
+            open(ad);
+        };
+        this.ads = createAds({
+            config: this.config,
+            siteInfo: this.siteInfo,
+            account: this.account,
+            localization: this.localization,
+            audioManager: this.audioManager,
+            inTeam: () => this.teamMenu.active,
+            places: () => ({
+                ...(!SDK.isAnySDK && proxy.anyLoginSupported()
+                    ? {
+                        ...(PASS_TYPE ? { pass: from(() => this.passScreen.show()) } : {}),
+                        aura: from(() => this.loadoutMenu.show("aura")),
+                        market: from(() => market.show()),
+                    }
+                    : {}),
+                ...(this.siteInfo.info.watchMode ? { watch: from(() => this.tryQuickStartGame(WATCH_MODE)) } : {}),
+                guide: from((ad) => openGuide("island", ad)),
+            }),
+        });
+
+        ownerMenu.showAd = () => void this.ads.showOne();
+        this.account.addEventListener("request", ({ ownerKey }) => ownerMenu.onAccount(ownerKey));
 
         const onLoadComplete = () => {
             this.config.load(() => {
@@ -245,7 +285,7 @@ export class Application {
 
             this.playBtn.on("click", () => {
                 SDK.requestMidGameAd(() => {
-                    this.tryQuickStartGame(this.modePicker.mode);
+                    this.ads.between(() => this.tryQuickStartGame(this.modePicker.mode));
                 });
             });
             this.watchBtn.on("click", () => {
@@ -343,7 +383,7 @@ export class Application {
             });
 
             // the news are there by default where nobody can have an account, and so no battle pass
-            if (!SDK.isAnySDK && (offline || proxy.anyLoginSupported()) && PASS_TYPE) {
+            if (!SDK.isAnySDK && proxy.anyLoginSupported() && PASS_TYPE) {
                 $("#news-wrapper").hide();
                 $("#pass-wrapper").show();
                 this.newsDisplayed = false;
@@ -445,8 +485,18 @@ export class Application {
                 this.ambience.onGameStart();
                 this.soundtrack.reset();
                 watchWipe.open();
+                this.joinedAt = performance.now();
+                this.ads.prepare();
+            };
+            // (watching costs nothing)
+            const matchOver = () => {
+                if (this.joinedAt && !this.game!.m_watchNext) {
+                    this.ads.matchOver((performance.now() - this.joinedAt) / 1000);
+                }
+                this.joinedAt = 0;
             };
             const onQuit = (errMsg?: GameWsDisconnectReason, toNextMatch = false) => {
+                matchOver();
                 if (this.game!.m_updatePass) {
                     setTimeout(
                         () => this.account.loggedIn && this.account.getPass(true),
@@ -500,6 +550,10 @@ export class Application {
                     watchWipe.close();
                     watchWipe.title(this.localization.translate("watch-next-match"));
                     setTimeout(() => toNextMatch(this.modePicker.mode), WIPE_TIME);
+                },
+                (go) => {
+                    matchOver();
+                    this.ads.between(go);
                 },
             );
             this.loadoutDisplay = new LoadoutDisplay(

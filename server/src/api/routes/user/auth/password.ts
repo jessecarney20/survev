@@ -3,9 +3,9 @@ import { type Context, Hono } from "hono";
 import { setCookie } from "hono/cookie";
 import { createHash, timingSafeEqual } from "node:crypto";
 import z from "zod";
-import { RawGameObjectDefs } from "../../../../../../shared/defs/gameObjectDefs.ts";
 import {
     AccountRules,
+    loginName,
     passwordProblem,
     type RecoverResponse,
     settingsSchema,
@@ -37,7 +37,6 @@ import {
     generateId,
     isReservedName,
     isUniqueViolation,
-    loginName,
     sanitizeSlug,
     setSessionTokenCookie,
 } from "./authUtils.ts";
@@ -50,13 +49,6 @@ import {
 
 export const PasswordRouter = new Hono();
 
-/** every cosmetic the loadout menu can use */
-const COSMETIC_TYPES = new Set(["outfit", "melee", "heal_effect", "boost_effect", "emote", "crosshair"]);
-
-function allCosmetics() {
-    return Object.keys(RawGameObjectDefs).filter((type) => COSMETIC_TYPES.has(RawGameObjectDefs[type].type));
-}
-
 function sameText(a: string, b: string) {
     const ha = createHash("sha256").update(a).digest();
     const hb = createHash("sha256").update(b).digest();
@@ -65,7 +57,7 @@ function sameText(a: string, b: string) {
 
 export async function unlockAllItems(userId: string) {
     const now = Date.now();
-    const items = allCosmetics().map((type) => ({
+    const items = loadout.allCosmetics().map((type) => ({
         userId,
         type,
         source: "unlock_all",

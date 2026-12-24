@@ -1,9 +1,9 @@
 import $ from "jquery";
 import {
     AccountRules,
-    type PasswordProblem,
     passwordProblem,
     type RecoverResponse,
+    type SignInResponse,
     type SignUpResponse,
 } from "../../../shared/types/account.ts";
 import type { Account } from "../account.ts";
@@ -19,8 +19,8 @@ import { thousands } from "./rewards.ts";
 //
 // Everything about the player's account in one window, the same on computers and phones:
 // making one, signing in, getting back in with the recovery code, and once signed in
-// the name, the password, the statistics and the way out. (Without a server there is one
-// account, which needs no password: it only shows how far they have come.)
+// the name, the password, the statistics and the way out. (Without a server the accounts
+// are kept by the page itself, and the statistics have no page of their own.)
 //
 
 type View =
@@ -97,7 +97,7 @@ export class AccountWindow {
     /** opens it where the player is: signed in or not */
     show(opts: { reason?: string; view?: View } = {}) {
         this.reason = opts.reason ?? "";
-        const been = !!this.account.config.get("profile")?.slug;
+        const been = !!this.account.config.get("profile");
         const first: View = this.account.loggedIn
             ? "home"
             : proxy.signUpOpen() && !been
@@ -302,6 +302,39 @@ export class AccountWindow {
     // Before signing in
     //
 
+    /** what became of it: nothing if they are in */
+    private async trySignIn(username: string, password: string) {
+        const res = await this.post<SignInResponse>("/api/auth/password", { username, password });
+        if (!res.success) return res.error || "failed";
+        this.enter();
+    }
+
+    private async trySignUp(username: string, password: string) {
+        const settings = this.sync.collect();
+        const res = await this.post<SignUpResponse>("/api/auth/password/signup", {
+            username,
+            password,
+            // what they set up before they had an account comes along
+            // (and whoever had no name in matches gets this one)
+            settings: { ...settings, playerName: settings.playerName || username },
+            loadout: this.account.loadout,
+        });
+        if (!res.success) return res.error || "failed";
+        this.enter(res.recoveryCode);
+    }
+
+    /** what it is good for. (Without a server: and where it is kept) */
+    private reasons() {
+        const reasons = this.lines(offline ? "account-why-here" : "account-why-1", "account-why-2", "account-why-3");
+        if (offline) reasons.find("li").eq(1).attr("data-kept", "");
+        return reasons;
+    }
+
+    /** (without a server) nobody should type in another account of theirs */
+    private onlyHere(key: string) {
+        return offline ? $("<p/>", { class: "account-only", text: this.t(key) }) : $();
+    }
+
     private createView() {
         const name = this.nameField((this.account.config.get("playerName") || "").slice(0, AccountRules.maxName));
         name.input.attr("maxlength", AccountRules.maxName);
@@ -310,21 +343,14 @@ export class AccountWindow {
             const username = String(name.input.val()).trim();
             const pass = String(password.input.val());
             if (username.length < AccountRules.minName) return "name_short";
-            const problem: PasswordProblem | undefined = passwordProblem(pass, username);
-            if (problem) return problem;
-            const settings = this.sync.collect();
-            const res = await this.post<SignUpResponse>("/api/auth/password/signup", {
-                username,
-                password: pass,
-                // what they set up before they had an account comes along
-                // (and whoever had no name in matches gets this one)
-                settings: { ...settings, playerName: settings.playerName || username },
-                loadout: this.account.loadout,
-            });
-            if (!res.success) return res.error || "failed";
-            this.enter(res.recoveryCode);
+            if (!pass) return "empty";
+            const problem = passwordProblem(pass, username) ?? await this.trySignUp(username, pass);
+            // (do they have an account already, and are only in the wrong place?)
+            const maybe = !!problem && /^(name_taken|password)/.test(problem);
+            return maybe && !await this.trySignIn(username, pass) ? undefined : problem;
         });
-        this.body.append(form, this.lines("account-why-1", "account-why-2", "account-why-3"), this.otherWays());
+        this.body.append(form, this.reasons(), this.onlyHere("account-only-new"), this.otherWays());
+        this.showSaved();
     }
 
     private signinView() {
@@ -335,15 +361,13 @@ export class AccountWindow {
         const name = this.nameField();
         const password = this.oldPasswordField();
         const form = this.form([name, password], "account-signin", async () => {
-            const body = { username: String(name.input.val()), password: String(password.input.val()) };
-            if (!body.username.trim() || !body.password) return "empty";
-            const res = await this.post<{ success?: boolean; error?: string }>("/api/auth/password", body);
-            if (!res.success) return res.error || "failed";
-            this.enter();
+            const username = String(name.input.val());
+            const pass = String(password.input.val());
+            return username.trim() && pass ? await this.trySignIn(username, pass) : "empty";
         });
         const forgot = $("<button/>", { type: "button", class: "account-link-button", text: this.t("account-forgot") })
             .on("click", () => this.open("recover"));
-        this.body.append(form, forgot, this.otherWays());
+        this.body.append(form, forgot, this.onlyHere("account-only-in"), this.otherWays());
     }
 
     private recoverView() {
@@ -436,16 +460,11 @@ export class AccountWindow {
             button.on("click", onClick);
             list.append(button);
         };
-        if (offline) {
-            entry("index-reset-stats", () => this.open("reset"));
-            entry("account-start-over", () => this.open("delete"), { cls: "danger" });
-            this.body.append(card, this.statTiles(), list);
-            this.showSaved();
-            return;
+        if (!offline) {
+            entry("index-my-stats", () => {
+                window.open(`/stats/?slug=${profile.slug || ""}`, "_blank");
+            });
         }
-        entry("index-my-stats", () => {
-            window.open(`/stats/?slug=${profile.slug || ""}`, "_blank");
-        });
         const days = Math.ceil(Math.max(0, profile.usernameChangeTime) / (24 * 60 * 60 * 1000));
         entry("index-change-account-name", () => this.open("name"), {
             off: days > 0,
@@ -459,13 +478,14 @@ export class AccountWindow {
         entry("index-delete-account", () => this.open("delete"), { cls: "danger" });
         this.body.append(
             card,
+            offline ? this.statTiles() : $(),
             list,
             $("<button/>", { type: "button", class: "account-button", text: this.t("index-log-out") }).on(
                 "click",
                 async () => {
                     // (what was changed in the last second goes along first)
                     await this.sync.flush();
-                    this.account.logout();
+                    this.account.logout(() => this.open("signin"));
                 },
             ),
         );
@@ -474,7 +494,7 @@ export class AccountWindow {
 
     private showSaved() {
         const where = kept();
-        const line = this.body.find(".account-saved");
+        const line = this.body.find(".account-saved, [data-kept]");
         if (offline) {
             line.text(this.t(`account-kept-${where}`)).attr("data-status", where === "nowhere" ? "failed" : "");
         } else line.text(this.t(`account-sync-${this.sync.status}`)).attr("data-status", this.sync.status);
@@ -512,7 +532,12 @@ export class AccountWindow {
                     resolve(err && `name_${err}`);
                 });
             }));
-        this.body.append($("<p/>", { class: "account-text", text: this.t("account-name-text") }), form);
+        const text = [
+            this.t(offline ? "account-name-here" : "account-name-text"),
+            // (not with Google or Discord, or if it is in the server's settings)
+            ...(this.account.profile.hasPassword ? [this.t("account-name-login")] : []),
+        ].join(" ");
+        this.body.append($("<p/>", { class: "account-text", text }), form);
     }
 
     private passwordView() {
@@ -528,7 +553,8 @@ export class AccountWindow {
             if (!res.success) return res.error || "failed";
             this.open("home");
         });
-        this.body.append($("<p/>", { class: "account-text", text: this.t("account-password-text") }), form);
+        const text = this.t(offline ? "account-password-here" : "account-password-text");
+        this.body.append($("<p/>", { class: "account-text", text }), form);
     }
 
     private newcodeView() {
@@ -562,16 +588,8 @@ export class AccountWindow {
     }
 
     private deleteView() {
-        if (offline) {
-            this.root.find("h2").text(this.t("account-start-over"));
-            this.confirmView("account-over-text", "NEW", "account-start-over", () => {
-                this.account.deleteAccount();
-                this.open("home");
-            });
-            return;
-        }
         this.confirmView("account-delete-text", "DELETE", "index-delete-account", () => {
-            this.account.deleteAccount();
+            this.account.deleteAccount(() => this.open("create"));
         });
     }
 }

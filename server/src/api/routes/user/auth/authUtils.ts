@@ -4,6 +4,7 @@ import type { Context } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import slugify from "slugify";
 import { UnlockDefs } from "../../../../../../shared/defs/gameObjects/unlockDefs.ts";
+import { loginName } from "../../../../../../shared/types/account.ts";
 import { util } from "../../../../../../shared/utils/util.ts";
 import { Config } from "../../../../config.ts";
 import { checkForBadWords } from "../../../../utils/badWords.ts";
@@ -164,11 +165,6 @@ export async function createNewUser(payload: UsersTableInsert, more?: (tx: Trans
 
         await more?.(tx);
     });
-}
-
-/** the name somebody signs in with: neither capitals nor spare spaces matter */
-export function loginName(name: string) {
-    return name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 /** the accounts in the config keep their names, even before they sign in for the first time */

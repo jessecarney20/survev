@@ -44,6 +44,17 @@ export function getConfig(isProduction: boolean, dir: string) {
             currency: "usd",
             testCheckout: false,
         },
+        ads: {
+            enabled: true,
+            freeMatches: 1,
+            secondsBetween: 120,
+            skipAfter: 5,
+            googleClient: "",
+            googleTest: true,
+            forChildren: false,
+            own: [],
+            house: true,
+        },
         gameTps: 100,
         netSyncTps: 33,
         logging: {

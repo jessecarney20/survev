@@ -25,8 +25,8 @@ export type ProfileResponse =
         wallet: Wallet;
         /** how many of their offers in the market found a buyer since they last looked */
         sold: number;
-        /** (without a server: they can wear all there is, to try it, whether it is theirs or not) */
-        everything?: boolean;
+        /** (without a server, for the owner's account: it opens the owner menu of their own match) */
+        ownerKey?: string;
     };
 
 export type UsernameResponse =

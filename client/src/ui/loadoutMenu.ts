@@ -15,7 +15,6 @@ import type { Account } from "../account.ts";
 import { crosshair } from "../crosshair.ts";
 import { device } from "../device.ts";
 import { helpers } from "../helpers.ts";
-import { trialItems } from "../offline/items.ts";
 import { SDK } from "../sdk/sdk.ts";
 import { wallet } from "../wallet.ts";
 import type { Localization } from "./localization.ts";
@@ -42,7 +41,6 @@ interface SortableItem {
     timeAcquired: number;
     source?: string;
     locked?: string;
-    trial?: boolean;
 }
 
 function itemSort(sortFn: (a: SortableItem, b: SortableItem) => number) {
@@ -50,9 +48,8 @@ function itemSort(sortFn: (a: SortableItem, b: SortableItem) => number) {
         const rarityA = (GameObjectDefs.typeToDef(a.type) as LoadoutItemDef).rarity || Rarity.Stock;
         const rarityB = (GameObjectDefs.typeToDef(b.type) as LoadoutItemDef).rarity || Rarity.Stock;
         // What is not theirs comes last, and the plain things last of all
-        const notMine = (item: SortableItem) => !!item.locked || !!item.trial || item.source === "trial";
-        if (notMine(a) !== notMine(b)) return notMine(a) ? 1 : -1;
-        if (notMine(a) && (rarityA == Rarity.Stock) !== (rarityB == Rarity.Stock)) {
+        if (!a.locked !== !b.locked) return a.locked ? 1 : -1;
+        if (a.locked && (rarityA == Rarity.Stock) !== (rarityB == Rarity.Stock)) {
             return rarityA == Rarity.Stock ? 1 : -1;
         }
         // Always put stock items at the front of the list;
@@ -127,8 +124,6 @@ interface ItemInfo {
     outerDiv: JQuery<HTMLElement> | null;
     /** they do not have it yet: how to get it */
     locked?: string;
-    /** (without a server) it is not theirs yet, but they can wear it */
-    trial?: boolean;
 }
 
 // use itemInfo?
@@ -151,8 +146,6 @@ export class LoadoutMenu {
     loadout = loadout.defaultLoadout();
     /** what the account has said last */
     private received: Loadout | undefined;
-    /** (without a server) the switch that unlocks everything */
-    private readonly trial = $("#loadout-trial");
     localPendingConfirm: Item[] = [];
     localConfirmed: Item[] = [];
     confirmingItems = false;
@@ -284,11 +277,6 @@ export class LoadoutMenu {
                 return;
             }
             this.confirmNextItem();
-        });
-        this.trial.on("click", () => {
-            this.received = undefined;
-            // (what they have just chosen comes along, as far as it is still allowed)
-            void this.account.setEverything(!this.account.everything, this.loadout);
         });
         account.addEventListener("request", this.onRequest.bind(this));
         account.addEventListener("loadout", this.onLoadout.bind(this));
@@ -500,9 +488,7 @@ export class LoadoutMenu {
     }
 
     onItems(items: Item[]) {
-        const { everything } = this.account;
-        this.items = loadout.getUserAvailableItems(everything ? [...items, ...trialItems(items)] : items);
-        this.trial.attr("aria-checked", String(everything));
+        this.items = loadout.getUserAvailableItems(items);
         for (let i = 0; i < this.items.length; i++) {
             const item = this.items[i];
             if (
@@ -827,16 +813,10 @@ export class LoadoutMenu {
             subcat: selectedItem.subcat,
         };
         this.takeOff();
-        const { trial, type } = selectedItem as ItemInfo;
         const source = this.localization.translate(`loadout-${selectedItem.displaySource}`)
             || this.localization.translate(`${selectedItem.displaySource}`)
             || this.selectedItem.displaySource;
-        this.describe(
-            selectedItem,
-            trial ? this.howToKeep(type) : `${this.localization.translate("loadout-acquired")}: ${source}`,
-        );
-        // (phones only have room for this line when it matters)
-        this.modalCustomize.toggleClass("modal-customize-trying", !!trial);
+        this.describe(selectedItem, `${this.localization.translate("loadout-acquired")}: ${source}`);
 
         if (this.selectedItem.loadoutType == "emote") {
             this.highlightedSlots.css({
@@ -924,12 +904,6 @@ export class LoadoutMenu {
         this.triedOn = false;
         this.modalCustomize.removeClass("modal-customize-trying");
         if (this.loadoutDisplay?.initialized) this.loadoutDisplay.setLoadout(this.loadout);
-    }
-
-    /** they wear it, but only to try it */
-    private howToKeep(type: string) {
-        const text = this.localization.translate("loadout-trial");
-        return AuraRanks.some((r) => r.item === type) || isTradable(type) ? `${text} ${this.howToGet(type)}` : text;
     }
 
     /** what it takes to get something */
@@ -1125,14 +1099,11 @@ export class LoadoutMenu {
                 subcat: (objDef as EmoteDef).category,
                 outerDiv: null,
                 locked: isLocked ? this.howToGet(item.type) : undefined,
-                trial: item.source === "trial",
             };
 
             // Create div for emote customization list
             const outerDiv = $("<div/>", {
-                class: `customize-list-item customize-list-item-${isLocked ? "locked" : "unlocked"}${
-                    itemInfo.trial ? " customize-list-item-trial" : ""
-                }`,
+                class: `customize-list-item customize-list-item-${isLocked ? "locked" : "unlocked"}`,
                 "data-idx": i,
             });
 

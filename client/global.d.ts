@@ -31,6 +31,8 @@ declare global {
             ready(): void;
             /** where the player's progress is safe */
             kept(): "online" | "browser" | "nowhere";
+            /** somebody is signed in, as far as the page knows */
+            signedIn(): boolean;
             /** they will play this one next: its place in the list of modes */
             prepare(mode: number): void;
         };

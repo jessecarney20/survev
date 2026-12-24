@@ -135,7 +135,8 @@ const defaultConfig = {
     /** what matches paid while nobody was signed in (wallet.ts) */
     rewards: [] as GuestReward[],
 
-    prerollGamesPlayed: 0,
+    /** ads between matches (ads/): how many matches this device has seen, and whose turn it is */
+    ads: { matches: 0, turn: 0 },
     lastNewsTimestamp: 0,
     /** hints for new players (hints.ts), and what this one knows already */
     hints: true,

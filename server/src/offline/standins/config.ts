@@ -12,8 +12,10 @@ export const Config = {
     logging: { logDate: false, infoLogs: false, debugLogs: false, warnLogs: true, errorLogs: true },
     uniqueInGameNames: false,
     rateLimitsEnabled: false,
-    // (the start scripts' key: it opens nothing but the menu of your own match)
+    // (the start scripts' key and account, not those of whoever puts this together: they open
+    // nothing but what is in the visitor's own browser anyway)
     secrets: { SURVEV_OWNER_KEY: "admin123" },
+    localAccounts: [{ username: "admin", password: "admin123", unlockAll: true }],
     botLobbies: { enabled: true, botCount: 50, difficulty: "easy" },
     debug: { spawnMode: "default", allowBots: false, allowEditMsg: false, allowMockAccount: false },
     defaultItems: {},

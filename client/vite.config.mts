@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, PluginOption, type ServerOptions } from "vite";
 import { getConfig } from "../config.ts";
 import pkgJson from "../package.json" with { type: "json" };
 import { GIT_VERSION } from "../server/src/utils/gitRevision.ts";
+import { adsTxt } from "../shared/utils/ads.ts";
 import { stripBlockPlugin } from "../shared/utils/stripBlockPlugin.ts";
 import { atlasBuilderPlugin } from "./atlas-builder/vitePlugin.ts";
 import { codefendPlugin } from "./vite-plugins/codefendPlugin.ts";
@@ -34,6 +35,16 @@ export default defineConfig(({ mode }) => {
         ...atlasBuilderPlugin(mode === "production"),
         svgoPlugin(),
     ];
+
+    const sellers = adsTxt(Config.ads.googleClient);
+    if (sellers) {
+        plugins.push({
+            name: "ads-txt",
+            generateBundle() {
+                this.emitFile({ type: "asset", fileName: "ads.txt", source: sellers });
+            },
+        });
+    }
 
     if (!isDev) {
         plugins.push(codefendPlugin());

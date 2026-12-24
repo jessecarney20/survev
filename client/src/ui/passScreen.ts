@@ -103,6 +103,9 @@ export class PassScreen {
         }
     }
 
+    /** whether there are ads here that the pass takes away */
+    sparesAds = () => false;
+
     private t(key: string, ...sub: Array<string | number>) {
         let text = this.localization.translate(key);
         sub.forEach((s, i) => text = text.replace(`{${i}}`, String(s)));
@@ -518,6 +521,7 @@ export class PassScreen {
             this.t("pass-buy-only", only.length),
             this.t("pass-buy-coins", thousands(money)),
             waiting > 0 ? this.t("pass-buy-now", waiting) : this.t("pass-buy-any"),
+            ...(this.sparesAds() ? [this.t("pass-buy-ads")] : []),
             this.t("pass-buy-once"),
         ];
         const error = $("<p/>", { class: "pass-failed" });

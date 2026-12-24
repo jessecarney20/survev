@@ -3,17 +3,18 @@ import * as net from "../../../shared/net/net.ts";
 import type { GameWsDisconnectReason } from "../../../shared/types/api.ts";
 import type { FromMatch, OfflineMatch, ToMatch } from "../../../shared/types/offline.ts";
 import type { MatchDeeds } from "../../../shared/utils/aura.ts";
+import type { Loadout } from "../../../shared/utils/loadout.ts";
 import { Config } from "../config.ts";
 import type { MatchReward } from "../game/auraTracker.ts";
 import type { Client } from "../game/client.ts";
 import { Game } from "../game/game.ts";
 import { ClientSocket } from "../game/socket.ts";
-import { LocalAccount } from "./account.ts";
+import { LocalAccounts } from "./accounts.ts";
 
 //
 // Runs matches for the version without a server. It does what gameProcess.ts does
 // for a real one, but its only player sits in the same browser: messages take the
-// place of the network, and what they earn goes to the account in here (account.ts).
+// place of the network, and what they earn goes to their account in here (accounts.ts).
 //
 
 type Post = (msg: FromMatch, transfer?: ArrayBuffer[]) => void;
@@ -57,27 +58,31 @@ const same = (a: OfflineMatch, b: OfflineMatch) =>
 
 let made = 0;
 
-/** whose account it is: there is only one */
-const YOU = "you";
-
-/** a match that pays into the account */
+/** a match that pays into the account of whoever is signed in */
 class LocalGame extends Game {
     override paysRewards = true;
 
-    constructor(want: OfflineMatch, private readonly account: () => LocalAccount) {
+    constructor(want: OfflineMatch, private readonly accounts: () => LocalAccounts) {
         super(`offline-${++made}`, { ...want });
     }
 
+    /** (they may have signed out while the match went on) */
+    private account(userId: string) {
+        const { current } = this.accounts();
+        return current?.state.id === userId ? current : undefined;
+    }
+
     override sendReward(reward: MatchReward, deeds: MatchDeeds) {
-        if (reward.userId === YOU) this.account().reward(reward, deeds);
+        if (reward.userId) this.account(reward.userId)?.reward(reward, deeds);
+        else this.accounts().guestEarned(reward);
     }
 
     override sendQuestProgress(userId: string, progress: Array<{ id: string; delta: number }>) {
-        if (userId === YOU) this.account().questProgress(progress);
+        this.account(userId)?.questProgress(progress);
     }
 
     override giveCoins(userId: string, coins: number) {
-        if (userId === YOU) this.account().gift(coins);
+        this.account(userId)?.gift(coins);
     }
 }
 
@@ -90,7 +95,7 @@ export class OfflineHost {
     /** the next match, made while nobody has to wait for it. Its clock stands still */
     spare?: { want: OfflineMatch; match: Game };
     paused = false;
-    account!: LocalAccount;
+    accounts!: LocalAccounts;
 
     private readonly sockets = new Map<number, { socket: PageSocket; match: Game }>();
     private lastWant: OfflineMatch = { mapName: "prismfall", teamMode: TeamMode.Solo, watch: false };
@@ -105,27 +110,20 @@ export class OfflineHost {
                 Config.botLobbies.botCount = msg.bots.botCount;
                 Config.botLobbies.enabled = msg.bots.botCount > 0;
                 Config.botLobbies.difficulty = msg.bots.difficulty;
-                this.account = new LocalAccount(
-                    msg.account,
-                    msg.loadout,
-                    (account, news) => this.post({ op: "account", account, news }),
+                this.accounts = new LocalAccounts(
+                    msg.accounts,
+                    msg.who,
+                    (accounts, who, news) => this.post({ op: "accounts", accounts, who, news }),
                 );
                 this.lastWant = msg.first;
                 this.run();
                 this.prepare();
                 break;
-            case "ask": {
-                let body: unknown;
-                try {
-                    body = this.account.answer(msg.path, msg.body);
-                } catch (err) {
-                    console.error(msg.path, err);
-                }
-                this.post({ op: "answer", ask: msg.ask, body });
+            case "ask":
+                void this.ask(msg.ask, msg.path, msg.body);
                 break;
-            }
-            case "account":
-                this.account.take(msg.account, msg.merge);
+            case "accounts":
+                this.accounts.take(msg.accounts, msg.merge);
                 break;
             case "find":
                 this.find(msg.ask, msg.want);
@@ -169,6 +167,15 @@ export class OfflineHost {
         }
     }
 
+    private async ask(ask: number, path: string, body: unknown) {
+        try {
+            this.post({ op: "answer", ask, ...await this.accounts.answer(path, body) });
+        } catch (err) {
+            console.error(path, err);
+            this.post({ op: "answer", ask, status: 500, body: {} });
+        }
+    }
+
     private find(ask: number, want: OfflineMatch) {
         this.lastWant = want;
         // one match at a time: the page has only one screen
@@ -182,14 +189,16 @@ export class OfflineHost {
         if (want.watch) {
             match.addWatchTokens([token]);
         } else {
-            const quests = this.account.questTypes();
-            match.addJoinTokens([{ joinToken: token, userId: YOU, ip: "127.0.0.1", quests }], true);
+            const { current } = this.accounts;
+            const quests = current?.questTypes() ?? [];
+            const userId = current?.state.id ?? null;
+            match.addJoinTokens([{ joinToken: token, userId, ip: "127.0.0.1", quests }], true);
         }
         this.post({ op: "found", ask, match: match.id, token });
     }
 
     private make(want: OfflineMatch): Game {
-        return new LocalGame(want, () => this.account);
+        return new LocalGame(want, () => this.accounts);
     }
 
     /** has a match ready for the next press on Play (drawing up a map takes a moment) */
@@ -214,7 +223,7 @@ export class OfflineHost {
         this.timers = this.paused ? [] : [
             setInterval(() => this.update(), 1000 / Config.gameTps),
             setInterval(() => this.netSync(), 1000 / Config.netSyncTps),
-            setInterval(() => this.account.tick(), MARKET_MS),
+            setInterval(() => this.accounts.current?.tick(), MARKET_MS),
         ];
     }
 
@@ -231,8 +240,7 @@ export class OfflineHost {
             const token = match.joinTokens.get(join.joinToken);
             // (the crosshair and the icon next to the name are the page's own business)
             if (token?.type !== "join") return;
-            const worn = this.account.wear({ ...this.account.state.loadout, ...join.loadout });
-            token.data.loadout = worn;
+            token.data.loadout = this.accounts.wear(join.loadout as Loadout);
         } catch {
             // (the match turns away what it cannot read)
         }

@@ -436,6 +436,9 @@ class WebAudioEngine {
     // Global state
     volume = 1.0;
     volumeOld!: number;
+    /** how much of the volume is to be heard for now */
+    part = 1.0;
+    partOld = 1.0;
     muted = false;
     mutedOld!: boolean;
 
@@ -804,17 +807,18 @@ class WebAudioEngine {
         }
 
         // Update master volume params
-        const masterVolume = this.muted ? 0.0 : this.volume;
-        const masterVolumeOld = this.mutedOld ? 0.0 : this.volumeOld;
-        this.volumeOld = this.volume;
-        this.mutedOld = this.muted;
+        const masterVolume = this.muted ? 0.0 : this.volume * this.part;
+        const masterVolumeOld = this.mutedOld ? 0.0 : this.volumeOld * this.partOld;
         if (masterVolume != masterVolumeOld) {
             this.masterGainNode.gain.setTargetAtTime(
                 masterVolume,
                 this.ctx.currentTime,
-                0.02,
+                this.part != this.partOld ? 0.15 : 0.02,
             );
         }
+        this.volumeOld = this.volume;
+        this.partOld = this.part;
+        this.mutedOld = this.muted;
 
         // Apply new state to all sounds, and kill finished ones
         for (let i = this.playingInstances.length - 1; i >= 0; i--) {
