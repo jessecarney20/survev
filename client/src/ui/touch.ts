@@ -298,17 +298,7 @@ export class Touch {
     setMoveStyle(style: "locked" | "anywhere") {
         this.moveStyle = style;
         this.config.set("touchMoveStyle", style);
-        const elem = document.getElementById("btn-game-move-style");
-
-        if (elem) {
-            if (this.moveStyle == "locked") {
-                elem.classList.remove("unlocked-on-icon");
-                elem.classList.add("locked-on-icon");
-            } else {
-                elem.classList.remove("locked-on-icon");
-                elem.classList.add("unlocked-on-icon");
-            }
-        }
+        this.showSwitch("btn-game-move-style", style === "locked");
     }
 
     toggleAimStyle() {
@@ -318,15 +308,7 @@ export class Touch {
     setAimStyle(style: "locked" | "anywhere") {
         this.aimStyle = style;
         this.config.set("touchAimStyle", style);
-
-        const elem = document.getElementById("btn-game-aim-style")!;
-        if (this.aimStyle == "locked") {
-            elem.classList.remove("unlocked-on-icon");
-            elem.classList.add("locked-on-icon");
-        } else {
-            elem.classList.remove("locked-on-icon");
-            elem.classList.add("unlocked-on-icon");
-        }
+        this.showSwitch("btn-game-aim-style", style === "locked");
     }
 
     toggleAimLine() {
@@ -336,14 +318,12 @@ export class Touch {
     setTouchAimLine(isOn: boolean) {
         this.touchAimLine = isOn;
         this.config.set("touchAimLine", this.touchAimLine);
-        const elem = document.getElementById("btn-game-aim-line")!;
-        if (this.touchAimLine) {
-            elem.classList.remove("aim-line-off-icon");
-            elem.classList.add("aim-line-on-icon");
-        } else {
-            elem.classList.remove("aim-line-on-icon");
-            elem.classList.add("aim-line-off-icon");
-        }
+        this.showSwitch("btn-game-aim-line", isOn);
+    }
+
+    /** in the menu of a match */
+    private showSwitch(id: string, on: boolean) {
+        (document.getElementById(id) as HTMLInputElement).checked = on;
     }
 
     init() {
@@ -420,12 +400,7 @@ export class Touch {
     }
 
     setMobileStyling(isLandscape: boolean) {
-        if (device.touch) {
-            $("#btn-touch-styles")
-                .find(".btn-game-container")
-                .css("display", "inline-block");
-            $("#ui-emote-button").css("display", "block");
-        }
+        if (device.touch) $("#ui-emote-button").css("display", "block");
         if (device.uiLayout == device.UiLayout.Sm) {
             $("#ui-map-wrapper")
                 .addClass("ui-map-wrapper-mobile")
@@ -437,9 +412,6 @@ export class Touch {
                 .removeClass("ui-right-center-desktop");
             $("#ui-leaderboard-wrapper").css("display", "none");
             $("#big-map-close").css("display", "block");
-            $("#ui-game-menu").removeClass("ui-game-menu-desktop");
-            $("#btn-game-tabs").css("display", "none");
-            $("#ui-game-tab-settings").removeClass("ui-game-tab-settings-desktop");
             $(".ui-ability-key").css("display", "none");
         } else {
             $("#ui-map-wrapper")
@@ -452,9 +424,6 @@ export class Touch {
                 .addClass("ui-right-center-desktop");
             $("#ui-leaderboard-wrapper").css("display", "block");
             $("#big-map-close").css("display", "none");
-            $("#ui-game-menu").addClass("ui-game-menu-desktop");
-            $("#btn-game-tabs").css("display", "flex");
-            $("#ui-game-tab-settings").addClass("ui-game-tab-settings-desktop");
             $(".ui-ability-key").css("display", "block");
         }
         if (device.tablet) {

@@ -53,33 +53,120 @@ img {
     width: 100%;
 }
 
+/* the menu of a match (Esc, or the button beside the map) */
 #ui-center {
-    color: #ffffff;
-    pointer-events: all;
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translateX(-50%) translateY(-50%) scale(1);
+    inset: 0;
     z-index: 10;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    pointer-events: none;
 }
 
-@media (min-width: 851px) and (max-height: 768px), (max-width: 1200px) {
-    #ui-center {
-        transform: translateX(-50%) translateY(-50%) scale(0.85);
-    }
+#ui-game-menu {
+    position: relative;
+    left: auto;
+    top: auto;
+    display: none;
+    width: min(440px, 100%);
+    max-height: 100%;
+    transform: none;
+    pointer-events: all;
+    animation: none;
+}
+
+#ui-game-menu.on {
+    display: flex;
+}
+
+#ui-game-menu h2 {
+    display: none;
+}
+
+#ui-game-menu .win-body {
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+#ui-game-tab-keybinds {
+    display: none;
+}
+
+#ui-game-tab-keybinds .keys-how {
+    padding: 0;
+}
+
+#ui-game-tab-keybinds .js-keybind-list {
+    margin-bottom: 14px;
+}
+
+#ui-game-menu-foot {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    padding: 12px 22px;
+    border-top: 1px solid rgba(242, 201, 76, 0.3);
+    background: rgba(5, 12, 28, 0.45);
+}
+
+#ui-game-menu-foot .slab {
+    flex: 1;
+    font-family: "Roboto Condensed", Arial, sans-serif;
+    font-weight: 700;
+}
+
+#btn-game-quit {
+    --high: #8a4650;
+    --low: #6d343d;
+    --under: #431d24;
+}
+
+#btn-game-quit.sure {
+    --high: #e4515c;
+    --low: #bf333e;
+    --under: #7a1b24;
+}
+
+#btn-game-resume {
+    --high: #4fc46b;
+    --low: #2c9a48;
+    --under: #1b6b31;
 }
 
 @media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
     #ui-center {
-        pointer-events: all;
-        transform: translateX(-50%) translateY(-50%) scale(0.85);
-        z-index: 10;
+        padding: 8px;
+    }
+
+    /* (there are no keys to change) */
+    #btn-game-tabs {
+        display: none;
+    }
+
+    #ui-game-menu h2 {
+        display: block;
+    }
+
+    #ui-game-menu-foot {
+        padding: 9px 16px;
     }
 }
 
-@media (max-width: 850px) and (max-height: 300px) {
-    #ui-center {
-        transform: translateX(-50%) translateY(-50%) scale(0.775);
+/* phones held sideways: two rows of settings beside each other */
+@media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
+    #ui-game-menu {
+        width: min(660px, 100%);
+    }
+
+    #ui-game-tab-settings, #btn-touch-styles {
+        grid-template-columns: 1fr 1fr;
+        column-gap: 32px;
+    }
+
+    #btn-touch-styles {
+        display: grid;
+        grid-column: 1 / -1;
     }
 }
 
@@ -235,189 +322,6 @@ img {
     text-shadow: 3px 3px black;
     width: 36%;
     vertical-align: top;
-}
-
-#ui-game-menu {
-    background-color: rgba(0, 0, 0, 0.5);
-    border-radius: 5px;
-    box-sizing: border-box;
-    display: none;
-    margin: 10px auto;
-    padding: 10px 15px;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #ui-game-menu {
-        height: initial;
-        padding: 4px 10px;
-        width: 190px;
-    }
-}
-
-@media (max-width: 850px) and (max-height: 300px) {
-    #ui-game-menu {
-        margin-top: 0px;
-    }
-}
-
-#ui-game-menu p {
-    bottom: 4px;
-    display: inline-block;
-    font-size: 14px;
-    position: relative;
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    #ui-game-menu p {
-        bottom: 0px;
-        font-size: 12px;
-        margin-bottom: 8px;
-        margin-top: 6px;
-    }
-}
-
-.ui-game-menu-desktop {
-    cursor: default;
-    height: 495px;
-    width: 350px;
-}
-
-.btns-game-double-row {
-    display: flex;
-    position: relative;
-}
-
-.btns-game-double-row > .btn-game-container {
-    position: relative;
-    width: 100%;
-}
-
-.btns-game-double-row > .btn-game-container > .btn-double-row {
-    display: inline-block;
-}
-
-.btns-game-double-row > div:not(:last-child) {
-    margin-right: 2px;
-}
-
-.game-menu-icon-toggle {
-    background-size: 22px;
-    background-position: center;
-    background-repeat: no-repeat;
-    bottom: 13px;
-    display: inline-block;
-    height: 22px;
-    left: 60%;
-    pointer-events: none;
-    position: absolute;
-    transform: translateX(-50%);
-    width: 22px;
-}
-
-.btn-game-touch-style {
-    background-color: #50afab;
-    background-position: 4px 4px;
-    background-repeat: no-repeat;
-    background-size: 20px;
-    border: 0px;
-    border-bottom: none;
-    border-radius: 5px;
-    box-shadow: inset 0 -2px #387c79;
-    box-sizing: border-box;
-    color: white;
-    cursor: pointer;
-    display: block;
-    font-size: 14px;
-    height: 30px;
-    line-height: 30px;
-    margin: auto;
-    margin-top: 2px;
-    margin-bottom: 4px;
-    position: relative;
-    text-align: center;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-    width: 100%;
-}
-
-.movement-icon {
-    background-image: url(/img/gui/movement.svg);
-}
-
-.target-icon {
-    background-image: url(/img/gui/target.svg);
-}
-
-.aim-line-on-icon {
-    background-image: url(/img/gui/checked.svg);
-}
-
-.aim-line-off-icon {
-    background-image: url(/img/gui/close.svg);
-}
-
-#btn-game-tabs > .btn-game-container > .btn-game-menu {
-    text-align: center;
-    color: white;
-    line-height: 36px;
-    font-size: 16px;
-    background-color: transparent;
-    border: 2px solid;
-    border-color: white;
-    box-shadow: none;
-    cursor: pointer;
-    flex: 1;
-}
-
-#btn-game-tabs > .btn-game-container > .btn-game-menu-selected {
-    border: 2px solid !important;
-    border-color: #00ff00 !important;
-    background-color: rgba(0, 0, 0, 0.35);
-}
-
-.game-menu-icon-static {
-    background-size: 36px;
-    background-position: center;
-    background-repeat: no-repeat;
-    bottom: 13px;
-    display: inline-block;
-    height: 26px;
-    left: 50%;
-    pointer-events: none;
-    position: absolute;
-    transform: translateX(-50%);
-    width: 36px;
-}
-
-.settings-icon {
-    background-image: url(/img/gui/cog.svg);
-}
-
-.keybind-icon {
-    background-image: url(/img/gui/keyboard.svg);
-}
-
-#ui-game-tab-settings {
-    display: block;
-    height: initial;
-}
-
-.ui-game-tab-settings-desktop {
-    height: 340px;
-}
-
-#ui-game-tab-keybinds {
-    display: none;
-    height: 345px;
-}
-
-#ui-game-tab-keybinds > .btn-keybind-restore {
-    margin-top: 20px;
-}
-
-#ui-game-tab-keybinds > #ui-keybind-list {
-    height: 295px;
-    overflow-y: scroll;
-    pointer-events: all;
 }
 
 #ui-map-container {
@@ -628,6 +532,13 @@ img {
     background-position: center;
     background-image: url(/img/gui/cog.svg);
     z-index: 1;
+}
+
+/* (it is small on phones, and a finger is not) */
+#ui-menu-display::after {
+    content: "";
+    position: absolute;
+    inset: -12px -26px -26px -12px;
 }
 
 /* *
@@ -852,45 +763,6 @@ img {
     top: 60px !important;
 }
 
-@media (max-width: 850px) and (max-height: 320px) {
-    .ui-slider-container {
-        margin-bottom: 0px;
-    }
-}
-
-@media (max-width: 850px) and (max-height: 320px) {
-    .ui-slider-container > p {
-        width: 75px;
-    }
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    .ui-slider-container > .slider-text {
-        margin-bottom: 0px;
-    }
-}
-
-@media (max-width: 850px) and (max-height: 320px) {
-    .ui-slider-container > .slider {
-        bottom: 3px;
-        width: 85px;
-    }
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    .ui-slider-container > .slider::-webkit-slider-thumb {
-        width: 24px;
-        height: 24px;
-    }
-}
-
-@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
-    .ui-slider-container > .slider::-moz-range-thumb {
-        width: 24px;
-        height: 24px;
-    }
-}
-
 #ui-stats-logo {
     /* Game over logo, don't forget there's main menu logo in app.css */
     background-image: url("/img/survev_logo_full.png");
@@ -938,60 +810,6 @@ img {
 
 .ui-hidden {
     display: none;
-}
-
-.btn-game-menu {
-    /* Added from .menu-option in menu.less */
-    text-align: center;
-    line-height: 38px;
-    display: block;
-    width: 100%;
-    height: 40px;
-    border: 0px;
-    border-radius: 5px;
-    box-sizing: border-box;
-    position: relative;
-    margin: auto;
-    margin-top: 5px;
-    margin-bottom: 5px;
-    color: white;
-    font-size: 16px;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-    background-color: #50afab;
-    border-bottom: 2px solid #387c79;
-    box-shadow: inset 0 -2px #387c79;
-    background-repeat: no-repeat;
-    cursor: pointer;
-}
-
-#btn-game-fullscreen {
-    background-size: 34px;
-    background-position: 4px 2px;
-    background-image: url(/img/gui/minimize.svg);
-}
-
-#btn-game-sound {
-    background-size: 44px;
-    background-position: 2px -3px;
-}
-
-#btn-game-aim-line {
-    background-size: 24px;
-    background-position: 8px 6px;
-}
-
-#btn-game-quit {
-    margin-top: 40px;
-    background-size: 44px;
-    background-position: -2px -3px;
-    background-image: url(/img/gui/quit.svg);
-}
-
-#btn-game-resume {
-    margin-top: 30px;
-    background-size: 44px;
-    background-position: -2px -3px;
-    background-image: url(/img/gui/resume.svg);
 }
 
 /* *
@@ -4768,63 +4586,6 @@ span.ui-stats-header-value {
         width: 48px;
         height: 48px;
         border-radius: 24px;
-    }
-
-    .btn-game-menu {
-        position: relative;
-        margin: auto;
-        margin-top: 2px;
-        margin-bottom: 4px;
-        color: white;
-        font-size: 14px;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-        background-color: #50afab;
-        border-bottom: 2px solid #387c79;
-        box-shadow: inset 0 -2px #387c79;
-        background-repeat: no-repeat;
-        cursor: pointer;
-        text-align: center;
-        line-height: 30px;
-        display: block;
-        width: 100%;
-        height: 30px;
-        border: 0px;
-        border-radius: 5px;
-        -moz-border-radius: 5px;
-        -webkit-border-radius: 5px;
-        box-sizing: border-box;
-    }
-
-    #btn-game-fullscreen {
-        background-size: 22px;
-        background-position: 4px 2px;
-        background-image: url(/img/gui/minimize.svg);
-    }
-
-    #btn-game-aim-line {
-        background-size: 18px;
-        background-position: 6px 5px;
-        margin-bottom: 8px;
-    }
-
-    #btn-game-sound {
-        background-size: 30px;
-        background-position: 3px 0px;
-        margin-bottom: 8px;
-    }
-
-    #btn-game-quit {
-        margin-top: 20px;
-        background-size: 34px;
-        background-position: -2px -3px;
-        background-image: url(/img/gui/quit.svg);
-    }
-
-    #btn-game-resume {
-        margin-top: 20px;
-        background-size: 34px;
-        background-position: -1px -1px;
-        background-image: url(/img/gui/resume.svg);
     }
 
     /* *

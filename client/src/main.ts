@@ -1136,7 +1136,8 @@ export class Application {
         if (this.active && this.loadoutDisplay && this.game && !this.game.initialized) {
             this.lobby!.update();
             const { active: inPass } = this.passScreen;
-            if (this.loadoutMenu.active || this.lobby!.on) {
+            // (without the scene there is a picture of it, and only the Loadout is drawn)
+            if (this.loadoutMenu.active || (this.lobby!.on && !this.lobby!.flat)) {
                 if (!this.loadoutDisplay.initialized) {
                     this.loadoutDisplay.init();
                 }
@@ -1145,6 +1146,7 @@ export class Application {
                 this.loadoutDisplay.update(dt, this.hasFocus);
             } else {
                 this.loadoutDisplay.hide();
+                this.passScreen.update();
             }
         }
         if (!this.active) {

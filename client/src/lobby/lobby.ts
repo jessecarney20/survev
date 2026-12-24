@@ -14,7 +14,8 @@ import { turnByDragging } from "./turning.ts";
 
 //
 // The start screen with your character in the middle (css/lobby.css): the page around the scene.
-// Where the scene cannot be shown the start screen looks as it always did.
+// Where a browser cannot draw the scene, a picture of it stays, with a portrait of the character
+// (the class "lobby-flat"), and the Loadout shows them from above as in a match.
 //
 
 /** what they do when somebody pokes them, in this order */
@@ -27,6 +28,8 @@ export class Lobby {
     private shownName: string | undefined;
     private shownSkin = "";
     private live = false;
+    /** this browser cannot draw the clearing: there is a picture of it */
+    flat = false;
 
     constructor(
         private readonly display: LoadoutDisplay,
@@ -54,10 +57,14 @@ export class Lobby {
 
     /** in every frame that the start screen is there */
     update() {
-        const on = document.body.classList.contains("theme-holiday") && LobbyStage.possible;
-        if (on !== this.on) {
+        const on = document.body.classList.contains("theme-holiday");
+        const flat = on && !LobbyStage.possible;
+        if (on !== this.on || flat !== this.flat) {
             this.on = on;
+            this.flat = flat;
+            this.shownSkin = "";
             document.body.classList.toggle("lobby", on);
+            document.body.classList.toggle("lobby-flat", flat);
             // (the scene behind the Loadout is another one then)
             if (this.display.initialized) this.display.free();
             this.live = false;
@@ -97,6 +104,7 @@ export class Lobby {
         $("#lobby-skin").css("--rarity", rarityColor(rarity));
         $("#lobby-skin-name").text(itemName(this.localization, outfit));
         $("#lobby-skin-rarity").text(rarityName(this.localization, outfit)).toggle(rarity > 0);
+        $("#lobby-portrait").css("background-image", this.flat ? `url(${helpers.getSvgFromGameType(outfit)})` : "");
     }
 
     /** the picture that is there before the scene lives, just where the scene will be */

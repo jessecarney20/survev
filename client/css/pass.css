@@ -444,7 +444,7 @@
 }
 
 /* (the clearing is behind it) */
-.lobby #modal-pass {
+.lobby:not(.lobby-flat) #modal-pass {
     background:
         linear-gradient(180deg, rgba(4, 9, 26, 0.72), rgba(4, 9, 26, 0) 150px),
         linear-gradient(90deg, rgba(4, 9, 26, 0.5), rgba(4, 9, 26, 0) 34%, rgba(4, 9, 26, 0) 66%, rgba(4, 9, 26, 0.5));
@@ -633,7 +633,7 @@
 }
 
 /* (the character shows it) */
-.lobby .pass-picture {
+.lobby:not(.lobby-flat) .pass-picture {
     display: none;
 }
 
@@ -1177,6 +1177,10 @@
     #pass-spot {
         bottom: calc(var(--rows) + 46px);
         height: min(54vh, 100vh - var(--rows) - 150px);
+    }
+
+    .pass-picture .item-picture {
+        width: 84px;
     }
 }
 

@@ -161,7 +161,6 @@ export class UiManager {
     // In-game menu
     gameTabs = $(".ui-game-tab");
     gameTabBtns = $(".btn-game-tab-select");
-    gameKeybindBtns = $(".btn-keybind-desc");
     currentGameTab = "settings";
 
     onTouchScreen!: (e: any) => void;
@@ -174,7 +173,9 @@ export class UiManager {
     aimStyleButton = $("#btn-game-aim-style");
 
     fullScreenButton = $("#btn-game-fullscreen");
-    resumeButton = $("#btn-game-resume");
+    /** back to the game: the big button, and the cross */
+    resumeButton = $("#btn-game-resume, #btn-game-close");
+    leaveButton = $("#btn-game-quit");
 
     specStatsButton = $("#btn-spectate-view-stats");
     specAction = SpectateAction.None;
@@ -325,15 +326,9 @@ export class UiManager {
             this.toggleEscMenu();
         });
 
-        this.moveStyleButton.on("touchstart", () => {
-            touch.toggleMoveStyle();
-        });
-        this.aimStyleButton.on("touchstart", () => {
-            touch.toggleAimStyle();
-        });
-        this.aimLineButton.on("touchstart", () => {
-            touch.toggleAimLine();
-        });
+        this.moveStyleButton.on("change", () => touch.toggleMoveStyle());
+        this.aimStyleButton.on("change", () => touch.toggleAimStyle());
+        this.aimLineButton.on("change", () => touch.toggleAimLine());
         this.onTouchScreen = (e: Event) => {
             if ((e.target as HTMLElement)?.id == "cvs") {
                 this.toggleEscMenu(true);
@@ -358,33 +353,30 @@ export class UiManager {
         });
         this.setCurrentGameTab(this.currentGameTab);
 
-        this.fullScreenButton.on("mousedown", (e) => {
-            e.stopPropagation();
+        // (a press on the menu is no shot. The list of the keys has to hear of it, though)
+        this.escMenuElem.on("mousedown", (e) => {
+            if (!(e.target as Element).closest(".key-row")) e.stopPropagation();
         });
         this.fullScreenButton.on("click", () => {
             helpers.toggleFullScreen();
             this.toggleEscMenu();
         });
+        this.fullScreenButton.prop("hidden", SDK.isAnySDK || !helpers.canFullScreen());
 
-        // Display full screen
-        $("#btn-game-fullscreen").css("display", SDK.isAnySDK ? "none" : "block");
-
-        this.resumeButton.on("mousedown", (e) => {
-            e.stopPropagation();
-        });
         this.resumeButton.on("click", () => {
             this.toggleEscMenu();
         });
-        if (device.touch) {
-            this.resumeButton.css("display", "none");
-        }
         $("#btn-spectate-quit").on("click", () => {
             this.quitGame();
         });
-        $("#btn-game-quit").on("mousedown", (e) => {
-            e.stopPropagation();
-        });
-        $("#btn-game-quit").on("click", () => {
+        this.leaveButton.on("click", () => {
+            // (nobody should leave a match by mistake)
+            const { m_playing, m_spectating, m_watch, m_gameOver } = this.game;
+            const stillIn = m_playing && !m_spectating && !m_watch && !m_gameOver;
+            if (stillIn && !this.leaveButton.hasClass("sure")) {
+                this.askToLeave(true);
+                return;
+            }
             this.game.m_updatePass = true;
             this.game.m_updatePassDelay = 1;
             this.quitGame();
@@ -576,21 +568,19 @@ export class UiManager {
         $("#ui-map-minimize").off("mousedown");
         $("#ui-map-minimize").off("click");
         $("#ui-menu-display").off("click");
-        this.moveStyleButton.off("touchstart");
-        this.aimStyleButton.off("touchstart");
-        this.aimLineButton.off("touchstart");
+        this.moveStyleButton.off("change");
+        this.aimStyleButton.off("change");
+        this.aimLineButton.off("change");
         $(document).off("touchstart", this.onTouchScreen);
         this.bigmapClose.off("touchend");
         this.bigmapClose.off("mousedown");
         this.bigmapClose.off("click");
         this.gameTabBtns.off("click");
-        this.fullScreenButton.off("mousedown");
+        this.escMenuElem.off("mousedown");
         this.fullScreenButton.off("click");
-        this.resumeButton.off("mousedown");
         this.resumeButton.off("click");
         $("#btn-spectate-quit").off("click");
-        $("#btn-game-quit").off("mousedown");
-        $("#btn-game-quit").off("click");
+        this.leaveButton.off("click");
         this.specStatsButton.off("click");
         this.specNextButton.off("click");
         this.specPrevButton.off("click");
@@ -2281,7 +2271,7 @@ export class UiManager {
         if (!this.displayingStats) {
             if (this.escMenuDisplayed || clear) {
                 this.escMenuDisplayed = false;
-                this.escMenuElem.css("display", "none");
+                this.escMenuElem.removeClass("on");
                 this.setCurrentGameTab("settings");
                 $("#ui-center").off("mouseenter mouseleave");
                 this.inputBinds.menuHovered = false;
@@ -2295,7 +2285,8 @@ export class UiManager {
                     this.cycleVisibilityMode();
                 }
                 this.escMenuDisplayed = true;
-                this.escMenuElem.css("display", "block");
+                this.askToLeave(false);
+                this.escMenuElem.addClass("on");
                 $("#ui-center")
                     .on("mouseenter", () => {
                         this.inputBinds.menuHovered = true;
@@ -2311,12 +2302,18 @@ export class UiManager {
         }
     }
 
+    private askToLeave(sure: boolean) {
+        this.leaveButton
+            .toggleClass("sure", sure)
+            .text(this.localization.translate(sure ? "game-quit-sure" : "game-quit-game"));
+    }
+
     setCurrentGameTab(tab: string) {
         this.currentGameTab = tab;
         this.gameTabs.css("display", "none");
-        this.gameTabBtns.removeClass("btn-game-menu-selected");
+        this.gameTabBtns.removeClass("on");
         $(`#ui-game-tab-${this.currentGameTab}`).css("display", "block");
-        $(`#btn-game-${this.currentGameTab}`).addClass("btn-game-menu-selected");
+        $(`#btn-game-${this.currentGameTab}`).addClass("on");
         if (this.currentGameTab == "keybinds") {
             this.inputBindUi.refresh();
         } else {

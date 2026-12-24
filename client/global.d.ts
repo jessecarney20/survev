@@ -65,6 +65,7 @@ declare global {
     interface Document {
         mozFullScreenElement?: Element | null;
         webkitFullscreenElement?: Element | null;
+        webkitFullscreenEnabled?: boolean;
         msFullscreenElement?: Element | null;
         msExitFullscreen: (options?: FullscreenOptions) => Promise<void>;
         mozCancelFullScreen: (options?: FullscreenOptions) => Promise<void>;

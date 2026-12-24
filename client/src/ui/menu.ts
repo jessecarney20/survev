@@ -112,11 +112,10 @@ function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi, localizat
         startTopRight.fadeOut(200);
 
         // Reset the share section
-        $("#ui-modal-keybind-share").css("display", "none");
-        $("#keybind-warning").css("display", "none");
-        $("#ui-modal-keybind-list").css("height", "420px");
-        $("#keybind-code-input").html("");
+        $("#keys-share, #keybind-warning").prop("hidden", true);
+        $("#keybind-code-input").val("");
         inputBindUi.refresh();
+        $("#keys .js-keybind-list").scrollTop(0);
     });
     modalKeybind.onHide(() => {
         startBottomRight.fadeIn(200);
@@ -131,31 +130,26 @@ function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi, localizat
 
     // Share button
     $(".js-btn-keybind-share").on("click", () => {
-        // Toggle the share screen
-        if ($("#ui-modal-keybind-share").css("display") == "block") {
-            $("#ui-modal-keybind-share").css("display", "none");
-            $("#ui-modal-keybind-list").css("height", "420px");
-        } else {
-            $("#ui-modal-keybind-share").css("display", "block");
-            $("#ui-modal-keybind-list").css("height", "275px");
-        }
+        const share = $("#keys-share");
+        share.prop("hidden", !share.prop("hidden"));
     });
 
     // Copy keybind code
-    $("#keybind-link, #keybind-copy").on("click", (e) => {
-        createToast("Copied!", modalKeybind.selector, $("#keybind-link"), e);
-        const t = $("#keybind-link").html();
-        helpers.copyTextToClipboard(t);
+    $("#keybind-link").on("click", async (e) => {
+        if (await helpers.copyTextToClipboard($("#keybind-link").text())) {
+            createToast("Copied!", modalKeybind.selector, $("#keybind-link"), e);
+        }
     });
 
     // Apply keybind code
-    $("#btn-keybind-code-load").on("click", (e) => {
-        const code = $("#keybind-code-input").val()!;
-        $("#keybind-code-input").val("");
-        const success = inputBinds.fromBase64(String(code));
-        $("#keybind-warning").css("display", success ? "none" : "block");
+    $("#keys-load").on("submit", (e) => {
+        e.preventDefault();
+        inputBindUi.cancelBind();
+        const input = $("#keybind-code-input");
+        const success = inputBinds.fromBase64(String(input.val()).trim());
+        $("#keybind-warning").prop("hidden", success);
         if (success) {
-            createToast("Loaded!", modalKeybind.selector, $("#btn-keybind-code-load"), e);
+            input.val("");
             inputBinds.saveBinds();
         }
         inputBindUi.refresh();
@@ -216,12 +210,10 @@ function onResize() {
         $("#featured-youtuber").remove();
         $(".btn-youtube").remove();
     }
-    if (device.touch) {
-        // Remove full screen option from main menu
-        $(".btn-start-fullscreen").css("display", "none");
-    } else {
-        $(".btn-start-fullscreen").css("display", "block");
-    }
+    // (on phones it is in the settings: the corner has room for one button)
+    const canFullScreen = helpers.canFullScreen();
+    $(".btn-start-fullscreen").css("display", canFullScreen && !device.touch ? "block" : "none");
+    $("#settings .btn-fullscreen-toggle").prop("hidden", !canFullScreen);
     // Set keybind button styling
     $(".btn-keybind").css("display", device.mobile ? "none" : "inline-block");
 }

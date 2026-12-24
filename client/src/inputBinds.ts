@@ -237,13 +237,70 @@ export class InputBinds {
     }
 }
 
+/** the list of the keys: what belongs together, under these headings */
+const KEY_GROUPS: Array<[title: string, inputs: Input[]]> = [
+    ["keys-move", [GameInput.MoveUp, GameInput.MoveLeft, GameInput.MoveDown, GameInput.MoveRight]],
+    ["keys-weapons", [
+        GameInput.Fire,
+        GameInput.Reload,
+        GameInput.EquipPrimary,
+        GameInput.EquipSecondary,
+        GameInput.EquipMelee,
+        GameInput.EquipThrowable,
+        GameInput.EquipNextWeap,
+        GameInput.EquipPrevWeap,
+        GameInput.EquipLastWeap,
+        GameInput.StowWeapons,
+        GameInput.SwapWeapSlots,
+        GameInput.EquipNextScope,
+        GameInput.EquipPrevScope,
+    ]],
+    ["keys-things", [GameInput.Interact, GameInput.Loot, GameInput.Use, GameInput.Revive, GameInput.Cancel]],
+    ["keys-heal", [GameInput.UseBandage, GameInput.UseHealthKit, GameInput.UseSoda, GameInput.UsePainkiller]],
+    ["keys-map", [
+        GameInput.ToggleMap,
+        GameInput.CycleUIMode,
+        GameInput.EmoteMenu,
+        GameInput.TeamPingMenu,
+        GameInput.TeamPingSingle,
+    ]],
+];
+
+/** the browser or the game needs these */
+const TAKEN_KEYS = new Set([
+    Key.Control,
+    Key.Alt,
+    Key.Windows,
+    Key.ContextMenu,
+    Key.F1,
+    Key.F2,
+    Key.F3,
+    Key.F4,
+    Key.F5,
+    Key.F6,
+    Key.F7,
+    Key.F8,
+    Key.F9,
+    Key.F10,
+    Key.F11,
+    Key.F12,
+]);
+
+/**
+ * The keys in a list, one row each, on the start screen and in the menu of a match: press a row,
+ * then the new key.
+ */
 export class InputBindUi {
+    /** the row that waits for its new key */
+    private asking: HTMLElement | undefined;
+
     constructor(
         public input: InputHandler,
         public inputBinds: InputBinds,
         private localization: Localization,
     ) {
         $(".js-btn-keybind-restore").on("click", () => {
+            this.cancelBind();
             this.inputBinds.loadDefaultBinds();
             this.inputBinds.saveBinds();
             this.refresh();
@@ -252,84 +309,71 @@ export class InputBindUi {
 
     cancelBind() {
         this.input.captureNextInput(null);
+        this.asking = undefined;
     }
 
-    refresh() {
-        const defKeys = Object.keys(BindDefs);
-        const binds = this.inputBinds.binds;
-        const container = $(".js-keybind-list");
-        container.empty();
-        for (let i = 0; i < defKeys.length; i++) {
-            const key = defKeys[i];
-            const bindDef = BindDefs[key as unknown as keyof typeof BindDefs];
-            const bind = binds[key as unknown as number];
-            const nameKey = "bind-"
-                + bindDef.name
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, "-")
-                    .replace(/-+/g, "-")
-                    .replace(/^-|-$/g, "");
-            const btn = $("<a/>", {
-                class: "btn-game-menu btn-darken btn-keybind-desc",
-                text: this.localization.translate(nameKey) || bindDef.name,
-            });
-            const val = $("<div/>", {
-                class: "btn-keybind-display",
-                text: bind
-                    ? this.localization.translate(bind.toString()) || bind.toString()
-                    : "",
-            });
-            btn.on("click", (event) => {
-                const targetElem = $(event.target);
-                targetElem.addClass("btn-keybind-desc-selected");
-                this.input.captureNextInput((event, inputValue) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    const disallowKeys: number[] = [
-                        Key.Control,
-                        Key.Alt,
-                        Key.Windows,
-                        Key.ContextMenu,
-                        Key.F1,
-                        Key.F2,
-                        Key.F3,
-                        Key.F4,
-                        Key.F5,
-                        Key.F6,
-                        Key.F7,
-                        Key.F8,
-                        Key.F9,
-                        Key.F10,
-                        Key.F11,
-                        Key.F12,
-                    ];
-                    if (
-                        inputValue.type == InputType.Key
-                        && disallowKeys.includes(inputValue.code)
-                    ) {
-                        return false;
-                    }
-                    targetElem.removeClass("btn-keybind-desc-selected");
-                    if (!inputValue.equals(inputKey(Key.Escape))) {
-                        let bindValue: InputValue | null = inputValue;
-                        if (inputValue.equals(inputKey(Key.Backspace))) {
-                            bindValue = null;
-                        }
-                        this.inputBinds.setBind(parseInt(key), bindValue);
-                        this.inputBinds.saveBinds();
-                        this.refresh();
-                    }
-                    return true;
-                });
-            });
-            container.append(
-                $("<div/>", {
-                    class: "ui-keybind-container",
-                })
-                    .append(btn)
-                    .append(val),
-            );
+    private nameOf(bind: Input) {
+        const { name } = BindDefs[bind as keyof typeof BindDefs];
+        const key = name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "");
+        return this.localization.translate(`bind-${key}`) || name;
+    }
+
+    private keyOf(bind: Input) {
+        const key = this.inputBinds.binds[bind]?.toString();
+        return key ? this.localization.translate(key) || key : "";
+    }
+
+    /** `lost`: this one has just lost its key to another */
+    refresh(lost?: Input) {
+        const lists = $(".js-keybind-list").empty();
+        for (const [title, inputs] of KEY_GROUPS) {
+            lists.append($("<h3/>", { text: this.localization.translate(title) }));
+            for (const bind of inputs) {
+                lists.append(
+                    $("<button/>", { type: "button", class: "setting key-row" })
+                        .toggleClass("lost", bind === lost)
+                        .append($("<b/>", { text: this.nameOf(bind) }), $("<kbd/>", { text: this.keyOf(bind) }))
+                        .on("click", (e) => this.ask(e.currentTarget as HTMLElement, bind)),
+                );
+            }
         }
-        $("#keybind-link").html(this.inputBinds.toBase64());
+        $("#keybind-link").text(this.inputBinds.toBase64());
+        if (lost === undefined) return;
+        for (const row of document.querySelectorAll(".key-row.lost")) {
+            row.querySelector("kbd")!.textContent = this.localization.translate("keys-lost");
+        }
+    }
+
+    private ask(row: HTMLElement, bind: Input) {
+        this.cancelBind();
+        this.asking = row;
+        const key = row.querySelector("kbd")!;
+        const before = key.textContent;
+        row.classList.remove("lost");
+        row.classList.add("asking");
+        key.textContent = this.localization.translate("keys-press");
+        this.input.captureNextInput((event, input) => {
+            if (input.type === InputType.Key && TAKEN_KEYS.has(input.code)) return false;
+            row.classList.remove("asking");
+            key.textContent = before;
+            this.asking = undefined;
+            // (a click somewhere else is for what is there, not a new key)
+            const elsewhere = input.type === InputType.MouseButton
+                && input.code === MouseButton.Left
+                && !row.contains(event.target as Node);
+            if (elsewhere) return true;
+            event.preventDefault();
+            event.stopPropagation();
+            if (input.equals(inputKey(Key.Escape))) return true;
+            const value = input.equals(inputKey(Key.Backspace)) ? null : input;
+            const lost = value ? this.inputBinds.binds.findIndex((b, i) => i !== bind && !!b?.equals(value)) : -1;
+            this.inputBinds.setBind(bind, value);
+            this.inputBinds.saveBinds();
+            this.refresh(lost === -1 ? undefined : lost);
+            return true;
+        });
     }
 }

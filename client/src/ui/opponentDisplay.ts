@@ -420,11 +420,11 @@ export class LoadoutDisplay {
         const screenPos = v2.add(screenAabb.min, screenExt);
         const modalOffset = v2.sub(modalPos, screenPos);
         const viewWidth = screenExt.x - modalOffset.x - modalExt.x;
-        const below = modalAabb.min.y - screenAabb.min.y;
-        if (viewWidth < 4 && below > 4) {
-            // phones held upright: no room beside the window, so the character stands below it
+        const above = screenAabb.max.y - modalAabb.max.y;
+        if (viewWidth < 4 && above > 2) {
+            // phones held upright: no room beside the window, so the character stands above it
             this.camera.m_zoom = zoomPrev;
-            return v2.create(0, screenAabb.min.y + below * 0.5 - screenPos.y);
+            return v2.create(0, screenAabb.max.y - above * 0.5 - screenPos.y);
         }
         const offsetX = math.clamp(viewWidth * 0.5, 2.5, 6);
         const offsetY = 0.33;

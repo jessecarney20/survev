@@ -79,81 +79,110 @@
             <div id="ui-game" class="click-through">
                 <div id="tablet-console"></div>
                 <div id="ui-center">
-                    <div id="ui-game-menu">
-                        <div id="btn-game-tabs" class="btns-game-double-row">
-                            <div class="btn-game-container">
-                                <a
+                    <!-- the menu in a match (ui/ui.ts; the switches: ui/settingsWindow.ts, ui/touch.ts) -->
+                    <div id="ui-game-menu" class="win" role="dialog" aria-label="Menu">
+                        <div class="win-head">
+                            <h2 data-l10n="index-settings">Settings</h2>
+                            <div id="btn-game-tabs" class="win-tabs">
+                                <button
+                                    type="button"
                                     id="btn-game-settings"
-                                    class="btn-game-tab-select btn-game-menu btn-game-menu-selected btn-darken"
+                                    class="btn-game-tab-select"
                                     data-tab="settings"
-                                ></a>
-                                <div class="btn-double-row game-menu-icon-static settings-icon"></div>
-                            </div>
-                            <div class="btn-game-container">
-                                <a
+                                    data-l10n="index-settings"
+                                >
+                                    Settings
+                                </button>
+                                <button
+                                    type="button"
                                     id="btn-game-keybinds"
-                                    class="btn-game-tab-select btn-game-menu btn-darken"
+                                    class="btn-game-tab-select"
                                     data-tab="keybinds"
-                                ></a>
-                                <div class="btn-double-row game-menu-icon-static keybind-icon"></div>
+                                    data-l10n="keys-title"
+                                >
+                                    Keys
+                                </button>
                             </div>
+                            <button type="button" id="btn-game-close" class="win-close" aria-label="Close"></button>
                         </div>
-                        <div id="ui-game-tab-settings" class="ui-game-tab">
-                            <a
-                                id="btn-game-fullscreen"
-                                class="btn-fullscreen-toggle btn-game-menu btn-darken"
-                                data-l10n="game-full-screen"
-                            >Full Screen</a>
-                            <div id="btn-touch-styles" class="btns-game-double-row">
-                                <div class="btn-game-container">
-                                    <a
-                                        id="btn-game-move-style"
-                                        class="btn-double-row btn-game-touch-style btn-darken"
-                                    ></a>
-                                    <div class="btn-double-row game-menu-icon-toggle movement-icon"></div>
+                        <div class="win-body">
+                            <div id="ui-game-tab-settings" class="ui-game-tab">
+                                <label class="setting setting-volume">
+                                    <b data-l10n="index-master-volume">Master Volume</b>
+                                    <output></output>
+                                    <input type="range" min="0" max="100" value="100" class="sl-master-volume">
+                                </label>
+                                <label class="setting setting-volume">
+                                    <b data-l10n="index-sfx-volume">SFX Volume</b>
+                                    <output></output>
+                                    <input type="range" min="0" max="100" value="100" class="sl-sound-volume">
+                                </label>
+                                <label class="setting setting-volume">
+                                    <b data-l10n="index-music-volume">Music Volume</b>
+                                    <output></output>
+                                    <input type="range" min="0" max="100" value="100" class="sl-music-volume">
+                                </label>
+                                <label class="setting">
+                                    <span class="setting-text"><b data-l10n="settings-mute">Mute everything</b></span>
+                                    <input data-setting="muteAudio" type="checkbox" class="switch" role="switch">
+                                </label>
+                                <div id="btn-touch-styles">
+                                    <label class="setting">
+                                        <span class="setting-text">
+                                            <b data-l10n="settings-stick-left">Left stick stays in its place</b>
+                                        </span>
+                                        <input id="btn-game-move-style" type="checkbox" class="switch" role="switch">
+                                    </label>
+                                    <label class="setting">
+                                        <span class="setting-text">
+                                            <b data-l10n="settings-stick-right">Right stick stays in its place</b>
+                                        </span>
+                                        <input id="btn-game-aim-style" type="checkbox" class="switch" role="switch">
+                                    </label>
+                                    <label class="setting">
+                                        <span class="setting-text">
+                                            <b data-l10n="settings-aim-line">Line that shows where you aim</b>
+                                        </span>
+                                        <input id="btn-game-aim-line" type="checkbox" class="switch" role="switch">
+                                    </label>
                                 </div>
-                                <div class="btn-game-container">
-                                    <a
-                                        id="btn-game-aim-style"
-                                        class="btn-double-row btn-game-touch-style btn-darken"
-                                    ></a>
-                                    <div class="btn-double-row game-menu-icon-toggle target-icon"></div>
-                                </div>
+                                <label class="setting">
+                                    <span class="setting-text">
+                                        <b data-l10n="index-hints">Hints for new players</b>
+                                    </span>
+                                    <input data-setting="hints" type="checkbox" class="switch" role="switch">
+                                </label>
+                                <label class="setting">
+                                    <span class="setting-text">
+                                        <b data-l10n="index-screen-shake">Screen shake</b>
+                                    </span>
+                                    <input data-setting="screenShake" type="checkbox" class="switch" role="switch">
+                                </label>
+                                <button type="button" id="btn-game-fullscreen" class="setting setting-link">
+                                    <b data-l10n="game-full-screen">Full Screen</b>
+                                </button>
                             </div>
-                            <a
-                                id="btn-game-aim-line"
-                                class="btn-game-menu btn-darken locked-on-icon"
-                                data-l10n="game-aim-line"
-                            >Aim Line</a>
-                            <a
-                                id="btn-game-sound"
-                                class="btn-sound-toggle btn-game-menu btn-darken audio-on-icon"
-                                data-l10n="game-sound"
-                            >Sound</a>
-                            <div class="slider-container ui-slider-container">
-                                <p class="slider-text" data-l10n="index-master-volume">Master Volume</p>
-                                <input type="range" min="0" max="100" value="100" class="slider sl-master-volume">
+                            <div id="ui-game-tab-keybinds" class="ui-game-tab">
+                                <p class="keys-how" data-l10n="keys-how">
+                                    Click a row, then press the new key. Backspace takes the key away, Esc keeps it as
+                                    it was.
+                                </p>
+                                <div class="js-keybind-list"></div>
+                                <button
+                                    type="button"
+                                    class="js-btn-keybind-restore market-button"
+                                    data-l10n="game-restore-defaults"
+                                >
+                                    Restore Defaults
+                                </button>
                             </div>
-                            <div class="slider-container ui-slider-container">
-                                <p class="slider-text" data-l10n="index-sfx-volume">SFX Volume</p>
-                                <input type="range" min="0" max="100" value="100" class="slider sl-sound-volume">
-                            </div>
-                            <div class="slider-container ui-slider-container">
-                                <p class="slider-text" data-l10n="index-music-volume">Music Volume</p>
-                                <input type="range" min="0" max="100" value="100" class="slider sl-music-volume">
-                            </div>
-                            <a id="btn-game-quit" class="btn-quit btn-game-menu btn-darken" data-l10n="game-quit-game"
-                            >Quit Game</a>
                         </div>
-                        <div id="ui-game-tab-keybinds" class="ui-game-tab">
-                            <div id="ui-keybind-list" class="js-keybind-list"></div>
-                            <a
-                                class="js-btn-keybind-restore btn-keybind-restore btn-game-menu btn-darken"
-                                data-l10n="game-restore-defaults"
-                            >Restore Defaults</a>
+                        <div id="ui-game-menu-foot">
+                            <button type="button" id="btn-game-quit" class="slab"></button>
+                            <button type="button" id="btn-game-resume" class="slab" data-l10n="game-return-to-game">
+                                Return to Game
+                            </button>
                         </div>
-                        <a id="btn-game-resume" class="btn-game-menu btn-darken" data-l10n="game-return-to-game"
-                        >Return to Game</a>
                     </div>
                 </div>
                 <div id="big-map" class="js-ui-map-show">
@@ -1367,6 +1396,7 @@
                     box, and is as high (lobby/lobby.ts)
                 -->
                 <div id="lobby-spot">
+                    <div id="lobby-portrait"></div>
                     <div id="lobby-plate">
                         <div id="lobby-name"></div>
                         <button type="button" id="lobby-skin">
@@ -2124,51 +2154,54 @@
                 </div>
             </div>
             <!-- Modals -->
-            <div id="ui-modal-keybind" class="ui-modal-keybind modal" oncontextmenu="return false">
-                <div class="ui-modal-keybind-content modal-content modal-close">
-                    <div id="ui-modal-keybind-header" class="modal-header">
-                        <span id="ui-close-keybind" class="close close-corner"></span>
-                        <h2 data-l10n="index-customize-keybinds">Customize Keybinds</h2>
+            <div id="ui-modal-keybind" class="modal modal-win" oncontextmenu="return false">
+                <div id="keys" class="win modal-close" role="dialog" aria-labelledby="keys-title">
+                    <div class="win-head">
+                        <h2 id="keys-title" data-l10n="keys-title">Keys</h2>
+                        <button type="button" class="win-close close" aria-label="Close"></button>
                     </div>
-                    <div id="ui-modal-keybind-body" class="modal-body">
-                        <div id="ui-modal-keybind-list" class="js-keybind-list"></div>
-                        <div id="ui-modal-keybind-share">
-                            <div class="ui-modal-keybind-share-row">
-                                <div class="ui-modal-keybind-share-elem">
-                                    <span data-l10n="index-keybind-link">Share your keybinds with this code</span>:
-                                </div>
-                                <div class="ui-modal-keybind-share-elem">
-                                    <div id="keybind-link-text">
-                                        <div id="keybind-link">aFvc42SfhpoFlrJKVkA1fx+5afasdf9034hfSF09nASqqF</div>
-                                        <span id="keybind-copy" class="copy-item btn-darken"></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <span class="keybind-share-paste-text" data-l10n="index-keybind-paste"
-                            >Load keybinds using a code here</span><span>:</span>
-                            <div id="keybind-warning" class="link-warning">Invalid code!</div>
-                            <div class="ui-modal-keybind-share-row">
-                                <input
-                                    type="text"
-                                    class="menu-option"
-                                    contenteditable="false"
-                                    tabindex="0"
-                                    autofocus
-                                    placeholder="Paste a keybind code here"
-                                    id="keybind-code-input"
-                                />
-                                <a
-                                    class="btn-game-menu btn-darken"
-                                    id="btn-keybind-code-load"
-                                    data-l10n="index-keybind-apply"
-                                >Load</a>
-                            </div>
+                    <p class="keys-how" data-l10n="keys-how">
+                        Click a row, then press the new key. Backspace takes the key away, Esc keeps it as it was.
+                    </p>
+                    <div class="win-body js-keybind-list"></div>
+                    <div id="keys-share" hidden>
+                        <div class="keys-share-row">
+                            <span data-l10n="index-keybind-link">Share your keybinds with this code</span>
+                            <button type="button" id="keybind-link"></button>
                         </div>
+                        <form class="keys-share-row" id="keys-load">
+                            <input
+                                type="text"
+                                id="keybind-code-input"
+                                autocomplete="off"
+                                spellcheck="false"
+                                data-l10n="keys-paste"
+                                placeholder="Paste a code here"
+                            >
+                            <button
+                                type="submit"
+                                id="btn-keybind-code-load"
+                                class="market-button"
+                                data-l10n="index-keybind-apply"
+                            >
+                                Load
+                            </button>
+                        </form>
+                        <p id="keybind-warning" role="alert" hidden data-l10n="keys-wrong-code">
+                            This is not a code for keys.
+                        </p>
                     </div>
-                    <div id="ui-modal-keybind-footer" class="modal-footer modal-footer-round">
-                        <a class="js-btn-keybind-share btn-game-menu btn-darken" data-l10n="game-share">Share</a>
-                        <a class="js-btn-keybind-restore btn-game-menu btn-darken" data-l10n="game-restore-defaults"
-                        >Restore Defaults</a>
+                    <div id="keys-foot">
+                        <button type="button" class="js-btn-keybind-share market-button" data-l10n="game-share">
+                            Share
+                        </button>
+                        <button
+                            type="button"
+                            class="js-btn-keybind-restore market-button"
+                            data-l10n="game-restore-defaults"
+                        >
+                            Restore Defaults
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2417,6 +2450,9 @@
                             <span class="setting-text"><b data-l10n="settings-language">Language</b></span>
                             <select class="language-select"></select>
                         </label>
+                        <button type="button" class="setting setting-link btn-fullscreen-toggle">
+                            <b data-l10n="game-full-screen">Full Screen</b>
+                        </button>
                         <label class="setting">
                             <span class="setting-text">
                                 <b data-l10n="index-hints">Hints for new players</b>

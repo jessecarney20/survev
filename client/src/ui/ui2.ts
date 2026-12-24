@@ -243,10 +243,7 @@ export class UiManager2 {
     dom = {
         debugButton: domElemById("ui-debug-button"),
         emoteButton: domElemById("ui-emote-button"),
-        menu: {
-            touchStyles: domElemById("btn-touch-styles"),
-            aimLine: domElemById("btn-game-aim-line"),
-        },
+        touchStyles: domElemById("btn-touch-styles"),
         rareLootMessage: {
             icon: domElemById("ui-perk-message-image-icon"),
             imageWrapper: domElemById("ui-perk-message-image-wrapper"),
@@ -1058,8 +1055,7 @@ export class UiManager2 {
             if (state.touch) {
                 dom.interaction.key.innerHTML = "";
             }
-            dom.menu.touchStyles.style.display = state.touch ? "flex" : "none";
-            dom.menu.aimLine.style.display = state.touch ? "block" : "none";
+            dom.touchStyles.hidden = !state.touch;
             dom.ammo.reloadButton.style.display = state.touch ? "block" : "none";
             dom.emoteButton.style.display = state.touch ? "block" : "none";
             if (dom.debugButton) {

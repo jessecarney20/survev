@@ -1,9 +1,9 @@
 /*
  * The start screen with your character in the middle of a winter night (client/src/lobby/).
- * The class "lobby" is on the page only where that can be shown; everywhere else the start
- * screen looks as app.css says.
+ * Where a browser cannot draw it in 3D the page has the class "lobby-flat" too: a picture of
+ * the clearing, and a portrait of the character.
  */
-#lobby-spot, .account-login-short {
+#lobby-spot, #lobby-portrait, .account-login-short {
     display: none;
 }
 
@@ -97,6 +97,23 @@ body.lobby {
 
 .lobby #lobby-spot.held {
     cursor: grabbing;
+}
+
+.lobby-flat #lobby-spot {
+    cursor: default;
+}
+
+.lobby-flat #lobby-portrait {
+    position: absolute;
+    left: 50%;
+    bottom: 5%;
+    display: block;
+    width: min(92%, 240px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: center / contain no-repeat rgba(150, 205, 255, 0.3);
+    box-shadow: 0 0 60px 26px rgba(120, 190, 255, 0.35);
+    transform: translateX(-50%);
 }
 
 #lobby-plate {

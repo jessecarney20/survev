@@ -101,6 +101,8 @@ export const helpers = {
         }
         return truncated;
     },
+    /** iPhones cannot, and a page in a frame may not be allowed to */
+    canFullScreen: () => !!(document.fullscreenEnabled ?? document.webkitFullscreenEnabled),
     toggleFullScreen: function(clear?: boolean) {
         let elem = document.documentElement;
         if (
@@ -111,7 +113,7 @@ export const helpers = {
             || clear
         ) {
             if (document.exitFullscreen) {
-                document.exitFullscreen();
+                document.exitFullscreen()?.catch(() => {});
             } else if (document.msExitFullscreen) {
                 // overwrite the element (for IE)
                 document.msExitFullscreen();
@@ -121,7 +123,8 @@ export const helpers = {
                 document.webkitExitFullscreen?.();
             }
         } else if (elem.requestFullscreen) {
-            elem.requestFullscreen();
+            // (old Safaris give no promise)
+            elem.requestFullscreen()?.catch(() => {});
         } else if (elem.msRequestFullscreen) {
             elem = document.body;
             elem.msRequestFullscreen();
