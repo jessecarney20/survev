@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { MapDefKey } from "../defs/mapDefs.ts";
 import type { TeamMode } from "../gameConfig.ts";
+import type { BotDifficulty } from "../net/editMsg.ts";
 
 export const zFindGameBody = z.object({
     region: z.string(),
@@ -143,6 +144,13 @@ export interface SiteInfoRes {
     }>;
     /** left out where there are no ads */
     ads?: AdRules;
+}
+
+/** how the bots of the next matches are (/api/owner/bots, for the admin menu on the start screen) */
+export interface OwnerBotsResponse {
+    success: true;
+    botCount: number;
+    difficulty: BotDifficulty;
 }
 
 export interface ProxyDef {

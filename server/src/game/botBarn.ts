@@ -1628,6 +1628,8 @@ export class AiBot {
 export class BotBarn {
     bots: AiBot[] = [];
     filled = false;
+    /** a real player is here: whether bots join as well is settled */
+    private asked = false;
     /** this match's names, in the order they are handed out */
     private names = shuffledNames();
 
@@ -1649,7 +1651,7 @@ export class BotBarn {
         this.walkable?.changed(area, layer);
     }
 
-    /** bot lobby settings, read fresh for every match (the owner menu can change them) */
+    /** read fresh for every match, and once more when somebody joins: the admin menu can change them */
     settings: BotSettings;
 
     constructor(readonly game: Game) {
@@ -1696,15 +1698,13 @@ export class BotBarn {
 
     update(dt: number) {
         // fill the lobby once the first real player has joined
-        if (this.enabled && !this.filled && !this.game.started) {
+        if (!this.asked && !this.game.started) {
             const hasHuman = this.game.config.watch
                 || this.game.playerBarn.players.some((p) => !this.of(p));
             if (hasHuman) {
-                this.filled = true;
-                const count = Math.min(this.settings.botCount, this.game.map.mapDef.gameMode.maxPlayers - 1);
-                for (let i = 0; i < count; i++) {
-                    this.addBot(i);
-                }
+                this.asked = true;
+                if (!this.bots.length) this.settings = readBotSettings();
+                if (this.enabled) this.fill();
             }
         }
 
@@ -1714,6 +1714,14 @@ export class BotBarn {
             this.bots[i].update(dt);
         }
         this.walkable?.update();
+    }
+
+    private fill() {
+        this.filled = true;
+        const count = Math.min(this.settings.botCount, this.game.map.mapDef.gameMode.maxPlayers - 1);
+        for (let i = 0; i < count; i++) {
+            this.addBot(i);
+        }
     }
 
     /** owner menu: knock every bot out of the game */

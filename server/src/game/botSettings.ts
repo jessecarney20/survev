@@ -27,13 +27,16 @@ function configPath() {
     return path.join(dir, configFileName);
 }
 
+/** (tests neither depend on what the owner has set, nor change it) */
+const inTest = !!process.env.VITEST;
+
 function toDifficulty(value: unknown): BotDifficulty {
     return BOT_DIFFICULTIES.includes(value as BotDifficulty) ? (value as BotDifficulty) : "normal";
 }
 
 export function readBotSettings(): BotSettings {
     try {
-        const file = hjson.parse(fs.readFileSync(configPath(), "utf8"));
+        const file = inTest ? undefined : hjson.parse(fs.readFileSync(configPath(), "utf8"));
         const lobbies = file?.botLobbies;
         if (lobbies && typeof lobbies.botCount === "number") {
             return {
@@ -53,6 +56,7 @@ export function readBotSettings(): BotSettings {
 }
 
 function saveLobbySettings(changes: Partial<BotSettings>) {
+    if (inTest) return;
     try {
         const file = configPath();
         const current = fs.existsSync(file) ? hjson.parse(fs.readFileSync(file, "utf8")) : {};

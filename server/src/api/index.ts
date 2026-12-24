@@ -22,6 +22,7 @@ import { closeDatabase, copyDatabase } from "./db/index.ts";
 import type { SessionTableSelect, UsersTableSelect } from "./db/schema.ts";
 import { cleanupMarket } from "./economy/market.ts";
 import { cleanupRewards } from "./economy/wallet.ts";
+import { OwnerRouter } from "./routes/OwnerRouter.ts";
 import { PaymentRouter } from "./routes/PaymentRouter.ts";
 import { cleanupOldLogs, isBanned } from "./routes/private/ModerationRouter.ts";
 import { PrivateRouter } from "./routes/private/private.ts";
@@ -101,6 +102,7 @@ app.use(
 app.route("/api/user/", UserRouter);
 app.route("/api/auth/", AuthRouter);
 app.route("/api/payments/", PaymentRouter);
+app.route("/api/owner/", OwnerRouter);
 app.route("/api/", StatsRouter);
 app.route("/private/", PrivateRouter);
 

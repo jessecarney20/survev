@@ -46,6 +46,7 @@
         <link href="css/team.css" rel="stylesheet">
         <link href="css/pass.css" rel="stylesheet">
         <link href="css/ads.css" rel="stylesheet">
+        <link href="css/admin.css" rel="stylesheet">
         %VITE_DEBUG_CSS_LINK%
     </head>
     <body>
@@ -161,6 +162,9 @@
                                 </label>
                                 <button type="button" id="btn-game-fullscreen" class="setting setting-link">
                                     <b data-l10n="game-full-screen">Full Screen</b>
+                                </button>
+                                <button type="button" id="btn-game-admin" class="setting setting-link admin-only">
+                                    <b data-l10n="admin-title">Admin menu</b>
                                 </button>
                             </div>
                             <div id="ui-game-tab-keybinds" class="ui-game-tab">
@@ -1351,6 +1355,12 @@
                                         <div class="account-link account-leaderboard-link">
                                             <span data-l10n="index-leaderboards">Leaderboards</span>
                                         </div>
+                                    </div>
+                                </div>
+                                <!-- (for whoever runs this game: ui/ownerMenu.ts) -->
+                                <div class="account-details-button-wrapper account-details-button-admin admin-only menu-option">
+                                    <div class="account-details-button">
+                                        <div class="account-link"><span data-l10n="admin-button">Admin</span></div>
                                     </div>
                                 </div>
                             </div>

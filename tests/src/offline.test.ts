@@ -275,6 +275,48 @@ describe("the match without a server", () => {
         });
     });
 
+    describe("the admin menu on the start screen", () => {
+        const key = Config.secrets.SURVEV_OWNER_KEY;
+
+        test("changes the bots, also those of the match that is ready already", async () => {
+            const ready = host.spare!.match;
+            expect((await ask("owner/bots", { key })).body).toEqual({
+                success: true,
+                botCount: 7,
+                difficulty: "normal",
+            });
+            const change = { key, botCount: 12, difficulty: "pro" };
+            expect((await ask("owner/bots", change)).body).toMatchObject({ botCount: 12, difficulty: "pro" });
+            expect(play()).toBe(ready);
+            vi.advanceTimersByTime(100);
+            expect(ready.botBarn.settings).toMatchObject({ botCount: 12, difficulty: "pro" });
+        });
+
+        test("none at all is a number too, and nonsense changes nothing", async () => {
+            expect((await ask("owner/bots", { key, botCount: 0 })).body).toMatchObject({ botCount: 0 });
+            const nonsense = { key, botCount: "many", difficulty: "impossible" };
+            expect((await ask("owner/bots", nonsense)).body).toMatchObject({ botCount: 0, difficulty: "normal" });
+        });
+
+        test("gives coins to whoever is signed in, and the page keeps them", async () => {
+            expect(await ask("owner/coins", { key, coins: 1000 })).toMatchObject({ status: 401 });
+            await signUp();
+            expect((await ask("owner/coins", { key, coins: 1000 })).body).toMatchObject({ wallet: { coins: 2000 } });
+            expect(last("accounts")!.accounts.accounts[0].wallet.coins).toBe(2000);
+        });
+
+        test("does nothing without the key", async () => {
+            await signUp();
+            for (const wrong of [{}, { key: "" }, { key: "not it" }]) {
+                const no = { status: 403, body: { error: "wrong_key" } };
+                expect(await ask("owner/bots", { ...wrong, botCount: 1 })).toMatchObject(no);
+                expect(await ask("owner/coins", { ...wrong, coins: 1000 })).toMatchObject(no);
+            }
+            expect(Config.botLobbies.botCount).toBe(7);
+            expect(host.accounts.current!.wallet.coins).toBe(1000);
+        });
+    });
+
     test("turns away an old page with the reason", () => {
         host.handle({ op: "find", ask: 1, want: solo });
         const { match, token } = last("found")!;

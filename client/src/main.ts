@@ -25,7 +25,7 @@ import { helpers } from "./helpers.ts";
 import { InputHandler } from "./input.ts";
 import { InputBinds, InputBindUi } from "./inputBinds.ts";
 import { Lobby } from "./lobby/lobby.ts";
-import { menuReady, offline, prepareMatch } from "./offline.ts";
+import { menuReady, offline, ownPage, prepareMatch } from "./offline.ts";
 import { people } from "./people/people.ts";
 import { perfMode } from "./perfMode.ts";
 import { PingTest } from "./pingTest.ts";
@@ -236,7 +236,14 @@ export class Application {
         });
 
         ownerMenu.showAd = () => void this.ads.showOne();
-        this.account.addEventListener("request", ({ ownerKey }) => ownerMenu.onAccount(ownerKey));
+        ownerMenu.ask = (path, body) => this.account.askOwner(path, { key: ownerMenu.key, ...body });
+        ownerMenu.onWallet = (now) => wallet.set(now);
+        ownerMenu.signIn = () => this.accountWindow.show({ view: "signin" });
+        ownerMenu.play = () => this.playBtn.trigger("click");
+        ownerMenu.init();
+        void ownPage().then((own) => own && ownerMenu.onOwnPage());
+        $(".account-details-button-admin").on("click", () => ownerMenu.toggle());
+        this.account.addEventListener("request", ({ ownerKey, isOwner }) => ownerMenu.onAccount(ownerKey, isOwner));
 
         const onLoadComplete = () => {
             this.config.load(() => {

@@ -16,6 +16,7 @@ import type { Renderer } from "./renderer.ts";
 import { type Blocker, ShadowLight } from "./shadows.ts";
 import { Silhouettes } from "./silhouettes.ts";
 import { SunShadows } from "./sunShadows.ts";
+import { timeOfDay } from "./timeOfDay.ts";
 
 //
 // The time of day on the snow maps. A match starts in daylight, the afternoon
@@ -59,11 +60,6 @@ const SHADOW_MARGIN = 26;
 
 /** without the light map (performance mode, canvas) the night is lighter: there are no lanterns */
 const NIGHT_LITE: Ambient = { r: 0.6, g: 0.66, b: 0.82, night: 1 };
-
-/** the F8 menu can hold the light at one time of day, on this screen only */
-export const TIMES_OF_DAY = ["auto", "day", "golden", "night"] as const;
-export type TimeOfDay = (typeof TIMES_OF_DAY)[number];
-export const timeOfDay = { value: "auto" as TimeOfDay };
 
 let beamTexture: PIXI.Texture | null = null;
 /** a pair of headlights shining toward +x: two hot streaks that run into one wide beam */

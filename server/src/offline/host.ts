@@ -1,13 +1,17 @@
 import { TeamMode } from "../../../shared/gameConfig.ts";
+import { BOT_DIFFICULTIES } from "../../../shared/net/editMsg.ts";
 import * as net from "../../../shared/net/net.ts";
-import type { GameWsDisconnectReason } from "../../../shared/types/api.ts";
+import type { GameWsDisconnectReason, OwnerBotsResponse } from "../../../shared/types/api.ts";
+import type { WalletResponse } from "../../../shared/types/economy.ts";
 import type { FromMatch, OfflineMatch, ToMatch } from "../../../shared/types/offline.ts";
 import type { MatchDeeds } from "../../../shared/utils/aura.ts";
 import type { Loadout } from "../../../shared/utils/loadout.ts";
 import { Config } from "../config.ts";
 import type { MatchReward } from "../game/auraTracker.ts";
+import { readBotSettings, saveBotCount, saveBotDifficulty } from "../game/botSettings.ts";
 import type { Client } from "../game/client.ts";
 import { Game } from "../game/game.ts";
+import { isOwnerKey } from "../game/ownerAuth.ts";
 import { ClientSocket } from "../game/socket.ts";
 import { LocalAccounts } from "./accounts.ts";
 
@@ -169,11 +173,38 @@ export class OfflineHost {
 
     private async ask(ask: number, path: string, body: unknown) {
         try {
-            this.post({ op: "answer", ask, ...await this.accounts.answer(path, body) });
+            const answer = path.startsWith("owner/")
+                ? this.askOwner(path, body as { key?: string; botCount?: number; difficulty?: string; coins?: number })
+                : await this.accounts.answer(path, body);
+            this.post({ op: "answer", ask, ...answer });
         } catch (err) {
             console.error(path, err);
             this.post({ op: "answer", ask, status: 500, body: {} });
         }
+    }
+
+    /** the admin menu on the start screen, as on a server (server/src/api/routes/OwnerRouter.ts) */
+    private askOwner(path: string, body: { key?: string; botCount?: number; difficulty?: string; coins?: number }) {
+        if (!isOwnerKey(body.key ?? "")) return { status: 403, body: { success: false, error: "wrong_key" } };
+        if (path === "owner/bots") {
+            if (typeof body.botCount === "number") saveBotCount(body.botCount);
+            const difficulty = BOT_DIFFICULTIES.find((one) => one === body.difficulty);
+            if (difficulty) saveBotDifficulty(difficulty);
+            const now = readBotSettings();
+            const answer: OwnerBotsResponse = {
+                success: true,
+                botCount: now.enabled ? now.botCount : 0,
+                difficulty: now.difficulty,
+            };
+            return { status: 200, body: answer };
+        }
+        if (path === "owner/coins") {
+            const { current } = this.accounts;
+            if (!current) return { status: 401, body: { error: "Authentication failed" } };
+            current.gift(Math.max(1, Math.min(10_000, Math.floor(body.coins ?? 0))));
+            return { status: 200, body: { success: true, wallet: current.wallet } satisfies WalletResponse };
+        }
+        return { status: 404, body: {} };
     }
 
     private find(ask: number, want: OfflineMatch) {

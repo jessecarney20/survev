@@ -1,17 +1,21 @@
-import { RawGameObjectDefs } from "../../../shared/defs/gameObjectDefs.ts";
-import { PrismfallGunDefs } from "../../../shared/defs/gameObjects/prismfallGunDefs.ts";
 import { RoleDefs } from "../../../shared/defs/gameObjects/roleDefs.ts";
 import { GameObjectDefs } from "../../../shared/defs/register.ts";
 import { BOT_DIFFICULTIES, type BotDifficulty, EditMsg } from "../../../shared/net/editMsg.ts";
-import { type TimeOfDay, timeOfDay, TIMES_OF_DAY } from "../daylight.ts";
+import type { OwnerBotsResponse } from "../../../shared/types/api.ts";
+import type { Wallet, WalletResponse } from "../../../shared/types/economy.ts";
 import { helpers } from "../helpers.ts";
 import { offline } from "../offline.ts";
 import { perfMode } from "../perfMode.ts";
+import { type TimeOfDay, timeOfDay, TIMES_OF_DAY } from "../timeOfDay.ts";
+import { DIFFICULTY_INFO, findItems, type ItemGroup, itemGroups, LANDMARKS, TIME_NAMES } from "./ownerMenuData.ts";
+import { thousands } from "./rewards.ts";
 
 //
-// Owner menu: press F8 in a match (phones: the Owner button). Every change is
-// sent with the owner key, and the server ignores it unless the key matches
-// secrets.SURVEV_OWNER_KEY. Settings are saved in this browser.
+// The admin menu, for whoever runs this game. A button on the start screen, one in every match,
+// their account window, the menu of a match and F8 all open it. In a match, every change is sent
+// with the owner key, and the server ignores it unless the key matches secrets.SURVEV_OWNER_KEY.
+// What only concerns the next matches goes to the server from the start screen as well
+// (server/src/api/routes/OwnerRouter.ts). The switches are saved in this browser.
 //
 
 const KEY_STORAGE = "survev_owner_key";
@@ -33,117 +37,11 @@ function writeStorage(key: string, value: string) {
     }
 }
 
-const CSS = `
-#owner-menu{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:2000;width:min(360px,94vw);
-max-height:82vh;overflow:auto;background:linear-gradient(180deg,rgba(24,16,22,.96),rgba(12,18,30,.96));color:#f2f5f8;
-border:2px solid #f2c94c;border-radius:14px;padding:12px 14px;font:14px/1.4 Roboto,Arial,sans-serif;
-box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.04);display:none}
-#owner-menu h3{margin:0 0 6px;font-size:17px;color:#f2c94c;display:flex;justify-content:space-between;align-items:center}
-#owner-menu h4{margin:12px 0 4px;font-size:12px;letter-spacing:.06em;color:#ff8a80;text-transform:uppercase}
-#owner-menu .row{display:flex;align-items:center;gap:8px;margin:5px 0}
-#owner-menu label{flex:1;cursor:pointer}
-#owner-menu input[type=range]{flex:1}
-#owner-menu input[type=text],#owner-menu input[type=password],#owner-menu select{flex:1;min-width:0;padding:6px 8px;
-border-radius:6px;border:1px solid #556;background:#1d2533;color:#fff;font-size:14px}
-#owner-menu button{padding:7px 10px;border-radius:7px;border:0;background:#2e3b52;color:#fff;font-weight:700;cursor:pointer;font-size:13px}
-#owner-menu button:hover{background:#3d4d6b}
-#owner-menu button.gold{background:#f2c94c;color:#1a1306}
-#owner-menu button.red{background:#c9262f}
-#owner-menu .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
-#owner-menu .note{font-size:12px;opacity:.7;margin:6px 0 0}
-#owner-menu .ok{font-size:12px;color:#7dff9a;min-height:16px}
-#owner-menu .val{width:34px;text-align:right;font-variant-numeric:tabular-nums}
-#owner-menu .guns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
-#owner-menu button.gun{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px 5px;
-background:linear-gradient(180deg,#243149,#1a2335);border:1px solid #3a4a66}
-#owner-menu button.gun:hover{background:linear-gradient(180deg,#2e3e5c,#212c43);border-color:#f2c94c}
-#owner-menu button.gun img{width:100%;max-width:84px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
-#owner-menu button.gun span{font-size:12px;line-height:1.15}
-#owner-menu button.gun small{font-size:10px;font-weight:400;opacity:.65}
-#owner-menu button.wide{flex:1}
-#owner-menu .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
-#owner-menu .seg button.on{background:#f2c94c;color:#1a1306}
-#owner-menu #om-diff{grid-template-columns:repeat(${BOT_DIFFICULTIES.length},1fr)}
-#owner-menu #om-diff button{padding-left:0;padding-right:0}
-body.watching #owner-menu-btn{display:none}
-#owner-menu-btn{position:fixed;top:45%;left:6px;z-index:1;pointer-events:auto;padding:6px 12px;
-border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#f2c94c;font:700 12px Roboto,Arial,sans-serif;opacity:.8}
-/* on phones: under the teammates, beside the timers and above the kills */
-@media (max-width:850px),(max-width:1050px) and (max-height:500px){#owner-menu-btn{top:110px;left:124px}}
-@media (max-width:850px) and (orientation:portrait){#owner-menu-btn{top:130px}}
-`;
+const TABS = [["me", "Me"], ["items", "Items"], ["match", "Match"], ["bots", "Bots"], ["more", "More"]] as const;
+type Tab = (typeof TABS)[number][0];
 
-/** for the "Go to landmark" list: `prism_…` is on Prismfall, `np_…` at the North Pole */
-const LANDMARKS: Array<[string, string]> = [
-    ["prism_heart", "The Heart"],
-    ["prism_heart:south", "The Heart (south entrance)"],
-    ["prism_quarry", "Mirror Quarry"],
-    ["prism_hollows", "Violet Hollows"],
-    ["prism_orrery", "Astral Orrery"],
-    ["prism_crossing", "Glasswater Crossing"],
-    ["prism_station", "Research Station"],
-    ["prism_village", "Emberglass Village"],
-    ["prism_village:tree", "Emberglass Village (Christmas tree)"],
-    ["prism_tree_giant", "Giant gift tree"],
-    ["prism_house_red_01x", "A red house (3D roof)"],
-    ["prism_barn_01x", "A barn (3D roof)"],
-    ["prism_house_red_01x:in", "Inside a red house"],
-    ["prism_house_red_02x:in", "Inside a green house"],
-    ["prism_barn_01x:in", "Inside a barn"],
-    ["prism_outhouse_01x", "An outhouse"],
-    ["prism_shack_01x", "A shack"],
-    ["prism_hut_01x", "A hut by the river"],
-    ["prism_container_01x", "A shipping container"],
-    ["prism_police_01x", "The police station"],
-    ["prism_bank_01x", "The bank"],
-    ["prism_police_01x:in", "Inside the police station (lockers)"],
-    ["prism_police_01x:cells", "The police station's cells"],
-    ["prism_bank_01x:in", "Inside the bank vault"],
-    ["prism_greenhouse_02", "The greenhouse"],
-    ["prism_camp_01", "A woodland camp (campfire)"],
-    ["prism_sled_stop", "A snowmobile stop"],
-    ["prism_snowcat_pad", "The Snowcat"],
-    ["prism_sleigh", "Santa's sleigh"],
-    ["prism_pirate_chest", "The pirate chest"],
-    ["prism_hedgehog_01", "An anti-tank hedgehog"],
-    ["prism_silo", "A grain silo"],
-    ["prism_candy_arch_v", "Candy Arch (north)"],
-    ["prism_workshop", "Kringle Works"],
-    ["prism_workshop:far", "Kringle Works (from the road)"],
-    ["prism_crater", "Starfall Crater (Geode Vault)"],
-    ["prism_outpost", "Frostbite Outpost (bunker)"],
-    ["np_plaza", "Santa's Plaza"],
-    ["np_post", "Elf Post Office"],
-    ["np_stable", "Reindeer Stables"],
-    ["np_pond", "Frozen Pond"],
-    ["np_ginger", "Gingerbread House"],
-];
-
-/** what kind of gun each new gun is, for the new guns list */
-const GUN_KIND: Record<string, string> = {
-    candycane_smg: "SMG",
-    nutcracker: "Shotgun",
-    frostbite_rifle: "Sniper",
-    sleighbell: "Machine gun",
-    prism_blaster: "Assault rifle",
-    icicle_dmr: "Marksman rifle",
-    frostmaw: "Frost cannon",
-};
-
-const DIFFICULTY_INFO: Record<BotDifficulty, [string, string]> = {
-    easy: ["Easy", "Slow to react and miss a lot"],
-    normal: ["Normal", "Play like an average player"],
-    hard: ["Hard", "Quick and accurate"],
-    pro: ["Pro", "Near-perfect aim and very fast reactions"],
-    real: ["Real", "A mix like in a real match: beginners, good players and a few very good ones"],
-};
-
-const TIME_NAMES: Record<TimeOfDay, string> = {
-    auto: "Auto",
-    day: "Day",
-    golden: "Sunset",
-    night: "Night",
-};
+/** so many things at once in the list: with all of them a phone would think for a while */
+const MOST_FOUND = 60;
 
 const DEFAULT_STATE = {
     godMode: false,
@@ -160,6 +58,7 @@ const DEFAULT_STATE = {
 };
 
 type OwnerState = typeof DEFAULT_STATE;
+type Switch = { [K in keyof OwnerState]: OwnerState[K] extends boolean ? K : never }[keyof OwnerState];
 
 function emptyPending() {
     return {
@@ -184,15 +83,46 @@ function emptyPending() {
     };
 }
 
+type Refusal = { success?: false; error?: string };
+
+const escaped = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+/** somebody writes in there, or picks from a list: the keys are not for the game */
+const wantsKeys = (target: EventTarget | null) =>
+    target instanceof HTMLSelectElement
+    || (target instanceof HTMLInputElement && !["checkbox", "range"].includes(target.type));
+
 class OwnerMenu {
     el: HTMLDivElement | null = null;
-    private button?: HTMLButtonElement;
     private mapName = "";
-    /** shows the ad whose turn it is (main.ts) */
+    /** in a match of their own. (Not while they watch one) */
+    private playing = false;
+    private tab: Tab = "me";
+    private groups?: ItemGroup[];
+    private group = 0;
+    private sayTimer = 0;
+
+    //
+    // What the rest of the page does for it (main.ts)
+    //
+
+    /** shows the ad whose turn it is */
     showAd = () => {};
+    signIn = () => {};
+    play = () => {};
+    onWallet = (_wallet: Wallet) => {};
+    /** asks the server something (/api/owner/). Nothing comes back when it cannot be reached */
+    ask = <T>(_path: "bots" | "coins", _body: object): Promise<T | Refusal | undefined> => Promise.resolve(undefined);
+
     key = readStorage(KEY_STORAGE) ?? "";
     /** (without a server) the one that comes with the owner's account */
     private accountKey = "";
+    /** the owner's account is signed in, whether there is a key or not */
+    private ownerAccount = false;
+    /** it is their page, whoever is signed in */
+    private ownPage = false;
+    /** why they have to type the key once more */
+    private wrong = "";
     dirty = false;
 
     // aim tools run in your own client only
@@ -200,9 +130,9 @@ class OwnerMenu {
     spinbot = false;
     esp = false;
 
-    /** slider position for the bots-per-match setting */
-    botCount = 50;
-    botDifficulty: BotDifficulty = "normal";
+    /** what the server said last */
+    private botCount = 50;
+    private botDifficulty: BotDifficulty = "real";
 
     state: OwnerState = { ...DEFAULT_STATE };
     pending = emptyPending();
@@ -220,385 +150,600 @@ class OwnerMenu {
                 aimbot: boolean;
                 spinbot: boolean;
                 esp: boolean;
-                botCount: number;
-                botDifficulty: BotDifficulty;
             }>;
             this.state = { ...DEFAULT_STATE, ...saved.state };
             this.aimbot = !!saved.aimbot;
             this.spinbot = !!saved.spinbot;
             this.esp = !!saved.esp;
-            if (typeof saved.botCount === "number") this.botCount = saved.botCount;
-            if (BOT_DIFFICULTIES.includes(saved.botDifficulty!)) this.botDifficulty = saved.botDifficulty!;
         } catch {
             // ignore broken saved settings
         }
     }
 
     saveSettings() {
-        writeStorage(
-            SETTINGS_STORAGE,
-            JSON.stringify({
-                state: this.state,
-                aimbot: this.aimbot,
-                spinbot: this.spinbot,
-                esp: this.esp,
-                botCount: this.botCount,
-                botDifficulty: this.botDifficulty,
-            }),
-        );
+        const { state, aimbot, spinbot, esp } = this;
+        writeStorage(SETTINGS_STORAGE, JSON.stringify({ state, aimbot, spinbot, esp }));
+    }
+
+    /** this is the owner, or so it seems: they see the buttons that lead here */
+    get admin() {
+        return !!this.key || this.ownerAccount || this.ownPage;
+    }
+
+    get open() {
+        return !!this.el && !this.el.hidden;
     }
 
     init() {
         if (this.el) return;
-        const style = document.createElement("style");
-        style.textContent = CSS;
-        document.head.appendChild(style);
-
         const el = document.createElement("div");
         el.id = "owner-menu";
+        el.className = "win";
+        el.hidden = true;
+        el.setAttribute("role", "dialog");
+        el.setAttribute("aria-label", "Admin menu");
         document.body.appendChild(el);
         this.el = el;
 
-        // keep typing and clicks in the menu away from the game controls
-        for (
-            const evt of ["keydown", "keyup", "mousedown", "mouseup", "pointerdown", "pointerup", "wheel", "touchstart"]
-        ) {
+        // presses in here are no shots, and the wheel changes no weapon
+        for (const evt of ["mousedown", "pointerdown", "touchstart", "wheel"]) {
+            el.addEventListener(evt, (e) => e.stopPropagation());
+        }
+        for (const evt of ["keydown", "keyup"] as const) {
             el.addEventListener(evt, (e) => {
-                if (evt === "keydown" && (e as KeyboardEvent).key === "F8") return;
-                e.stopPropagation();
+                if (e.key !== "F8" && wantsKeys(e.target)) e.stopPropagation();
             });
         }
-
+        // (the button they pressed would keep the keys to itself: they go on walking)
+        el.addEventListener("click", () => {
+            const { activeElement } = document;
+            if (this.playing && el.contains(activeElement) && !wantsKeys(activeElement)) {
+                (activeElement as HTMLElement).blur();
+            }
+        });
         window.addEventListener("keydown", (e) => {
             if (e.key === "F8") {
                 e.preventDefault();
                 this.toggle();
-            }
-        });
-
-        // phones and tablets have no F8 key, so they get a small button
-        const isTouch = window.matchMedia?.("(pointer: coarse)").matches || "ontouchstart" in window;
-        if (isTouch) {
-            const btn = document.createElement("button");
-            btn.id = "owner-menu-btn";
-            btn.textContent = "Owner";
-            this.button = btn;
-            for (const evt of ["touchstart", "pointerdown", "mousedown"]) {
-                btn.addEventListener(evt, (e) => e.stopPropagation());
-            }
-            btn.addEventListener("click", (e) => {
+            } else if (e.key === "Escape" && this.open) {
+                e.preventDefault();
                 e.stopPropagation();
-                this.toggle();
-            });
-            // (part of the match: gone on the start screen, and under the results)
-            (document.getElementById("ui-game") ?? document.body).appendChild(btn);
+                this.toggle(false);
+            }
+        }, true);
+
+        const btn = document.createElement("button");
+        btn.id = "owner-menu-btn";
+        btn.type = "button";
+        btn.className = "admin-only";
+        btn.title = "Admin menu (F8)";
+        btn.textContent = "Admin";
+        // (it must not have the focus: in a match, the next key would press it again)
+        btn.tabIndex = -1;
+        for (const evt of ["touchstart", "pointerdown", "mousedown"]) {
+            btn.addEventListener(evt, (e) => e.stopPropagation());
         }
+        btn.addEventListener("mousedown", (e) => e.preventDefault());
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.toggle();
+        });
+        // (part of the match: gone on the start screen, and under the results)
+        (document.getElementById("ui-game") ?? document.body).appendChild(btn);
 
         this.render();
     }
 
-    /** (without a server) the owner has signed in, or out again */
-    onAccount(ownerKey: string) {
-        if (ownerKey === this.accountKey) return;
-        this.accountKey = ownerKey;
-        this.key = ownerKey || (readStorage(KEY_STORAGE) ?? "");
-        this.dirty = !!this.key;
+    /** somebody has signed in, or out again. Without a server the key comes with the owner's account */
+    onAccount(ownerKey: string, ownerAccount: boolean) {
+        if (ownerKey === this.accountKey && ownerAccount === this.ownerAccount) return;
+        this.ownerAccount = ownerAccount;
+        if (ownerKey !== this.accountKey) {
+            this.accountKey = ownerKey;
+            this.key = ownerKey || (readStorage(KEY_STORAGE) ?? "");
+            this.dirty = !!this.key;
+        }
+        if (!this.admin) this.toggle(false);
         this.render();
     }
 
-    toggle() {
-        if (!this.el) return;
-        const open = this.el.style.display !== "block";
-        this.el.style.display = open ? "block" : "none";
-        if (open) this.render();
+    /** it is known by now that this page is theirs */
+    onOwnPage() {
+        this.ownPage = true;
+        this.render();
     }
 
-    perfRow() {
-        return `<div class="row"><label><input type="checkbox" id="om-perf" ${
-            perfMode.enabled ? "checked" : ""
-        }> Performance mode (for slower computers, reloads)</label></div>`;
+    toggle(open = !this.open) {
+        const { el } = this;
+        if (!el || open === this.open) return;
+        el.hidden = !open;
+        if (!open) return;
+        this.wrong = "";
+        this.render();
+        void this.refresh();
     }
 
-    wirePerf(el: HTMLElement) {
-        el.querySelector<HTMLInputElement>("#om-perf")!.onchange = (e) => {
-            perfMode.set((e.target as HTMLInputElement).checked);
-        };
+    /** how the bots are at the moment. The answer also says whether the key is the right one */
+    private async refresh() {
+        const { key } = this;
+        if (!key) return;
+        const now = await this.ask<OwnerBotsResponse>("bots", {});
+        if (key !== this.key || !now) return;
+        if (now.success) {
+            this.botCount = now.botCount;
+            this.botDifficulty = now.difficulty;
+            this.showBots();
+        } else if (now.error === "wrong_key") {
+            this.forget();
+            this.wrong = "That key does not fit.";
+            this.render();
+        }
     }
+
+    private forget() {
+        this.key = "";
+        writeStorage(KEY_STORAGE, "");
+    }
+
+    //
+    // How it looks
+    //
 
     render() {
-        const el = this.el;
+        const { el } = this;
+        document.body.classList.toggle("admin", this.admin);
+        this.showActive();
         if (!el) return;
-        // (on a server it is also the way to type in the key)
-        if (this.button) this.button.hidden = offline && !this.key;
+        el.classList.toggle("in-match", this.playing);
+        el.innerHTML = `<div class="win-head">
+            <h2>Admin menu</h2>
+            <kbd>F8</kbd>
+            <button type="button" id="om-close" class="win-close" aria-label="Close"></button>
+        </div>${this.key ? this.menuHtml() : this.keyHtml()}`;
+        this.on("#om-close", "click", () => this.toggle(false));
+        if (this.key) this.wireMenu();
+        else this.wireKey();
+    }
 
-        if (!this.key) {
-            el.innerHTML = `<h3>Owner menu <button id="om-close">✕</button></h3>
-                <div class="row"><input id="om-key" type="password" placeholder="Owner key" autocomplete="off"><button class="gold" id="om-save">Unlock</button></div>
-                <p class="note">${
-                offline
-                    ? "It opens by itself when the owner is signed in."
-                    : "The owner key is in survev-config.hjson under secrets.SURVEV_OWNER_KEY."
-            }</p>
-                <h4>Anyone</h4>
-                ${this.perfRow()}`;
-            el.querySelector<HTMLButtonElement>("#om-close")!.onclick = () => this.toggle();
-            const input = el.querySelector<HTMLInputElement>("#om-key")!;
-            const save = () => {
-                this.key = input.value.trim();
-                if (!this.key) return;
-                writeStorage(KEY_STORAGE, this.key);
-                this.dirty = true;
-                this.render();
-            };
-            el.querySelector<HTMLButtonElement>("#om-save")!.onclick = save;
-            input.onkeydown = (e) => {
-                if (e.key === "Enter") save();
-            };
-            this.wirePerf(el);
-            return;
-        }
+    /** the button in the match is filled while something helps them */
+    private showActive() {
+        const { state } = this;
+        const on = state.godMode || state.autoFire || state.noClip || state.teleportToPings || state.speedEnabled
+            || state.zoomEnabled || this.aimbot || this.esp || this.spinbot;
+        document.getElementById("owner-menu-btn")?.classList.toggle("on", on);
+    }
 
-        const s = this.state;
-        const roleTypes = Object.keys(RoleDefs).sort();
-        const lootTypes = Object.keys(RawGameObjectDefs)
-            .filter((t) => "lootImg" in RawGameObjectDefs[t])
-            .sort();
-        const box = (id: string, on: boolean, text: string) =>
-            `<div class="row"><label><input type="checkbox" id="${id}" ${on ? "checked" : ""}> ${text}</label></div>`;
-        const range = (
-            onId: string,
-            on: boolean,
-            text: string,
-            id: string,
-            min: number,
-            max: number,
-            step: number,
-            value: number,
-        ) => `<div class="row"><label><input type="checkbox" id="${onId}" ${on ? "checked" : ""}> ${text}</label>
-            <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"><span class="val" id="${id}-v">${value}</span></div>`;
+    private on<E extends keyof HTMLElementEventMap, T extends HTMLElement = HTMLButtonElement>(
+        selector: string,
+        event: E,
+        fn: (target: T, e: HTMLElementEventMap[E]) => void,
+    ) {
+        for (const one of this.el!.querySelectorAll<T>(selector)) one.addEventListener(event, (e) => fn(one, e));
+    }
 
-        const landmarks = this.landmarks();
-        el.innerHTML = `<h3>Owner menu <button id="om-close">✕</button></h3>
-            <h4>Player</h4>
-            ${box("om-god", s.godMode, "God mode")}
-            ${box("om-noclip", s.noClip, "Walk through walls")}
-            ${box("om-tp", s.teleportToPings, "Teleport to map pings")}
-            ${range("om-speed-on", s.speedEnabled, "Run speed", "om-speed", 5, 80, 1, s.speed)}
-            ${range("om-zoom-on", s.zoomEnabled, "View range", "om-zoom", 20, 160, 1, s.zoom)}
-            <h4>Combat</h4>
-            ${box("om-aim", this.aimbot, "Aimbot (locks on to the closest enemy)")}
-            ${box("om-auto", s.autoFire, "OP rapid fire (every gun automatic and fast)")}
-            ${box("om-esp", this.esp, "ESP (lines to every enemy)")}
-            ${box("om-spin", this.spinbot, "Spinbot")}
-            <h4>Items</h4>
-            <div class="row"><input type="text" id="om-item" list="om-items" placeholder="Item to spawn, e.g. m249"><button class="gold" id="om-spawn">Spawn</button></div>
-            <datalist id="om-items">${lootTypes.map((t) => `<option value="${t}">`).join("")}</datalist>
-            <div class="grid">
-                <button id="om-max" class="gold">Max gear</button>
-                <button id="om-heal">Heal me</button>
-                <button data-ride="snowmobile">Snowmobile</button>
-                <button data-ride="snowmobile_turbo">Turbo snowmobile</button>
-                <button data-ride="snowcat" class="gold">Snowcat</button>
-                <button data-summon="husky" class="gold">Husky</button>
-                <button id="om-coins" title="For the market. You need to be signed in.">1,000 coins</button>
-                <button id="om-ad" title="The next ad that comes between two matches">Show an ad</button>
-            </div>
-            <div class="row"><select id="om-role"><option value="">Remove role</option>${
-            roleTypes.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
-        }</select><button id="om-role-go">Set role</button></div>
-            <h4>New guns</h4>
-            <div class="guns">${
-            Object.keys(PrismfallGunDefs).map((type) =>
-                `<button class="gun" data-gun="${type}" title="Hold the ${
-                    PrismfallGunDefs[type].name
-                } (full magazine and ammo)"><img src="${helpers.getSvgFromGameType(type)}" alt=""><span>${
-                    PrismfallGunDefs[type].name
-                }</span><small>${GUN_KIND[type] ?? "Gun"}</small></button>`
-            ).join("")
-        }</div>
-            <div class="row"><button id="om-max-new" class="gold wide">New max (new guns only)</button></div>
-            <p class="note">Tap a gun to hold it with a full magazine and ammo. New max gives the best armor, backpack, scope and heals, with the Sleighbell and the Frostbite.</p>
-            <h4>Match</h4>
+    private keyHtml() {
+        // (without a server everybody has an admin account of their own, in their own browser)
+        const how = offline
+            ? "It opens by itself once you are signed in with the admin account: the name is <b>admin</b>, the password <b>admin123</b>."
+            : "Type the owner key once, and this browser remembers it. You find it in the window that starts the game, and in survev-config.hjson.";
+        return `<div class="win-body">
+            <p class="om-note">${how}</p>
             ${
-            landmarks.length
-                ? `<div class="row"><select id="om-landmark">${
-                    landmarks.map(([type, name]) => `<option value="${type}">${name}</option>`).join("")
-                }</select><button class="gold" id="om-landmark-go">Go to landmark</button></div>`
+            offline && !this.playing
+                ? `<button type="button" id="om-signin" class="market-button main">Sign in</button>
+                    <p class="om-note">Or type the owner key:</p>`
                 : ""
         }
-            <div class="grid">
-                <button id="om-tprand">Teleport to random player</button>
-                <button id="om-gas">Skip gas timer</button>
-                <button id="om-layer">Switch floor / bunker</button>
-                <button id="om-map">New map</button>
-                <button data-summon="ice_dragon" class="gold">Call the Ice Dragon</button>
-                <button data-summon="frost_golem" class="gold">Wake the Frost Golem</button>
-            </div>
-            ${box("om-hold", s.preventGameStart, "Hold the match start")}
-            ${range("om-gs-on", s.gameSpeedEnabled, "Game speed", "om-gs", 0.25, 3, 0.25, s.gameSpeed)}
-            <h4>Bots</h4>
-            <div class="row"><label>Bot difficulty</label></div>
-            <div class="seg" id="om-diff">${
-            BOT_DIFFICULTIES.map((d, i) =>
-                `<button data-i="${i}" class="${d === this.botDifficulty ? "on" : ""}">${
-                    DIFFICULTY_INFO[d][0]
+            <form id="om-unlock" class="om-find">
+                <input type="password" id="om-key" class="market-search" placeholder="Owner key" autocomplete="off">
+                <button id="om-save" class="market-button${offline ? "" : " main"}">Unlock</button>
+            </form>
+            <p class="om-wrong" role="alert">${this.wrong}</p>
+        </div>`;
+    }
+
+    private wireKey() {
+        this.on("#om-signin", "click", () => {
+            this.toggle(false);
+            this.signIn();
+        });
+        this.on<"submit", HTMLFormElement>("#om-unlock", "submit", (_form, e) => {
+            e.preventDefault();
+            this.key = this.el!.querySelector<HTMLInputElement>("#om-key")!.value.trim();
+            if (!this.key) return;
+            writeStorage(KEY_STORAGE, this.key);
+            this.dirty = true;
+            this.wrong = "";
+            this.render();
+            void this.refresh();
+        });
+    }
+
+    private menuHtml() {
+        const s = this.state;
+        const { playing } = this;
+        const toggle = (id: string, on: boolean, name: string, more = "") =>
+            `<label class="setting"><span class="setting-text"><b>${name}</b>${
+                more ? `<small>${more}</small>` : ""
+            }</span><input type="checkbox" id="${id}" class="switch" role="switch" ${on ? "checked" : ""}></label>`;
+        const slider = (id: string, name: string, min: number, max: number, step: number, value: number) =>
+            `<input type="range" id="${id}" aria-label="${name}" min="${min}" max="${max}" step="${step}" value="${value}" style="--at:${
+                (value - min) / (max - min)
+            }"><output id="${id}-v">${value}</output>`;
+        const range = (id: string, on: boolean, name: string, min: number, max: number, step: number, value: number) =>
+            `<div class="setting om-range"><b>${name}</b><span class="setting-volume">${
+                slider(id, name, min, max, step, value)
+            }</span><input type="checkbox" id="${id}-on" class="switch" role="switch" aria-label="${name}" ${
+                on ? "checked" : ""
+            }></div>`;
+        const button = (attrs: string, name: string, cls = "") =>
+            `<button type="button" ${attrs} class="market-button ${cls}">${name}</button>`;
+        const later = (what: string) =>
+            `<div class="om-later"><p>${what}</p>${button("data-play", "Play now", "main")}</div>`;
+        const time = `<h3>Time of day <small>(maps with snow)</small></h3><div class="om-seg" id="om-time">${
+            TIMES_OF_DAY.map((t) =>
+                `<button type="button" data-t="${t}" class="${t === timeOfDay.value ? "on" : ""}">${
+                    TIME_NAMES[t]
                 }</button>`
             ).join("")
-        }</div>
-            <p class="note" id="om-diff-note">${
-            DIFFICULTY_INFO[this.botDifficulty][1]
-        }. Changes the bots in this match and the next ones.</p>
-            <div class="row"><label>Bots per match</label>
-                <input type="range" id="om-bots" min="0" max="79" step="1" value="${this.botCount}"><span class="val" id="om-bots-v">${this.botCount}</span></div>
-            <div class="row"><button class="red" id="om-bots-save">Save for next match</button><span class="ok" id="om-bots-ok"></span></div>
-            <h4>This computer</h4>
-            <div class="row"><label>Time of day (snow maps)</label></div>
-            <div class="seg" id="om-time">${
-            TIMES_OF_DAY.map((t) =>
-                `<button data-t="${t}" class="${t === timeOfDay.value ? "on" : ""}">${TIME_NAMES[t]}</button>`
-            ).join("")
-        }</div>
-            ${this.perfRow()}
-            <div class="grid"><button id="om-lock">Lock menu</button></div>
-            <p class="note">F8 (or the Owner button on phones) opens and closes this menu. Your settings are saved in this browser. If nothing happens, the owner key is wrong: press Lock menu and enter it again.</p>`;
+        }</div>`;
 
-        const q = <T extends HTMLElement>(id: string) => el.querySelector<T>(`#${id}`)!;
+        const me = `${playing ? "" : `<p class="om-note">Set it up here: it counts from your next match on.</p>`}
+            ${
+            playing
+                ? `<div class="om-buttons">${button(`id="om-max"`, "Max gear", "main")}${
+                    button(`id="om-max-new"`, "Max gear, new guns", "main")
+                }${button(`id="om-heal"`, "Heal me")}</div>`
+                : ""
+        }
+            <div class="om-switches">
+            ${toggle("om-god", s.godMode, "God mode", "Nothing can hurt you")}
+            ${toggle("om-auto", s.autoFire, "Rapid fire", "Every gun is automatic and very fast")}
+            ${toggle("om-aim", this.aimbot, "Aimbot", "Aims at the closest enemy")}
+            ${toggle("om-esp", this.esp, "See everybody", "A line to every enemy")}
+            ${toggle("om-noclip", s.noClip, "Walk through walls")}
+            ${toggle("om-tp", s.teleportToPings, "Teleport with the map", "Ping a place and you are there")}
+            ${range("om-speed", s.speedEnabled, "Run speed", 5, 80, 1, s.speed)}
+            ${range("om-zoom", s.zoomEnabled, "View range", 20, 160, 1, s.zoom)}
+            ${toggle("om-spin", this.spinbot, "Spin", "Round and round, until you shoot")}
+            </div>
+            <p class="om-note">If you help yourself like this, the match pays no coins, XP or aura.</p>`;
+
+        const roles = Object.keys(RoleDefs).sort();
+        const items = playing
+            ? `<form id="om-find" class="om-find">
+                <input type="search" id="om-item" class="market-search" placeholder="Search: AWM, katana, 8x…" autocomplete="off" aria-label="Search items">
+                <button id="om-spawn" class="market-button main">Get</button>
+            </form>
+            <div class="market-kinds" id="om-groups"></div>
+            <div class="om-items"></div>
+            <h3>Rides</h3>
+            <div class="om-buttons">${button(`data-ride="snowmobile"`, "Snowmobile")}${
+                button(`data-ride="snowmobile_turbo"`, "Turbo snowmobile")
+            }${button(`data-ride="snowcat"`, "Snowcat")}${button(`data-summon="husky"`, "Husky")}</div>
+            <h3>Role <small>(leader, medic, sniper…)</small></h3>
+            <div class="om-find"><select id="om-role" class="market-sort" aria-label="Role"><option value="">None</option>${
+                roles.map((r) => `<option value="${r}">${r.replace(/_/g, " ")}</option>`).join("")
+            }</select>${button(`id="om-role-go"`, "Set")}</div>`
+            : later(
+                "Every gun, melee, grenade, armor, perk, snowmobile and the dog: in a match you get them here with one press.",
+            );
+
+        const landmarks = this.landmarks();
+        const match = playing
+            ? `${
+                landmarks.length
+                    ? `<h3>Go to a place</h3>
+                <div class="om-find"><select id="om-landmark" class="market-sort" aria-label="Place">${
+                        landmarks.map(([type, name]) => `<option value="${type}">${escaped(name)}</option>`).join("")
+                    }</select>${button(`id="om-landmark-go"`, "Go", "main")}</div>`
+                    : ""
+            }
+            <h3>Right now</h3>
+            <div class="om-buttons">${button(`data-summon="ice_dragon"`, "Call the Ice Dragon", "main")}${
+                button(`data-summon="frost_golem"`, "Wake the Frost Golem", "main")
+            }${button(`id="om-tprand"`, "Go to a random player")}${button(`id="om-gas"`, "Next red zone")}${
+                button(`id="om-layer"`, "Up / down a floor")
+            }${button(`id="om-map"`, "New map")}</div>
+            <div class="om-switches">
+            ${range("om-gs", s.gameSpeedEnabled, "Game speed", 0.25, 3, 0.25, s.gameSpeed)}
+            ${toggle("om-hold", s.preventGameStart, "Hold the start", "The match does not begin yet")}
+            </div>
+            ${time}`
+            : `${
+                later("The Ice Dragon, the Frost Golem, teleporting, the next red zone: all of it is here in a match.")
+            }${time}`;
+
+        const bots = `<h3>How good are they?</h3>
+            <div class="om-seg" id="om-diff">${
+            BOT_DIFFICULTIES.map((d, i) => `<button type="button" data-i="${i}">${DIFFICULTY_INFO[d][0]}</button>`)
+                .join("")
+        }</div>
+            <p class="om-note" id="om-diff-note"></p>
+            <h3>How many?</h3>
+            <div class="setting-volume om-count">${slider("om-bots", "Bots in a match", 0, 79, 1, this.botCount)}</div>
+            <p class="om-note" id="om-bots-note"></p>`;
+
+        const more = `<div class="om-buttons">${button(`id="om-coins"`, "Give me 1,000 coins", "main")}${
+            button(`id="om-ad"`, "Show an ad")
+        }</div>
+            <div class="om-switches">${
+            toggle("om-perf", perfMode.enabled, "Performance mode", "For slow computers. Loads the page again")
+        }</div>
+            ${
+            // (where the key comes with the account, there is nothing to lock)
+            this.accountKey && this.key === this.accountKey
+                ? ""
+                : `<div class="om-buttons">${button(`id="om-lock"`, "Lock this menu")}</div>
+            <p class="om-note">Then this browser forgets the owner key.</p>`}`;
+
+        const pages: Record<Tab, string> = { me, items, match, bots, more };
+        return `<div class="om-tabs" role="tablist">${
+            TABS.map(([id, name]) => `<button type="button" role="tab" data-tab="${id}">${name}</button>`).join("")
+        }</div>
+        <div class="win-body">${
+            TABS.map(([id]) => `<section role="tabpanel" data-page="${id}">${pages[id]}</section>`).join("")
+        }</div>
+        <p id="om-said" role="status"></p>`;
+    }
+
+    private wireMenu() {
+        const el = this.el!;
+        const value = (selector: string) => el.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!.value;
         const changed = () => {
             this.dirty = true;
             this.saveSettings();
+            this.showActive();
         };
-        const check = (
-            id: string,
-            key: { [K in keyof OwnerState]: OwnerState[K] extends boolean ? K : never }[keyof OwnerState],
-        ) => {
-            q<HTMLInputElement>(id).onchange = (e) => {
-                this.state[key] = (e.target as HTMLInputElement).checked;
+        const check = (id: string, set: (on: boolean) => void) =>
+            this.on<"change", HTMLInputElement>(`#${id}`, "change", ({ checked }) => {
+                set(checked);
                 changed();
-            };
-        };
-        const slider = (id: string, key: "zoom" | "speed" | "gameSpeed") => {
-            q<HTMLInputElement>(id).oninput = (e) => {
-                const v = Number((e.target as HTMLInputElement).value);
-                this.state[key] = v;
-                q<HTMLSpanElement>(`${id}-v`).textContent = String(v);
+            });
+        const state = (id: string, key: Switch) => check(id, (on) => (this.state[key] = on));
+        const range = (id: string, key: "zoom" | "speed" | "gameSpeed", on: Switch) => {
+            this.on<"input", HTMLInputElement>(`#${id}`, "input", (input) => {
+                this.state[key] = this.slide(input);
+                // (whoever moves it wants it)
+                this.state[on] = true;
+                el.querySelector<HTMLInputElement>(`#${id}-on`)!.checked = true;
                 changed();
-            };
+            });
+            state(`${id}-on`, on);
         };
-        const local = (id: string, set: (on: boolean) => void) => {
-            q<HTMLInputElement>(id).onchange = (e) => {
-                set((e.target as HTMLInputElement).checked);
-                this.saveSettings();
-            };
-        };
-        const action = (id: string, fn: () => void) => {
-            q<HTMLButtonElement>(id).onclick = () => {
-                fn();
+        /** a press that only means something in a match */
+        const order = (selector: string, said: string, fn: (button: HTMLButtonElement) => void) =>
+            this.on(selector, "click", (button) => {
+                fn(button);
                 this.dirty = true;
-            };
-        };
+                if (said) this.say(said);
+            });
 
-        q<HTMLButtonElement>("om-close").onclick = () => this.toggle();
-        check("om-god", "godMode");
-        check("om-noclip", "noClip");
-        check("om-tp", "teleportToPings");
-        check("om-hold", "preventGameStart");
-        check("om-auto", "autoFire");
-        check("om-zoom-on", "zoomEnabled");
-        check("om-speed-on", "speedEnabled");
-        check("om-gs-on", "gameSpeedEnabled");
-        slider("om-zoom", "zoom");
-        slider("om-speed", "speed");
-        slider("om-gs", "gameSpeed");
-        local("om-aim", (on) => (this.aimbot = on));
-        local("om-esp", (on) => (this.esp = on));
-        local("om-spin", (on) => (this.spinbot = on));
-
-        const spawn = () => {
-            const type = q<HTMLInputElement>("om-item").value.trim();
-            if (type && GameObjectDefs.typeToDefSafe(type)) {
-                this.pending.spawnLootType = type;
-                this.dirty = true;
-            }
-        };
-        q<HTMLButtonElement>("om-spawn").onclick = spawn;
-        q<HTMLInputElement>("om-item").onkeydown = (e) => {
-            if (e.key === "Enter") spawn();
-        };
-        q<HTMLButtonElement>("om-role-go").onclick = () => {
-            this.pending.promoteToRole = true;
-            this.pending.promoteToRoleType = q<HTMLSelectElement>("om-role").value;
-            this.dirty = true;
-        };
-
-        for (const btn of el.querySelectorAll<HTMLButtonElement>("button[data-ride]")) {
-            btn.onclick = () => {
-                this.pending.spawnLootType = btn.dataset.ride ?? "";
-                this.dirty = true;
-            };
-        }
-        for (const btn of el.querySelectorAll<HTMLButtonElement>("button[data-summon]")) {
-            btn.onclick = () => {
-                this.pending.summon = btn.dataset.summon ?? "";
-                this.dirty = true;
-            };
-        }
-        action("om-max", () => (this.pending.maxGear = true));
-        action("om-coins", () => (this.pending.giveCoins = true));
-        q<HTMLButtonElement>("om-ad").onclick = () => this.showAd();
-        action("om-max-new", () => (this.pending.maxGearNew = true));
-        for (const btn of el.querySelectorAll<HTMLButtonElement>("button.gun")) {
-            btn.onclick = () => {
-                this.pending.giveGun = btn.dataset.gun ?? "";
-                this.dirty = true;
-            };
-        }
-        for (const btn of el.querySelectorAll<HTMLButtonElement>("#om-diff button")) {
-            btn.onclick = () => {
-                const i = Number(btn.dataset.i);
-                this.botDifficulty = BOT_DIFFICULTIES[i];
-                this.pending.botDifficulty = i;
-                this.dirty = true;
-                this.saveSettings();
-                for (const other of el.querySelectorAll("#om-diff button")) {
-                    other.classList.toggle("on", other === btn);
-                }
-                q<HTMLParagraphElement>("om-diff-note").textContent = `${
-                    DIFFICULTY_INFO[this.botDifficulty][1]
-                }. Changes the bots in this match and the next ones.`;
-            };
-        }
-        for (const btn of el.querySelectorAll<HTMLButtonElement>("#om-time button")) {
-            btn.onclick = () => {
-                timeOfDay.value = btn.dataset.t as TimeOfDay;
-                for (const other of el.querySelectorAll("#om-time button")) other.classList.toggle("on", other === btn);
-            };
-        }
-        action("om-heal", () => (this.pending.healSelf = true));
-        action("om-tprand", () => (this.pending.tpRandomPlayer = true));
-        action("om-gas", () => (this.pending.skipGas = true));
-        action("om-layer", () => (this.pending.toggleLayer = true));
-        action("om-map", () => (this.pending.loadNewMap = true));
-        if (landmarks.length) {
-            action("om-landmark-go", () => (this.pending.tpBuilding = q<HTMLSelectElement>("om-landmark").value));
-        }
-
-        q<HTMLInputElement>("om-bots").oninput = (e) => {
-            this.botCount = Number((e.target as HTMLInputElement).value);
-            q<HTMLSpanElement>("om-bots-v").textContent = String(this.botCount);
-            this.saveSettings();
-        };
-        action("om-bots-save", () => {
-            this.pending.botCount = this.botCount;
-            q<HTMLSpanElement>("om-bots-ok").textContent = `Saved: ${this.botCount} bots from the next match`;
+        this.on("[data-tab]", "click", (button) => this.showTab(button.dataset.tab as Tab));
+        this.showTab(this.tab);
+        this.on("[data-play]", "click", () => {
+            this.toggle(false);
+            this.play();
         });
 
-        this.wirePerf(el);
-        q<HTMLButtonElement>("om-lock").onclick = () => {
-            this.key = "";
-            writeStorage(KEY_STORAGE, "");
+        state("om-god", "godMode");
+        state("om-noclip", "noClip");
+        state("om-tp", "teleportToPings");
+        state("om-hold", "preventGameStart");
+        state("om-auto", "autoFire");
+        range("om-zoom", "zoom", "zoomEnabled");
+        range("om-speed", "speed", "speedEnabled");
+        range("om-gs", "gameSpeed", "gameSpeedEnabled");
+        check("om-aim", (on) => (this.aimbot = on));
+        check("om-esp", (on) => (this.esp = on));
+        check("om-spin", (on) => (this.spinbot = on));
+
+        order("#om-max", "The best of everything is yours", () => (this.pending.maxGear = true));
+        order("#om-max-new", "The best of everything is yours", () => (this.pending.maxGearNew = true));
+        order("#om-heal", "Full health", () => (this.pending.healSelf = true));
+
+        if (this.playing) this.wireItems();
+        order("[data-ride]", "It stands in front of you", (b) => (this.pending.spawnLootType = b.dataset.ride!));
+        order("[data-summon=husky]", "Your dog is on its way", () => (this.pending.summon = "husky"));
+        order("[data-summon=ice_dragon]", "Here it comes", () => (this.pending.summon = "ice_dragon"));
+        order("[data-summon=frost_golem]", "It wakes up", () => (this.pending.summon = "frost_golem"));
+        order("#om-role-go", "", () => {
+            this.pending.promoteToRole = true;
+            this.pending.promoteToRoleType = value("#om-role");
+        });
+        order("#om-tprand", "", () => (this.pending.tpRandomPlayer = true));
+        order("#om-gas", "", () => (this.pending.skipGas = true));
+        order("#om-layer", "", () => (this.pending.toggleLayer = true));
+        order("#om-map", "", () => (this.pending.loadNewMap = true));
+        order("#om-landmark-go", "", () => (this.pending.tpBuilding = value("#om-landmark")));
+
+        this.on("#om-diff button", "click", ({ dataset }) => {
+            const i = Number(dataset.i);
+            this.botDifficulty = BOT_DIFFICULTIES[i];
+            this.showBots();
+            this.setBots({ difficulty: this.botDifficulty });
+            // (the ones in this match change as well)
+            if (!this.playing) return;
+            this.pending.botDifficulty = i;
+            this.dirty = true;
+        });
+        this.on<"input", HTMLInputElement>("#om-bots", "input", (input) => (this.botCount = this.slide(input)));
+        this.on<"change", HTMLInputElement>("#om-bots", "change", () => this.setBots({ botCount: this.botCount }));
+        this.showBots();
+
+        this.on("#om-time button", "click", (button) => {
+            timeOfDay.value = button.dataset.t as TimeOfDay;
+            this.mark("#om-time button", (one) => one === button);
+        });
+        this.on("#om-coins", "click", (button) => void this.giveCoins(button));
+        this.on("#om-ad", "click", () => {
+            this.toggle(false);
+            this.showAd();
+        });
+        this.on<"change", HTMLInputElement>("#om-perf", "change", ({ checked }) => perfMode.set(checked));
+        this.on("#om-lock", "click", () => {
+            this.forget();
+            this.toggle(false);
             this.render();
-        };
+        });
     }
+
+    private mark(selector: string, on: (button: HTMLElement) => boolean) {
+        for (const one of this.el!.querySelectorAll<HTMLElement>(selector)) one.classList.toggle("on", on(one));
+    }
+
+    private showTab(tab: Tab) {
+        this.tab = tab;
+        for (const button of this.el!.querySelectorAll<HTMLElement>("[data-tab]")) {
+            const on = button.dataset.tab === tab;
+            button.classList.toggle("on", on);
+            button.setAttribute("aria-selected", String(on));
+        }
+        for (const page of this.el!.querySelectorAll<HTMLElement>("[data-page]")) {
+            page.hidden = page.dataset.page !== tab;
+        }
+        this.el!.querySelector(".win-body")?.scrollTo(0, 0);
+    }
+
+    /** the slider has moved: the number beside it, and the part of it that is filled */
+    private slide(input: HTMLInputElement): number {
+        const { min, max, value } = input;
+        input.style.setProperty("--at", String((+value - +min) / (+max - +min)));
+        this.el!.querySelector(`#${input.id}-v`)!.textContent = value;
+        return Number(value);
+    }
+
+    /** a word on what a press did */
+    private say(text: string) {
+        const said = this.el?.querySelector("#om-said");
+        if (!said) return;
+        said.textContent = text;
+        clearTimeout(this.sayTimer);
+        this.sayTimer = window.setTimeout(() => (said.textContent = ""), 2600);
+    }
+
+    //
+    // Items
+    //
+
+    private wireItems() {
+        this.groups ??= itemGroups();
+        const groups = this.el!.querySelector("#om-groups")!;
+        for (const [i, { name }] of this.groups.entries()) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = name;
+            button.addEventListener("click", () => {
+                this.group = i;
+                search.value = "";
+                this.showItems("");
+            });
+            groups.append(button);
+        }
+        const search = this.el!.querySelector<HTMLInputElement>("#om-item")!;
+        search.addEventListener("input", () => this.showItems(search.value));
+        this.on<"submit", HTMLFormElement>("#om-find", "submit", (_form, e) => {
+            e.preventDefault();
+            // (the name in the code finds everything there is, also what is in none of the groups)
+            const text = search.value.trim();
+            const type = GameObjectDefs.typeToDefSafe(text) ? text : this.found(text)[0];
+            if (type) this.give(type);
+            else this.say(text ? "There is no such thing" : "What do you want?");
+        });
+        this.showItems("");
+    }
+
+    private nameOf(type: string) {
+        return (GameObjectDefs.typeToDefSafe(type) as { name?: string } | undefined)?.name || type;
+    }
+
+    private found(text: string) {
+        const all = [...new Set(this.groups!.flatMap(({ types }) => types))];
+        return findItems(text, all.map((type) => ({ type, name: this.nameOf(type) })));
+    }
+
+    private showItems(text: string) {
+        const types = text.trim() ? this.found(text).slice(0, MOST_FOUND) : this.groups![this.group].types;
+        const list = this.el!.querySelector(".om-items")!;
+        this.el!.querySelectorAll("#om-groups button").forEach((one, i) => {
+            one.classList.toggle("on", !text.trim() && i === this.group);
+        });
+        list.replaceChildren(...types.map((type) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "om-item";
+            button.dataset.give = type;
+            const img = document.createElement("img");
+            img.alt = "";
+            img.loading = "lazy";
+            img.src = helpers.getSvgFromGameType(type);
+            img.style.transform = helpers.getCssTransformFromGameType(type);
+            const def = GameObjectDefs.typeToDef(type);
+            img.classList.toggle("turned", def.type === "melee");
+            if (def.type === "ammo") img.style.filter = helpers.getSvgFilterForTint(def.lootImg.tint!);
+            const name = document.createElement("span");
+            name.textContent = this.nameOf(type);
+            button.append(img, name);
+            button.addEventListener("click", () => this.give(type));
+            return button;
+        }));
+        if (!types.length) list.textContent = "There is no such thing.";
+    }
+
+    private give(type: string) {
+        const gun = GameObjectDefs.typeToDef(type).type === "gun";
+        if (gun) this.pending.giveGun = type;
+        else this.pending.spawnLootType = type;
+        this.dirty = true;
+        this.say(`${this.nameOf(type)}: ${gun ? "in your hands" : "at your feet"}`);
+    }
+
+    //
+    // The next matches
+    //
+
+    private showBots() {
+        const { el, botDifficulty, botCount } = this;
+        const input = el?.querySelector<HTMLInputElement>("#om-bots");
+        if (!input) return;
+        this.mark("#om-diff button", ({ dataset }) => BOT_DIFFICULTIES[Number(dataset.i)] === botDifficulty);
+        el!.querySelector("#om-diff-note")!.textContent = `${DIFFICULTY_INFO[botDifficulty][1]}.`;
+        input.value = String(botCount);
+        this.slide(input);
+        el!.querySelector("#om-bots-note")!.textContent = "Counts from your next match on.";
+    }
+
+    private async setBots(change: { botCount?: number; difficulty?: BotDifficulty }) {
+        const answer = await this.ask<OwnerBotsResponse>("bots", change);
+        if (answer?.success) {
+            const { botCount, difficulty } = answer;
+            this.say(
+                change.difficulty
+                    ? `${DIFFICULTY_INFO[difficulty][0]} bots, ${
+                        this.playing ? "right away" : "from your next match on"
+                    }`
+                    : `${botCount} bots from the next match on`,
+            );
+        } else if (this.playing && change.botCount !== undefined) {
+            // (the server of the match can do it as well)
+            this.pending.botCount = change.botCount;
+            this.dirty = true;
+        } else if (!this.playing) this.say("That did not work. Is the server running?");
+    }
+
+    private async giveCoins(button: HTMLButtonElement) {
+        button.disabled = true;
+        const answer = await this.ask<WalletResponse>("coins", { coins: 1000 });
+        button.disabled = false;
+        if (answer?.success) {
+            this.onWallet(answer.wallet);
+            this.say(`You have ${thousands(answer.wallet.coins)} coins now`);
+        } else this.say("Coins need an account: sign in first");
+    }
+
+    //
+    // The match
+    //
 
     /** The message to send this frame, or null when nothing changed */
     takeMsg(): EditMsg | null {
@@ -643,14 +788,25 @@ class OwnerMenu {
     }
 
     /** a new match starts with the saved settings */
-    onJoin() {
+    onJoin(watching: boolean) {
+        this.playing = !watching;
+        this.pending = emptyPending();
         this.dirty = true;
+        this.toggle(false);
+        this.render();
+    }
+
+    /** back on the start screen, or on the way to the next match */
+    onLeave() {
+        this.playing = false;
+        this.toggle(false);
+        this.render();
     }
 
     /** what there is to order depends on where one is */
     onMap(mapName: string) {
         this.mapName = mapName;
-        if (this.el?.style.display === "block") this.render();
+        if (this.open) this.render();
     }
 
     private landmarks() {

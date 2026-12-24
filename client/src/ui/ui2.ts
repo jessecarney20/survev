@@ -554,7 +554,8 @@ export class UiManager2 {
             }
 
             // @HACK: Get rid of :hover styling when using touch
-            if (device.touch) {
+            // (whoever has just tapped on a field wants to type, though)
+            if (device.touch && !document.activeElement?.matches("input, select, textarea")) {
                 canvas.focus();
             }
         };

@@ -4,6 +4,7 @@ import { GameObjectDefs } from "../../shared/defs/register.ts";
 import * as net from "../../shared/net/net.ts";
 import { util } from "../../shared/utils/util.ts";
 import { pictureUrl } from "./offline.ts";
+import { picturePath } from "./picturePath.ts";
 
 const truncateCanvas = document.createElement("canvas");
 
@@ -166,49 +167,13 @@ export const helpers = {
         return img && img.length > 4 ? `../img/emotes/${img.slice(0, -4)}.svg` : "";
     },
     getSvgFromGameType: function(gameType: string) {
-        return pictureUrl(helpers.getPicturePath(gameType));
+        return pictureUrl(picturePath(gameType));
     },
     /** the icon a player chose for themselves, or else a portrait of what they wear */
     getPlayerPicture: function(loadout: { player_icon: string; outfit: string }) {
         return helpers.getSvgFromGameType(loadout.player_icon)
             || helpers.getSvgFromGameType(loadout.outfit)
             || "img/gui/player-gui.svg";
-    },
-    getPicturePath: function(gameType: string) {
-        const def = GameObjectDefs.typeToDefSafe(gameType);
-        if (!def) return "";
-
-        switch (def.type) {
-            case "gun":
-            case "melee":
-            case "throwable":
-            case "heal":
-            case "boost":
-            case "helmet":
-            case "chest":
-            case "scope":
-            case "backpack":
-            case "perk":
-            case "outfit":
-            case "xp": {
-                const name = def.lootImg.sprite.slice(0, -4);
-                // what was rendered in Blender (client/art/prismfall3d) are PNGs
-                return `img/loot/${name}.${/^loot-(\w+-)?3d-|^loot-throwable-ice-wall/.test(name) ? "png" : "svg"}`;
-            }
-            case "heal_effect":
-            case "boost_effect":
-                return `img/particles/${def.texture.slice(0, -4)}.svg`;
-            case "emote":
-                // (an empty place on the wheel has none)
-                return def.texture ? `img/emotes/${def.texture.slice(0, -4)}.svg` : "";
-            case "crosshair":
-                return `img/crosshairs/${def.texture.slice(0, -4)}.svg`;
-            case "aura":
-                // (client/art/prismfall3d/auras.sh)
-                return `img/auras/${gameType}.webp`;
-            default:
-                return "";
-        }
     },
     getCssTransformFromGameType: function(gameType: string) {
         const def = GameObjectDefs.typeToDefSafe(gameType) as MeleeDef;

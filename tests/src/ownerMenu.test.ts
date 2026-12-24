@@ -1,9 +1,18 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import type { BotSettings } from "../../server/src/game/botSettings.ts";
 import { PrismfallGunDefs } from "../../shared/defs/gameObjects/prismfallGunDefs.ts";
 import { GameConfig, TeamMode } from "../../shared/gameConfig.ts";
 import { BOT_DIFFICULTIES } from "../../shared/net/editMsg.ts";
 import * as net from "../../shared/net/net.ts";
 import { createGame } from "./gameTestHelpers.ts";
+
+/** (what the owner has set, without their file) */
+const saved = vi.hoisted(() => ({ enabled: true, botCount: 50, difficulty: "normal" }) as BotSettings);
+vi.mock("../../server/src/game/botSettings.ts", () => ({
+    readBotSettings: () => ({ ...saved }),
+    saveBotCount: () => {},
+    saveBotDifficulty: () => {},
+}));
 
 // shots a pump shotgun fires while the trigger is held for one second
 function shotsWhileHolding(rapidFire: boolean) {
@@ -71,4 +80,21 @@ test("Owner menu new gun buttons put the gun in your hands with ammo", () => {
         const ammo = PrismfallGunDefs[type].ammo as keyof typeof player.inventory;
         expect(player.inventory[ammo]).toBeGreaterThan(0);
     }
+});
+
+test("a match that was made before the owner changed the bots takes the new ones", () => {
+    Object.assign(saved, { botCount: 50, difficulty: "easy" });
+    const game = createGame(TeamMode.Solo, "test_normal");
+    game.step(0.1);
+    Object.assign(saved, { botCount: 20, difficulty: "real" });
+    game.step(0.1);
+    // (nobody is there yet)
+    expect(game.botBarn.settings.difficulty).toBe("easy");
+    game.playerBarn.addTestPlayer({});
+    game.step(0.1);
+    expect(game.botBarn.settings).toMatchObject({ botCount: 20, difficulty: "real" });
+    // from then on only the menu in the match counts
+    Object.assign(saved, { botCount: 10, difficulty: "pro" });
+    game.step(0.5);
+    expect(game.botBarn.settings).toMatchObject({ botCount: 20, difficulty: "real" });
 });

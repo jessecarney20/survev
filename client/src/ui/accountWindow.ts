@@ -14,6 +14,7 @@ import { proxy } from "../proxy.ts";
 import type { SettingsSync } from "../settingsSync.ts";
 import type { Localization } from "./localization.ts";
 import { MenuModal } from "./menuModal.ts";
+import { ownerMenu } from "./ownerMenu.ts";
 import { thousands } from "./rewards.ts";
 
 //
@@ -460,6 +461,12 @@ export class AccountWindow {
             button.on("click", onClick);
             list.append(button);
         };
+        if (this.account.isOwner || ownerMenu.admin) {
+            entry("admin-title", () => {
+                this.modal.hide();
+                ownerMenu.toggle(true);
+            }, { cls: "account-admin" });
+        }
         if (!offline) {
             entry("index-my-stats", () => {
                 window.open(`/stats/?slug=${profile.slug || ""}`, "_blank");

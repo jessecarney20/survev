@@ -1,0 +1,499 @@
+/*
+ * The admin menu (ui/ownerMenu.ts) and the buttons that lead to it. Only whoever runs this
+ * game gets to see them: `admin` on the body.
+ */
+body:not(.admin) .admin-only {
+    display: none !important;
+}
+
+/* (held at its top: the tabs stay where they are, however long the page below them is) */
+#owner-menu {
+    position: fixed;
+    z-index: 2000;
+    top: 5vh;
+    width: min(480px, calc(100% - 16px));
+    max-height: min(660px, 90vh);
+    transform: translateX(-50%);
+    animation: om-in 0.18s ease-out;
+}
+
+@keyframes om-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 12px);
+    }
+}
+
+#owner-menu[hidden] {
+    display: none;
+}
+
+/* (beside the player, not on top of them) */
+#owner-menu.in-match {
+    left: 10px;
+    top: 10px;
+    width: min(420px, calc(100% - 16px));
+    max-height: calc(100% - 20px);
+    transform: none;
+    animation: none;
+}
+
+#owner-menu .win-head h2 {
+    padding-left: 34px;
+    background: url(/img/gui/tab-admin.svg) 0 50% / 25px no-repeat;
+}
+
+#owner-menu kbd {
+    padding: 0 8px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 6px;
+    color: rgba(255, 255, 255, 0.75);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 22px;
+}
+
+.om-tabs {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(242, 201, 76, 0.3);
+    background: rgba(5, 12, 28, 0.45);
+}
+
+#owner-menu .om-tabs button {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+#owner-menu .om-tabs button:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+#owner-menu .om-tabs button.on {
+    background: #ffd86b;
+    color: #1d2238;
+}
+
+#owner-menu .win-body {
+    min-height: 210px;
+    padding: 12px 18px 16px;
+}
+
+#owner-menu:not(:has(.om-tabs)) .win-body {
+    min-height: 0;
+}
+
+#owner-menu #om-signin {
+    width: 100%;
+    height: 44px;
+}
+
+#owner-menu h3 {
+    margin: 16px 0 7px;
+    color: #ffd86b;
+    font-size: 16px;
+    line-height: 20px;
+}
+
+#owner-menu section > h3:first-child {
+    margin-top: 2px;
+}
+
+#owner-menu h3 small {
+    color: #b9cdf0;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.om-note {
+    margin: 8px 0;
+    color: #b9cdf0;
+    font-size: 14px;
+    line-height: 18px;
+}
+
+.om-note:empty, .om-wrong:empty {
+    display: none;
+}
+
+.om-wrong {
+    margin: 10px 0 0;
+    color: #ff9a9a;
+    font-size: 15px;
+    line-height: 20px;
+}
+
+.om-switches {
+    margin: 6px 0;
+}
+
+.om-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.om-buttons:has(> :only-child) {
+    grid-template-columns: 1fr;
+}
+
+.om-buttons + .om-buttons, .om-switches + .om-buttons {
+    margin-top: 8px;
+}
+
+#owner-menu .om-buttons .market-button {
+    min-height: 40px;
+    padding: 4px 8px;
+    white-space: normal;
+    line-height: 18px;
+}
+
+#om-heal {
+    grid-column: 1 / -1;
+}
+
+.om-find {
+    display: flex;
+    gap: 8px;
+}
+
+#owner-menu .om-find input, #owner-menu .om-find select {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: 38px;
+}
+
+#owner-menu .om-find select {
+    text-transform: capitalize;
+}
+
+#om-landmark {
+    text-transform: none !important;
+}
+
+/* a switch, and how much of it */
+#owner-menu .om-range {
+    cursor: default;
+}
+
+.om-range b {
+    flex: 0 0 92px;
+}
+
+.om-range .setting-volume {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.om-range .setting-volume output {
+    flex-basis: 34px;
+}
+
+#owner-menu .om-count {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#owner-menu .om-count output {
+    flex: 0 0 24px;
+}
+
+.om-seg {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 11px;
+    background: rgba(4, 10, 26, 0.55);
+}
+
+#owner-menu .om-seg button {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+#owner-menu .om-seg button:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+#owner-menu .om-seg button.on {
+    background: #ffd86b;
+    color: #1d2238;
+}
+
+#om-groups {
+    margin: 10px 0;
+}
+
+#owner-menu #om-groups button {
+    flex: none;
+    height: 32px;
+    padding: 0 11px;
+    white-space: nowrap;
+}
+
+.om-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 6px;
+    color: #b9cdf0;
+}
+
+#owner-menu .om-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 7px 4px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px;
+    background: linear-gradient(180deg, #24406f, #16294b);
+    color: #ffffff;
+}
+
+#owner-menu .om-item:hover {
+    border-color: #ffd86b;
+}
+
+#owner-menu .om-item:active {
+    background: #35558c;
+}
+
+.om-item img {
+    width: 66px;
+    height: 40px;
+    object-fit: contain;
+}
+
+/* (turned on its side a wide picture would be a tall one) */
+.om-item img.turned {
+    width: 44px;
+    height: 44px;
+    margin: -2px 0;
+}
+
+.om-item span {
+    font-size: 13px;
+    line-height: 15px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.om-later {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 16px 10px 10px;
+    text-align: center;
+}
+
+.om-later p {
+    max-width: 330px;
+    margin: 0;
+    font-size: 16px;
+    line-height: 21px;
+}
+
+#owner-menu .om-later .market-button {
+    min-width: 150px;
+}
+
+#om-said {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    margin: 0;
+    padding: 7px 16px;
+    border-radius: 18px;
+    background: #35b46b;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+#om-said:empty {
+    display: none;
+}
+
+/* in a match: always there, and full while something of it helps them */
+#owner-menu-btn {
+    position: fixed;
+    left: 8px;
+    top: 45%;
+    z-index: 1;
+    height: 34px;
+    padding: 0 13px 0 35px;
+    border: 1px solid #ffd86b;
+    border-radius: 17px;
+    background: url(/img/gui/tab-admin.svg) 11px 50% / 18px no-repeat rgba(8, 17, 40, 0.78);
+    color: #ffd86b;
+    font-family: "Roboto Condensed", Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+#owner-menu-btn:hover {
+    background-color: rgba(30, 50, 96, 0.95);
+}
+
+#owner-menu-btn.on {
+    box-shadow: 0 0 0 2px rgba(255, 216, 107, 0.45);
+    background-color: rgba(96, 66, 8, 0.92);
+}
+
+body.watching #owner-menu-btn {
+    display: none;
+}
+
+/* in the account window */
+.win .account-list .account-admin b {
+    padding-left: 28px;
+    background: url(/img/gui/tab-admin.svg) 0 50% / 19px no-repeat;
+    color: #ffd86b;
+}
+
+/* in the menu of a match */
+#btn-game-admin b {
+    color: #ffd86b;
+}
+
+/* on the start screen */
+.lobby .account-details-top-buttons > .account-details-button-admin[class] {
+    background-image: url(/img/gui/tab-admin.svg);
+}
+
+.lobby .account-details-top-buttons > .account-details-button-admin .account-link > span {
+    color: #ffd86b;
+}
+
+@media (max-width: 850px), (max-width: 1050px) and (max-height: 500px) {
+    #owner-menu kbd {
+        display: none;
+    }
+
+    .om-tabs {
+        padding: 7px 10px;
+    }
+
+    #owner-menu .win-body {
+        padding: 8px 14px 14px;
+    }
+
+    /* under the teammates, beside the timers and above the kills */
+    #owner-menu-btn {
+        left: 124px;
+        top: 110px;
+    }
+}
+
+/* a phone on its side: low and wide, so the tabs go into the first line, and two switches beside each other */
+@media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
+    #owner-menu {
+        top: 8px;
+        width: min(640px, calc(100% - 16px));
+        max-height: calc(100% - 16px);
+    }
+
+    #owner-menu:has(.om-tabs) .win-head h2 {
+        width: 26px;
+        padding: 0;
+        color: transparent;
+    }
+
+    .om-tabs {
+        position: absolute;
+        left: 52px;
+        right: 60px;
+        top: 0;
+        padding: 5px 0;
+        border: 0;
+        background: none;
+    }
+
+    #owner-menu.in-match {
+        top: 6px;
+        max-height: calc(100% - 12px);
+    }
+
+    /* (one line of them, or no item is in sight) */
+    #om-groups {
+        flex-wrap: nowrap;
+        margin: 9px -14px;
+        padding: 0 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    #owner-menu:not(.in-match) .om-switches {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 26px;
+    }
+
+    #owner-menu .om-switches > :only-child {
+        grid-column: 1 / -1;
+    }
+
+    /* (one more button in the column at the edge, and the gear below it) */
+    .lobby.admin .account-details-top-buttons {
+        gap: 5px;
+    }
+
+    .lobby.admin .account-details-top-buttons > .account-details-button-wrapper[class] {
+        height: 46px;
+        background-position: 50% 5px;
+        background-size: 20px;
+    }
+
+    .lobby.admin .account-details-top-buttons .account-link {
+        padding-top: 26px;
+    }
+}
+
+@media (max-width: 850px) and (orientation: portrait) {
+    /* (the player stays in sight above it) */
+    #owner-menu.in-match {
+        left: 8px;
+        top: auto;
+        bottom: 8px;
+        max-height: 56%;
+    }
+
+    /* (below the fourth of a squad) */
+    #owner-menu-btn {
+        top: 142px;
+    }
+}

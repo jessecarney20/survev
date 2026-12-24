@@ -71,8 +71,8 @@ player's own browser, so there are no friends in it. To try it: `npx serve offli
 
 People sign up and sign in there as they do on a server, with a name and a password:
 
-- `admin` / `admin123` is the owner: every skin and aura, and the owner menu (F8) opens
-  by itself. The page can be read by everyone who has it, and so can this password:
+- `admin` / `admin123` is the owner: every skin and aura, and the admin menu (the crown
+  button) opens without a key. The page can be read by everyone who has it, and so can this password:
   whoever plays there can sign in as the owner of their own game. Nobody else's game is
   touched by that, each has its own.
 - Matches pay coins, aura and pass XP, and the two quests of the day count. A new account
@@ -125,7 +125,7 @@ Places to land:
   mast. Go in the concrete hut from the north to reach the **Frostbite Bunker**:
   an armory, a barracks and a radio room
 
-Owner menu: **Go to landmark** teleports you to any of them.
+Admin menu: **Match**, then **Go to a place** teleports you to any of them.
 
 The 3D art is made from Python scripts: see `client/art/prismfall3d/README.md`.
 The map is in `shared/defs/maps/prismfallDefs.ts`, and the buildings and bunkers
@@ -160,8 +160,9 @@ drop on every map:
 | Prism Blaster | rifle with a glowing crystal core | 5.56 |
 | Icicle | marksman rifle with an icicle bayonet | 7.62 |
 
-Owner menu: under **New guns**, tap a gun to hold it with a full magazine and
-ammo, or press **New max** for the best gear with the Sleighbell and the Frostbite.
+Admin menu: under **Items**, tap one of the **New guns** to hold it with a full magazine
+and ammo, or press **Max gear, new guns** under **Me** for the best gear with the Sleighbell
+and the Frostbite.
 
 ## Settings
 
@@ -172,29 +173,40 @@ In `survev-config.hjson`:
   `real`, a mix of all of them)
 - `modes`: which maps and team sizes people can pick on the start screen
 
-## Owner menu (F8)
+## Admin menu
 
-`pnpm play` creates an owner key and prints it when the game starts. It is saved
-in `survev-config.hjson` as `secrets.SURVEV_OWNER_KEY`; keep it private.
+There are four ways in:
 
-In a match, press **F8** (on a phone or tablet, tap the **Owner** button at the top) and enter the key once (your browser remembers it). You get:
+- the gold **Admin** button with the crown on the start screen
+- the **Admin** button in every match (on the left; on phones below the map)
+- **F8**, anywhere
+- a line in the menu of a match (Esc), and one in your account window
 
-- God mode, walk through walls, teleport to map pings
-- Aimbot (locks on to the closest enemy) and spinbot (holding fire aims at your mouse so you can break things)
-- ESP: lines and boxes on every enemy the game can see (red on your floor, orange on another floor); turn up View range to see farther
-- OP rapid fire: every gun is automatic and fast (shotguns and snipers too), just hold the mouse
-- View range, run speed and game speed sliders
-- Spawn any item: guns, ammo, helmets, vests, backpacks, scopes, healing, outfits
-- Max gear: level 3 armor and backpack, 15x scope, full ammo and healing, full boost, M249 and AWM-S
-- New guns: tap any of the six new guns to hold it, or **New max** for max gear with only the new guns
-  (Sleighbell and Frostbite)
-- Bot difficulty: Easy, Normal, Hard or Pro
-- Teleport to a random player
-- Set or remove a role, heal yourself, skip the gas timer
-- Switch between ground and bunker, load a new map,
-  hold the match start
+You see these buttons if you are signed in as `admin`, if this browser knows the owner key,
+or if you sit at the computer that the game runs on. Nobody else does.
 
-Anyone can open the F8 window, but the server ignores it without the right key.
+`pnpm play` makes the owner key and prints it when the game starts. It is saved in
+`survev-config.hjson` as `secrets.SURVEV_OWNER_KEY`; keep it private. The menu asks for it
+once, and your browser remembers it. Whoever does not have it can press F8, but the server
+does nothing for them, and after a few wrong tries they have to wait.
+
+What is in it:
+
+- **Me**: max gear (level 3 armor and backpack, 15x scope, all the ammo and healing, M249
+  and AWM-S, or the new guns), heal yourself, god mode, rapid fire, aimbot, a line to every
+  enemy, walking through walls, teleporting to where you ping the map, run speed, view
+  range, spinning. The switches are remembered for your next matches.
+- **Items**: every gun, melee weapon, grenade, armor, scope, heal, ammo and perk with its
+  picture. Tap one: guns land in your hands, the rest at your feet. Or type a name. Below
+  that the snowmobiles, the Snowcat, a husky, and roles.
+- **Match**: go to a place on the map or to a random player, call the Ice Dragon, wake the
+  Frost Golem, make the next red zone come, change floors, a new map, game speed, hold the
+  start, time of day.
+- **Bots**: how good they are and how many. Both count from the next match on; how good they
+  are also changes in the match you are in.
+- **More**: 1,000 coins for your account, show an ad, performance mode, lock the menu again.
+
+Bots, coins, time of day and the switches also work from the start screen.
 
 ## Accounts
 
@@ -238,7 +250,7 @@ Every match pays **coins** and changes your **aura**; the results screen shows b
   the Living Legend at 50,000), which you put on in the Loadout.
 - Guests can take what they earned along: whoever signs up within three days gets it.
 
-Nothing counts for whoever uses the owner menu to help themselves in that match (god mode,
+Nothing counts for whoever uses the admin menu to help themselves in that match (god mode,
 aimbot, giving themselves items). Everybody else in it still gets theirs.
 
 ## The market
@@ -254,7 +266,7 @@ The **Market** button on the start screen (you need an account to trade, everybo
   is sold. Coins and item change hands in one step on the server: either both or neither.
 - What everybody has, what is earned with aura, and the owner's skins cannot be sold. The
   `admin` account has everything already, so it cannot trade: sign up for a normal account to
-  try it. In a match the owner menu (F8) gives it 1,000 coins at a time.
+  try it. The admin menu gives whoever is signed in 1,000 coins at a time (**More**).
 
 The prices are in `shared/utils/market.ts`.
 
@@ -335,7 +347,7 @@ ads: {
 ```
 
 `enabled: false` takes all of them away, and `house: false` only the game's own. To see what
-they look like, press F8 in a match and then **Show an ad**.
+they look like, open the admin menu, then **More** and **Show an ad**.
 
 **Your own ads**, for another page of yours or for somebody who pays you for it: put the
 picture into `client/public/img/ads/` (a wide one, about 1280 x 800) and add it to the list.
@@ -380,8 +392,7 @@ switch the hints off (and on, to see them all again) in Settings.
 ## Performance mode
 
 For slower computers: tick **Performance mode** in Settings (the gear on the
-start screen), or in the admin menu (F8, or Owner on phones). Anyone can use it,
-no key needed. It renders at a lower resolution with lighter textures, turns off
+start screen). Anyone can use it. It renders at a lower resolution with lighter textures, turns off
 light glows, footprints, snow puffs and the frost overlay, uses lighter snowfall,
 and stops the menu animations. In a test at the Heart it raised the frame rate
 from about 19 to 30 frames per second.

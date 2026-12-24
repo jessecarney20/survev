@@ -633,6 +633,7 @@ export class Game {
         this.connected = false;
         if (this.initialized) {
             this.initialized = false;
+            ownerMenu.onLeave();
             this.m_updatePass = false;
             this.m_updatePassDelay = 0;
             this.m_emoteBarn.m_free();
@@ -1825,8 +1826,7 @@ export class Game {
                 const msg = new net.JoinedMsg();
                 msg.deserialize(stream);
                 this.onJoin();
-                ownerMenu.init();
-                ownerMenu.onJoin();
+                ownerMenu.onJoin(!!this.m_watch);
                 this.teamMode = msg.teamMode;
                 this.m_localId = msg.playerId;
                 this.m_validateAlpha = true;

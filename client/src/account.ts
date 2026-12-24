@@ -104,6 +104,26 @@ export class Account {
         });
     }
 
+    /** this account belongs to whoever runs the game: they have everything, and the admin menu */
+    get isOwner() {
+        return !!this.ownerKey || this.items.some(({ source }) => source === "unlock_all");
+    }
+
+    /** for the admin menu: with the owner key one may ask this (server/src/api/routes/OwnerRouter.ts) */
+    async askOwner<T>(path: string, body: object): Promise<T | undefined> {
+        try {
+            const res = await fetch(api.resolveUrl(`/api/owner/${path}`), {
+                method: "POST",
+                credentials: proxy.anyLoginSupported() ? "include" : "omit",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+            });
+            return await res.json() as T;
+        } catch {
+            return undefined;
+        }
+    }
+
     addEventListener<E extends keyof AccountEventMap>(
         event: E,
         callback: AccountEventMap[E],

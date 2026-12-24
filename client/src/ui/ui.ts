@@ -29,6 +29,7 @@ import type { PlaneBarn } from "../objects/plane.ts";
 import type { ClientPlayerStatus, Player, PlayerBarn } from "../objects/player.ts";
 import { SDK } from "../sdk/sdk.ts";
 import type { Localization } from "./localization.ts";
+import { ownerMenu } from "./ownerMenu.ts";
 import { PieTimer } from "./pieTimer.ts";
 import { Rewards } from "./rewards.ts";
 import type { Touch } from "./touch.ts";
@@ -173,6 +174,7 @@ export class UiManager {
     aimStyleButton = $("#btn-game-aim-style");
 
     fullScreenButton = $("#btn-game-fullscreen");
+    adminButton = $("#btn-game-admin");
     /** back to the game: the big button, and the cross */
     resumeButton = $("#btn-game-resume, #btn-game-close");
     leaveButton = $("#btn-game-quit");
@@ -362,6 +364,10 @@ export class UiManager {
             this.toggleEscMenu();
         });
         this.fullScreenButton.prop("hidden", SDK.isAnySDK || !helpers.canFullScreen());
+        this.adminButton.on("click", () => {
+            this.toggleEscMenu();
+            ownerMenu.toggle(true);
+        });
 
         this.resumeButton.on("click", () => {
             this.toggleEscMenu();
@@ -578,6 +584,7 @@ export class UiManager {
         this.gameTabBtns.off("click");
         this.escMenuElem.off("mousedown");
         this.fullScreenButton.off("click");
+        this.adminButton.off("click");
         this.resumeButton.off("click");
         $("#btn-spectate-quit").off("click");
         this.leaveButton.off("click");

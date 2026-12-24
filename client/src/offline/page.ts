@@ -236,7 +236,7 @@ async function answer(path: string, text: unknown): Promise<Answer> {
     if (path.startsWith("/api/site_info")) return ok(siteInfo);
     const body = typeof text === "string" && text ? JSON.parse(text) as unknown : {};
     if (path.startsWith("/api/find_game")) return ok(await findGame(body as FindGameBody));
-    if (/^\/api\/(user|auth)\//.test(path)) {
+    if (/^\/api\/(user|auth|owner)\//.test(path)) {
         // (an account that they made on another device may still be on its way)
         if (path.startsWith("/api/auth/")) await keeper.known;
         const got = await askMatch<Answer>((ask) => ({ op: "ask", ask, path: path.slice("/api/".length), body }));

@@ -29,7 +29,8 @@ export function useDatabase(before?: () => void) {
         const { AuthRouter } = await import("../../server/src/api/routes/user/AuthRouter.ts");
         const { UserRouter } = await import("../../server/src/api/routes/user/UserRouter.ts");
         const { PrivateRouter } = await import("../../server/src/api/routes/private/private.ts");
-        api.routers = { auth: AuthRouter, user: UserRouter, private: PrivateRouter };
+        const { OwnerRouter } = await import("../../server/src/api/routes/OwnerRouter.ts");
+        api.routers = { auth: AuthRouter, user: UserRouter, private: PrivateRouter, owner: OwnerRouter };
     }, 60_000);
     afterAll(async () => {
         await (await import("../../server/src/api/db/index.ts")).closeDatabase();

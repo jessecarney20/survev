@@ -21,6 +21,22 @@ export const kept = () => page?.kept() ?? "online";
 /** (without a server) is somebody signed in, as far as the page knows? */
 export const signedInHere = () => !!page?.signedIn();
 
+/**
+ * Is this the page of whoever looks at it? Without a server the place that shows it can say so.
+ * With one, it is whoever sits at the computer that the game runs on.
+ */
+export async function ownPage(): Promise<boolean> {
+    if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return true;
+    type Host = { use?(name: "user"): Promise<{ isOwner(): Promise<boolean> } | null> };
+    const { claude } = window as { claude?: Host };
+    if (!offline || !claude?.use) return false;
+    try {
+        return await (await claude.use("user"))?.isOwner() ?? false;
+    } catch {
+        return false;
+    }
+}
+
 /** something happened to the account that nobody here has asked for */
 export function onAccountNews(listener: (news: AccountNews) => void) {
     if (page) window.addEventListener("survev-account", (e) => listener((e as CustomEvent<AccountNews>).detail));

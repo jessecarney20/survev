@@ -18,7 +18,7 @@ if (fs.existsSync(configPath)) {
 config.secrets ??= {};
 config.secrets.SURVEV_API_KEY ??= randomBytes(64).toString("base64");
 config.secrets.SURVEV_IP_SECRET ??= randomBytes(32).toString("base64");
-// unlocks the in-game owner menu (F8); keep it private
+// unlocks the admin menu; keep it private
 config.secrets.SURVEV_OWNER_KEY ??= randomBytes(9).toString("base64url");
 // a .bat file can choose the key, e.g. set SURVEV_OWNER_KEY=mykey
 if (process.env.SURVEV_OWNER_KEY) config.secrets.SURVEV_OWNER_KEY = process.env.SURVEV_OWNER_KEY;
@@ -71,4 +71,4 @@ config.regions.local ??= {
 fs.writeFileSync(configPath, hjson.stringify(config, { bracesSameLine: true }));
 console.log(`Ready: ${configPath}`);
 console.log("Open http://127.0.0.1:3000 once the servers start.");
-console.log(`Owner menu: press F8 in a match and enter this key: ${config.secrets.SURVEV_OWNER_KEY}`);
+console.log(`Admin menu: press the crown on the start screen, or F8. Its key: ${config.secrets.SURVEV_OWNER_KEY}`);
