@@ -5,7 +5,9 @@
 //
 //   cd server && pnpm botSim --map prismfall --bots 50 --runs 3 --difficulty normal
 //   (--verbose lists every death, --why explains each kill after the first 100 seconds,
-//   --watch makes it a watched match and reports what its camera shows)
+//   --watch makes it a watched match and reports what its camera shows,
+//   --life how much their hands, eyes and feet are like those of people,
+//   --team 4 plays in squads, --team 2 in twos)
 //
 
 import { parseArgs } from "node:util";
@@ -15,6 +17,7 @@ import { DamageType, GameConfig, TeamMode } from "../../shared/gameConfig.ts";
 import type { BotDifficulty } from "../../shared/net/editMsg.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
 import { v2, type Vec2 } from "../../shared/utils/v2.ts";
+import { LifeMeter } from "./botLife.ts";
 import { Config } from "./config.ts";
 import { Cold } from "./game/cold.ts";
 import { WIPE_DISTANCE } from "./game/director.ts";
@@ -34,6 +37,8 @@ const { values: args } = parseArgs({
         verbose: { type: "boolean", default: false },
         why: { type: "boolean", default: false },
         watch: { type: "boolean", default: false },
+        life: { type: "boolean", default: false },
+        team: { type: "string", default: "1" },
     },
 });
 
@@ -211,7 +216,7 @@ function runMatch(run: number) {
     ownFault = new Map();
     const game = new Game(`sim${run}`, {
         mapName: args.map as MapDefKey,
-        teamMode: TeamMode.Solo,
+        teamMode: Number(args.team) as TeamMode,
         watch: args.watch,
     });
     currentGame = game;
@@ -240,6 +245,7 @@ function runMatch(run: number) {
     let ticks = 0;
     const walks = new Map<number, { from: Vec2; wanted: number; time: number }>();
     const walked = { all: 0, stuck: 0 };
+    const life = args.life ? new LifeMeter(game) : undefined;
     let legendLanded = -1;
     let golemWoke = -1;
     let golemFell = -1;
@@ -247,6 +253,7 @@ function runMatch(run: number) {
     while (!game.over && !game.stopped && game.startedTime < Number(args.time)) {
         game.update(DT);
         if (++ticks % 2 === 0) game.netSync();
+        life?.update(DT);
         for (const bot of game.botBarn.bots) {
             const { player } = bot;
             if (player.dead || player.aloft || player.vehicle) continue;
@@ -437,6 +444,7 @@ function runMatch(run: number) {
             ((fatalFights / Math.max(1, fights.size)) * 100).toFixed(0)
         }% ended in a kill`,
     );
+    if (life) console.log(life.report().map((l) => `   ${l}`).join("\n"));
     if (args.verbose) {
         for (const d of deaths) {
             console.log(

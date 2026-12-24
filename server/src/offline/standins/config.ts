@@ -16,7 +16,7 @@ export const Config = {
     // nothing but what is in the visitor's own browser anyway)
     secrets: { SURVEV_OWNER_KEY: "admin123" },
     localAccounts: [{ username: "admin", password: "admin123", unlockAll: true }],
-    botLobbies: { enabled: true, botCount: 50, difficulty: "easy" },
+    botLobbies: { enabled: true, botCount: 50, difficulty: "real" },
     debug: { spawnMode: "default", allowBots: false, allowEditMsg: false, allowMockAccount: false },
     defaultItems: {},
     // (rolldown.offline.config.ts puts in the season that the owner has chosen)

@@ -167,7 +167,8 @@ export class BotLoot {
         for (const loot of game.lootBarn.loots) {
             if (loot.destroyed || skip.has(loot.__id) || !util.sameLayer(loot.layer, p.layer)) continue;
             const dist = v2.distance(loot.pos, p.pos);
-            if (dist > range) continue;
+            if (dist > range || !this.bot.senses.sees(loot)) continue;
+            if (!this.bot.squad.near(loot.pos) || this.bot.squad.taken(loot)) continue;
             const worth = this.worth(loot);
             if (worth > 0) ranked.push({ cost: (dist + 1) / worth, loot });
         }

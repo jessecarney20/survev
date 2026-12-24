@@ -438,7 +438,10 @@ export interface ConfigType {
         enabled: boolean;
         /** how many bots join each game */
         botCount: number;
-        /** how well bots play: easy, normal, hard or pro (the owner menu changes it) */
+        /**
+         * how well bots play: easy, normal, hard, pro, or real for a mix of all of them like in
+         * any match (the owner menu changes it)
+         */
         difficulty?: BotDifficulty;
     };
 

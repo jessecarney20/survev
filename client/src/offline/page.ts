@@ -51,7 +51,7 @@ const send = (msg: ToMatch, transfer: ArrayBuffer[] = []) => worker.postMessage(
 const savedBots = read(BOTS_KEY) as OfflineBots | null;
 const bots: OfflineBots = {
     botCount: typeof savedBots?.botCount === "number" ? savedBots.botCount : phone ? 30 : threads <= 4 ? 40 : 50,
-    difficulty: savedBots?.difficulty ?? "easy",
+    difficulty: savedBots?.difficulty ?? "real",
 };
 
 function matchFor(modeIdx: number, watch: boolean): OfflineMatch {

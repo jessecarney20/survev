@@ -21,6 +21,8 @@ import type { Vehicle } from "./objects/vehicle.ts";
 // The Snowcat they take whenever they get the chance, and stay in it: it goes for
 // whoever they see, firing its cannon. When a teammate drives one, they hop on the deck.
 //
+// In a squad nobody goes for a ride alone: a sled is there to keep up with the others.
+//
 
 /** the nearest something has to be for a ride to be worth it */
 const FAR = 55;
@@ -37,7 +39,7 @@ const CLEAR_RAD_TRACKED = 3.4;
 /** how far a Snowcat stays from whoever it shells */
 const CANNON_DISTANCE = 25;
 
-type Trip = { pos: Vec2; why: "gas" | "legendary" | "roam" };
+type Trip = { pos: Vec2; why: "gas" | "legendary" | "roam" | "squad" };
 
 export class BotRider {
     /** the sled it is walking to */
@@ -78,6 +80,13 @@ export class BotRider {
 
     constructor(readonly bot: AiBot) {}
 
+    /** who we go along with, if they are not sitting on our own deck */
+    private get ahead() {
+        const { squad, player } = this.bot;
+        const { ahead } = squad;
+        return ahead && player.vehicle && ahead.vehicle === player.vehicle ? null : ahead;
+    }
+
     // ------------------------------------------------------------ on foot
 
     /** a few times a second: is there a sled worth taking? */
@@ -97,6 +106,7 @@ export class BotRider {
 
         let best: Vehicle | null = null;
         let bestDist = Infinity;
+        const { ahead } = this;
         for (const vehicle of bot.game.vehicleBarn.vehicles) {
             const place = vehicle.placeFor(p);
             if (place < 0 || vehicle.healthT < 0.4) continue;
@@ -106,6 +116,7 @@ export class BotRider {
             // (a cannon is worth the longer walk)
             const cost = vehicle.def.turret ? dist * 0.5 : dist;
             if (dist > walk || (place > 0 && vehicle.speed > 9) || cost >= bestDist) continue;
+            if (ahead && vehicle.def.turret && v2.distance(vehicle.pos, ahead.pos) > WALK_FOR_CANNON) continue;
             best = vehicle;
             bestDist = cost;
         }
@@ -119,7 +130,8 @@ export class BotRider {
             return;
         }
         const trip = this.plan();
-        if (!trip || v2.distance(trip.pos, p.pos) < bestDist * 1.5) return;
+        const riding = trip?.why === "squad" && !!ahead?.vehicle;
+        if (!trip || (!riding && v2.distance(trip.pos, p.pos) < bestDist * 1.5)) return;
         this.trip = trip;
         this.sled = best;
         this.giveUp = bot.clock + 5 + bestDist / 6;
@@ -155,6 +167,11 @@ export class BotRider {
         const p = bot.player;
         const { gas, map } = bot.game;
 
+        const { ahead } = this;
+        if (ahead) {
+            const behind = v2.distance(ahead.pos, p.pos);
+            return behind > (ahead.vehicle ? 8 : FAR) ? { pos: v2.copy(ahead.pos), why: "squad" } : null;
+        }
         if (v2.distance(p.pos, gas.posNew) - gas.radNew * 0.8 > FAR) {
             return { pos: this.openSpot(gas.posNew, gas.radNew * 0.6), why: "gas" };
         }
@@ -163,7 +180,7 @@ export class BotRider {
             const dist = v2.distance(crate.pos, p.pos);
             if (dist > FAR && dist < 120 + bot.aggression * 140) return { pos: v2.copy(crate.pos), why: "legendary" };
         }
-        if (!this.likes || gas.radNew < 60) return null;
+        if (!this.likes || gas.radNew < 60 || bot.squad.mates.length) return null;
         // done looting, or no gun yet and bold enough to use the sled as one
         const guns = bot.guns().length;
         if (guns === 0 ? bot.temper < 0.6 : !!bot.lootTarget || !!bot.crate) return null;
@@ -321,11 +338,17 @@ export class BotRider {
             hunting = true;
             goal = this.intercept(this.prey, sled);
         } else {
+            const { ahead } = this;
+            if (ahead) this.trip = { pos: v2.copy(ahead.pos), why: "squad" };
+            else if (this.trip?.why === "squad") this.trip = null;
             this.trip ??= { pos: this.roamTo(), why: "roam" };
             // the safe zone moved while we were out for a ride
             if (v2.distance(this.trip.pos, gas.posNew) > gas.radNew * 0.95) this.trip = this.plan() ?? this.trip;
             goal = this.trip.pos;
-            if (v2.distance(goal, sled.pos) < 5 + sled.speed * 0.75) {
+            const near = v2.distance(goal, sled.pos) < (ahead ? 10 : 5) + sled.speed * 0.75;
+            // (they are riding, too, or this is the Snowcat: wait for them up here)
+            if (near && ahead && (tracked || ahead.vehicle)) return v2.create(0, 0);
+            if (near) {
                 // there: get off, or carry on if it is only out for a ride
                 if (tracked || (this.trip.why === "roam" && this.stats.time < 60 && Math.random() < 0.6)) {
                     this.trip = { pos: this.roamTo(), why: "roam" };

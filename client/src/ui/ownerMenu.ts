@@ -63,6 +63,8 @@ background:linear-gradient(180deg,#243149,#1a2335);border:1px solid #3a4a66}
 #owner-menu button.wide{flex:1}
 #owner-menu .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
 #owner-menu .seg button.on{background:#f2c94c;color:#1a1306}
+#owner-menu #om-diff{grid-template-columns:repeat(${BOT_DIFFICULTIES.length},1fr)}
+#owner-menu #om-diff button{padding-left:0;padding-right:0}
 body.watching #owner-menu-btn{display:none}
 #owner-menu-btn{position:fixed;top:45%;left:6px;z-index:1;pointer-events:auto;padding:6px 12px;
 border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#f2c94c;font:700 12px Roboto,Arial,sans-serif;opacity:.8}
@@ -133,6 +135,7 @@ const DIFFICULTY_INFO: Record<BotDifficulty, [string, string]> = {
     normal: ["Normal", "Play like an average player"],
     hard: ["Hard", "Quick and accurate"],
     pro: ["Pro", "Near-perfect aim and very fast reactions"],
+    real: ["Real", "A mix like in a real match: beginners, good players and a few very good ones"],
 };
 
 const TIME_NAMES: Record<TimeOfDay, string> = {

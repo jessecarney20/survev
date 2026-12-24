@@ -40,7 +40,7 @@ const FROST = { every: 0.4, damage: 18, freeze: 1.5, chill: 0.5 };
 /** what it leaves on the ground: slippery ice, for this many seconds */
 const ICE = { every: 5.4, rad: 4.2, time: 12 };
 /** health: so much, and more for everyone who is still in the match; the worse the bots shoot, the less it takes */
-const HEALTH = { base: 350, each: 38, share: { easy: 0.62, normal: 0.85, hard: 1.1, pro: 1.35 } };
+const HEALTH = { base: 350, each: 38, share: { easy: 0.62, normal: 0.85, hard: 1.1, pro: 1.35, real: 0.85 } };
 /** when it has had enough */
 const STAY = { attacks: 7, seconds: 105 };
 /** it circles this far from the thick of the fight */

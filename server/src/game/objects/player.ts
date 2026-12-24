@@ -224,8 +224,18 @@ export class PlayerBarn {
             !joinData.loadout,
         );
         this.game.sleigh.welcome(player);
+        this.game.botBarn.joined(player);
 
         return player;
+    }
+
+    /** somebody plays with others from now on (botTeams.ts): everybody has to know */
+    regrouped(player: Player) {
+        for (const p of player.group!.players) if (!this.newPlayers.includes(p)) this.newPlayers.push(p);
+        // (the clients go by the ids)
+        player.group!.players.sort((a, b) => a.__id - b.__id);
+        this.livingPlayers.sort((a, b) => a.teamId - b.teamId);
+        this.aliveCountDirty = true;
     }
 
     activatePlayer(player: Player, group?: Group, team?: Team) {
@@ -257,6 +267,9 @@ export class PlayerBarn {
 
         this.newPlayers.push(player);
         this.game.objectRegister.register(player);
+        // the clients list a squad by the ids, and ids get used again: a player who joins late
+        // may well have a lower one
+        group?.players.sort((a, b) => a.__id - b.__id);
         this.players.push(player);
         this.livingPlayers.push(player);
         this.livingPlayers.sort((a, b) => a.teamId - b.teamId);
@@ -539,6 +552,9 @@ export class PlayerBarn {
                 return group.autoFill && group.canJoin(groupData.playerCount);
             });
         }
+
+        // (bots only keep the seat warm)
+        if (group) this.game.botBarn.teams.makeRoom(group);
 
         // second condition should never happen
         // but keeping it just in case
@@ -4609,6 +4625,7 @@ export class Player extends BaseGameObject {
             }
 
             this.game.playerBarn.addMapPing(emoteMsg.type, emoteMsg.pos, this.__id);
+            this.game.botBarn.heardPing(this, emoteMsg.type, emoteMsg.pos);
         } else {
             if (emoteDef.type !== "emote") {
                 return;
@@ -4623,6 +4640,7 @@ export class Player extends BaseGameObject {
             } else {
                 this.emoteFromSlot(emoteIdx);
             }
+            this.game.botBarn.sawEmote(this, emoteMsg.type);
         }
 
         this.emoteCounter++;

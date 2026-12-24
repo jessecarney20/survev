@@ -14,20 +14,33 @@ import type { AiBot } from "./botBarn.ts";
 const REACH = 100;
 /** no more than this many in the same spot, if there is a choice */
 const CROWD = 2;
+/** a squad comes down this far apart */
+const SPREAD = 9;
 
 export class BotDrop {
     /** where to come down */
     target: Vec2;
     /** how far along its line the sleigh is when they jump */
     readonly jumpAt: number;
+    /** with a real player: this long after them */
+    private after = util.random(0.1, 0.9);
+    /** our own place next to them */
+    private readonly beside = v2.randomUnit(util.random(4, SPREAD));
     /** some let go of the stick a bit early */
     private sloppy = util.random(1.5, 7);
     private look = util.random(-0.5, 0.5);
     private lookTicker = util.random(0.5, 3);
-    private emoteIn = Math.random() < 0.35 ? util.random(1, 9) : Infinity;
 
     constructor(readonly bot: AiBot) {
-        const { sleigh } = bot.game;
+        const { sleigh, botBarn } = bot.game;
+        if (Math.random() < 0.1 + bot.manner.chatty * 0.6) bot.emote(util.random(1, 9), "hello");
+        // the squad goes together
+        const mate = bot.squad.mates.map((m) => botBarn.of(m)?.drop).find((d) => d);
+        if (mate) {
+            this.target = v2.add(mate.target, this.beside);
+            this.jumpAt = Math.min(mate.jumpAt + util.random(0, 9), sleigh.jumpUntil - 4);
+            return;
+        }
         this.target = this.pickTarget();
         const { along, off } = sleigh.passes(this.target);
         // it takes a while to get out to the side, and the speed carries them ahead
@@ -38,7 +51,8 @@ export class BotDrop {
     private pickTarget(): Vec2 {
         const { game } = this.bot;
         const { sleigh, map } = game;
-        const taken = game.botBarn.bots.flatMap((b) => (b.drop && b.drop !== this ? [b.drop.target] : []));
+        const others = game.botBarn.bots.filter((b) => b.drop && b.player.teamId !== this.bot.player.teamId);
+        const taken = others.map((b) => b.drop!.target);
         const loots = game.lootBarn.loots.filter((l) => l.layer === 0);
         let pick: Vec2 | undefined;
         for (let i = 0; i < 24; i++) {
@@ -60,8 +74,10 @@ export class BotDrop {
     update(dt: number) {
         const { player, game } = this.bot;
         const { sleigh } = game;
+        const { squad } = this.bot;
         const msg = new net.InputMsg();
         msg.toMouseLen = 6;
+        const landing = squad.landing();
 
         if (player.dropState === DropState.Aboard) {
             // sitting there, looking round, waving at somebody now and then
@@ -70,15 +86,13 @@ export class BotDrop {
                 this.lookTicker = util.random(0.8, 3.5);
                 this.look = util.random(-1, 1) * (Math.random() < 0.3 ? 1.6 : 0.5);
             }
-            this.emoteIn -= dt;
-            if (this.emoteIn <= 0) {
-                this.emoteIn = Infinity;
-                const emotes = ["emote_happyface", "emote_thumbsup", "emote_surviv"];
-                game.playerBarn.addEmote(util.randomItem(emotes), player.__id);
-            }
+            this.bot.tickEmote(dt);
             msg.toMouseDir = this.turnTo(v2.rotate(sleigh.dir, this.look), dt * 5);
-            if (sleigh.along >= this.jumpAt) msg.addInput(GameConfig.Input.Interact);
+            // (a real player in the squad decides where)
+            const jump = squad.human ? landing && (this.after -= dt) <= 0 : sleigh.along >= this.jumpAt;
+            if (jump) msg.addInput(GameConfig.Input.Interact);
         } else {
+            if (landing) this.target = v2.add(landing, this.beside);
             // where they end up if they let go now
             const left = player.dropState === DropState.Falling
                 ? DropConfig.fallTime - player.dropTime + DropConfig.chuteTime

@@ -764,6 +764,7 @@ export class WeaponManager {
         this.player.shotSlowdownTimer = itemDef.fireDelay;
 
         this.player.cancelAction();
+        this.player.game.botBarn.heardShot(this.player);
 
         weapon.ammo--;
         this.player.weapsDirty = true;

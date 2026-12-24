@@ -1,4 +1,4 @@
-import { GameObjectDefs, MapObjectDefs } from "../../../../shared/defs/register.ts";
+import { GameObjectDefs } from "../../../../shared/defs/register.ts";
 import { GameConfig } from "../../../../shared/gameConfig.ts";
 import { ObjectType } from "../../../../shared/net/objectSerializeFns.ts";
 import { type AABB, coldet } from "../../../../shared/utils/coldet.ts";
@@ -8,6 +8,7 @@ import { math } from "../../../../shared/utils/math.ts";
 import { util } from "../../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../../shared/utils/v2.ts";
 import type { Game } from "../game.ts";
+import { covered, onScreen } from "../sight.ts";
 import { BaseGameObject } from "./gameObject.ts";
 import type { Loot } from "./loot.ts";
 import type { Player } from "./player.ts";
@@ -483,7 +484,8 @@ export class Husky extends BaseGameObject {
             if (!util.sameLayer(other.layer, this.layer)) continue;
             const dist = v2.distance(other.pos, this.pos);
             if (dist >= near || (this.quietAbout.get(other.__id) ?? 0) > this.clock) continue;
-            if (!this.hidden(other, owner)) continue;
+            // (somebody its owner can see is no news)
+            if (onScreen(owner, other.pos) && !covered(this.game, owner, other)) continue;
             who = other;
             near = dist;
         }
@@ -507,26 +509,6 @@ export class Husky extends BaseGameObject {
         this.game.huskyBarn.stats.alarms++;
         this.game.botBarn.hearDog(owner, who.pos);
         this.setDirty();
-    }
-
-    /** can't its owner see this one? */
-    private hidden(other: Player, owner: Player) {
-        const off = v2.sub(other.pos, owner.pos);
-        // out of the picture (as far as it goes on a wide screen)
-        if (Math.abs(off.x) > owner.zoom || Math.abs(off.y) > owner.zoom * (9 / 16)) return true;
-        const dist = v2.length(off);
-        if (other.roofed && !(owner.roofed && dist < 14)) return true;
-        const circle = collider.createCircle(other.pos, 0.4);
-        for (const obj of this.game.grid.intersectCollider(circle)) {
-            if (obj.__type === ObjectType.Smoke) {
-                if (util.sameLayer(obj.layer, other.layer) && v2.distance(obj.pos, other.pos) < obj.rad) return true;
-                continue;
-            }
-            if (obj.__type !== ObjectType.Obstacle || obj.dead || !util.sameLayer(obj.layer, other.layer)) continue;
-            if (!MapObjectDefs.typeToDef(obj.type, "obstacle").isBush) continue;
-            if (coldet.test(circle, obj.collider)) return true;
-        }
-        return false;
     }
 
     private bark(dt: number, alarm: { at: Vec2; t: number; barks: number }) {

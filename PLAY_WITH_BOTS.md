@@ -1,11 +1,21 @@
 # Play against bots on your own computer
 
 Bot lobbies fill every match with 50 computer players as soon as you join,
-so you can play a full game on your own. Bots play like people: they loot and
-break crates first, pick their fights, run from guns when they have none, fight
-back when shot, take cover to reload and heal, and run from the gas. A match with
-50 bots lasts about 7 minutes, about as long as a real one (around 46 are still
-alive after the first minute, 36 after two and 25 after three).
+so you can play a full game on your own. They play like people, because they have
+no more than people have: eight directions to walk in, a mouse that takes a moment
+to get somewhere, a screen that ends at its edges, and ears. They go from house to
+house and open what is in there, put their gun away to run faster, step out from
+behind a tree for a burst and back to reload, switch to the second gun when the first
+one is empty, run from guns when they have none, go and see who is shooting over
+there, and leave for the next circle in time. Some of them are on a phone.
+A match with 50 bots lasts about 7 minutes, about as long as a real one.
+
+**In Duo and Squad they play with you.** Your squad is filled up with bots, unless you
+switch **Auto Fill** off in the team menu. They jump when you jump, stay with you, shoot
+at whoever shoots at you, tell you when they see somebody, and get you back on your feet.
+Put a ping on the map and they come. Ask for bandages or ammo with the emotes, and
+whoever has some to spare brings it. What lies at your feet they leave to you. The other
+squads play together the same way.
 
 ## Windows: one click
 
@@ -157,8 +167,9 @@ ammo, or press **New max** for the best gear with the Sleighbell and the Frostbi
 
 In `survev-config.hjson`:
 
-- `botLobbies: { enabled: true, botCount: 50, difficulty: "normal" }`: turn bots off,
-  change how many join, or how well they play (`easy`, `normal`, `hard` or `pro`)
+- `botLobbies: { enabled: true, botCount: 50, difficulty: "real" }`: turn bots off,
+  change how many join, or how well they play (`easy`, `normal`, `hard`, `pro` or
+  `real`, a mix of all of them)
 - `modes`: which maps and team sizes people can pick on the start screen
 
 ## Owner menu (F8)
@@ -389,9 +400,12 @@ are in right away, and every match after:
 | Difficulty | How the bots play |
 | --- | --- |
 | Easy | slow to react, miss a lot, short bursts |
-| Normal | like an average player (the default) |
+| Normal | like an average player |
 | Hard | quick and accurate |
 | Pro | near-perfect aim and very fast reactions |
+| Real | a mix like in any match (the default): 4 out of 10 are beginners, 4 are good, 2 are very good |
+
+Bots in your own squad are never the worst of shots, whatever you pick.
 
 To see how a match with bots plays out without playing it, run
 `cd server && pnpm botSim --bots 50 --runs 3 --difficulty normal`. It plays whole

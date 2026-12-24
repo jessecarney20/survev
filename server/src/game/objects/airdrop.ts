@@ -8,9 +8,12 @@ import { util } from "../../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../../shared/utils/v2.ts";
 import type { Game } from "../game.ts";
 import { BaseGameObject } from "./gameObject.ts";
+import type { Obstacle } from "./obstacle.ts";
 
 export class AirdropBarn {
     airdrops: Airdrop[] = [];
+    /** the ones that are down (opened or not) */
+    readonly crates: Obstacle[] = [];
 
     constructor(readonly game: Game) {}
 
@@ -108,7 +111,8 @@ export class Airdrop extends BaseGameObject {
             }
 
             const crate = this.game.map.genObstacle(this.obstacleType, this.pos, 0);
-            // the bots head for the Legendary Drop (botBarn.ts)
+            // the bots head for them, and most of all for the Legendary Drop (botTravel.ts)
+            if (crate) this.game.airdropBarn.crates.push(crate);
             if (this.obstacleType === "prism_airdrop_legendary") this.game.map.legendaryCrate = crate;
             this.game.lootBarn.forceLootUpdates(this.crateCollision, this.layer);
         } else {

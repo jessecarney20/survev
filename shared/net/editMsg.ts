@@ -1,7 +1,7 @@
 import type { AbstractMsg, BitStream } from "./net.ts";
 
 /** how well bots play, in the order the owner menu and EditMsg.botDifficulty use */
-export const BOT_DIFFICULTIES = ["easy", "normal", "hard", "pro"] as const;
+export const BOT_DIFFICULTIES = ["easy", "normal", "hard", "pro", "real"] as const;
 export type BotDifficulty = (typeof BOT_DIFFICULTIES)[number];
 
 /** more than looking round and setting the match up: whoever does this earns nothing in the match */

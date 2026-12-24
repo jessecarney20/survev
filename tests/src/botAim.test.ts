@@ -46,7 +46,7 @@ test("a hurt bot does not shoot where its own bullets come back", () => {
     const wall = "metal_wall_ext_10";
     const healthy = duel(wall, 100);
     const wounded = duel(wall, 40);
-    const wood = duel("crate_01", 40);
+    const wood = duel("crate_01", 40, { thingAt: 11 });
     // healthy, it is worth it
     expect(healthy.fired).toBeGreaterThan(50);
     expect(healthy.hurt).toBeGreaterThan(0);
