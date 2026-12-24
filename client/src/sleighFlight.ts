@@ -5,6 +5,7 @@ import { DropConfig, DropState, seatPos } from "../../shared/utils/sleighDrop.ts
 import { util } from "../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../shared/utils/v2.ts";
 import type { AudioManager } from "./audioManager.ts";
+import { SEA_TILE, tile } from "./bigPictures.ts";
 import type { Camera } from "./camera.ts";
 import type { SoundHandle } from "./lib/createJS.ts";
 import type { Map } from "./map.ts";
@@ -42,7 +43,7 @@ const SKY = { w: 330, h: 230 };
 /** the sea of clouds over the sea (finish_drop.py): one picture that repeats, this many units wide */
 /** it stays closed for at least this long after the picture came up */
 const SEA_TIME = 2.2;
-const SEA = { url: "img/prismfall/cloud-tile.webp", units: 128, depth: 1.25, hollow: 0x96aedb };
+const SEA = { units: 128, depth: 1.25, hollow: 0x96aedb };
 
 /** everything up here is over the roofs, which are drawn on the layer above both floors */
 export const SKY_LAYER = 2;
@@ -302,7 +303,7 @@ export class SleighFlight {
         this.built = true;
         this.body.texture = img("sleigh");
         this.mapIcon.texture = img("sleigh");
-        this.sea = new PIXI.TilingSprite(PIXI.Texture.from(SEA.url), 1, 1);
+        this.sea = new PIXI.TilingSprite(new PIXI.Texture(tile(SEA_TILE)), 1, 1);
         const below = [this.shadows, this.seaShadows];
         for (const part of below) part.addChild(sprite(img("sleigh-shadow"), SHADOW_SCALE.sleigh));
         for (let i = 0; i < TEAM.pairs * 2; i++) {

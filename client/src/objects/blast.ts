@@ -2,11 +2,12 @@ import * as PIXI from "pixi.js-legacy";
 import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
+import { bigPicture } from "../bigPictures.ts";
 import type { Camera } from "../camera.ts";
 import { device } from "../device.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
-import { BLASTS, SCORCH, SHEET } from "./blastSheet.ts";
+import { BLASTS, SCORCH } from "./blastSheet.ts";
 import type { ParticleBarn } from "./particles.ts";
 
 //
@@ -22,10 +23,7 @@ let sheet: PIXI.BaseTexture | null = null;
 const films: Partial<Record<Kind, PIXI.Texture[][]>> = {};
 
 function loadSheet() {
-    if (!sheet) {
-        const small = perfMode.enabled || device.mobile;
-        sheet = PIXI.BaseTexture.from(small ? SHEET.low : SHEET.url, { resolution: small ? 0.5 : 1 });
-    }
+    sheet ??= bigPicture("blasts");
     return sheet.valid;
 }
 

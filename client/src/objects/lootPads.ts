@@ -36,7 +36,7 @@ const COLOR = {
     level: [0x8c9ab0, 0x8c9ab0, 0x3f8dff, 0xffb521, 0xff4a5a],
 };
 
-function padColor(type: string, def: LootDef): number {
+function padColor(def: LootDef): number {
     const ammo = GameObjectDefs.typeToDefSafe((def as GunDef).ammo) as AmmoDef | undefined;
     if (ammo?.lootImg) return ammo.lootImg.tint;
     switch (def.type) {
@@ -145,35 +145,51 @@ function drawPad(g: CanvasRenderingContext2D, color: number, shape: Shape, loade
     }
 }
 
-let sheet: { base: PIXI.BaseTexture; g: CanvasRenderingContext2D; used: number } | null = null;
+let sheet: ReturnType<typeof makeSheet> | null = null;
 const pads = new Map<string, PIXI.Texture>();
 
+function makeSheet() {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = GRID * CELL * RESOLUTION;
+    const base = new PIXI.BaseTexture(canvas, { resolution: RESOLUTION, mipmap: PIXI.MIPMAP_MODES.ON });
+    return { base, g: canvas.getContext("2d")!, used: 0 };
+}
+
+/** the picture that has all of them */
+export const padSheet = () => (sheet ??= makeSheet()).base;
+
+/** Draws up to `most` of the discs that are missing, ahead of the first match. Says whether that was all. */
+export function drawPads(most: number) {
+    const before = pads.size;
+    for (const type of GameObjectDefs.getAllTypes()) {
+        const def = GameObjectDefs.typeToDef(type) as LootDef;
+        if (!def.lootImg) continue;
+        for (const loaded of def.type === "gun" ? [false, true] : [false]) getLootPad(def, loaded);
+        if (pads.size - before >= most) return false;
+    }
+    return true;
+}
+
 /** The disc for one kind of loot (nothing for ammo, which stands on its own). */
-export function getLootPad(type: string, def: LootDef, loaded: boolean): PIXI.Texture {
+export function getLootPad(def: LootDef, loaded: boolean): PIXI.Texture {
     if (def.type === "ammo") return PIXI.Texture.EMPTY;
-    const color = padColor(type, def);
+    const color = padColor(def);
     const shape: Shape = def.type !== "perk" ? "round" : def.lootImg.border?.includes("04") ? "penta" : "hex";
     const key = `${color}:${shape}:${loaded}`;
     const known = pads.get(key);
     if (known) return known;
 
-    if (!sheet) {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = GRID * CELL * RESOLUTION;
-        const base = new PIXI.BaseTexture(canvas, { resolution: RESOLUTION, mipmap: PIXI.MIPMAP_MODES.ON });
-        sheet = { base, g: canvas.getContext("2d")!, used: 0 };
-    }
+    const { base, g } = (sheet ??= makeSheet());
     const i = sheet.used++ % (GRID * GRID);
     const x = (i % GRID) * CELL;
     const y = Math.floor(i / GRID) * CELL;
-    const { g } = sheet;
     g.save();
     g.scale(RESOLUTION, RESOLUTION);
     g.translate(x + CELL / 2, y + CELL / 2);
     drawPad(g, color, shape, loaded);
     g.restore();
-    sheet.base.update();
-    const pad = new PIXI.Texture(sheet.base, new PIXI.Rectangle(x, y, CELL, CELL));
+    base.update();
+    const pad = new PIXI.Texture(base, new PIXI.Rectangle(x, y, CELL, CELL));
     pads.set(key, pad);
     return pad;
 }

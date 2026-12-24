@@ -218,10 +218,10 @@ const SOFT_SMOKE = ["part-smoke-soft-01.img", "part-smoke-soft-02.img"];
 /** the splinters of ice are blue already: some paler, some deeper */
 const ICE_TINTS = () => [0xffffff, 0xffffff, 0xd9f2ff, 0xb4dcf5][Math.floor(Math.random() * 4)];
 
-let softSmokeReady = false;
-function ensureSoftSmoke() {
-    if (softSmokeReady || typeof document === "undefined") return;
-    softSmokeReady = true;
+let puffsDrawn = false;
+export function drawPuffs() {
+    if (puffsDrawn || typeof document === "undefined") return;
+    puffsDrawn = true;
     nameShards();
     SOFT_SMOKE.forEach((name, k) => {
         const size = 256;
@@ -590,7 +590,7 @@ export class ParticleBarn {
     valueAdjust = 1;
 
     constructor(public renderer: Renderer) {
-        ensureSoftSmoke();
+        drawPuffs();
         for (let i = 0; i < 256; i++) {
             this.particles[i] = new Particle();
         }
@@ -2911,7 +2911,7 @@ const ParticleDefs: Record<string, ParticleDef> = {
             return util.rgbToInt(util.hsvToRgb(0, 0, util.random(0.69, 0.695)));
         },
     },
-    // chimney, campfire and crater smoke on the snow maps (soft puffs, see ensureSoftSmoke)
+    // chimney, campfire and crater smoke on the snow maps (soft puffs, see drawPuffs)
     snowSmoke: {
         image: SOFT_SMOKE,
         life: new Range(3.2, 3.6),

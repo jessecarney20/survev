@@ -20,6 +20,7 @@ import { util } from "../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../shared/utils/v2.ts";
 import type { Ambiance } from "./ambiance.ts";
 import type { AudioManager } from "./audioManager.ts";
+import { tile } from "./bigPictures.ts";
 import type { Camera } from "./camera.ts";
 import type { DebugRendererOpts } from "./config.ts";
 import { renderSpline } from "./debug/debugHelpers.ts";
@@ -249,8 +250,21 @@ export class Map {
                 layer: 99999,
             });
         }
-        this.display.ground.clear();
-        this.renderTerrain(this.display.ground, 2 / camera.m_ppu, canvasMode, false);
+        const { ground } = this.display;
+        const paint = () => {
+            ground.clear();
+            this.renderTerrain(ground, 2 / camera.m_ppu, canvasMode, false);
+        };
+        paint();
+        // (on a slow connection the snow's picture may come after the island)
+        const snow = this.groundPicture();
+        if (snow && !snow.valid) snow.once("loaded", () => !ground.destroyed && paint());
+    }
+
+    /** what the ground is covered with (not on the minimap) */
+    private groundPicture() {
+        const { groundTexture } = this.mapDef.biome;
+        return groundTexture && !perfMode.enabled ? tile(groundTexture.url) : undefined;
     }
 
     getMapDef() {
@@ -403,9 +417,9 @@ export class Map {
 
         // Tiled ground texture (Prismfall snow drifts), not on the minimap
         const groundTexture = this.mapDef.biome.groundTexture;
-        if (groundTexture && !mapRender && !perfMode.enabled) {
-            const texture = PIXI.Texture.from(groundTexture.url);
-            texture.baseTexture.wrapMode = PIXI.WRAP_MODES.REPEAT;
+        const picture = mapRender ? undefined : this.groundPicture();
+        if (groundTexture && picture?.valid) {
+            const texture = new PIXI.Texture(picture);
             const k = groundTexture.unitsPerTile / 512;
             // the ground is drawn with +y up, so flip the image to keep its light top-left
             groundGfx.beginTextureFill({

@@ -3,9 +3,11 @@ import highResAtlasDefs from "virtual-atlases-high";
 import lowResAtlasDefs from "virtual-atlases-low";
 import { type Atlas, type MapDefKey, MapDefs } from "../../shared/defs/mapDefs.ts";
 import type { AudioManager } from "./audioManager.ts";
+import { openPictures } from "./bigPictures.ts";
 import type { ConfigManager } from "./config.ts";
 import { device } from "./device.ts";
 import { perfMode } from "./perfMode.ts";
+import { sheets } from "./sheets.ts";
 import SoundDefs from "./soundDefs.ts";
 
 type AtlasDef = Record<Atlas, PIXI.ISpritesheetData[]>;
@@ -15,47 +17,23 @@ const spritesheetDefs = {
     high: highResAtlasDefs as AtlasDef,
 };
 
-function loadTexture(renderer: PIXI.IRenderer, url: string) {
-    const tex = PIXI.Texture.from(url);
-    const baseTex = tex.baseTexture;
-    let loadAttempts = 0;
-
-    if (!baseTex.valid) {
-        baseTex.on("loaded", (baseTex) => {
-            console.log("Loaded texture", url);
-            renderer.prepare.upload(baseTex);
-        });
-
-        baseTex.on("error", (baseTex) => {
-            console.log("BaseTex load error, retrying", url);
-            if (loadAttempts++ <= 3) {
-                setTimeout(
-                    () => {
-                        if (baseTex.source) {
-                            baseTex.updateSourceImage("");
-                            baseTex.updateSourceImage(url.substring(5, url.length));
-                        }
-                    },
-                    (loadAttempts - 1) * 1000,
-                );
-            }
-        });
-    }
-    return baseTex;
-}
-
-function loadSpritesheet(
-    renderer: PIXI.IRenderer,
-    basePath: string,
-    data: PIXI.ISpritesheetData,
-) {
-    const baseTex = loadTexture(renderer, basePath + data.meta.image!);
-
+function loadSpritesheet(baseTex: PIXI.BaseTexture, data: PIXI.ISpritesheetData) {
     const sheet = new PIXI.Spritesheet(baseTex, data);
     sheet.resolution = baseTex.resolution;
     sheet.parse();
 
     return sheet;
+}
+
+/** on which atlas each picture is */
+function homesOf(defs: AtlasDef) {
+    const homes = new Map<string, Atlas>();
+    for (const [atlas, parts] of Object.entries(defs) as Array<[Atlas, PIXI.ISpritesheetData[]]>) {
+        for (const { frames } of parts) {
+            for (const name in frames) if (!homes.has(name)) homes.set(name, atlas);
+        }
+    }
+    return homes;
 }
 
 function selectTextureRes(renderer: PIXI.IRenderer, config: ConfigManager) {
@@ -113,7 +91,26 @@ export class ResourceManager {
         public basePath = "",
     ) {
         this.textureRes = selectTextureRes(this.renderer, this.config);
-        PIXI.BasePrepare.uploadsPerFrame = 1;
+        sheets.start(this.renderer);
+        this.bringWhatIsMissing();
+    }
+
+    /**
+     * A map only brings the atlases of what is on it. The owner can order everything everywhere, a
+     * snowmobile where there are none: then its atlas comes when somebody first asks for a picture of it.
+     */
+    private bringWhatIsMissing() {
+        const { Texture } = PIXI;
+        const from = Texture.from;
+        let homes: Map<string, Atlas> | undefined;
+        Texture.from = ((source: PIXI.TextureSource, ...rest: unknown[]) => {
+            if (typeof source === "string" && source.endsWith(".img") && !PIXI.utils.TextureCache[source]) {
+                homes ??= homesOf(spritesheetDefs[this.textureRes]);
+                const home = homes.get(source);
+                if (home) this.loadAtlas(home);
+            }
+            return from.call(Texture, source, ...rest as []);
+        }) as typeof from;
     }
 
     isAtlasLoaded(name: Atlas) {
@@ -152,17 +149,15 @@ export class ResourceManager {
 
         const atlasDef = atlasDefs[name];
         for (let i = 0; i < atlasDef.length; i++) {
-            const atlas = loadSpritesheet(this.renderer, this.basePath, atlasDef[i]);
-            this.atlases[name].spritesheets.push(atlas);
+            const picture = sheets.open(this.basePath + atlasDef[i].meta.image!);
+            this.atlases[name].spritesheets.push(loadSpritesheet(picture, atlasDef[i]));
         }
         this.atlases[name].loaded = true;
     }
 
     /** how much of the pictures that were asked for is here, 0 to 1 */
     get progress() {
-        const sheets = Object.values(this.atlases).flatMap((atlas) => atlas.spritesheets);
-        if (!sheets.length) return 1;
-        return sheets.filter((sheet) => sheet.baseTexture.valid).length / sheets.length;
+        return sheets.progress;
     }
 
     /**
@@ -224,6 +219,7 @@ export class ResourceManager {
                 this.loadAtlas(atlas);
             }
         }
+        openPictures(mapDef);
 
         //
         // Audio
@@ -270,7 +266,10 @@ export class ResourceManager {
         }, 0);
     }
 
-    update(dt: number) {
+    /** `waiting`: somebody has pressed Play and waits for the pictures, nothing else matters */
+    update(dt: number, waiting = false) {
+        sheets.update(waiting ? 0.6 : 0.15);
+
         // Debug
         if (!this.loaded) {
             this.loadTicker += dt;

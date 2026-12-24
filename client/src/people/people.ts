@@ -31,6 +31,11 @@ const CLOSE = 90;
 const SETTLED = 20;
 /** (they are big) */
 const MOST_FINE_MODELS = 3;
+/**
+ * The ms of a frame that may go into making models. When a whole sleigh full of people comes into
+ * view, the last of them are there a few frames later, and a new helmet is on a moment after it was taken.
+ */
+const NEW_CLOTHES = 4;
 
 const FULL: Quality = { samples: 4, shade: 128, outline: 1.15, dark: 0.85 };
 const LIGHT: Quality = { samples: 0, shade: 0, outline: 1.1, dark: 0.85 };
@@ -73,6 +78,8 @@ class People {
     private readonly fine: string[] = [];
     private readonly sitters: Sitter[] = [];
     private frame = 0;
+    /** no more new models in this frame after that */
+    private until = 0;
     /** in the middle of our own drawing */
     private drawing = false;
     /** goes up when players have to be dressed again: the models are here, or lost */
@@ -119,6 +126,8 @@ class People {
     /** a painter for the graphics card there is now (a card can be lost, and comes back empty) */
     private getPainter(renderer: PIXI.Renderer): Painter {
         if (!this.painter || this.uid !== renderer.CONTEXT_UID) {
+            // (nobody may go on wearing one of them)
+            for (const model of this.models.values()) model.usedAt = -1;
             this.models.clear();
             this.fine.length = 0;
             this.painter = new Painter(renderer.gl as WebGL2RenderingContext);
@@ -136,6 +145,8 @@ class People {
      */
     dress(player: Player, team: "" | "Red" | "Blue" = ""): boolean {
         const { person, m_netData: net } = player;
+        // (what they wore belongs to another graphics card)
+        if (person.version !== this.version) person.model = null;
         person.version = this.version;
         person.shown = false;
         const def = GameObjectDefs.typeToDefSafe(net.m_outfit);
@@ -183,7 +194,6 @@ class People {
         const outfit = JSON.stringify(wears) + covered;
         if (outfit !== person.outfit || !person.model) {
             person.outfit = outfit;
-            person.model = null;
             person.wornSince = this.frame;
         }
         person.figure = figures[wears[0].figure];
@@ -198,11 +208,18 @@ class People {
         return true;
     }
 
-    private modelFor(person: Person, painter: Painter, close: boolean): CardModel {
+    /** what they wear, or wore a moment ago; null: they have only just come */
+    private modelFor(person: Person, painter: Painter, close: boolean): CardModel | null {
         const fine = close && this.frame - person.wornSince > SETTLED;
         const key = fine ? `fine ${person.outfit}` : person.outfit;
         let model = this.models.get(key);
         if (!model) {
+            if (performance.now() > this.until) {
+                const { model: old } = person;
+                if (!old || old.usedAt < 0) return null;
+                old.usedAt = this.frame;
+                return old;
+            }
             const hide = person.covered ? HELMET_HIDES : NOTHING;
             model = painter.upload(assemble(this.file!, person.wears, hide, painter.paintNumber, fine));
             this.models.set(key, model);
@@ -216,6 +233,8 @@ class People {
         const model = this.models.get(key);
         if (model) painter.drop(model);
         this.models.delete(key);
+        // (somebody out of sight may still have it on)
+        if (model) model.usedAt = -1;
     }
 
     private tidy(painter: Painter) {
@@ -295,10 +314,13 @@ class People {
             if (!painter) {
                 this.take(renderer);
                 painter = this.getPainter(renderer);
+                this.until = performance.now() + NEW_CLOTHES;
             }
             const { sitter } = person;
             sitter.close = !!person.avatar && !perfMode.enabled && unit >= CLOSE;
-            sitter.model = person.model = this.modelFor(person, painter, sitter.close);
+            person.model = this.modelFor(person, painter, sitter.close);
+            if (!person.model) continue;
+            sitter.model = person.model;
             sitter.row = shown.length;
             sitter.scale = unit;
             sitter.shadowDark = 0.3;

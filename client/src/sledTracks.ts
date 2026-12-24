@@ -102,6 +102,8 @@ function getIndices() {
     return indices;
 }
 
+export const trackProgram = () => PIXI.Program.from(VERTEX, FRAGMENT, "sled-tracks");
+
 /** one sled's marks. When the sled is gone they stay until the snow has filled them in. */
 export class SledTracks {
     readonly mesh: PIXI.Mesh<PIXI.Shader>;
@@ -236,7 +238,7 @@ export class SledTrackBarn {
         let tracks = this.all.find((t) => t.owner === owner);
         if (!tracks) {
             if (strength === 0) return;
-            this.shader ??= PIXI.Shader.from(VERTEX, FRAGMENT, { uTime: 0 });
+            this.shader ??= new PIXI.Shader(trackProgram(), { uTime: 0 });
             tracks = this.spare.pop() ?? new SledTracks(this.shader);
             tracks.clear();
             tracks.owner = owner;

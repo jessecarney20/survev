@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js-legacy";
 import { FrostConfig } from "../../shared/utils/frost.ts";
 import { math } from "../../shared/utils/math.ts";
+import { bigPicture } from "./bigPictures.ts";
 import { lights } from "./daylight.ts";
 import type { Player } from "./objects/player.ts";
 
@@ -61,6 +62,8 @@ void main() {
     gl_FragColor = vec4(min(mixed, 1.0) * a, a);
 }`;
 
+export const frostProgram = () => PIXI.Program.from(VERTEX, FRAGMENT, "frost-screen");
+
 export class ChillScreen {
     readonly container = new PIXI.Container();
     private mesh: PIXI.Mesh<PIXI.Shader> | null = null;
@@ -83,12 +86,12 @@ export class ChillScreen {
     }
 
     private build() {
-        this.frost ??= PIXI.BaseTexture.from("img/prismfall/frost-ferns.webp");
+        this.frost ??= bigPicture("ferns");
         if (!this.frost.valid) return;
         const geometry = new PIXI.Geometry()
             .addAttribute("aVertexPosition", [0, 0, 1, 0, 1, 1, 0, 1], 2)
             .addIndex([0, 1, 2, 0, 2, 3]);
-        const shader = PIXI.Shader.from(VERTEX, FRAGMENT, {
+        const shader = new PIXI.Shader(frostProgram(), {
             uFrost: new PIXI.Texture(this.frost),
             uScreen: this.screen,
             uCold: 0,

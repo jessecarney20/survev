@@ -413,6 +413,8 @@ void main() {
     gl_FragColor = sum * uFade;
 }`;
 
+export const auraKinds = Object.keys(KINDS) as AuraKind[];
+
 export function auraFragment(kind: AuraKind) {
     return COMMON + KINDS[kind] + MAIN;
 }

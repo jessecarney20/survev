@@ -50,6 +50,7 @@ import { TeamMenu } from "./ui/teamMenu.ts";
 import { loadStaticDomImages } from "./ui/ui2.ts";
 import { WalletUi } from "./ui/walletUi.ts";
 import { wallet } from "./wallet.ts";
+import { WarmUp } from "./warmUp.ts";
 import { watchWipe, WIPE_TIME } from "./watchMode.ts";
 
 /** stands in for a game mode's number: watch a match between bots instead of playing */
@@ -115,6 +116,7 @@ export class Application {
     /** (not with the canvas renderer) */
     sharpness: AutoSharpness | null = null;
     resourceManager: ResourceManager | null = null;
+    warmUp: WarmUp | null = null;
     input: InputHandler | null = null;
     inputBinds: InputBinds | null = null;
     inputBindUi: InputBindUi | null = null;
@@ -382,6 +384,10 @@ export class Application {
                 PIXI.settings.PRECISION_FRAGMENT = PIXI.PRECISION.HIGH;
             }
 
+            // pictures that nobody has seen for so many frames leave the graphics card, and to bring one
+            // back takes time: not after a minute, as it is by default, but hardly ever in a match
+            PIXI.TextureGCSystem.defaultMaxIdle = 60 * 60 * 10;
+
             const createPixiApplication = (forceCanvas: boolean) => {
                 return new PIXI.Application<HTMLCanvasElement>({
                     width: window.innerWidth,
@@ -416,6 +422,7 @@ export class Application {
                 this.audioManager,
                 this.config,
             );
+            this.warmUp = new WarmUp(renderer);
             // start with the pictures of the map that is picked: they should be there when
             // somebody presses Play
             this.siteInfo.loading.then(() => {
@@ -771,6 +778,8 @@ export class Application {
             this.picturesLoaded = part;
             this.refreshUi();
         });
+        // (and the effects: rather a second now than a jolt in a fight)
+        for (let i = 0; i < 40 && !this.warmUp?.done; i++) await new Promise((done) => setTimeout(done, 50));
     }
 
     waitOnAccount(cb: () => void) {
@@ -1111,7 +1120,9 @@ export class Application {
             }
             this.checkedPingTest = true;
         }
-        this.resourceManager!.update(dt);
+        const waiting = this.quickPlayPendingModeIdx !== -1;
+        this.resourceManager!.update(dt, waiting);
+        if (this.active && this.resourceManager!.progress === 1) this.warmUp?.update(dt, waiting);
         this.audioManager.update(dt);
         this.ambience.update(dt, this.audioManager, !this.active);
         this.soundtrack.enabled = this.ambience.scored;

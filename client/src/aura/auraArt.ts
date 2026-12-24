@@ -64,10 +64,12 @@ const rgb = (hex: string) => {
     return new Float32Array([(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]);
 };
 
+export const auraProgram = (kind: AuraKind) => PIXI.Program.from(auraVertex, auraFragment(kind), `aura-${kind}`);
+
 /** `half`: 1 behind them, -1 before them */
 function makeHalf(def: AuraDef, half: number, seed: number) {
     const { colors } = def.look;
-    const shader = PIXI.Shader.from(auraVertex, auraFragment(def.look.kind), {
+    const shader = new PIXI.Shader(auraProgram(def.look.kind), {
         uNoise: noiseTexture(),
         uTime: 0,
         uHalf: half,

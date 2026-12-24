@@ -5,13 +5,14 @@ import { math } from "../../../shared/utils/math.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import type { AudioManager } from "../audioManager.ts";
+import { bigPicture } from "../bigPictures.ts";
 import type { Camera } from "../camera.ts";
 import { device } from "../device.ts";
 import type { Ctx } from "../game.ts";
 import type { Map } from "../map.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
-import { HUSKY_FRAMES, HUSKY_PPU, HUSKY_SHEET, HUSKY_SIZE, type HuskyPose } from "./huskySheet.ts";
+import { HUSKY_FRAMES, HUSKY_PPU, HUSKY_SIZE, type HuskyPose } from "./huskySheet.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
 import type { ParticleBarn } from "./particles.ts";
 import { depthOnStairs, type Player, type PlayerBarn } from "./player.ts";
@@ -53,11 +54,7 @@ let sheet: PIXI.BaseTexture | null = null;
 const pictures: Partial<Record<HuskyPose, PIXI.Texture[][]>> = {};
 
 function loadSheet() {
-    if (!sheet) {
-        const small = perfMode.enabled || device.mobile;
-        const { url, low } = HUSKY_SHEET;
-        sheet = PIXI.BaseTexture.from(small ? low : url, { resolution: small ? 0.5 : 1 });
-    }
+    sheet ??= bigPicture("husky");
     return sheet.valid;
 }
 

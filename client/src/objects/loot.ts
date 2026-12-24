@@ -184,7 +184,7 @@ export class Loot implements AbstractObject {
                 || 0.8;
             this.sprite.texture = PIXI.Texture.from(itemDef.lootImg.sprite);
             this.sprite.tint = itemDef.lootImg.tint;
-            this.pad.texture = getLootPad(this.type, itemDef, this.isPreloadedGun);
+            this.pad.texture = getLootPad(itemDef, this.isPreloadedGun);
 
             if (itemDef.type == "xp" && itemDef.emitter) {
                 this.emitter = ctx.particleBarn.addEmitter(itemDef.emitter, {

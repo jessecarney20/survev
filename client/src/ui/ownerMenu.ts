@@ -71,7 +71,7 @@ border-radius:8px;border:1px solid #f2c94c;background:rgba(14,20,30,.75);color:#
 @media (max-width:850px) and (orientation:portrait){#owner-menu-btn{top:130px}}
 `;
 
-/** Prismfall landmarks for the "Go to landmark" list (only works on Prismfall) */
+/** for the "Go to landmark" list: `prism_…` is on Prismfall, `np_…` at the North Pole */
 const LANDMARKS: Array<[string, string]> = [
     ["prism_heart", "The Heart"],
     ["prism_heart:south", "The Heart (south entrance)"],
@@ -110,11 +110,11 @@ const LANDMARKS: Array<[string, string]> = [
     ["prism_workshop:far", "Kringle Works (from the road)"],
     ["prism_crater", "Starfall Crater (Geode Vault)"],
     ["prism_outpost", "Frostbite Outpost (bunker)"],
-    ["np_plaza", "North Pole: Santa's Plaza"],
-    ["np_post", "North Pole: Elf Post Office"],
-    ["np_stable", "North Pole: Reindeer Stables"],
-    ["np_pond", "North Pole: Frozen Pond"],
-    ["np_ginger", "North Pole: Gingerbread House"],
+    ["np_plaza", "Santa's Plaza"],
+    ["np_post", "Elf Post Office"],
+    ["np_stable", "Reindeer Stables"],
+    ["np_pond", "Frozen Pond"],
+    ["np_ginger", "Gingerbread House"],
 ];
 
 /** what kind of gun each new gun is, for the new guns list */
@@ -183,6 +183,7 @@ function emptyPending() {
 
 class OwnerMenu {
     el: HTMLDivElement | null = null;
+    private mapName = "";
     // (a match in your own browser is yours: nothing to unlock)
     key = readStorage(KEY_STORAGE) ?? (offline ? "admin123" : "");
     dirty = false;
@@ -353,6 +354,7 @@ class OwnerMenu {
         ) => `<div class="row"><label><input type="checkbox" id="${onId}" ${on ? "checked" : ""}> ${text}</label>
             <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"><span class="val" id="${id}-v">${value}</span></div>`;
 
+        const landmarks = this.landmarks();
         el.innerHTML = `<h3>Owner menu <button id="om-close">✕</button></h3>
             <h4>Player</h4>
             ${box("om-god", s.godMode, "God mode")}
@@ -393,9 +395,13 @@ class OwnerMenu {
             <div class="row"><button id="om-max-new" class="gold wide">New max (new guns only)</button></div>
             <p class="note">Tap a gun to hold it with a full magazine and ammo. New max gives the best armor, backpack, scope and heals, with the Sleighbell and the Frostbite.</p>
             <h4>Match</h4>
-            <div class="row"><select id="om-landmark">${
-            LANDMARKS.map(([type, name]) => `<option value="${type}">${name}</option>`).join("")
-        }</select><button class="gold" id="om-landmark-go">Go to landmark</button></div>
+            ${
+            landmarks.length
+                ? `<div class="row"><select id="om-landmark">${
+                    landmarks.map(([type, name]) => `<option value="${type}">${name}</option>`).join("")
+                }</select><button class="gold" id="om-landmark-go">Go to landmark</button></div>`
+                : ""
+        }
             <div class="grid">
                 <button id="om-tprand">Teleport to random player</button>
                 <button id="om-gas">Skip gas timer</button>
@@ -547,7 +553,9 @@ class OwnerMenu {
         action("om-gas", () => (this.pending.skipGas = true));
         action("om-layer", () => (this.pending.toggleLayer = true));
         action("om-map", () => (this.pending.loadNewMap = true));
-        action("om-landmark-go", () => (this.pending.tpBuilding = q<HTMLSelectElement>("om-landmark").value));
+        if (landmarks.length) {
+            action("om-landmark-go", () => (this.pending.tpBuilding = q<HTMLSelectElement>("om-landmark").value));
+        }
 
         q<HTMLInputElement>("om-bots").oninput = (e) => {
             this.botCount = Number((e.target as HTMLInputElement).value);
@@ -612,6 +620,17 @@ class OwnerMenu {
     /** a new match starts with the saved settings */
     onJoin() {
         this.dirty = true;
+    }
+
+    /** what there is to order depends on where one is */
+    onMap(mapName: string) {
+        this.mapName = mapName;
+        if (this.el?.style.display === "block") this.render();
+    }
+
+    private landmarks() {
+        const here = { prismfall: "prism_", northpole: "np_" }[this.mapName];
+        return here ? LANDMARKS.filter(([type]) => type.startsWith(here)) : [];
     }
 }
 

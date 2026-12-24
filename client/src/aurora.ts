@@ -27,7 +27,7 @@ const POINTS = 24;
 
 let curtainTexture: PIXI.Texture | null = null;
 /** a curtain of light: a bright green hem, rays rising off it that turn violet as they fade */
-function getCurtainTexture() {
+export function getCurtain() {
     if (!curtainTexture) {
         const w = 1024;
         const h = 256;
@@ -95,7 +95,7 @@ export class Aurora {
             for (let r = 0; r < RIBBONS.length; r++) {
                 const points: PIXI.Point[] = [];
                 for (let i = 0; i < POINTS; i++) points.push(new PIXI.Point(0, 0));
-                const rope = new PIXI.SimpleRope(getCurtainTexture(), points);
+                const rope = new PIXI.SimpleRope(getCurtain(), points);
                 rope.blendMode = PIXI.BLEND_MODES.ADD;
                 this.container.addChild(rope);
                 this.ribbons.push({ rope, points });

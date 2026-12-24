@@ -3,6 +3,7 @@ import { NOISE_SIZE, weaveNoise } from "../aura/shaders.ts";
 import { VIEW } from "../people/avatar.ts";
 import type { Person } from "../people/person.ts";
 import type { HeroPose } from "../people/pose.ts";
+import { sheets, When } from "../sheets.ts";
 import { type Frame, look, type Seen } from "./framing.ts";
 import lights from "./lights.json" with { type: "json" };
 import { flameFragment, flameVertex, mirrorFragment, mirrorVertex, sceneFragment, sceneVertex } from "./shaders.ts";
@@ -171,7 +172,7 @@ export class LobbyScene {
     /** `calm`: for slow computers: nothing moves but the character */
     constructor(readonly calm: boolean) {
         const picture = (name: string) => {
-            const base = PIXI.BaseTexture.from(`${FOLDER}${name}.webp`, { mipmap: PIXI.MIPMAP_MODES.OFF });
+            const base = sheets.open(`${FOLDER}${name}.webp`, { mipmap: PIXI.MIPMAP_MODES.OFF, when: When.First });
             this.pictures.push(base);
             return base;
         };

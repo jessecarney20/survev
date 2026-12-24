@@ -1,7 +1,6 @@
 import * as PIXI from "pixi.js-legacy";
-import { device } from "../device.ts";
-import { perfMode } from "../perfMode.ts";
-import { BLOCK, FLOE, FLOE_TOP, PUFF, RIME, SHARD, SHEET } from "./frostSheet.ts";
+import { bigPicture } from "../bigPictures.ts";
+import { BLOCK, FLOE, FLOE_TOP, PUFF, RIME, SHARD } from "./frostSheet.ts";
 
 //
 // Everything that freezes: the clouds of the Frostmaw's breath, the ice around
@@ -18,10 +17,7 @@ const stills: Partial<Record<keyof typeof STILLS, PIXI.Texture[]>> = {};
 
 /** false: still on its way */
 export function loadFrost() {
-    if (!sheet) {
-        const small = perfMode.enabled || device.mobile;
-        sheet = PIXI.BaseTexture.from(small ? SHEET.low : SHEET.url, { resolution: small ? 0.5 : 1 });
-    }
+    sheet ??= bigPicture("frost");
     return sheet.valid;
 }
 
