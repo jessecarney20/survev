@@ -1,6 +1,27 @@
+import {
+    type AmmoDef,
+    type BackpackDef,
+    type BoostDef,
+    type ChestDef,
+    GearDefs,
+    type HealDef,
+    type HelmetDef,
+    type ScopeDef,
+} from "./gearDefs.ts";
 import { type GunDef, GunDefs } from "./gunDefs.ts";
-import { ArsenalGuns, gunPicture, heldMeleePicture, heldPicture, meleePicture } from "./itemPictures.ts";
+import {
+    ArsenalGuns,
+    gunPicture,
+    heldMeleePicture,
+    heldPicture,
+    itemPicture,
+    meleePicture,
+    SmallItems,
+    thrownPicture,
+    ThrownThings,
+} from "./itemPictures.ts";
 import { type MeleeDef, MeleeDefs } from "./meleeDefs.ts";
+import { type ThrowableDef, ThrowableDefs } from "./throwableDefs.ts";
 
 //
 // The pictures of everything that was modelled in Blender, put into the item
@@ -13,6 +34,10 @@ import { type MeleeDef, MeleeDefs } from "./meleeDefs.ts";
 // Melee weapons (melee.py):
 //   img/loot/loot-melee-3d-<name>.png  on the ground, in the weapon slot and in the menus
 //   img/guns/melee-3d-<name>.png       in the hand, in the frame of the picture it replaced
+// Ammo, heals, scopes, armor, backpacks, grenades (gear.py):
+//   img/loot/loot-3d-<id>.png          on the ground, in the slots and in the menus
+//   img/proj/proj-3d-<name>.png        a grenade in the hand and in the air, in the frame of the
+//                                      picture it replaced. (What somebody wears stays flat, like them.)
 //
 
 /** the long side of every icon, in pixels */
@@ -77,6 +102,57 @@ function useMeleePictures(def: MeleeDef) {
     }
 }
 
+type SmallDef =
+    | AmmoDef
+    | HealDef
+    | BoostDef
+    | ScopeDef
+    | HelmetDef
+    | ChestDef
+    | BackpackDef
+    | ThrowableDef;
+
+/** …of small things: as on the old pictures */
+const SMALL_SCALE = 0.2;
+/** how long they are on the ground, in units. Ammo stands on its own, the rest on a disc that is 2.1 wide. */
+const SMALL_SIZE: Partial<Record<SmallDef["type"], number>> = { ammo: 1.7, chest: 1.75, backpack: 1.8, helmet: 1.7 };
+
+/** what never lies about by itself shows what it is a kind of */
+const KINDS: Record<string, string> = {
+    "loot-helmet-03.img": "helmet03",
+    "loot-throwable-frag.img": "frag",
+    "loot-throwable-snowball.img": "snowball",
+    "loot-throwable-potato.img": "potato",
+};
+
+function useSmallPicture(id: string, def: SmallDef) {
+    const item = SmallItems.includes(id) ? id : KINDS[def.lootImg.sprite];
+    // (the helmets of the leaders have a picture of their own)
+    if (!item) return;
+    const units = SMALL_SIZE[def.type] ?? 1.65;
+    const img = {
+        ...def.lootImg,
+        sprite: `${itemPicture(item)}.img`,
+        tint: 0xffffff,
+        scale: SMALL_SCALE,
+        innerScale: (units * 16) / (SMALL_ICON_SIZE * SMALL_SCALE * 1.25),
+    };
+    if (def.type === "ammo") img.color = def.lootImg.tint;
+    def.lootImg = img as typeof def.lootImg;
+}
+
+function useThrownPictures(def: ThrowableDef) {
+    const use = (img: { sprite: string } | undefined) => {
+        const name = img && ThrownThings[img.sprite.replace(/\.img$/, "")];
+        if (name) img.sprite = `${thrownPicture(name)}.img`;
+    };
+    use(def.worldImg);
+    for (const hands of Object.values(def.handImg ?? {})) {
+        use(hands.left);
+        use(hands.right);
+    }
+}
+
 export function useItemArt() {
     for (const [id, def] of Object.entries(GunDefs)) useLootPicture(id, def);
     // (the holiday guns bring their own, prismfallGunDefs.ts)
@@ -85,4 +161,9 @@ export function useItemArt() {
     GunDefs.potato_lmg.worldImg.gunOffset = undefined;
 
     for (const def of Object.values(MeleeDefs)) useMeleePictures(def);
+
+    for (const [id, def] of [...Object.entries(GearDefs), ...Object.entries(ThrowableDefs)]) {
+        useSmallPicture(id, def as SmallDef);
+    }
+    for (const def of Object.values(ThrowableDefs)) useThrownPictures(def);
 }

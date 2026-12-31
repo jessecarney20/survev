@@ -300,7 +300,6 @@ export class UiManager2 {
             div: HTMLElement;
             count: HTMLElement;
             image: HTMLImageElement;
-            overlay: HTMLElement;
         }>,
         gear: [] as Array<{
             gearType: (typeof GEAR_TYPES)[number];
@@ -400,7 +399,6 @@ export class UiManager2 {
                     div: lootDiv,
                     count: lootDiv.getElementsByClassName("ui-loot-count")[0] as HTMLElement,
                     image: lootDiv.getElementsByClassName("ui-loot-image")[0] as HTMLImageElement,
-                    overlay: lootDiv.getElementsByClassName("ui-loot-overlay")[0] as HTMLElement,
                 };
                 this.dom.loot.push(lootData);
             }
@@ -1327,11 +1325,7 @@ export class UiManager2 {
                 }
                 if (lootPatch.width) {
                     const scale = 1 + lootState.width * 0.33;
-                    const transform = `scale(${scale}, ${scale})`;
-                    lootDom.image.style.transform = transform;
-                    if (lootDom.overlay) {
-                        lootDom.overlay.style.transform = transform;
-                    }
+                    lootDom.image.style.transform = `scale(${scale}, ${scale})`;
                 }
                 if (lootPatch.selectable) {
                     lootDom.div.style.pointerEvents = lootState.selectable ? "auto" : "none";
@@ -1786,25 +1780,9 @@ export class UiManager2 {
 
 export function loadStaticDomImages() {
     // Fetch dom images here instead of index.html to speed up page responsiveness
-    const lootImages = {
-        "ui-loot-bandage": "img/loot/loot-medical-bandage.svg",
-        "ui-loot-healthkit": "img/loot/loot-medical-healthkit.svg",
-        "ui-loot-soda": "img/loot/loot-medical-soda.svg",
-        "ui-loot-painkiller": "img/loot/loot-medical-pill.svg",
-        "ui-loot-9mm": "img/loot/loot-ammo-box.svg",
-        "ui-loot-12gauge": "img/loot/loot-ammo-box.svg",
-        "ui-loot-762mm": "img/loot/loot-ammo-box.svg",
-        "ui-loot-556mm": "img/loot/loot-ammo-box.svg",
-        "ui-loot-50AE": "img/loot/loot-ammo-box.svg",
-        "ui-loot-308sub": "img/loot/loot-ammo-box.svg",
-        "ui-loot-flare": "img/loot/loot-ammo-box.svg",
-        "ui-loot-45acp": "img/loot/loot-ammo-box.svg",
-    };
-
-    for (const [id, img] of Object.entries(lootImages)) {
-        (
-            domElemById(id).getElementsByClassName("ui-loot-image")[0] as HTMLImageElement
-        ).src = img;
+    for (const lootType of getUiInventoryItemTypes()) {
+        const image = document.querySelector<HTMLImageElement>(`#ui-loot-${CSS.escape(lootType)} .ui-loot-image`);
+        if (image) image.src = helpers.getSvgFromGameType(lootType);
     }
 
     (domElemById("mag-glass-white") as HTMLImageElement).src = "img/gui/mag-glass.svg";

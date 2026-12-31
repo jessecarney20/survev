@@ -1054,7 +1054,7 @@ img {
 .ui-emote-top-left .ui-emote-image {
     margin-left: -80px;
     margin-top: -30px;
-    background-image: url(/img/loot/loot-ammo-box.svg);
+    background-image: url(/img/loot/loot-3d-762mm.png);
 }
 
 .ui-emote-bottom-left .ui-emote {
@@ -1064,7 +1064,7 @@ img {
 .ui-emote-bottom-left .ui-emote-image {
     margin-left: -80px;
     margin-top: 30px;
-    background-image: url(/img/loot/loot-medical-healthkit.svg);
+    background-image: url(/img/loot/loot-3d-healthkit.png);
 }
 
 .ui-emote-circle .ui-emote-hl {
@@ -2157,23 +2157,14 @@ body.watching #ui-bottom-center-1 {
 }
 
 .ui-ammo > .ui-loot-image {
-    bottom: 0;
-    height: 22px;
-    margin-top: 5px;
+    height: 28px;
+    left: 0;
+    margin: 0 auto;
+    object-fit: contain;
     position: absolute;
-    right: 6px;
-    top: 0;
-    width: 22px;
-}
-
-.ui-ammo > .ui-loot-overlay {
-    bottom: 0;
-    height: 22px;
-    margin-top: 5px;
-    position: absolute;
-    right: 6px;
-    top: 0;
-    width: 22px;
+    right: 0;
+    top: 1px;
+    width: 33px;
 }
 
 #ui-loot-ph1 {
@@ -2186,14 +2177,11 @@ body.watching #ui-bottom-center-1 {
 
 .ui-medical > .ui-loot-image {
     position: absolute;
-    height: 30px;
-    width: 30px;
-    background-size: 30px;
-    background-repeat: no-repeat;
-    right: 5px;
-    margin-top: 1px;
-    top: 0;
-    bottom: 0;
+    height: 34px;
+    width: 38px;
+    object-fit: contain;
+    right: 4px;
+    top: -1px;
 }
 
 .ui-medical {
@@ -3476,8 +3464,11 @@ body.watching #ui-bottom-center-1 {
     top: 0;
     z-index: 0;
     position: absolute;
-    height: 36px;
-    width: 36px;
+    height: 40px;
+    width: 40px;
+    object-fit: contain;
+    /* (black armor on a dark box) */
+    filter: brightness(1.2) drop-shadow(0 0 1px rgba(214, 232, 255, 0.85)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
 }
 
 .ui-ability-cooldown {
@@ -3630,7 +3621,7 @@ body.watching #ui-bottom-center-1 {
     width: 52px;
     left: 4px;
     top: 4px;
-    background-size: 52px;
+    object-fit: contain;
 }
 
 .ui-weapon-dragged {
@@ -4810,7 +4801,7 @@ span.ui-stats-header-value {
     .ui-emote-top-left .ui-emote-image {
         margin-left: -80px;
         margin-top: -30px;
-        background-image: url(/img/loot/loot-ammo-box.svg);
+        background-image: url(/img/loot/loot-3d-762mm.png);
     }
 
     .ui-emote-bottom-left .ui-emote {
@@ -4820,7 +4811,7 @@ span.ui-stats-header-value {
     .ui-emote-bottom-left .ui-emote-image {
         margin-left: -80px;
         margin-top: 30px;
-        background-image: url(/img/loot/loot-medical-healthkit.svg);
+        background-image: url(/img/loot/loot-3d-healthkit.png);
     }
 
     .ui-emote-circle .ui-emote-hl {
@@ -5259,18 +5250,12 @@ span.ui-stats-header-value {
 
     .ui-ammo > .ui-loot-image {
         position: absolute;
-        height: 11px;
-        width: 11px;
+        height: 14px;
+        width: 14px;
+        left: auto;
         right: 2px;
-        margin-top: 2px;
-    }
-
-    .ui-ammo > .ui-loot-overlay {
-        position: absolute;
-        height: 11px;
-        width: 11px;
-        right: 2px;
-        margin-top: 2px;
+        top: 0;
+        margin: 0;
     }
 
     .ui-ammo {
@@ -5344,11 +5329,9 @@ span.ui-stats-header-value {
     .ui-medical > .ui-loot-image {
         position: absolute;
         height: 18px;
-        width: 18px;
-        background-size: 18px;
-        background-repeat: no-repeat;
-        right: 2px;
-        margin-top: 0px;
+        width: 21px;
+        right: 1px;
+        top: 0;
     }
 
     .ui-medical > .ui-loot-count {

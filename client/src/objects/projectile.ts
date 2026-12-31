@@ -28,10 +28,10 @@ import { getLampGlow } from "./vehicleArt.ts";
 const METEOR = { rock: 0.5 + 1.62 / BLASTS.meteor.units, seconds: 0.5, near: 2.1, far: 4.2 };
 
 export const halloweenSpriteMap: Record<string, string> = {
-    "proj-frag-nopin-01.img": "proj-frag-nopin-02.img",
-    "proj-frag-nopin-nolever-01.img": "proj-frag-nopin-nolever-02.img",
-    "proj-frag-pin-01.img": "proj-frag-pin-02.img",
-    "proj-mirv-mini-01.img": "proj-mirv-mini-02.img",
+    "proj-3d-frag-nopin.img": "proj-frag-nopin-02.img",
+    "proj-3d-frag-thrown.img": "proj-frag-nopin-nolever-02.img",
+    "proj-3d-frag-pin.img": "proj-frag-pin-02.img",
+    "proj-3d-mirv-mini.img": "proj-mirv-mini-02.img",
 };
 
 class Projectile implements AbstractObject {

@@ -59,6 +59,52 @@ export const Skins = [
 /** on the ground and in the menus */
 export const skinPicture = (outfit: string) => `loot-3d-${outfit}`;
 
+/** everything small that you pick up (client/art/prismfall3d/gear.py) */
+// dprint-ignore
+export const SmallItems = [
+    "9mm", "762mm", "556mm", "12gauge", "50AE", "308sub", "flare", "45acp", "frost_breath", "potato_ammo",
+    "bandage", "healthkit", "soda", "painkiller",
+    "1xscope", "2xscope", "4xscope", "8xscope", "15xscope",
+    "backpack00", "backpack01", "backpack02", "backpack03", "backpack04",
+    "chest01", "chest02", "chest03", "chest04", "helmet01", "helmet02", "helmet03", "helmet04",
+    "frag", "mirv", "smoke", "strobe", "cryo_grenade", "snowball", "potato", "coconut", "tomato",
+];
+
+/** on the ground, in the slots and in the menus */
+export const itemPicture = (id: string) => `loot-3d-${id}`;
+
+/** what is thrown, in the hand and in the air: the name of the old picture, and of the model */
+export const ThrownThings: Record<string, string> = {
+    "proj-frag-pin-01": "frag-pin",
+    "proj-frag-nopin-01": "frag-nopin",
+    "proj-frag-nopin-nolever-01": "frag-thrown",
+    "proj-frag-pin-part": "ring",
+    "proj-mirv-pin": "mirv-pin",
+    "proj-mirv-nopin": "mirv-nopin",
+    "proj-mirv-nopin-nolever": "mirv-thrown",
+    "proj-mirv-mini-01": "mirv-mini",
+    "proj-martyrdom-01": "martyrdom",
+    "proj-smoke-pin": "smoke-pin",
+    "proj-smoke-nopin": "smoke-nopin",
+    "proj-smoke-nopin-nolever": "smoke-thrown",
+    "proj-strobe-unarmed": "strobe-unarmed",
+    "proj-strobe-arming": "strobe-arming",
+    "proj-strobe-armed": "strobe-armed",
+    "proj-cryo-pin-01": "cryo-pin",
+    "proj-cryo-nopin-01": "cryo-nopin",
+    "proj-cryo-nopin-nolever-01": "cryo-thrown",
+    "proj-snowball-01": "snowball",
+    "proj-snowball-02": "snowball-heavy",
+    "proj-potato-01": "potato",
+    "proj-potato-02": "potato-heavy",
+    "proj-potato-03": "potato-small",
+    "proj-wedge-01": "wedge",
+    "proj-coconut-01": "coconut",
+    "proj-tomato-01": "tomato",
+    "proj-bomb-iron-01": "bomb",
+};
+export const thrownPicture = (name: string) => `proj-3d-${name}`;
+
 /** the files, for the atlas */
 export const ItemPictures = [
     ...Skins.map((name) => `loot/${skinPicture(`outfit${name}`)}.png`),
@@ -67,4 +113,6 @@ export const ItemPictures = [
     ...MeleeWeapons.map((name) => `loot/${meleePicture(name)}.png`),
     ...MeleeWeapons.filter((name) => name !== "fists").map((name) => `guns/${heldMeleePicture(name)}.png`),
     `guns/${heldMeleePicture("pan-black-side")}.png`,
+    ...SmallItems.map((id) => `loot/${itemPicture(id)}.png`),
+    ...Object.values(ThrownThings).map((name) => `proj/${thrownPicture(name)}.png`),
 ];

@@ -2,7 +2,7 @@
 Everything you wear, use, collect or throw, modelled with the parts of the gun kits
 (guns.py, arsenal.py):
 
-- helmets, vests and backpacks: their icons, and how they look on a player from above
+- helmets, vests and backpacks: icons (on the players, who are circles, they stay flat)
 - ammo, bandages, medkits, soda and pills, scopes: icons
 - grenades and other things to throw: icons, and the pictures of the thing in the hand and in
   the air (they lie exactly where the stock pictures had them, so no offset has to change)
@@ -499,94 +499,6 @@ def chest04():
             g.move(Matrix.Translation((k * (6.6 + i * 0.9), 0, 5.0 - i * 1.7)) @ Matrix.Rotation(math.radians(k * (28 + i * 14)), 4, "Y"))
     with Group() as g:
         plate(o, [(-3.0, -7.0), (3.0, -7.0), (2.6, -10.4), (0, -11.8), (-2.6, -10.4)], 1.0, y=-3.6, bev=0.3, soft=0.8, name="Skirt")
-
-
-CHESTS = {1: chest01, 2: chest02, 3: chest03, 4: chest04}
-
-# ------------------------------------------------------------------ vests: worn, from above
-
-
-def _arc_plate(mat, a0, a1, r, w, h, z=0.0, thick=0.9, name="Plate"):
-    """A padded piece bent round the body."""
-    n = max(4, int(abs(a1 - a0) / 6))
-    line = []
-    for i in range(n + 1):
-        a = math.radians(a0 + (a1 - a0) * i / n)
-        out = Vector((math.cos(a), math.sin(a), 0))
-        line.append((out * r + Vector((0, 0, z)), (out * 0.55 + Vector((0, 0, 0.84))).normalized()))
-    return ribbon(mat, line, w, thick, name)
-
-
-def _strap_over(mat, y, w=1.7, r=10.6, thick=0.4):
-    """A strap from the chest over the shoulder to the back, following the round body."""
-    line = []
-    for i in range(17):
-        x = -9.0 + 18.0 * i / 16
-        z = math.sqrt(max(r * r - x * x - y * y, 0.0)) if r * r > x * x + y * y else 0.0
-        p = Vector((x, y, z))
-        line.append((p, p.normalized()))
-    return ribbon(mat, line, w, thick, "Shoulder")
-
-
-WORN = {
-    # cloth, straps, trim, pouches
-    1: ("#aab4c3", "#59657a", "#1c6dff", 0),
-    2: ("#5d6470", "#2a2e36", "#aeb7c4", 2),
-    3: ("#1f2229", "#343a45", GOLD, 3),
-    4: ("#3d4726", "#23291a", "#d81f3d", 3),
-}
-
-
-def worn_chest(level):
-    cloth, web, trim, pouches = WORN[level]
-    c, w = fabric(cloth), webbing(web)
-    t = lacquer(trim, 0.7, 0.3)
-    _arc_plate(c, 0, 360, 10.0, 2.7, 0, thick=1.0, name="Vest")
-    for a0, a1 in ((-40, 40), (140, 220)):
-        _arc_plate(c, a0, a1, 10.1, 3.4, 0, z=0.5, thick=1.1, name="Plate")
-        for a in (a0, a1):
-            _arc_plate(w, a - 1.6, a + 1.6, 10.1, 3.6, 0, z=0.7, thick=1.15, name="Seam")
-    for k in (-1, 1):
-        _strap_over(w, k * 5.6)
-        _strap_over(t, k * 5.6, 0.5, 10.75, 0.4)
-        for a in (72, 108):
-            _arc_plate(w, k * a - 4, k * a + 4, 10.05, 3.0, 0, z=0.3, thick=1.05, name="SideStrap")
-        o = Vector((0, k * 10.6, 1.1))
-        stud(chrome() if level != 3 else t, o, (0, k * 0.5, 1), (0.8, 0.6, 0.2), kind="box", bev=0.1, name="Buckle")
-    if level >= 2:
-        _arc_plate(t, -36, 36, 11.0, 0.5, 0, z=0.6, thick=0.6, name="Trim")
-        _arc_plate(t, 144, 216, 11.0, 0.5, 0, z=0.6, thick=0.6, name="Trim")
-    for i in range(pouches):
-        a = math.radians((i - (pouches - 1) / 2) * 23)
-        with Group() as g:
-            soft_box(fabric(web), -1.3, 1.5, -1.75, 1.75, -1.5, 1.9, 0.6, name="Pouch")
-            soft_box(c, -1.35, 0.4, -1.85, 1.85, 0.6, 2.1, 0.5, name="PouchFlap")
-            stud(t, (0.4, 0, 2.05), (0.2, 0, 1), (0.34, 0.6, 0.16), kind="box", bev=0.06, name="Clip")
-        g.move(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((11.0, 0, 0)))
-    if level == 4:
-        for k in (-1, 1):
-            for i in range(3):
-                with Group() as g:
-                    ball(lacquer("#4a5530", 0.5, 0.4), (0, 0, 0), (3.6 - i * 0.3, 1.9, 1.5), name="ShoulderGuard")
-                g.move(Matrix.Translation((0, k * (8.9 + i * 1.5), 1.9 - i * 0.7)) @ Matrix.Rotation(math.radians(-k * 24), 4, "X"))
-
-
-def worn_pack(level):
-    """In light greys: the game gives it the colours of the outfit."""
-    with Group() as g:
-        cloth, web, light, roll = "#c9c9c9", "#4a4a4a", "#e6e6e6", "#9a9a9a"
-        if level == 1:
-            pack01(cloth, web)
-        elif level == 2:
-            pack02(cloth, web, light)
-        elif level == 3:
-            pack03(cloth, web, light, roll)
-        else:
-            pack04(cloth, web, light, roll)
-    k = {1: 1.22, 2: 1.3, 3: 1.18, 4: 1.18}[level]
-    # its back (-y) becomes the player's back (-x); pressed against the body, whose edge is at -10
-    near = {1: 2.8, 2: 3.4, 3: 3.8, 4: 3.8}[level]
-    g.move(Matrix.Translation((-8.2, 0, 0)) @ Matrix.Rotation(-math.pi / 2, 4, "Z") @ Matrix.Scale(k, 4) @ Matrix.Translation((0, -near, 0)))
 
 
 # ------------------------------------------------------------------ ammo
@@ -1216,9 +1128,6 @@ ICONS = {
 # helmets are modelled facing +x; in their icon they look toward the lower right
 HELMETS = {
     "helmet01": helmet01, "helmet02": helmet02, "helmet03": helmet03, "helmet04": helmet04,
-    "helmet01_red": lambda: helmet01("#e2262e"), "helmet01_blue": lambda: helmet01("#1c9dff"),
-    "helmet02_red": lambda: helmet02(("#7d1d1f", "#a32b2c", "#c4494a"), "#4a2a2c"), "helmet02_blue": lambda: helmet02(("#1d4d8a", "#2b68b0", "#4c8cd4"), "#24364d"),
-    "helmet03_red": lambda: helmet03("#3a0c12", "#ff4a4a", ("#5c0010", "#ff2b45", "#ffd0c8")), "helmet03_blue": lambda: helmet03("#0c1c3a", "#4a9cff", ("#0c2a66", "#3fa9ff", "#d6f2ff")),
 }
 THROWN = {
     # name: (how it is made, the size of its stock picture)
@@ -1308,13 +1217,7 @@ JOBS = {}
 for _n, _f in ICONS.items():
     JOBS[f"icon:{_n}"] = lambda n=_n, f=_f: icon(n, f)
 for _n, _f in HELMETS.items():
-    if "_" not in _n:
-        JOBS[f"icon:{_n}"] = lambda n=_n, f=_f: icon(n, helmet_icon(f))
-    JOBS[f"worn:{_n}"] = lambda n=_n, f=_f: above(f"{n}-worn", f, 20, 20)
-for _i in WORN:
-    JOBS[f"worn:chest0{_i}"] = lambda i=_i: above(f"chest0{i}-worn", lambda: worn_chest(i), 30, 30)
-for _i in (1, 2, 3, 4):
-    JOBS[f"worn:backpack0{_i}"] = lambda i=_i: above(f"backpack0{i}-worn", lambda: worn_pack(i), 44, 30)
+    JOBS[f"icon:{_n}"] = lambda n=_n, f=_f: icon(n, helmet_icon(f))
 for _n, (_f, _size) in THROWN.items():
     # (6 px of room on every side for the dark edge: finish_gear.py)
     JOBS[f"thrown:{_n}"] = lambda n=_n, f=_f, s=_size: above(f"{n}-thrown", f, (s[0] + 12) / 10, (s[1] + 12) / 10)

@@ -680,7 +680,6 @@ class OwnerMenu {
             img.style.transform = helpers.getCssTransformFromGameType(type);
             const def = GameObjectDefs.typeToDef(type);
             img.classList.toggle("turned", def.type === "melee");
-            if (def.type === "ammo") img.style.filter = helpers.getSvgFilterForTint(def.lootImg.tint!);
             const name = document.createElement("span");
             name.textContent = this.nameOf(type);
             button.append(img, name);

@@ -4,7 +4,6 @@ Turns the renders of gear.py and melee.py into game images:
   client/public/img/loot/loot-melee-3d-<name>.png   a melee weapon's icon, 240 px on the long side
   client/public/img/guns/melee-3d-<name>.png        in the hands: in the frame of the stock picture,
                                                     with 6 px more on every side for the dark edge
-  client/public/img/player/player-3d-<item>.png     a helmet, vest or backpack on a player, 64 px a unit
   client/public/img/proj/proj-3d-<name>.png         grenades and the like in the hand and in the air,
                                                     in the frame of the stock picture (6 px more too)
 
@@ -24,7 +23,6 @@ IMG = os.path.normpath(os.path.join(HERE, "..", "..", "public", "img"))
 MELEE = 240  # (ICON_SIZE in shared/defs/gameObjects/itemArt.ts)
 ITEM = 160  # (ITEM_SIZE there)
 SCALE = 4  # what is held is rendered four times as large
-WORN = 6.25  # 400 px a unit → 64
 BADGE = {"1xscope": "1x", "2xscope": "2x", "4xscope": "4x", "8xscope": "8x", "15xscope": "15x"}
 BADGE_COLOR = {"1xscope": "#7f8da3", "2xscope": "#2aa7e8", "4xscope": "#22b573", "8xscope": "#a35bff", "15xscope": "#f2a51e"}
 
@@ -84,8 +82,6 @@ for src in sys.argv[1:]:
             out = f"loot/loot-melee-3d-{name}.png" if melee else f"loot/loot-3d-{name}.png"
         elif kind == "held":
             img, out = framed(img, SCALE), f"guns/melee-3d-{name}.png"
-        elif kind == "worn":
-            img, out = framed(img, WORN), f"player/player-3d-{name}.png"
         elif kind == "thrown":
             img, out = framed(img, SCALE), f"proj/proj-3d-{name}.png"
         else:

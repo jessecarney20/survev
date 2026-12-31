@@ -4,6 +4,8 @@ export interface LootImg {
     sprite: string;
     scale: number;
     tint: number;
+    /** what it is known by (ammo): the rim of the disc under a gun that shoots it */
+    color?: number;
     border?: string;
     borderTint?: number;
     innerScale?: number;

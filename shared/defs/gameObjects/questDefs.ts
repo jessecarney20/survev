@@ -528,9 +528,9 @@ export const QuestDefs: Record<string, QuestDef> = {
         xp: 40,
         icon: {
             urls: [
-                "img/loot/loot-throwable-frag.svg",
-                "img/loot/loot-throwable-mirv.svg",
-                "img/loot/loot-throwable-strobe.svg",
+                "img/loot/loot-3d-frag.png",
+                "img/loot/loot-3d-mirv.png",
+                "img/loot/loot-3d-strobe.png",
             ],
         },
         filters: [
@@ -549,8 +549,8 @@ export const QuestDefs: Record<string, QuestDef> = {
         xp: 40,
         icon: {
             urls: [
-                "img/loot/loot-throwable-frag.svg",
-                "img/loot/loot-throwable-mirv.svg",
+                "img/loot/loot-3d-frag.png",
+                "img/loot/loot-3d-mirv.png",
             ],
         },
         filters: [
@@ -603,8 +603,8 @@ export const QuestDefs: Record<string, QuestDef> = {
         xp: 30,
         icon: {
             urls: [
-                "img/loot/loot-medical-bandage.svg",
-                "img/loot/loot-medical-healthkit.svg",
+                "img/loot/loot-3d-bandage.png",
+                "img/loot/loot-3d-healthkit.png",
             ],
         },
         filters: [
@@ -622,8 +622,8 @@ export const QuestDefs: Record<string, QuestDef> = {
         xp: 30,
         icon: {
             urls: [
-                "img/loot/loot-medical-soda.svg",
-                "img/loot/loot-medical-pill.svg",
+                "img/loot/loot-3d-soda.png",
+                "img/loot/loot-3d-painkiller.png",
             ],
         },
         filters: [

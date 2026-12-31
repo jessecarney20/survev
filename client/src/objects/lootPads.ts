@@ -38,7 +38,7 @@ const COLOR = {
 
 function padColor(def: LootDef): number {
     const ammo = GameObjectDefs.typeToDefSafe((def as GunDef).ammo) as AmmoDef | undefined;
-    if (ammo?.lootImg) return ammo.lootImg.tint;
+    if (ammo?.lootImg) return ammo.lootImg.color!;
     switch (def.type) {
         case "helmet":
         case "chest":

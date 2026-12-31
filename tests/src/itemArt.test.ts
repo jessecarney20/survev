@@ -3,6 +3,7 @@ import npath from "node:path";
 import { describe, expect, test } from "vitest";
 import "./testHelpers.ts";
 
+import { GearDefs } from "../../shared/defs/gameObjects/gearDefs.ts";
 import { GunDefs } from "../../shared/defs/gameObjects/gunDefs.ts";
 import { HELD_SCALE, ICON_SIZE, SMALL_ICON_SIZE } from "../../shared/defs/gameObjects/itemArt.ts";
 import {
@@ -12,10 +13,14 @@ import {
     ItemPictures,
     MeleeWeapons,
     Skins,
+    SmallItems,
+    thrownPicture,
+    ThrownThings,
 } from "../../shared/defs/gameObjects/itemPictures.ts";
 import { MeleeDefs } from "../../shared/defs/gameObjects/meleeDefs.ts";
 import { OutfitDefs } from "../../shared/defs/gameObjects/outfitDefs.ts";
 import { PrismfallGunDefs } from "../../shared/defs/gameObjects/prismfallGunDefs.ts";
+import { ThrowableDefs } from "../../shared/defs/gameObjects/throwableDefs.ts";
 import { MapDefs } from "../../shared/defs/mapDefs.ts";
 import { getAllAtlasSprites } from "./spriteHelpers.ts";
 
@@ -99,6 +104,50 @@ describe("skins", () => {
     test.for(skins)("%s has its picture", ([id, def]) => {
         expect(def.lootImg).toMatchObject({ sprite: `loot-3d-${id}.img`, tint: 0xffffff });
         expect(pngSize(`loot/loot-3d-${id}.png`)).toEqual({ width: SMALL_ICON_SIZE, height: SMALL_ICON_SIZE });
+    });
+});
+
+describe("small things", () => {
+    const things = [...Object.entries(GearDefs), ...Object.entries(ThrowableDefs)];
+
+    test("every one that can be found was modelled, and none is left over", () => {
+        const names = things.map(([, def]) => def.lootImg.sprite.match(/^loot-3d-(.+)\.img$/)?.[1]);
+        expect([...new Set(names.filter((name) => name))].sort()).toEqual([...SmallItems].sort());
+        // all that still have a drawing: what only the leaders of teams wear, and the Ice Wall (its own model)
+        const drawn = things.filter((_, i) => !names[i]).map(([id]) => id);
+        expect(drawn.filter((id) => !/^helmet0[34]_|_cloud$|^ice_wall$|^snowcat_ball$/.test(id))).toEqual([]);
+    });
+
+    test.for(things.filter(([, def]) => def.lootImg.sprite.startsWith("loot-3d-")))("%s has its picture", ([, def]) => {
+        expect(def.lootImg.tint).toBe(0xffffff);
+        const { width, height } = pngSize(`loot/${def.lootImg.sprite.replace(".img", ".png")}`);
+        expect(Math.max(width, height)).toBe(SMALL_ICON_SIZE);
+        // about as large on the ground as people expect it: a player is 2 units wide
+        const units = (SMALL_ICON_SIZE * def.lootImg.innerScale! * def.lootImg.scale * 1.25) / 16;
+        expect(units).toBeGreaterThan(1.5);
+        expect(units).toBeLessThan(2);
+    });
+
+    test("ammo is still known by its color", () => {
+        const colors = things.filter(([, def]) => def.type === "ammo").map(([, def]) => def.lootImg.color);
+        expect(colors).not.toContain(undefined);
+        expect(new Set(colors).size).toBe(colors.length);
+    });
+
+    test("a grenade is where the old picture of it was", () => {
+        for (const [old, name] of Object.entries(ThrownThings)) {
+            const { width, height } = svgSize(`proj/${old}.svg`);
+            expect(pngSize(`proj/${thrownPicture(name)}.png`), name).toEqual({
+                width: width + 12,
+                height: height + 12,
+            });
+        }
+        // and nobody holds or throws an old one
+        for (const [id, def] of Object.entries(ThrowableDefs)) {
+            const hands = Object.values(def.handImg ?? {}).flatMap(({ left, right }) => [left, right]);
+            const sprites = [def.worldImg, ...hands].map(({ sprite }) => sprite).filter((s) => s && s !== "none");
+            expect(sprites.filter((s) => s.replace(".img", "") in ThrownThings), id).toEqual([]);
+        }
     });
 });
 
