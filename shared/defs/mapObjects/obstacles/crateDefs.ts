@@ -3,6 +3,7 @@ import { type DeepPartial, util } from "../../../utils/util.ts";
 import { v2 } from "../../../utils/v2.ts";
 import { autoLoot, tierLoot } from "../mapObjectHelpers.ts";
 import type { ObstacleDef } from "./obstacleDefs.ts";
+import { bands3d } from "./render3d.ts";
 
 //
 // Purely Loot Obstacles - Crates, Chests, Cases, Airdrops, Etc.
@@ -1249,31 +1250,36 @@ export const CrateDefs: Record<string, ObstacleDef> = {
         destroyType: "crate_11",
         explodeParticle: "airdropCrate02x",
     }),
-    // Holiday map: presents with festive parachutes, dropped by a sleigh
+    // The snow maps: a present in 3D, brought by a sleigh (client/src/objects/supplyDrop.ts,
+    // client/art/prismfall3d/supply.py). Torn open, a cargo crate comes out (prism_cargo_01, _02).
     airdrop_crate_holiday_01: createAirdrop({
         button: {
-            useImg: "map-holiday-airdrop-02.img",
+            useImg: "prismfall3d-supply-crate-open-0.img",
+            useBands: bands3d("supply-crate-open"),
             useParticle: "airdropCrate01x",
             sound: { on: "airdrop_open_01", off: "" },
         },
         img: {
-            sprite: "map-holiday-airdrop-01.img",
+            sprite: "prismfall3d-supply-crate-0.img",
             residue: "none",
+            bands: bands3d("supply-crate"),
         },
-        destroyType: "crate_10",
+        destroyType: "prism_cargo_01",
         explodeParticle: "giftBreak",
     }),
     airdrop_crate_holiday_02: createAirdrop({
         button: {
-            useImg: "map-holiday-airdrop-02.img",
+            useImg: "prismfall3d-supply-crate-open-0.img",
+            useBands: bands3d("supply-crate-open"),
             useParticle: "airdropCrate01x",
             sound: { on: "airdrop_open_01", off: "" },
         },
         img: {
-            sprite: "map-holiday-airdrop-01.img",
+            sprite: "prismfall3d-supply-crate-0.img",
             residue: "none",
+            bands: bands3d("supply-crate"),
         },
-        destroyType: "crate_11",
+        destroyType: "prism_cargo_02",
         explodeParticle: "giftBreak",
     }),
     class_shell_01: createAirdrop({

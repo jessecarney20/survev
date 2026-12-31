@@ -209,6 +209,8 @@ export interface ObjectsFullData {
     };
     [ObjectType.Airdrop]: {
         pos: Vec2;
+        /** the Legendary Drop: it has a parachute of its own */
+        legendary: boolean;
     };
     [ObjectType.Vehicle]: {
         type: string;
@@ -739,7 +741,7 @@ export const ObjectSerializeFns: {
     },
     [ObjectType.Airdrop]: {
         serializedPartialSize: 1,
-        serializedFullSize: 4,
+        serializedFullSize: 5,
         /* STRIP_FROM_PROD_CLIENT:START */
         serializePart: (s, data) => {
             s.writeFloat(data.fallT, 0, 1, 7);
@@ -747,6 +749,7 @@ export const ObjectSerializeFns: {
         },
         serializeFull: (s, data) => {
             s.writeMapPos(data.pos);
+            s.writeBoolean(data.legendary);
         },
         /* STRIP_FROM_PROD_CLIENT:END */
 
@@ -756,6 +759,7 @@ export const ObjectSerializeFns: {
         },
         deserializeFull: (s, data) => {
             data.pos = s.readMapPos();
+            data.legendary = s.readBoolean();
         },
     },
     [ObjectType.Vehicle]: {

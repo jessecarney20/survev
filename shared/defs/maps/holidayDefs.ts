@@ -38,9 +38,10 @@ const mapDef: PartialMapDef = {
         snowFx: true,
         frostVignette: 0.75,
         airdrop: {
-            planeImg: "map-holiday-sleigh-01.img",
+            planeImg: "prismfall3d-supply-sleigh.img",
             planeSound: "plane_02",
-            airdropImg: "map-holiday-chute-01.img",
+            airdropImg: "prismfall3d-supply-chute.img",
+            sleigh: true,
         },
     },
     /* STRIP_FROM_PROD_CLIENT:START */

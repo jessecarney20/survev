@@ -312,7 +312,8 @@ export class Obstacle implements AbstractObject {
         const flare = (this.type.startsWith("airdrop_crate") || legendary) && !this.dead && !perfMode.enabled;
         if (flare && !this.flareEmitter) {
             this.flareEmitter = ctx.particleBarn.addEmitter(legendary ? "legendary_flare" : "airdrop_flare", {
-                pos: v2.add(this.pos, v2.create(2.6, -1.8)),
+                // (up here: its parachute lies on the other side)
+                pos: v2.add(this.pos, v2.create(2.9, 2.2)),
                 dir: v2.normalize(v2.create(0.6, 1)),
                 layer: this.layer,
             });
@@ -347,15 +348,20 @@ export class Obstacle implements AbstractObject {
         }
         let doTint = false;
         let currentImg = this.dead ? def.img.residue : def.img.sprite;
-        // performance mode: one flat picture instead of the 3D height bands
-        const flatBands = perfMode.enabled && !this.dead && !!def.img.bands?.length;
-        if (flatBands) currentImg = def.img.sprite!.replace(/-0\.img$/, "-flat.img");
+        // the parts of a 3D object above the ground picture
+        let bands = (this.dead ? undefined : def.img.bands) ?? [];
         if (this.isButton && this.button && def.button) {
             if (this.button.onOff && !this.dead && def.button.useImg) {
                 currentImg = def.button.useImg;
+                bands = def.button.useBands ?? [];
             } else if (!this.button.canUse && def.button.offImg) {
                 currentImg = def.button.offImg;
             }
+        }
+        // performance mode: one flat picture instead of them
+        if (perfMode.enabled && bands.length > 0) {
+            currentImg = currentImg?.replace(/-0\.img$/, "-flat.img");
+            bands = [];
         }
         if (currentImg != this.img) {
             let anchor = v2.create(0.5, 0.5);
@@ -369,7 +375,8 @@ export class Obstacle implements AbstractObject {
                     : PIXI.Texture.from(currentImg);
                 this.sprite.anchor.set(anchor.x, anchor.y);
                 this.sprite.tint = def.img.tint!;
-                this.sprite.imgAlpha = this.dead ? 0.75 : def.img.alpha!;
+                this.sprite.imgAlpha = this.dead ? def.img.residueAlpha ?? 0.75 : def.img.alpha!;
+                this.imgScale = (this.dead && def.img.residueScale) || def.img.scale!;
                 this.sprite.zOrd = def.img.zIdx!;
                 this.sprite.zIdx = Math.floor(this.scale * 1000) * 65535 + this.__id;
                 this.sprite.alpha = this.sprite.imgAlpha;
@@ -380,7 +387,7 @@ export class Obstacle implements AbstractObject {
             this.sprite.visible = hasImage;
             this.img = currentImg || "";
 
-            const bands = !this.dead && hasImage && !flatBands ? def.img.bands ?? [] : [];
+            if (!hasImage) bands = [];
             for (let i = 0; i < Math.max(bands.length, this.bandSprites.length); i++) {
                 if (i >= bands.length) {
                     this.bandSprites[i].visible = false;

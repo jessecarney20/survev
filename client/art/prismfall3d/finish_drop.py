@@ -1,6 +1,7 @@
 """
-Turns drop.py renders into game sprites (client/public/img/map/prismfall3d-drop-*.png):
-halves them, and makes the soft shadows and the clouds the sleigh flies over.
+Turns drop.py renders into game sprites (client/public/img/map/prismfall3d-drop-*.png and
+prismfall3d-supply-*.png): halves them, and makes the soft shadows and the clouds the
+sleigh flies over.
 
     python3 client/art/prismfall3d/finish_drop.py RENDER_DIR
 """
@@ -40,12 +41,14 @@ def shadow(src, name, by, soften, strength):
     save(out, name)
 
 
-for path in sorted(glob.glob(os.path.join(SRC, "drop-*.png"))):
+# (the crates in supply-*-0.png are render_all.py's, and finish.py's work)
+for path in sorted(glob.glob(os.path.join(SRC, "drop-*.png")) + glob.glob(os.path.join(SRC, "supply-sleigh.png")) + glob.glob(os.path.join(SRC, "supply-chute*.png"))):
     save(half(Image.open(path).convert("RGBA")), os.path.splitext(os.path.basename(path))[0])
 
 shadow("drop-sleigh", "drop-sleigh-shadow", 8, 1.6, 0.5)
 shadow("drop-deer-0", "drop-deer-shadow", 6, 1.3, 0.5)
 shadow("drop-chute-red", "drop-chute-shadow", 6, 2.2, 0.55)
+shadow("supply-sleigh", "supply-sleigh-shadow", 8, 1.6, 0.5)
 
 
 # ------------------------------------------------------------------ clouds

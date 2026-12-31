@@ -55,6 +55,25 @@ export interface DecalDef {
     };
 }
 
+/** where the parachute of a supply drop comes down, from the middle of the crate */
+export const SupplyCanopy = { x: 4.3, y: -3.6, rad: 3.9 };
+
+function supplyCanopy(sprite: string): DecalDef {
+    return {
+        type: "decal",
+        collision: collider.createCircle(v2.create(SupplyCanopy.x, SupplyCanopy.y), SupplyCanopy.rad),
+        height: 0,
+        img: {
+            sprite,
+            scale: 0.5,
+            alpha: 1,
+            tint: 0xffffff,
+            // (over what else lies in the snow, and under anything that stands there)
+            zIdx: 8.5,
+        },
+    };
+}
+
 export const DecalDefs: Record<string, DecalDef> = {
     decal_barrel_explosion: {
         type: "decal",
@@ -184,6 +203,10 @@ export const DecalDefs: Record<string, DecalDef> = {
             ignoreAdjust: true,
         },
     },
+    // the parachute of a supply drop once it is down, in the snow beside the crate
+    // (the picture has the crate in its middle, so both go in the same place)
+    decal_supply_canopy: supplyCanopy("prismfall3d-supply-canopy-0.img"),
+    decal_supply_canopy_legendary: supplyCanopy("prismfall3d-supply-canopy-legendary-0.img"),
     // where a ball from the Snowcat's cannon burst
     decal_snowcat_ball: {
         type: "decal",

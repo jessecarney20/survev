@@ -158,6 +158,8 @@ export interface MapDef {
             planeImg: string;
             planeSound: string;
             airdropImg: string;
+            /** a sleigh brings it, and it hangs under its parachute (client/src/objects/supplyDrop.ts) */
+            sleigh?: boolean;
         };
     };
     gameMode: {

@@ -30,10 +30,12 @@ import pines  # noqa: E402
 import props  # noqa: E402
 import containers  # noqa: E402
 import roofs  # noqa: E402
+import rubble  # noqa: E402
 import stock3d  # noqa: E402
+import supply  # noqa: E402
 import village  # noqa: E402
 
-BANDED = {**assets.ASSETS, **northpole.NP_ASSETS, **pines.PINE_ASSETS, **props.PROP_ASSETS, **stock3d.STOCK_ASSETS, **furniture.FURNITURE_ASSETS, **icewall.ICEWALL_ASSETS}
+BANDED = {**assets.ASSETS, **northpole.NP_ASSETS, **pines.PINE_ASSETS, **props.PROP_ASSETS, **stock3d.STOCK_ASSETS, **furniture.FURNITURE_ASSETS, **icewall.ICEWALL_ASSETS, **supply.SUPPLY_ASSETS, **rubble.RUBBLE_ASSETS}
 # assets whose editable scene is saved to blend/<name>.blend when rendered
 SAVE_BLEND = (
     set(pines.PINE_ASSETS)
@@ -45,6 +47,8 @@ SAVE_BLEND = (
     | set(stock3d.STOCK_ASSETS)
     | set(furniture.FURNITURE_ASSETS)
     | set(icewall.ICEWALL_ASSETS)
+    | set(supply.SUPPLY_ASSETS)
+    | set(rubble.RUBBLE_ASSETS)
     | set(roofs.ROOF_PICTURES)
     | set(containers.CONTAINER_PICTURES)
     | set(interiors.INTERIOR_PICTURES)
@@ -142,6 +146,13 @@ for name in names:
     build, size, cuts, ppu = BANDED[name]
     build()
     L.frame(size, ppu)
+    if "PREVIEW_PERCENT" in os.environ:
+        # a quick look: small, few samples, everything in one picture
+        bpy.context.scene.render.resolution_percentage = int(os.environ["PREVIEW_PERCENT"])
+        bpy.context.scene.cycles.samples = 16
+        L.render_bands(os.path.join(out_dir, name), [-10, 99])
+        print(f"RENDERED {name} (preview) in {time.time() - started:.1f}s", flush=True)
+        continue
     if name in SAVE_BLEND:
         save_blend(name, size, cuts, ppu)
     L.write_manifest(os.path.join(out_dir, name), cuts)

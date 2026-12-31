@@ -11,6 +11,7 @@ import type { SoundHandle } from "./lib/createJS.ts";
 import type { Map } from "./map.ts";
 import type { ParticleBarn } from "./objects/particles.ts";
 import type { Player, PlayerBarn } from "./objects/player.ts";
+import { ReindeerTeam } from "./objects/reindeer.ts";
 import { perfMode } from "./perfMode.ts";
 import type { Renderer } from "./renderer.ts";
 import type { UiManager } from "./ui/ui.ts";
@@ -25,11 +26,10 @@ import type { UiManager } from "./ui/ui.ts";
 /** the world is drawn at 16 pixels to the unit; the pictures have more */
 const SLEIGH_SCALE = 16 / 20;
 const SOFT_SCALE = 16 / 24;
-const SHADOW_SCALE = { sleigh: 16 / 5, deer: 2, chute: 2 };
+const SHADOW_SCALE = { sleigh: 16 / 5, chute: 2 };
 
 /** four pairs in front of the sleigh, in its own units */
-const TEAM = { pairs: 4, first: 26.5, gap: 9.4, side: 3.5, size: 1.5 };
-const GALLOP = 6;
+const TEAM = { pairs: 4, first: 26.5, gap: 9.4, side: 3.5, size: 1.5, reins: { x: 18.6, y: 1.7 } };
 
 /** where the shadow falls from the height of the sleigh: right and down, like all of them */
 const SHADOW = v2.create(19, -14.5);
@@ -160,15 +160,6 @@ function getStreak() {
     return streakTexture;
 }
 
-interface Deer {
-    body: PIXI.Sprite;
-    /** one on the ground, one on the clouds */
-    shadows: PIXI.Sprite[];
-    x: number;
-    y: number;
-    phase: number;
-}
-
 interface Cloud {
     sprite: PIXI.Sprite;
     home: Vec2;
@@ -222,11 +213,10 @@ export class SleighFlight {
 
     private container = new PIXI.Container();
     private body = sprite(PIXI.Texture.EMPTY, SLEIGH_SCALE);
-    private reins = new PIXI.Graphics();
     private bulbs: Array<{ sprite: PIXI.Sprite; phase: number }> = [];
     private shadows = new PIXI.Container();
     private seaShadows = new PIXI.Container();
-    private deer: Deer[] = [];
+    private team: ReindeerTeam | null = null;
 
     private clouds = new PIXI.Container();
     private wisps = new PIXI.Container();
@@ -306,51 +296,11 @@ export class SleighFlight {
         this.sea = new PIXI.TilingSprite(new PIXI.Texture(tile(SEA_TILE)), 1, 1);
         const below = [this.shadows, this.seaShadows];
         for (const part of below) part.addChild(sprite(img("sleigh-shadow"), SHADOW_SCALE.sleigh));
-        for (let i = 0; i < TEAM.pairs * 2; i++) {
-            const side = i % 2 ? -1 : 1;
-            const x = TEAM.first + Math.floor(i / 2) * TEAM.gap;
-            const deer: Deer = {
-                body: sprite(img("deer-0"), SOFT_SCALE * TEAM.size),
-                shadows: below.map(() => sprite(img("deer-shadow"), SHADOW_SCALE.deer * TEAM.size)),
-                x,
-                y: side * TEAM.side,
-                phase: Math.floor(i / 2) * 2.3 + (i % 2) * 2.7,
-            };
-            this.deer.push(deer);
-            deer.shadows.forEach((s, k) => below[k].addChild(s));
-        }
-
-        // two long reins down the middle, and a strap to each reindeer
-        const g = this.reins;
-        const px = 16;
-        const last = TEAM.first + (TEAM.pairs - 1) * TEAM.gap;
-        const line = (width: number, color: number) => {
-            g.lineStyle({ width: width * px, color, cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND });
-            for (const side of [-1, 1]) {
-                g.moveTo(18.6 * px, -side * 1.7 * px);
-                g.quadraticCurveTo(23 * px, -side * 0.75 * px, 27 * px, -side * 0.8 * px);
-                g.lineTo((last + 1.2) * px, -side * 0.8 * px);
-                for (let k = 0; k < TEAM.pairs; k++) {
-                    const x = TEAM.first + k * TEAM.gap;
-                    g.moveTo((x - 3.4) * px, -side * 0.8 * px);
-                    g.quadraticCurveTo((x - 1.2) * px, -side * 1 * px, (x + 0.8) * px, -side * (TEAM.side - 1) * px);
-                }
-            }
-        };
-        line(0.42, 0x3d2014);
-        line(0.2, 0xc98a35);
-        g.lineStyle(0);
-        for (const side of [-1, 1]) {
-            for (let k = 0; k < TEAM.pairs; k++) {
-                const x = (TEAM.first + k * TEAM.gap - 3.4) * px;
-                g.beginFill(0x7a4a10).drawCircle(x, -side * 0.8 * px, 0.46 * px).endFill();
-                g.beginFill(0xffc94a).drawCircle(x, -side * 0.8 * px, 0.34 * px).endFill();
-                g.beginFill(0xfff3c4).drawCircle(x - 0.1 * px, (-side * 0.8 - 0.1) * px, 0.12 * px).endFill();
-            }
-        }
-
-        this.container.addChild(this.reins, ...this.deer.map((d) => d.body), this.body);
+        // (one shadow on the ground, one on the clouds)
+        this.team = new ReindeerTeam(TEAM, below);
+        this.container.addChild(this.team.bodies, this.body);
         // the lights on the rim blink, and the star at the bow glows
+        const px = 16;
         const lamp = (x: number, y: number, tint: number, size: number) => {
             const s = sprite(getGlow(), size);
             s.position.set(x * px, y * px);
@@ -524,17 +474,7 @@ export class SleighFlight {
         }
         renderer.addPIXIObj(this.seaShadows, SKY_LAYER, Z.seaShadow, 0);
 
-        for (const deer of this.deer) {
-            const beat = this.time * 11 + deer.phase;
-            deer.body.texture = img(`deer-${Math.floor(beat) % GALLOP}`);
-            const leap = Math.sin((beat / GALLOP) * Math.PI * 2);
-            const x = (deer.x + 0.28 * leap) * 16;
-            const y = -(deer.y + 0.1 * Math.sin(this.time * 2.3 + deer.phase)) * 16;
-            deer.body.position.set(x, y);
-            const size = SOFT_SCALE * TEAM.size * (1 + 0.035 * leap);
-            deer.body.scale.set(size, size);
-            for (const s of deer.shadows) s.position.set(x, y);
-        }
+        this.team!.update(this.time);
         for (const bulb of this.bulbs) {
             bulb.sprite.alpha = 0.42 + 0.34 * Math.sin(this.time * 3.4 + bulb.phase);
         }
@@ -632,7 +572,7 @@ export class SleighFlight {
                     this.sparks.push(spark);
                 }
                 const hoof = Math.random() < 0.35;
-                const deer = util.randomItem(this.deer);
+                const deer = util.randomItem(this.team!.deer);
                 const x = hoof ? deer.x - 2.5 : util.random(-21, -12);
                 const y = hoof ? deer.y + util.random(-1, 1) : (Math.random() < 0.5 ? -1 : 1) * util.random(5.4, 7.6);
                 const off = v2.mul(v2.create(x, y), DropConfig.size);
@@ -877,7 +817,7 @@ export class SleighFlight {
 
     /** the picture starts white, and clears once everything in it is there */
     private drawOpening(dt: number, camera: Camera, height: number, renderer: Renderer) {
-        const loaded = [this.body.texture, this.deer[0].body.texture, this.sea!.texture].every((t) =>
+        const loaded = [this.body.texture, this.team!.deer[0].body.texture, this.sea!.texture].every((t) =>
             t.baseTexture.valid
         );
         this.waited += dt;

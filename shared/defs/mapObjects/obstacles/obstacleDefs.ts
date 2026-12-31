@@ -41,6 +41,9 @@ export interface ObstacleDef {
         tint?: number;
         zIdx?: number;
         residue?: string;
+        /** how large and how solid the residue is drawn; without them it is drawn like the object, a bit see-through */
+        residueScale?: number;
+        residueAlpha?: number;
         mirrorY?: boolean;
         mirrorX?: boolean;
         randomRotation?: boolean;
@@ -181,6 +184,8 @@ export interface ObstacleDef {
          */
         resetAfterCooldown?: boolean;
         useImg: string;
+        /** the parts that stand above `useImg`, as in `img.bands` */
+        useBands?: Array<{ sprite: string; height: number }>;
         sound: {
             on: string;
             off: string;

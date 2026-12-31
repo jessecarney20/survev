@@ -4,6 +4,9 @@ The flight in: everyone arrives on one enormous sleigh and jumps off where they 
 - drop-sleigh       the sleigh (39 x 15): benches for 52, string lights round the rim, a hold full of presents
 - drop-deer-0..5    one of the reindeer pulling it, six pictures of its gallop
 - drop-chute-NAME   the parachutes: candy stripes in five colours
+- supply-chute      the big canopy of a supply drop: red, cream and green, a gold star on top
+                    (-legendary: violet, cream and gold, for the Legendary Drop)
+- supply-sleigh     the smaller sleigh (15 x 8.4) that flies over and lets the crate go
 - shadows of all three, and the clouds the sleigh flies over (made by finish_drop.py)
 
     blender -b --factory-startup -P client/art/prismfall3d/drop.py -- OUT_DIR [names...] [--preview]
@@ -29,6 +32,7 @@ sys.path.insert(0, HERE)
 import lib3d as L  # noqa: E402
 import stock3d as K  # noqa: E402
 import style as S  # noqa: E402
+import supply as P  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else ["drop-renders"]
 OUT = os.path.abspath(ARGS[0])
@@ -258,6 +262,139 @@ def sleigh():
         ball(f"Snow_{k}", (x, y, 2.46), (rng.uniform(0.4, 0.8), rng.uniform(0.25, 0.42), 0.16), snow, rot=(0, 0, a + math.pi / 2))
 
 
+# ------------------------------------------------------------------ the sleigh of the supply drops
+
+
+def along(line, count):
+    """`count` spots at even distances along a closed line: (x, y, the way it runs there)"""
+    dists = [0.0]
+    for a, b in zip(line, line[1:] + line[:1]):
+        dists.append(dists[-1] + math.dist(a, b))
+    j = 0
+    for k in range(count):
+        want = dists[-1] * k / count
+        while dists[j + 1] < want:
+            j += 1
+        a, b = line[j], line[(j + 1) % len(line)]
+        t = (want - dists[j]) / max(1e-6, dists[j + 1] - dists[j])
+        yield a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.atan2(b[1] - a[1], b[0] - a[0])
+
+
+def supply_sleigh():
+    """
+    From above, 15 long, nose toward +x: a red freight sleigh full of supply crates and
+    presents, with a rolled-up parachute at the back, and a snowman at the reins.
+    """
+    rng = random.Random(77)
+    lacquer = S.mat_paint("M_Freight_Lacquer", "#b3182e", rough=0.62, coat=0.08)
+    lacquer_dark = S.mat_paint("M_Freight_LacquerDark", "#6d0f21", rough=0.8)
+    gilt = S.mat_paint("M_Freight_Gilt", "#dda73a", rough=0.6, coat=0.05)
+    gold = S.mat_metal("M_Freight_Gold", "#e6bd63", rough=0.22)
+    pine = S.mat_paint("M_Freight_Garland", "#2d6a44", rough=0.95)
+    velvet = S.mat_paint("M_Freight_Velvet", "#1e5a43", rough=0.9)
+    snow = S.mat_paint("M_Freight_Snow", "#f4f8fd", rough=0.9)
+    coal = S.mat_paint("M_Freight_Coal", "#20222b", rough=0.75)
+    carrot = S.mat_paint("M_Freight_Carrot", "#ec7a1f", rough=0.6)
+    scarf = S.mat_paint("M_Freight_Scarf", "#d2263a", rough=0.85)
+    twig = S.mat_paint("M_Freight_Twig", "#5a3b27", rough=0.85)
+    cream = S.mat_paint("M_Freight_Cream", "#f6f1e6", rough=0.8)
+    green = S.mat_paint("M_Freight_Green", "#1f7a4a", rough=0.8)
+    woods = [K._wood(f"M_Freight_Wood_{i}", c, d) for i, (c, d) in enumerate((("#8f6440", "#5b3b22"), ("#845a38", "#54361f")))]
+
+    x0, x1, hw = -7.2, 7.0, 3.55
+    outer = outline(x0, x1, hw, 3.4, 1.3)
+    mid = outline(x0 + 0.34, x1 - 0.36, hw - 0.3, 3.25, 1.18)
+    inner = outline(x0 + 0.62, x1 - 0.7, hw - 0.58, 3.05, 1.05)
+    plate("Hull", outline(x0 + 0.2, x1 - 0.2, hw - 0.2, 3.3, 1.25), 0.5, 0.85, lacquer_dark)
+    n = 15
+    length = x1 - x0 - 1.6
+    for k in range(n):
+        x = x0 + 0.8 + length * (k + 0.5) / n
+        nose = max(0.0, (x - (x1 - 3.7)) / 3.1)
+        K._box(f"Plank_{k}", (length / n - 0.05, (hw - 0.45) * math.sqrt(max(0.05, 1 - nose * nose)) * 2, 0.12), (x, 0, 0.9), woods[k % 2], bevel=0.03)
+    ring("Wall", outer, inner, 0.4, 2.0, lacquer, bevel=0.09)
+    ring("Rim", outline(x0 + 0.08, x1 - 0.08, hw - 0.08, 3.36, 1.28), mid, 1.95, 2.18, gilt, bevel=0.07)
+    # a garland with lights along the rim
+    line = outline(x0 + 0.48, x1 - 0.52, hw - 0.43, 3.15, 1.1, steps=30)
+    for k, (x, y, turn) in enumerate(along(line, 190)):
+        ball(f"Needle_{k}", (x + rng.uniform(-0.07, 0.07), y + rng.uniform(-0.07, 0.07), 2.1), (rng.uniform(0.16, 0.24), 0.055, 0.07), pine, rot=(0, 0, turn + rng.uniform(-0.75, 0.75)))
+    colors = ("#ff3b4e", "#ffd24a", "#3ddc84", "#4fb7ff", "#ff8ad8")
+    bulbs = [S.mat_paint(f"M_Freight_Bulb_{i}", c, rough=0.15, coat=1.0, emit=1.5, emit_color=c) for i, c in enumerate(colors)]
+    for k, (x, y, _) in enumerate(along(line, 36)):
+        ball(f"Bulb_{k}", (x, y, 2.22), (0.13, 0.13, 0.16), bulbs[k % 5])
+
+    # the load: supply crates like the one that comes down, and presents in between
+    def gift(name, x, y, z, s, high, paper, ribbon, turn, guards=False):
+        mat = S.mat_paint(f"M_Freight_Paper_{paper}", paper, rough=0.8)
+        tie = S.mat_paint(f"M_Freight_Tie_{ribbon}", ribbon, rough=0.6, coat=0.1)
+        K._box(f"{name}_Box", (s, s, high), (x, y, z + high / 2), mat, bevel=0.05, rot_z=turn)
+        K._box(f"{name}_RibbonX", (s + 0.02, s * 0.2, high + 0.03), (x, y, z + high / 2), tie, bevel=0.01, rot_z=turn)
+        K._box(f"{name}_RibbonY", (s * 0.2, s + 0.02, high + 0.045), (x, y, z + high / 2), tie, bevel=0.01, rot_z=turn)
+        P.bow(z + high + 0.02, tie, size=s * 0.235, turn=turn + 0.2, seed=int(x * 100), at=(x, y), tails=guards)
+        if guards:
+            steel = S.mat_paint("M_Freight_Steel", "#aeb8c6", rough=0.7)
+            c, q = math.cos(turn), math.sin(turn)
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    # (one arm a little higher than the other: faces in the same place turn black)
+                    for w, d, ox, oy, up in ((0.5, 0.2, 0.25, 0.1, 0.0), (0.2, 0.5, 0.1, 0.25, 0.03)):
+                        dx, dy = sx * (s / 2 - ox + 0.02), sy * (s / 2 - oy + 0.02)
+                        K._box(f"{name}_Guard_{sx}{sy}", (w, d, 0.1), (x + dx * c - dy * q, y + dx * q + dy * c, z + high + 0.02 + up), steel, bevel=0.02, rot_z=turn)
+
+    gift("Crate_A", 1.5, 1.32, 0.95, 2.35, 1.3, "#c8202f", "#f2bd3a", 0.06, guards=True)
+    gift("Crate_B", 1.25, -1.36, 0.95, 2.25, 1.3, "#1f7a4a", "#f2bd3a", -0.1, guards=True)
+    gift("Crate_C", -1.55, 1.0, 0.95, 2.35, 1.3, "#2c4fa8", "#e9edf2", -0.05, guards=True)
+    papers = [("#e8e2d6", "#c0263a"), ("#e2b33c", "#b3263e"), ("#7b3fb0", "#e9c46a"), ("#2f7a4a", "#e9c46a"), ("#c8202f", "#f6f1e6"), ("#1f6b6b", "#f2e3c2"), ("#d86a9a", "#fbeef0")]
+    small = ((-1.35, -1.25, 0.95, 1.2), (-2.3, -2.25, 0.95, 1.0), (-0.45, -2.5, 0.95, 0.9), (-3.45, 2.3, 0.95, 1.1), (-3.6, 0.85, 0.95, 1.1), (-3.3, -1.1, 0.95, 1.25), (-0.1, 2.68, 0.95, 0.8), (3.05, 0.0, 0.95, 0.75), (-2.2, -0.5, 1.45, 0.85), (-3.95, -2.25, 0.95, 0.95), (-1.5, 2.65, 0.95, 0.7), (-3.35, -0.1, 0.95, 0.8), (-4.25, 0.05, 0.95, 0.7), (2.9, 2.2, 0.95, 0.65), (2.85, -2.3, 0.95, 0.7), (-0.05, 0.0, 0.95, 0.6))
+    for k, (x, y, z, s) in enumerate(small):
+        pc, rc = papers[k % len(papers)]
+        gift(f"Present_{k}", x, y, z, s, s * 0.8, pc, rc, rng.uniform(-0.5, 0.5))
+    # the next parachute, rolled up across the back, held by two straps
+    for k in range(9):
+        y = (k - 4) * 0.56
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.66 - 0.006 * (k - 4) ** 2, depth=0.6, location=(-5.45, y, 1.5), rotation=(math.pi / 2, 0, 0))
+        o = bpy.context.active_object
+        o.name = f"Roll_{k}"
+        o.data.materials.append((scarf, cream, green, cream)[k % 4])
+        S.bevel(o, 0.07, segments=3)
+        S.shade_smooth(o)
+    for y in (-1.4, 1.4):
+        K._box(f"RollStrap_{y}", (1.36, 0.16, 0.08), (-5.45, y, 2.17), gilt, bevel=0.02)
+
+    # the bench up front, and who sits on it
+    K._box("Bench", (0.95, 3.6, 0.5), (4.15, 0, 1.25), velvet, bevel=0.16, segments=4)
+    K._box("BenchBack", (0.32, 3.7, 1.0), (3.6, 0, 1.6), velvet, bevel=0.12, segments=4)
+    K._box("BenchTrim", (0.16, 3.74, 0.1), (3.6, 0, 2.12), gilt, bevel=0.03)
+    ball("Snowman_Body", (4.25, 0, 1.95), (0.98, 0.98, 0.8), snow)
+    ball("Snowman_Head", (4.42, 0, 2.95), (0.64, 0.64, 0.6), snow)
+    for k in range(3):
+        ball(f"Snowman_Button_{k}", (5.02 + 0.07 * k, 0, 2.42 - 0.26 * k), (0.09, 0.09, 0.09), coal)
+    L.cylinder("Snowman_Brim", coal, 0.6, 0.08, 3.6, sides=40).location = (4.2, 0, 0)
+    L.cylinder("Snowman_Hat", S.mat_paint("M_Freight_HatTop", "#343846", rough=0.8), 0.38, 0.6, 3.66, sides=40).location = (4.16, 0, 0)
+    L.cylinder("Snowman_Band", scarf, 0.41, 0.16, 3.67, sides=40).location = (4.16, 0, 0)
+    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.12, radius2=0.01, depth=0.62, location=(5.3, 0, 2.95), rotation=(0, math.pi / 2, 0))
+    bpy.context.active_object.name = "Snowman_Nose"
+    bpy.context.active_object.data.materials.append(carrot)
+    tube("Snowman_Scarf", [(4.42 + math.cos(a) * 0.66, math.sin(a) * 0.66, 2.5) for a in [math.tau * i / 14 for i in range(15)]], 0.17, scarf)
+    # (its end flies behind)
+    P.strip("Snowman_ScarfEnd", [(4.05 - 0.13 * i, 0.55 + 0.22 * math.sin(i * 0.55) + 0.028 * i, 2.62 + 0.1 * math.sin(i * 0.9)) for i in range(15)], [0.36] * 15, scarf)
+    for side in (-1, 1):
+        tube(f"Snowman_Arm_{side}", [(4.3, side * 0.85, 2.15), (4.85, side * 1.25, 2.3), (5.6, side * 0.95, 2.3)], [0.08, 0.07, 0.05], twig)
+        ball(f"Snowman_Mitten_{side}", (5.65, side * 0.93, 2.32), (0.2, 0.17, 0.15), scarf)
+    # lanterns on the nose, and a star
+    lamp = S.mat_paint("M_Freight_Lantern", "#fff0c4", rough=0.1, coat=1.0, emit=1.6, emit_color="#ffd98a")
+    for side in (-1, 1):
+        ball(f"Lantern_{side}", (5.35, side * 2.05, 2.35), (0.27, 0.27, 0.26), lamp)
+        ball(f"LanternTop_{side}", (5.35, side * 2.05, 2.62), (0.14, 0.14, 0.1), gold)
+    star("Crest", 6.35, 0, 1.75, 0.62, gilt, height=0.3, points=8, waist=0.55)
+    # gold runners that curl up in front
+    for side in (-1, 1):
+        y = side * (hw + 0.36)
+        tube(f"Runner_{side}", [(-7.7, y, 0.2), (-4, y, 0.12), (1, y, 0.12), (5.6, y * 0.98, 0.16), (7.6, y * 0.9, 0.7), (8.15, y * 0.8, 1.6), (7.5, y * 0.74, 2.2), (6.9, y * 0.73, 1.8), (7.15, y * 0.75, 1.5)], 0.17, gold, resolution=16)
+        for k, x in enumerate((-5.4, -1.8, 1.8)):
+            K._box(f"Strut_{side}_{k}", (0.2, 0.6, 0.16), (x, side * (hw + 0.1), 0.6), gilt, bevel=0.04)
+
+
 # ------------------------------------------------------------------ a reindeer
 
 
@@ -340,10 +477,17 @@ def deer(phase):
 # ------------------------------------------------------------------ a parachute
 
 
-def chute(color, gores=12, rad=3.3):
-    """From above: a dome of stripes, puffed out between its seams, with a vent at the top."""
+def chute(color, gores=12, rad=3.3, third=None):
+    """
+    From above: a dome of stripes, puffed out between its seams, with a vent at the top.
+    With a `third` colour it is a supply drop's: that colour takes turns with the first,
+    the hem is gilt, and a star sits on the vent.
+    """
     stripe = S.mat_paint("M_Chute_Stripe", color, rough=0.62, coat=0.12)
     white = S.mat_paint("M_Chute_White", "#f7f3ea", rough=0.65, coat=0.1)
+    kinds = [stripe, white]
+    if third:
+        kinds += [S.mat_paint("M_Chute_Third", third, rough=0.62, coat=0.12), white]
     cord = S.mat_paint("M_Chute_Cord", "#e9dcc0", rough=0.8)
     dark = S.mat_paint("M_Chute_Vent", "#2a3346", rough=0.9)
     bm = bmesh.new()
@@ -367,15 +511,33 @@ def chute(color, gores=12, rad=3.3):
             col.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r, h)))
         grid.append(col)
     n = len(grid)
+    hem = [tuple(col[up].co) for col in grid]
     for i in range(n):
         for j in range(up):
             f = bm.faces.new((grid[i][j], grid[i][j + 1], grid[(i + 1) % n][j + 1], grid[(i + 1) % n][j]))
-            f.material_index = (i // around) % 2
+            f.material_index = (i // around) % len(kinds)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     o = L.new_object("Canopy", bm, stripe, smooth=True)
-    o.data.materials.append(white)
+    for m in kinds[1:]:
+        o.data.materials.append(m)
     # the vent, and a seam between the stripes
-    ball("Vent", (0, 0, height - 0.12), (0.34, 0.34, 0.1), dark)
+    if third:
+        gilt = S.mat_paint("M_Chute_Gilt", "#f2bd3a", rough=0.45, metal=0.1, coat=0.25)
+        ring("Cap", [(math.cos(a) * 0.62, math.sin(a) * 0.62) for a in [math.tau * i / 48 for i in range(48)]], [(math.cos(a) * 0.5, math.sin(a) * 0.5) for a in [math.tau * i / 48 for i in range(48)]], height - 0.1, height + 0.06, gilt)
+        star("Star", 0, 0, height + 0.02, 0.92, gilt, height=0.42, turn=math.pi / 2)
+        # a gilt band round the hem
+        cu = bpy.data.curves.new("Hem", "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = 0.055
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(hem) - 1)
+        for point, at in zip(sp.points, hem):
+            point.co = (*at, 1)
+        sp.use_cyclic_u = True
+        cu.materials.append(gilt)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("Hem", cu))
+    else:
+        ball("Vent", (0, 0, height - 0.12), (0.34, 0.34, 0.1), dark)
     for k in range(gores):
         a = math.tau * k / gores
         pts = []
@@ -389,10 +551,14 @@ def chute(color, gores=12, rad=3.3):
 # ------------------------------------------------------------------ rendering
 
 
-def scene(size, ppu, samples=64):
+def scene(size, ppu, samples=64, key=False):
+    """`key`: lit from the top left of the screen, like everything that the game never turns"""
     s = S.new_scene("drop", samples=12 if PREVIEW else samples)
     S.game_camera("CAM", size, ppu)
-    S.top_light()
+    if key:
+        S.key_light()
+    else:
+        S.top_light()
     return s
 
 
@@ -435,3 +601,15 @@ for name, color in CHUTES.items():
     if name == "red":
         keep("drop-chute")
     shoot(f"drop-chute-{name}")
+if wanted("supply-sleigh"):
+    scene((17.4, 9.4), 28)
+    supply_sleigh()
+    keep("supply-sleigh")
+    shoot("supply-sleigh")
+# (they hardly turn on their way down, so they are lit from the top left like the land)
+for name, first, third in (("supply-chute", P.RED, P.GREEN), ("supply-chute-legendary", P.LEGENDARY[0], P.LEGENDARY[2])):
+    if wanted(name):
+        scene(7.4, 30 if PREVIEW else 69.2, key=True)
+        chute(first, gores=16, third=third)
+        keep(name)
+        shoot(name)

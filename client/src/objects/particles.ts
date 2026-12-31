@@ -3390,6 +3390,20 @@ const ParticleDefs: Record<string, ParticleDef> = {
         },
         ignoreValueAdjust: true,
     },
+    // a supply drop lands: the powder rolls out from under it (airdrop.ts), below the crate itself
+    supplyPowder: {
+        image: SOFT_SMOKE,
+        zOrd: 9.4,
+        life: new Range(0.8, 1.5),
+        drag: new Range(2.2, 3.4),
+        rotVel: new Range(-Math.PI * 0.35, Math.PI * 0.35),
+        scale: { start: new Range(0.16, 0.26), end: new Range(0.42, 0.66), lerp: new Range(0, 1) },
+        alpha: { start: 0.9, end: 0, lerp: new Range(0.1, 1) },
+        color: function() {
+            return [0xffffff, 0xf1f6fd, 0xd9e5f4, 0xbccde6][Math.floor(Math.random() * 4)];
+        },
+        ignoreValueAdjust: true,
+    },
     // the Cryo Grenade's burst and the frost mist it leaves (explosion.ts)
     cryoBurst: {
         image: ["part-frag-burst-01.img"],

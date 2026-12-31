@@ -90,6 +90,8 @@ export interface Ctx {
     map: Map;
     smokeBarn: SmokeBarn;
     decalBarn: DecalBarn;
+    /** (only in a match) */
+    airdropBarn?: AirdropBarn;
 }
 
 export class Game {
@@ -1670,6 +1672,7 @@ export class Game {
             map: this.m_map,
             smokeBarn: this.m_smokeBarn,
             decalBarn: this.m_decalBarn,
+            airdropBarn: this.m_airdropBarn,
         };
         // Update active playerId
         if (msg.activePlayerIdDirty) {

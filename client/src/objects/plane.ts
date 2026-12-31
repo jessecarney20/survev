@@ -13,6 +13,7 @@ import type { Map } from "../map.ts";
 import type { Renderer } from "../renderer.ts";
 import type { UiManager } from "../ui/ui.ts";
 import type { Player } from "./player.ts";
+import { SupplySleigh } from "./supplyDrop.ts";
 
 const planeElevateMult = 1.25;
 const planeAlpha = 0.75;
@@ -45,6 +46,8 @@ class Plane {
     planeSound!: string;
     /** a meteor shower's 'plane' is never seen */
     hidden = false;
+    /** on the snow maps the supply drops come by sleigh */
+    sleigh: SupplySleigh | null = null;
 
     constructor() {
         this.sprite.anchor.set(0.5, 0.5);
@@ -94,7 +97,14 @@ class Plane {
             this.sprite.visible = false;
             this.planeSound = "";
         }
+        this.bySleigh = this.type == GameConfig.Plane.Airdrop && !!map.getMapDef().biome.airdrop.sleigh;
+        if (this.bySleigh) {
+            this.sleigh ??= new SupplySleigh();
+            this.sprite.visible = false;
+        }
     }
+
+    bySleigh = false;
 
     m_free(audioManager: AudioManager) {
         // Don't free this plane until it's fully elevated
@@ -104,6 +114,7 @@ class Plane {
                 this.soundInstance = null;
             }
             this.sprite.visible = false;
+            this.sleigh?.hide();
             this.active = false;
         }
     }
@@ -360,7 +371,7 @@ export class PlaneBarn {
                         });
                     }
                 }
-                renderer.addPIXIObj(p.sprite, layer, 1501, p.id);
+                if (!p.bySleigh) renderer.addPIXIObj(p.sprite, layer, 1501, p.id);
                 const screenPos = camera.m_pointToScreen(p.pos);
                 const screenScale = camera.m_pixels(p.rad / camera.m_ppu);
                 const activePlayerIndoors = map.insideBuildingCeiling(
@@ -378,7 +389,21 @@ export class PlaneBarn {
                 p.sprite.scale.set(screenScale, screenScale);
                 p.sprite.tint = 16776960;
                 p.sprite.alpha = p.renderAlpha;
-                p.sprite.visible = !p.hidden;
+                p.sprite.visible = !p.hidden && !p.bySleigh;
+                if (p.bySleigh) {
+                    // (it is a good deal more solid than a plane: there is a lot to see on it)
+                    p.sleigh!.draw(
+                        dt,
+                        camera,
+                        renderer,
+                        layer,
+                        p.id,
+                        p.pos,
+                        p.planeDir,
+                        p.spriteUpdateTime / planeElevateTime,
+                        Math.min(1, p.renderAlpha * 1.25),
+                    );
+                }
             }
         }
 

@@ -17,6 +17,7 @@ import { getScorch } from "./blast.ts";
 import { getIce } from "./frostArt.ts";
 import { FLOE } from "./frostSheet.ts";
 import { AbstractObject, Pool } from "./objectPool.ts";
+import { COLLAPSED } from "./supplyDrop.ts";
 
 function lerpColor(t: number, a: number, b: number) {
     // util.lerpColor is relatively expensive; avoid if it possible
@@ -96,6 +97,8 @@ class Decal implements AbstractObject {
             if (this.isNew) {
                 this.decalRender = ctx.decalBarn.allocDecalRender();
                 this.decalRender.init(this, ctx.map);
+                // the parachute of a supply drop: the one in the air falls over it first
+                if (ctx.airdropBarn?.comesDownAt(this.pos)) this.decalRender.wait = COLLAPSED;
                 if (this.type === "decal_ice_floe" && this.goreKills === 0) {
                     ctx.audioManager.playSound(Math.random() < 0.5 ? "ice_floe_01" : "ice_floe_02", {
                         channel: "sfx",
@@ -173,6 +176,8 @@ class DecalRender {
     inWater!: boolean;
     /** 0 to 1: a floe that is just freezing over */
     grown = 1;
+    /** the time until it shows */
+    wait = 0;
 
     flicker!: boolean;
     flickerMin!: number;
@@ -251,6 +256,7 @@ class DecalRender {
             this.flickerCooldown = 0;
         }
 
+        this.wait = 0;
         this.active = true;
         this.deactivated = false;
         this.fadeout = def.lifetime !== undefined;
@@ -301,7 +307,8 @@ class DecalRender {
         this.sprite.position.set(screenPos.x, screenPos.y);
         this.sprite.scale.set(screenScale, screenScale);
         this.sprite.rotation = -this.rot;
-        this.sprite.alpha = this.spriteAlpha * (this.inWater ? 0.3 : 1) * this.fadeAlpha;
+        this.wait -= dt;
+        this.sprite.alpha = this.wait > 0 ? 0 : this.spriteAlpha * (this.inWater ? 0.3 : 1) * this.fadeAlpha;
         renderer.addPIXIObj(this.sprite, this.layer, this.zIdx, this.zOrd);
         if (this.top?.visible) {
             this.top.position.copyFrom(this.sprite.position);

@@ -58,4 +58,8 @@ export const PRISM_BANDS: Record<string, number[]> = {
     "span-post": [2.47],
     "spire": [1.2, 2.0, 2.8, 3.6, 4.4, 5.2, 6.0, 7.79],
     "steel-drum": [2.03],
+    "supply-cargo": [2.2],
+    "supply-cargo-gold": [2.23],
+    "supply-crate": [2.67],
+    "supply-crate-open": [2.17],
 };
