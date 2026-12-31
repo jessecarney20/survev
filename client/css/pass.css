@@ -443,8 +443,8 @@
     -webkit-user-select: none;
 }
 
-/* (the clearing is behind it) */
-.lobby:not(.lobby-flat) #modal-pass {
+/* (the camp is behind it) */
+.lobby #modal-pass {
     background:
         linear-gradient(180deg, rgba(4, 9, 26, 0.72), rgba(4, 9, 26, 0) 150px),
         linear-gradient(90deg, rgba(4, 9, 26, 0.5), rgba(4, 9, 26, 0) 34%, rgba(4, 9, 26, 0) 66%, rgba(4, 9, 26, 0.5));
@@ -463,12 +463,7 @@
     width: 44vh;
     height: min(52vh, 100vh - var(--rows) - 190px);
     margin-left: -22vh;
-    cursor: grab;
-    touch-action: none;
-}
-
-#pass-spot.held {
-    cursor: grabbing;
+    cursor: pointer;
 }
 
 /* what cannot be put on: they think of it */
@@ -633,7 +628,7 @@
 }
 
 /* (the character shows it) */
-.lobby:not(.lobby-flat) .pass-picture {
+.lobby .pass-picture {
     display: none;
 }
 

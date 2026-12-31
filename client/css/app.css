@@ -3327,11 +3327,20 @@ input [type="image"]:focus {
 }
 
 .customize-list-item-locked {
-    background-repeat: no-repeat;
-    background-image: url(/img/gui/lock.svg);
-    background-size: 24px;
-    background-position: 71px 68px;
     opacity: 0.4;
+}
+
+/* (over the picture) */
+.customize-list-item-locked::after {
+    content: "";
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 24px;
+    height: 24px;
+    background: url(/img/gui/lock.svg) center / contain no-repeat;
+    filter: drop-shadow(0 0 2px #000000);
+    pointer-events: none;
 }
 
 .customize-list-item:hover {

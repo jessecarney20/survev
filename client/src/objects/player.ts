@@ -40,10 +40,6 @@ import type { InputHandler } from "../input.ts";
 import type { InputBinds } from "./../inputBinds.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
-import { VIEW } from "../people/avatar.ts";
-import { people } from "../people/people.ts";
-import { Person, PLAN, PORTRAIT } from "../people/person.ts";
-import { tipped } from "../people/pose.ts";
 import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import { depthInTheAir, sizeInTheAir, SKY_LAYER } from "../sleighFlight.ts";
@@ -254,14 +250,11 @@ export class Player implements AbstractObject {
     footLSubmergeSprite = createSprite();
     footRSubmergeSprite = createSprite();
     bodyEffectSprite = createSprite();
-    /** Prismfall 3D: sphere shading on the body and a soft shadow on the ground */
-    shadeSprite = createSprite();
     /** frost, when they are cold (coldLook.ts) */
     rimeSprite = createSprite();
+    /** a soft shadow on the ground (biome.playerShadow) */
     dropShadowSprite = createSprite();
     patchSprite = createSprite();
-    /** them as a real 3D figure (people/); most of the flat pictures above are hidden then */
-    person = new Person();
     handLContainer = new PIXI.Container();
     handRContainer = new PIXI.Container();
 
@@ -274,9 +267,6 @@ export class Player implements AbstractObject {
     nameText = createPlayerNameText();
     auraContainer = new PIXI.Container();
     auraCircle = createSprite();
-
-    /** the pictures that the 3D figure replaces */
-    flatSprites: PIXI.Sprite[];
 
     // Anim
     bones: Pose[] = [];
@@ -428,10 +418,9 @@ export class Player implements AbstractObject {
     /** a Frost Geyser's jump: seconds left in the air (just a look; the server moves them) */
     geyserJump = 0;
     onGeyser = false;
-    /** the aura they have on (aura/auraArt.ts); how much of it there is, and how far up on the screen */
+    /** the aura they have on (aura/auraArt.ts), and how much of it there is */
     readonly glow = new AuraArt();
     private glowFade = 0;
-    private glowUp = 0;
     /** what they ride on, set each frame before the players (vehicle.ts) */
     vehicle: Vehicle | null = null;
     /** in the Snowcat's hatch: behind armour, with both hands on the cannon */
@@ -457,8 +446,8 @@ export class Player implements AbstractObject {
     isLoadoutAvatar = false;
     /** (nobody wants to hear somebody who only stands on the start screen) */
     silent = false;
-    /** round and with a shadow, whatever the map (on the Loadout screen's winter camp) */
-    alwaysShaded = false;
+    /** with a shadow on the ground, whatever the map (on the start screen's winter camp) */
+    alwaysShadow = false;
     playActionStartSfx = true;
 
     isNew!: boolean;
@@ -490,10 +479,10 @@ export class Player implements AbstractObject {
         this.bodyContainer.addChild(this.footRContainer);
         this.bodyContainer.addChild(this.backpackSprite);
         this.bodyContainer.addChild(this.bodySprite);
-        this.bodyContainer.addChild(this.shadeSprite);
         this.bodyContainer.addChild(this.chestSprite);
         this.bodyContainer.addChild(this.flakSprite);
         this.bodyContainer.addChild(this.steelskinSprite);
+        this.bodyContainer.addChild(this.glow.over);
         this.bodyContainer.addChild(this.hipSprite);
         this.bodyContainer.addChild(this.patchSprite);
         this.bodyContainer.addChild(this.bodyEffectSprite);
@@ -504,38 +493,18 @@ export class Player implements AbstractObject {
         this.bodyContainer.addChild(this.rimeSprite);
         this.rimeSprite.visible = false;
 
-        this.shadeSprite.texture = PIXI.Texture.from("img/prismfall/player-shade.png");
-        this.shadeSprite.scale.set(0.26, 0.26);
-        this.shadeSprite.visible = false;
         this.dropShadowSprite.texture = PIXI.Texture.from("img/prismfall/player-shadow.png");
         this.dropShadowSprite.position.set(3.5, 4.5);
         this.dropShadowSprite.scale.set(0.3, 0.3);
         this.dropShadowSprite.visible = false;
         this.container.addChild(this.dropShadowSprite);
-        this.container.addChild(this.person.under);
         this.container.addChild(this.bodyContainer);
-        this.container.addChild(this.person.over);
 
         this.container.addChild(this.nameText);
 
         this.auraContainer.addChild(this.auraCircle);
 
         this.initSubmergeSprites();
-        this.flatSprites = [
-            this.bodySprite,
-            this.chestSprite,
-            this.flakSprite,
-            this.steelskinSprite,
-            this.helmetSprite,
-            this.visorSprite,
-            this.backpackSprite,
-            this.hipSprite,
-            this.patchSprite,
-            this.handLSprite,
-            this.handRSprite,
-            this.footLSprite,
-            this.footRSprite,
-        ];
 
         const boneCount = Object.keys(Bones).length / 2;
         for (let i = 0; i < boneCount; i++) {
@@ -628,13 +597,11 @@ export class Player implements AbstractObject {
         };
 
         this.playAnim(Anim.None, -1);
-        this.person.reset();
         this.glow.reset();
     }
 
     m_free() {
         this.container.visible = false;
-        this.person.hide();
         this.glow.hide();
         this.auraContainer.visible = false;
         for (const emitter of this.useItemEmitters) {
@@ -1612,8 +1579,7 @@ export class Player implements AbstractObject {
         }
         this.throwableStatePrev = this.throwableState;
 
-        // (dressed again when the 3D figures have loaded, or are gone)
-        if (this.visualsDirty || this.person.version !== people.version) {
+        if (this.visualsDirty) {
             this.updateVisuals(playerBarn, map);
         }
         this.visualsDirty = false;
@@ -1634,16 +1600,8 @@ export class Player implements AbstractObject {
         // update, like shot shell particle creation.
         this.updateRenderLayer(isActivePlayer, activePlayer, map);
 
-        // Prismfall: round bodies shaded like spheres, with a shadow on the ground
-        const { person } = this;
-        const shaded = (this.alwaysShaded || !!map.getMapDef().biome.playerShading) && !perfMode.enabled
-            && !person.shown;
-        this.shadeSprite.visible = shaded;
-        this.dropShadowSprite.visible = shaded && !this.bodySubmergeSprite.visible && !this.vehicle && !this.aloft;
-        if (person.shown) {
-            person.move(dt, this);
-            renderer.addPIXIObj(person.shadow, this.renderLayer, Z_SHADOW, this.renderZIdx);
-        }
+        const shadow = (this.alwaysShadow || !!map.getMapDef().biome.playerShadow) && !perfMode.enabled;
+        this.dropShadowSprite.visible = shadow && !this.bodySubmergeSprite.visible && !this.vehicle && !this.aloft;
         this.wearAura(dt, playerInfo.loadout.aura, renderer);
 
         renderer.addPIXIObj(
@@ -1686,10 +1644,8 @@ export class Player implements AbstractObject {
         this.container.visible = !this.m_netData.m_dead;
         this.auraContainer.position.set(screenPos.x, screenPos.y);
         this.auraContainer.scale.set(screenScale, screenScale);
-        for (const half of [this.glow.under, this.glow.over]) {
-            half.position.set(screenPos.x, screenPos.y - this.glowUp * screenScale);
-            half.scale.set(screenScale, screenScale);
-        }
+        this.glow.under.position.set(screenPos.x, screenPos.y);
+        this.glow.under.scale.set(screenScale, screenScale);
 
         if (IS_DEV && debug.players) {
             debugLines.addCircle(this.m_pos, this.m_rad, 0xff0000, 0);
@@ -2108,18 +2064,11 @@ export class Player implements AbstractObject {
             this.visorSprite.visible = false;
         }
         this.bodyContainer.scale.set(bodyScale, bodyScale);
-
-        // as a figure they need nothing of this but what they hold
-        const { teamId } = playerBarn.getPlayerInfo(this.__id);
-        const team = !map.factionMode ? "" : teamId == GameConfig.FactionTeam.Red ? "Red" : "Blue";
-        const figure = people.dress(this, team);
-        this.bodyEffectSprite.renderable = !figure;
-        if (figure) { for (const sprite of this.flatSprites) sprite.visible = false; }
     }
 
     /** The aura they have on stands round them: the far side of it behind them, the near one before them. */
     private wearAura(dt: number, type: string, renderer: Renderer) {
-        const { glow, person } = this;
+        const { glow } = this;
         if (renderer.canvasMode) return;
         const outfit = GameObjectDefs.typeToDefSafe(this.m_netData.m_outfit) as OutfitDef | undefined;
         // (nobody dressed up as a barrel wants to be the barrel that burns)
@@ -2127,10 +2076,6 @@ export class Player implements AbstractObject {
             || this.submersion > 0.02 || outfit?.obstacleType || outfit?.ghillie;
         this.glowFade += ((off ? 0 : 1) - this.glowFade) * (1 - Math.exp(-dt * (off ? 14 : 5)));
 
-        // in the Loadout they are upright, or tipped back, to be seen from the front
-        const tip = this.isLoadoutAvatar && !person.avatar ? tipped(PORTRAIT, person.stance.heading) : undefined;
-        const view = person.avatar ? VIEW : tip;
-        this.glowUp = tip ? tip.line * (1 - tip.flat) * PLAN : 0;
         // there at its best, but the one that everybody starts with must not hide the skin
         const shown = type === "aura_spark" ? 2 : MAX_AURA_LEVEL;
         glow.update(dt, {
@@ -2139,13 +2084,9 @@ export class Player implements AbstractObject {
             alpha: this.glowFade * this.auraViewFade,
             dusk: lights.dusk,
             pos: this.isLoadoutAvatar ? undefined : this.m_visualPos,
-            flat: view?.flat,
-            high: view?.high,
             simple: perfMode.enabled,
-            front: this.isLoadoutAvatar ? 0.4 : undefined,
         });
         renderer.addPIXIObj(glow.under, this.renderLayer, this.renderZOrd - 0.1, this.renderZIdx);
-        renderer.addPIXIObj(glow.over, this.renderLayer, this.renderZOrd + 0.1, this.renderZIdx);
     }
 
     updateAura(dt: number, isActivePlayer: boolean, activePlayer: Player) {
@@ -2256,8 +2197,6 @@ export class Player implements AbstractObject {
             this.handLContainer.position.x -= turn;
             this.handRContainer.position.x += turn;
         }
-        // the sphere shading stays lit from the top-left whichever way the player faces
-        this.shadeSprite.rotation = -this.bodyContainer.rotation;
     }
 
     playActionStartEffect(
@@ -3130,7 +3069,6 @@ export class PlayerBarn {
                 p.render(camera, debug);
             }
         }
-        people.draw(players);
     }
 
     getPlayerById(id: number) {

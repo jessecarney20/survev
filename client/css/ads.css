@@ -230,6 +230,17 @@
             linear-gradient(0deg, rgba(4, 9, 24, 0.96) 26%, rgba(4, 9, 24, 0.5) 48%, transparent 66%);
     }
 
+    #ad-screen .ad-top {
+        gap: 9px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    #ad-screen .ad-none {
+        padding: 9px 11px;
+        font-size: 14px;
+    }
+
     #ad-screen .ad-words {
         right: var(--edge-x);
         bottom: calc(var(--edge-y) + 84px);

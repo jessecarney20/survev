@@ -1,18 +1,17 @@
 //
-// Where the clearing of the start screen is on the screen, and where something that stands in it
-// is in the picture. The camera is the one that took the picture (client/art/prismfall3d/lobby.py).
-// Nothing in here needs a browser.
+// Where the camp of the start screen is on the screen. One looks straight down on it, and the
+// character stands in the middle of the rug (0, 0). Nothing in here needs a browser.
 //
-import scene from "./lights.json" with { type: "json" };
+import { CAMP_HEIGHTS, CAMP_VIEW } from "./camp.ts";
 
-/** where the character stands on the screen: its feet, and how many pixels one unit is there */
+/** where the character stands on the screen: their middle, and how many pixels one unit is there */
 export interface Spot {
     x: number;
     y: number;
     unit: number;
 }
 
-/** the picture on the screen, in pixels, and the character in it */
+/** the picture of the camp on the screen, in pixels, and the character in it */
 export interface Frame extends Spot {
     left: number;
     top: number;
@@ -20,89 +19,61 @@ export interface Frame extends Spot {
     height: number;
 }
 
-const { stand, size, camera } = scene;
-export const ASPECT = size[0] / size[1];
-/** the character with the highest hat, in units */
-export const TALL = 3.15;
-/** the picture is this much bigger than the screen: there is something left when it moves */
-const ROOM = 1.03;
+/** the rug with its fringe, in units: that much fits into the box that says where they stand */
+export const RUG = 6;
 
-/**
- * The picture always fills the screen on the left, on the right and at the top; below it snow goes
- * on. So on a wide screen the character may be bigger than asked for, but never smaller.
- */
+/** The picture always fills the screen, so on a wide one everything may be bigger than asked for. */
 export function frameFor(width: number, height: number, spot: Spot): Frame {
-    const high = Math.max(
-        spot.unit / stand.unit,
-        (Math.max(spot.x / stand.x, (width - spot.x) / (1 - stand.x)) / ASPECT) * ROOM,
-        (spot.y / stand.y) * ROOM,
-        1,
-    );
-    const wide = high * ASPECT;
+    const { x0, x1, y0, y1 } = CAMP_VIEW;
+    const { x, y } = spot;
+    const unit = Math.max(spot.unit, x / -x0, (width - x) / x1, y / y1, (height - y) / -y0);
     return {
-        x: spot.x,
-        y: spot.y,
-        unit: high * stand.unit,
-        left: spot.x - stand.x * wide,
-        top: spot.y - stand.y * high,
-        width: wide,
-        height: high,
+        x,
+        y,
+        unit,
+        left: x + x0 * unit,
+        top: y - y1 * unit,
+        width: (x1 - x0) * unit,
+        height: (y1 - y0) * unit,
+    };
+}
+
+/** The room in a box on the page. */
+export function inBox(box: { left: number; top: number; width: number; height: number }): Spot {
+    return {
+        x: box.left + box.width / 2,
+        y: box.top + box.height / 2,
+        unit: Math.min(box.width, box.height) / RUG,
     };
 }
 
 /** The room that a window leaves: beside it, or above it where the screen is not wide enough. */
-export function besideWindow(
-    width: number,
-    height: number,
-    box: { right: number; top: number },
-): Spot {
+export function besideWindow(width: number, height: number, box: { right: number; top: number }): Spot {
     const beside = width - box.right;
     const above = box.top;
     if (beside > 0.2 * width || beside > above) {
-        // (with their arms out people are about as wide as they are high)
-        const tall = Math.min(0.62 * height, 1.12 * beside);
+        const size = Math.min(0.62 * height, 0.94 * beside);
         // (on a very wide screen not lost in the middle of nowhere)
-        const x = box.right + Math.min(beside / 2, 0.95 * tall);
-        return { x, y: height * 0.5 + tall * 0.58, unit: tall / TALL };
+        const x = box.right + Math.min(beside / 2, 0.75 * size);
+        return { x, y: height * 0.5, unit: size / RUG };
     }
-    const tall = Math.min(0.84 * above, 0.88 * width);
-    return { x: width / 2, y: 0.94 * above, unit: tall / TALL };
+    const size = Math.min(0.9 * above, 0.88 * width);
+    return { x: width / 2, y: 0.52 * above, unit: size / RUG };
 }
 
-type Vec = readonly [number, number, number];
-const minus = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const eye = camera.eye as unknown as Vec;
-const ahead = (() => {
-    const way = minus(camera.aim as unknown as Vec, eye);
-    const l = Math.hypot(...way);
-    return [way[0] / l, way[1] / l, way[2] / l] as const;
-})();
-/** (it looks straight ahead, only a little down) */
-const upward: Vec = [0, -ahead[2], ahead[1]];
-/** half of what it sees, a unit away from it (a film 36 mm wide) */
-const HALF = 18 / camera.lens;
+let heights: Uint8Array | undefined;
 
-/** how far away the character stands */
-const HERE = dot(minus([0, 0, 0.3], eye), ahead);
-
-export interface Seen {
-    /** parts of the picture's width and height, from the top left */
-    x: number;
-    y: number;
-    /** how big it looks, against what stands where the character does */
-    size: number;
-    /** how much it moves when the eye does: 0 like the character, 1 endlessly far away, below 0 nearer */
-    far: number;
-}
-
-/** Where in the picture something is: x to the right, y away from you, z up; the character at 0, 0 on the stone. */
-export function look(x: number, y: number, z: number, out: Seen): Seen {
-    const way: Vec = [x - eye[0], y - eye[1], z - eye[2]];
-    const depth = Math.max(0.2, dot(way, ahead));
-    out.x = 0.5 + way[0] / depth / (2 * HALF);
-    out.y = 0.5 - (dot(way, upward) / depth / (2 * HALF)) * ASPECT;
-    out.size = HERE / depth;
-    out.far = 1 - out.size;
-    return out;
+/** How high the camp is at a place, in units, a little smoothed: from trees and roofs one sees more of a side. */
+export function heightAt(x: number, y: number) {
+    const { columns, rows, most, data } = CAMP_HEIGHTS;
+    heights ??= Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const { x0, x1, y0, y1 } = CAMP_VIEW;
+    const cell = (v: number, size: number) => Math.min(size - 1.001, Math.max(0, v * (size - 1)));
+    const u = cell((x - x0) / (x1 - x0), columns);
+    const v = cell((y1 - y) / (y1 - y0), rows);
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const at = (a: number, b: number) => heights![b * columns + a];
+    const top = at(i, j) + (at(i + 1, j) - at(i, j)) * (u - i);
+    const low = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * (u - i);
+    return ((top + (low - top) * (v - j)) / 255) * most;
 }

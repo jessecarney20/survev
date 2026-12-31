@@ -12,13 +12,14 @@ unit and band cuts stored as custom properties), the key light
 
 ```sh
 bash client/art/prismfall3d/regenerate.sh                 # everything (about 3 hours on 4 cores)
-bash client/art/prismfall3d/regenerate.sh players         # player bodies and fists (under a minute)
+bash client/art/prismfall3d/regenerate.sh golem           # the Frost Golem's body and fists (under a minute)
+bash client/art/prismfall3d/regenerate.sh skins           # the season's skins and the pictures of all skins
 bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
-bash client/art/prismfall3d/regenerate.sh ground          # snow ground, Heart crack glow, player shading
+bash client/art/prismfall3d/regenerate.sh ground          # snow ground, Heart crack glow, the players' shadow
 bash client/art/prismfall3d/regenerate.sh arsenal m870 awc   # chosen guns
 bash client/art/prismfall3d/regenerate.sh melee katana    # chosen melee weapons
 bash client/art/prismfall3d/regenerate.sh gear icon:frag  # chosen ammo, medicine, armour, grenades …
-bash client/art/prismfall3d/regenerate.sh people|auras|lobby|cards   # the players, and the start screen's pictures
+bash client/art/prismfall3d/regenerate.sh auras|camp|cards|keyart|ads   # the auras, the start screen, the ads
 bash client/art/prismfall3d/regenerate.sh vehicles|snowcat|drop|icewall|dragon|camp|blast|husky|frostmaw   # everything made since
 ```
 
@@ -36,8 +37,10 @@ a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
 | File | What it holds |
 | --- | --- |
 | `style.py` | The shared look: palette, materials, the key light, the gameplay camera, edge bevels, saving `.blend` files |
-| `players.py`, `finish_players.py` | Player bodies (round shells) and fists, the default (tinted by each outfit) and the four Prismfall skins, including the Prism Warden |
-| `review_players.py`, `review_props.py` | Review sheets: players turned through 8 directions and props, at gameplay size on snow, grass and dark water |
+| `players.py`, `finish_players.py` | Round bodies and fists as 3D shells. The game uses the Frost Golem's; players are flat circles |
+| `skin_icons.ts`, `disguise_icons.ts` | The pictures of the skins in the menus: a player with that skin on, drawn from the same pictures as in a match, and the disguises |
+| `aura_look.mjs`, `aura_page.ts`, `auras.sh` | The auras, painted by the game's own code: test sheets, and their pictures in the menus |
+| `../flat/season_skins.py` | The nine skins of the season pass, drawn as flat circles like the classic ones |
 | `pines.py` | The tree kit: shared branch and snow-cap meshes, three snowy pines, fairy-light pines for the open map, the decorated pine for destinations, the giant gift tree, and the snowy juniper shrub players hide in |
 | `heart.py` | The Heart Geode floor and walls, and the fissures (tapered dark grooves with light inside, brightest by the core) shared with the animated glow overlays |
 | `stock3d.py` | Survev's stock props in the Prismfall style, matching their collision: peppermint barrel, steel fuel drum, wood crate, steel-bracketed crate, olive ammo crate, the blue gift crate, the grain silo, the hedgehog, stumps and rubble, Santa's sleigh (and its empty wreck), the camps' campfire and the pirate chest |
@@ -58,7 +61,7 @@ a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
 | `guns.py`, `finish_guns.py` | The six holiday guns: from the side for the icon, and from above, held in the hands. Its parts (tubes, lathes, crystals, bows, bells) are what the other guns are built from too |
 | `melee.py`, `gear.py` | Every melee weapon, from fists to naginatas; and ammo, medicine, scopes, armour, backpacks and grenades: as icons, on a player and in the hands. `finish_gear.py` makes the game pictures of both |
 | `arsenal.py`, `edge.py` | Every other gun of the game, 74 of them, from one kit of receivers, barrels, stocks, scopes and magazines; `edge.py` draws the thin dark edge round every item picture. `finish_guns.py --wider=1.25` finishes them, and `shared/defs/gameObjects/itemArt.ts` puts them into the game |
-| `player_shading.py` | The world-fixed sphere shading and soft shadow drawn on players |
+| `player_shading.py` | The soft shadow under players |
 | `snow_tile.py` | The seamless snow ground (`client/public/img/prismfall/snow-tile.png`, 32 px per unit) |
 | `vehicles.py`, `finish_vehicles.py` | The two snowmobiles (body, skis, track, wreck) and their parking deck |
 | `snowcat.py`, `finish_snowcat.py` | The Snowcat: its body lit from sixteen directions, tracks, plough, cannon turret, wreck, snowball, crater and parking pad |
@@ -68,12 +71,11 @@ a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
 | `husky.py`, `finish_husky.py` | The husky that comes along with you: running, sitting, barking, digging and asleep, from sixteen sides, on one sheet |
 | `frostmaw.py`, `finish_frostmaw.py` | The Frostmaw, the gun with the Ice Dragon's head: in the hands and as loot |
 | `breath.py`, `frozen.py`, `ferns.py`, `finish_breath.py` | What it does: the clouds of its breath, the block of ice round somebody who froze solid and its splinters, the floes on the water, the frost on people's backs and the ferns that grow over your screen |
-| `camp.py`, `camp_rug.py`, `render_camp.py`, `finish_camp.py` | The winter camp behind the Loadout screen: cabin, fire, snowmobile, husky, trees and lights at dusk, the knitted rug you stand on, and the list of lamps the game lets twinkle |
+| `camp.py`, `camp_rug.py`, `render_camp.py`, `finish_camp.py` | The winter camp on the start screen, seen from above: cabin, fire, snowmobile, husky, trees and lights at dusk, the knitted rug your circle stands on, the lamps the game lets twinkle, and how high everything is, so that it leans when your mouse moves |
 | `blast.py`, `finish_blast.py` | The explosions' fireball and the burning meteors, picture by picture, on one sheet (needs `$PRISMFALL_BPY` too) |
-| `people.py`, `people_body.py`, `people_kit.py`, `people_gear.py` | The players as live 3D models: heads, faces, hair, coats, boots, helmets, vests and backpacks, written into one file (`people.bin`) that `client/src/people/` moves and paints. `people.sh` makes all of them, one Blender for each processor core |
-| `people_outfits.py`, `people_season.py`, `people_patterns.py` | What they wear: one function for each skin, the nine of the season pass, and the cloth, scales and camouflage on them |
-| `people_look.mjs`, `people_icons.mjs`, `disguise_icons.ts`, `aura_look.mjs`, `auras.sh` | Pictures painted by the game's own code: test sheets of the characters, the portraits of the skins, the auras in the menus |
-| `lobby.py`, `finish_lobby.py` | The clearing at night on the start screen, in layers that move against each other (needs `$PRISMFALL_BPY` too) |
+| `lobby.py`, `finish_lobby.py` | A clearing at night with a cabin, a fire and a decorated tree. The pictures of the maps and of the ads are built from its parts (needs `$PRISMFALL_BPY` too) |
+| `keyart.py`, `finish_keyart.py` | The big pictures of the game's own ads: the dragon, the Snowcat, the husky, the market (needs `$PRISMFALL_BPY` too) |
+| `circle_ads.mjs` | The two ads with circles, battle pass and auras: the winter camp of the start screen with the real skins and auras drawn into it |
 | `map_cards.py`, `finish_map_cards.py` | The small pictures of the maps on the start screen (needs `$PRISMFALL_BPY` too) |
 | `logo.py` | The PRISMFALL title, cut from ice |
 | `sounds.py` | Makes the newer sounds from scratch (`python3 sounds.py <name>`) |
@@ -86,9 +88,8 @@ a night picture and needs Blender's denoiser, which Ubuntu's own build lacks:
   game unit (24 for the biggest landmark floors); the game shows about 34 px per
   unit at 1080p. Renders are made at twice the size and halved, for clean edges.
 - **Light.** One broad key light from the top-left of the screen, 48 degrees up;
-  shadows fall to the bottom-right. Things the game rotates (player bodies and
-  fists) are lit from straight above instead; the world-fixed overlay in
-  `client/src/objects/player.ts` adds the top-left key in the game.
+  shadows fall to the bottom-right. Things the game rotates (guns, the Frost Golem)
+  are lit from straight above instead.
 - **Palette.** Charcoal, spruce green, cranberry red, brushed brass, amethyst and
   glacier cyan, plus snow, ice, wood and stone. The brightest values are kept
   for ice edges, lit windows and the Heart Geode's core.
@@ -105,11 +106,10 @@ The body is a 140 px sprite (scale 0.25, 64 px per unit): a 63.5 px round shell
 plus a 3 px outline, 66.5 px in all like the original art, centred on its
 rotation centre, front of the player toward +x. Fists are 76 px sprites (scale
 0.175), centred, with their outline out to 36 px, so the game's hand positions,
-spacing and draw order are unchanged. Check them with:
+spacing and draw order are unchanged.
 
-```sh
-python3 client/art/prismfall3d/review_players.py /tmp/players.png default prism-warden
-```
+For a while players were 3D characters instead, built and dressed in Blender and
+moved by the game. That version is in the history: commit `a68d32a`.
 
 ## Height bands
 

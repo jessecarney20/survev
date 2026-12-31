@@ -8,8 +8,7 @@ import { type ClaimedPrize, type PassPrize, passUtil } from "../../../shared/uti
 import type { Account } from "../account.ts";
 import type { AudioManager } from "../audioManager.ts";
 import { helpers } from "../helpers.ts";
-import { turnByDragging } from "../lobby/turning.ts";
-import type { MoveName } from "../people/hero.ts";
+import type { MoveName } from "../lobby/moves.ts";
 import { wallet } from "../wallet.ts";
 import { coins, itemKind, itemName, itemPicture, rarityColor, rarityName, slotOf } from "./itemCard.ts";
 import type { Localization } from "./localization.ts";
@@ -93,14 +92,7 @@ export class PassScreen {
         });
         $("#pass-get").on("click", () => this.buy());
         this.listenToTrack();
-        const spot = document.getElementById("pass-spot");
-        if (spot) {
-            turnByDragging(
-                spot,
-                (dx, done) => this.display?.initialized && this.display.turn(dx, done),
-                () => this.play("cheer"),
-            );
-        }
+        $("#pass-spot").on("click", () => this.play("spin"));
     }
 
     /** whether there are ads here that the pass takes away */
@@ -117,7 +109,7 @@ export class PassScreen {
     }
 
     private play(move: MoveName) {
-        this.display?.stage?.avatar.hero.play(move);
+        this.display?.stage?.play(move);
     }
 
     private ring(sound: string) {
@@ -149,7 +141,7 @@ export class PassScreen {
         const slot = prize.item ? slotOf(prize.item) : undefined;
         display.setView(slot === "melee" || slot === "heal" || slot === "boost" ? slot : "outfit");
         display.setLoadout(slot ? { ...this.account.loadout, [slot]: prize.item } : this.account.loadout);
-        if (!slot && dressed) this.play(prize.item ? "wave" : "cheer");
+        if (!slot && dressed) this.play(prize.item ? "hop" : "spin");
     }
 
     //

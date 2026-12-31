@@ -4,9 +4,10 @@
 # Needs Blender 4 on the PATH and Python 3 with Pillow and numpy.
 #
 #   bash client/art/prismfall3d/regenerate.sh                  # everything (about 3 hours on 4 cores)
-#   bash client/art/prismfall3d/regenerate.sh players          # player bodies and fists (under a minute)
+#   bash client/art/prismfall3d/regenerate.sh golem            # the Frost Golem's body and fists (under a minute)
+#   bash client/art/prismfall3d/regenerate.sh skins            # the season's skins and the pictures of all skins (seconds)
 #   bash client/art/prismfall3d/regenerate.sh map heart-floor pine-01   # chosen map assets
-#   bash client/art/prismfall3d/regenerate.sh ground           # snow tile, Heart crack glow, player shading (seconds)
+#   bash client/art/prismfall3d/regenerate.sh ground           # snow tile, Heart crack glow, players' shadow (seconds)
 #   bash client/art/prismfall3d/regenerate.sh guns             # the six holiday guns
 #   bash client/art/prismfall3d/regenerate.sh arsenal          # the 74 other guns
 #   bash client/art/prismfall3d/regenerate.sh arsenal m870 awc # chosen ones
@@ -16,22 +17,20 @@
 #   bash client/art/prismfall3d/regenerate.sh drop             # the sleigh, its reindeer and the parachutes
 #   bash client/art/prismfall3d/regenerate.sh icewall          # the Ice Wall: its blocks, cracks and core
 #   bash client/art/prismfall3d/regenerate.sh dragon           # the Ice Dragon: body, head, eight wing pictures
-#   bash client/art/prismfall3d/regenerate.sh camp             # the winter camp behind the Loadout screen
-#   bash client/art/prismfall3d/regenerate.sh people           # the players: every skin, helmet, vest and backpack as a model
-#   bash client/art/prismfall3d/regenerate.sh people outfitElf # only try some of them out (writes to the render folder)
+#   bash client/art/prismfall3d/regenerate.sh camp             # the winter camp on the start screen
 #   bash client/art/prismfall3d/regenerate.sh auras            # the pictures of the auras in the menus
-#   bash client/art/prismfall3d/regenerate.sh lobby            # the clearing at night on the start screen
 #   bash client/art/prismfall3d/regenerate.sh cards            # the pictures of the maps on the start screen
 #   bash client/art/prismfall3d/regenerate.sh keyart           # the big pictures of the game's own ads
+#   bash client/art/prismfall3d/regenerate.sh ads              # and the two with circles in them
 #   bash client/art/prismfall3d/regenerate.sh blast            # the explosions' fireball and the burning meteors
 #   bash client/art/prismfall3d/regenerate.sh husky            # the husky: 16 pictures from 16 sides
 #   bash client/art/prismfall3d/regenerate.sh frostmaw         # the Frostmaw, its breath, and everything it freezes
 #
 # The camp is one big picture at dusk and needs the OpenImageDenoise denoiser, which Ubuntu's own
 # Blender lacks: point PRISMFALL_BPY at a Python that has the official "bpy" module (pip install bpy).
-# So do the clearing and the map pictures of the start screen, the flames of the blasts and the clouds
-# of the Frostmaw's breath. The portraits of the skins and the auras are painted by the game's own code
-# in a browser and need Playwright.
+# So do the map pictures of the start screen, the big pictures of the ads, the flames of the blasts and
+# the clouds of the Frostmaw's breath. The pictures of the skins and the auras are painted in a browser
+# and need Playwright.
 #
 # Renders go to $PRISMFALL_RENDER_DIR (default /tmp/prismfall3d-renders); the
 # finished sprites go straight into client/public/img and the band heights into
@@ -50,9 +49,22 @@ WHAT="${1:-all}"
 
 blend() { blender -b --factory-startup -P "$@"; }
 
-players() {
+golem() {
     blend "$HERE/players.py" -- "$OUT/players" "$@"
     python3 "$HERE/finish_players.py" "$OUT/players"
+}
+
+# (flat circles, like everybody in the game)
+skins() {
+    python3 "$HERE/../flat/season_skins.py"
+    (
+        cd "$HERE/../../../server"
+        export VITEST=true
+        npx tsx ../client/art/prismfall3d/skin_icons.ts "$OUT/skins"
+        npx tsx ../client/art/prismfall3d/disguise_icons.ts "$HERE/../../public/img/loot"
+    )
+    local picture
+    for picture in "$OUT"/skins/*.png; do cp "$picture" "$HERE/../../public/img/loot/loot-3d-$(basename "$picture")"; done
 }
 
 map() {
@@ -142,30 +154,23 @@ frostmaw() {
 
 camp() {
     blend "$HERE/camp.py" -- "$OUT/camp"
-    "${PRISMFALL_BPY:-python3}" "$HERE/render_camp.py" "$OUT/camp" 100
+    "${PRISMFALL_BPY:-python3}" "$HERE/render_camp.py" "$OUT/camp" 150
     python3 "$HERE/finish_camp.py" "$OUT/camp"
-}
-
-# (the models, the patterns on their clothes, and their portraits for the menus)
-people() {
-    if [ $# -gt 0 ]; then
-        bash "$HERE/people.sh" "$OUT/people.bin" "$@"
-        return
-    fi
-    python3 "$HERE/people_patterns.py"
-    bash "$HERE/people.sh" "$HERE/../../public/img/prismfall/people.bin"
-    node "$HERE/people_icons.mjs" "$HERE/../../public/img/loot"
-    (cd "$HERE/../../../server" && VITEST=true npx tsx ../client/art/prismfall3d/disguise_icons.ts "$HERE/../../public/img/loot")
-}
-
-lobby() {
-    "${PRISMFALL_BPY:-python3}" "$HERE/lobby.py" "$OUT/lobby"
-    python3 "$HERE/finish_lobby.py" "$OUT/lobby"
 }
 
 cards() {
     "${PRISMFALL_BPY:-python3}" "$HERE/map_cards.py" "$OUT/cards" "$@"
     python3 "$HERE/finish_map_cards.py" "$OUT/cards"
+}
+
+# (the two ads with circles in them, drawn by the game's own code)
+circle_ads() {
+    local name
+    node "$HERE/circle_ads.mjs" "$OUT/ads"
+    for name in pass aura; do
+        python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], quality=88, method=6)' \
+            "$OUT/ads/$name.png" "$HERE/../../public/img/ads/$name.webp"
+    done
 }
 
 # (the big pictures of the game's own ads)
@@ -177,11 +182,11 @@ keyart() {
 }
 
 case "$WHAT" in
-    players) players "$@" ;;
-    people) people "$@" ;;
+    golem) golem "$@" ;;
+    skins) skins ;;
     auras) bash "$HERE/auras.sh" ;;
-    lobby) lobby ;;
     cards) cards "$@" ;;
+    ads) circle_ads ;;
     keyart) keyart "$@" ;;
     map) map "$@" ;;
     ground) ground ;;
@@ -200,7 +205,8 @@ case "$WHAT" in
     frostmaw) frostmaw ;;
     all)
         ground
-        players
+        golem
+        skins
         map
         guns
         melee
@@ -215,13 +221,12 @@ case "$WHAT" in
         blast
         husky
         frostmaw
-        people
         bash "$HERE/auras.sh"
-        lobby
         cards
+        keyart
         ;;
     *)
-        echo "usage: regenerate.sh [all|players|people [names...]|auras|lobby|cards [maps...]|map [names...]|ground|guns|arsenal [names...]|melee [names...]|gear [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
+        echo "usage: regenerate.sh [all|golem|skins|auras|cards [maps...]|keyart [names...]|map [names...]|ground|guns|arsenal [names...]|melee [names...]|gear [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
         exit 1
         ;;
 esac

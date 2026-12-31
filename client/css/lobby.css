@@ -1,9 +1,8 @@
 /*
- * The start screen with your character in the middle of a winter night (client/src/lobby/).
- * Where a browser cannot draw it in 3D the page has the class "lobby-flat" too: a picture of
- * the clearing, and a portrait of the character.
+ * The start screen with your character in the middle of a winter camp, seen from above
+ * (client/src/lobby/).
  */
-#lobby-spot, #lobby-portrait, .account-login-short {
+#lobby-spot, .account-login-short {
     display: none;
 }
 
@@ -15,30 +14,14 @@ body.lobby {
     background: #0d1730;
 }
 
-/* the same pictures, lying still, until the scene is there */
+/* the same picture, lying still, until the scene is there */
 .lobby #background {
-    background-color: #8a9ec3;
-    background-image:
-        url(/img/lobby/near.webp),
-        url(/img/lobby/far.webp),
-        linear-gradient(180deg, #070b25, #24305f 38%, #4a5a94 52%) !important;
-    background-position:
-        var(--scene-x, 50%) var(--scene-y, 0),
-        var(--scene-x, 50%) var(--scene-y, 0),
-        0 0;
+    background-color: #3d4a70;
+    background-image: url(/img/lobby/camp-small.webp) !important;
+    background-position: var(--scene-x, 50%) var(--scene-y, 50%);
     background-repeat: no-repeat;
-    background-size:
-        var(--scene-w, auto) var(--scene-h, 100%),
-        var(--scene-w, auto) var(--scene-h, 100%),
-        100% var(--scene-h, 100%);
+    background-size: var(--scene-w, auto) var(--scene-h, 100%);
     transition: opacity 0.6s;
-}
-
-.lobby.perf-mode #background {
-    background-image:
-        url(/img/lobby/near-small.webp),
-        url(/img/lobby/far-small.webp),
-        linear-gradient(180deg, #070b25, #24305f 38%, #4a5a94 52%) !important;
 }
 
 .lobby-live #background {
@@ -80,46 +63,68 @@ body.lobby {
     display: contents;
 }
 
-/* -------- the character, and the name under the stone -------- */
+/* -------- the character: the rug fills the box. The name is under it -------- */
 .lobby #lobby-spot {
+    --size: clamp(280px, 45vh, 620px);
     position: absolute;
     left: 50%;
-    bottom: 21.5vh;
+    top: calc(46% - var(--size) / 2);
     display: block;
-    width: 38vh;
-    height: 49vh;
-    margin-left: -19vh;
-    cursor: grab;
-    touch-action: none;
+    width: var(--size);
+    height: var(--size);
+    margin-left: calc(var(--size) / -2);
+    cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.lobby #lobby-spot.held {
-    cursor: grabbing;
-}
-
-.lobby-flat #lobby-spot {
-    cursor: default;
-}
-
-.lobby-flat #lobby-portrait {
+/* what they say when somebody pokes them */
+#lobby-bubble {
     position: absolute;
     left: 50%;
-    bottom: 5%;
-    display: block;
-    width: min(92%, 240px);
-    aspect-ratio: 1;
+    bottom: 72%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 92px;
+    height: 92px;
+    box-sizing: border-box;
+    border: 3px solid #ffffff;
     border-radius: 50%;
-    background: center / contain no-repeat rgba(150, 205, 255, 0.3);
-    box-shadow: 0 0 60px 26px rgba(120, 190, 255, 0.35);
+    background: rgba(12, 22, 52, 0.86);
+    box-shadow: 0 8px 26px rgba(2, 6, 20, 0.5);
+    transform: translateX(-50%) scale(0);
+    transform-origin: 50% 125%;
+    transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
+    pointer-events: none;
+}
+
+#lobby-bubble.on {
     transform: translateX(-50%);
+}
+
+#lobby-bubble::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 1px);
+    margin-left: -9px;
+    border: 9px solid transparent;
+    border-top: 13px solid #ffffff;
+    border-bottom: 0;
+}
+
+#lobby-bubble i {
+    width: 62px;
+    height: 62px;
+    background: center / contain no-repeat;
 }
 
 #lobby-plate {
     position: absolute;
     left: 50%;
-    top: calc(100% + 7.6vh);
+    top: calc(100% - 6px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -938,16 +943,13 @@ body.lobby {
     }
 
     .lobby #lobby-spot {
-        left: calc(356px + var(--edge));
-        right: 78px;
-        bottom: 21vh;
-        width: auto;
-        height: 58vh;
-        margin: 0;
+        --size: min(62vh, 100vw - 470px);
+        left: calc((356px + var(--edge) + 100% - 78px) / 2);
+        top: calc(47% - var(--size) / 2);
     }
 
     #lobby-plate {
-        top: calc(100% + 5vh);
+        top: calc(100% - 8px);
     }
 
     .lobby #start-top-left {
@@ -1004,18 +1006,18 @@ body.lobby {
     .lobby #lobby-spot {
         position: relative;
         left: auto;
-        bottom: auto;
+        top: auto;
         grid-row: 2;
         align-self: end;
         justify-self: center;
-        width: 58%;
-        height: calc(100% - 104px);
-        max-height: 88vw;
-        margin: 0 0 92px;
+        width: 86vw;
+        height: calc(100% - 84px);
+        max-height: 86vw;
+        margin: 0 0 76px;
     }
 
     #lobby-plate {
-        top: calc(100% + 24px);
+        top: calc(100% - 4px);
     }
 
     .lobby #start-top-left {

@@ -90,7 +90,8 @@ const mapDef: PartialMapDef = {
             ],
         },
         groundTexture: { url: "img/prismfall/snow-tile.png", unitsPerTile: 32, alpha: 1 },
-        playerShading: true,
+        playerShadow: true,
+        cinematic: true,
     },
     /* STRIP_FROM_PROD_CLIENT:START */
     lootTable: {

@@ -112,8 +112,7 @@ export class ColdLooks {
     /** frost over their back and their helmet */
     private showRime(player: Player, chill: number) {
         const sprite = player.rimeSprite;
-        player.person.chill = chill;
-        const stages = chill > 0.03 && !player.person.shown ? getIce("RIME") : null;
+        const stages = chill > 0.03 ? getIce("RIME") : null;
         sprite.visible = !!stages;
         if (!stages) return;
         const at = math.clamp(chill, 0, 1) * stages.length;

@@ -1,12 +1,15 @@
 """
-Turns players.py renders into the game's player sprites, the same sizes as the
-original art so every hand position, scale and rotation centre stays the same:
+Turns players.py renders into player sprites, the same sizes as the original art
+so every hand position, scale and rotation centre stays the same:
 
-- bodies: img/player/player-base-3d*.png, 140 px: a 63.5 px shell and a 3 px
-  dark outline, 66.5 px in all like the original body;
-- fists: img/player/player-hands-3d*.png, 76 px, with a dark outline ring like
-  the original fists (fill radius 30.5 px, outline out to 36 px);
-- feet: img/player/player-feet-3d.png, 38 px.
+- bodies: player-base-3d*.png, 140 px: a 63.5 px shell and a 3 px dark outline,
+  66.5 px in all like the original body;
+- fists: player-hands-3d*.png, 76 px, with a dark outline ring like the original
+  fists (fill radius 30.5 px, outline out to 36 px);
+- feet: player-feet-3d.png, 38 px.
+
+The Frost Golem's go into the game (img/player). Players are the classic flat
+circles there, so the other bodies stay in RENDER_DIR/finished.
 
 Downscaling is done on premultiplied colour, so edges never pick up a dark or
 white halo.
@@ -24,6 +27,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "public", "img", "player"))
 SRC = sys.argv[1]
+IN_GAME = "-frost-golem"
 
 SIZES = {"player-base": 140, "player-hands": 76, "player-feet": 38}
 # outline radius (px) of each sprite kind, and its colour (default, or per sprite)
@@ -85,4 +89,6 @@ for src in sorted(glob.glob(os.path.join(SRC, "player-*.png"))):
     if kind in OUTLINE_R:
         default = OUTLINE[f"{kind}-3d"]
         arr = outline_disc(arr, OUTLINE.get(name, default), OUTLINE_R[kind])
-    save(arr, os.path.join(OUT, f"{name}.png"))
+    out = OUT if name.endswith(IN_GAME) else os.path.join(SRC, "finished")
+    os.makedirs(out, exist_ok=True)
+    save(arr, os.path.join(out, f"{name}.png"))

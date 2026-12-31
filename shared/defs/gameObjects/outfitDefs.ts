@@ -473,9 +473,9 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "Midnight armour, a silver strap and a crystal shoulder grown from the Heart of Prismfall.",
         skinImg: {
             baseTint: 0xffffff,
-            baseSprite: "player-base-3d-prism-warden.img",
-            handTint: 0xffffff,
-            handSprite: "player-hands-3d-prism-warden.img",
+            baseSprite: "player-base-prism-warden.img",
+            handTint: 0x2d3d74,
+            handSprite: "player-hands-01.img",
             footTint: 0x1b2550,
             footSprite: "player-feet-01.img",
             backpackTint: 0x141c3d,
@@ -489,7 +489,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "A deep-purple hood, a pale scarf and three amethyst shards tied at the side.",
         skinImg: {
             baseTint: 0xffffff,
-            baseSprite: "player-base-3d-amethyst-drifter.img",
+            baseSprite: "player-base-amethyst-drifter.img",
             handTint: 0x2a1245,
             handSprite: "player-hands-01.img",
             footTint: 0x3a1d5c,
@@ -505,7 +505,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "Matte charcoal wraps with one jagged white seam down the back.",
         skinImg: {
             baseTint: 0xffffff,
-            baseSprite: "player-base-3d-obsidian-ghost.img",
+            baseSprite: "player-base-obsidian-ghost.img",
             handTint: 0x1c1d21,
             handSprite: "player-hands-01.img",
             footTint: 0x2a2b30,
@@ -521,7 +521,7 @@ const SkinDefs: Record<string, OutfitDef> = {
         lore: "Pearl armour with mint and rose glass plates folded like wings.",
         skinImg: {
             baseTint: 0xffffff,
-            baseSprite: "player-base-3d-aurora-knight.img",
+            baseSprite: "player-base-aurora-knight.img",
             handTint: 0xd9d3e0,
             handSprite: "player-hands-01.img",
             footTint: 0xece8f0,
@@ -531,21 +531,21 @@ const SkinDefs: Record<string, OutfitDef> = {
         },
         lootImg: { sprite: "loot-shirt-aurora-knight.img", tint: 0xffffff },
     }),
-    // The skins of the season pass "The Long Night" (passDefs.ts), modelled in
-    // client/art/prismfall3d/people_season.py. The tints are for screens that cannot draw them in 3D
+    // The skins of the season pass "The Long Night" (passDefs.ts), drawn by
+    // client/art/flat/season_skins.py
     outfitLamplighter: defineOutfitSkin("outfitBase", {
         name: "The Lamplighter",
         rarity: Rarity.Uncommon,
         lore: "Walks the island at dusk. Every light you have ever run towards was theirs.",
         skinImg: {
-            baseTint: 0x1f5560,
-            baseSprite: "player-base-02.img",
-            handTint: 0x4a3020,
-            handSprite: "player-hands-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-lamplighter.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-lamplighter.img",
             footTint: 0x5a3820,
-            footSprite: "player-feet-02.img",
+            footSprite: "player-feet-01.img",
             backpackTint: 0x12343d,
-            backpackSprite: "player-circle-base-02.img",
+            backpackSprite: "player-circle-base-01.img",
         },
     }),
     outfitGingerbread: defineOutfitSkin("outfitBase", {
@@ -553,14 +553,14 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Rare,
         lore: "Left the oven, saw the island, and decided to run. Nobody has caught them yet.",
         skinImg: {
-            baseTint: 0xb4703a,
-            baseSprite: "player-base-02.img",
-            handTint: 0xb4703a,
-            handSprite: "player-hands-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-gingerbread.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-gingerbread.img",
             footTint: 0xb4703a,
-            footSprite: "player-feet-02.img",
+            footSprite: "player-feet-01.img",
             backpackTint: 0xe0313c,
-            backpackSprite: "player-circle-base-02.img",
+            backpackSprite: "player-circle-base-01.img",
         },
     }),
     outfitMountainCousin: defineOutfitSkin("outfitBase", {
@@ -568,14 +568,14 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Epic,
         lore: "There are a hundred stories about them. In none of them do they own a scarf.",
         skinImg: {
-            baseTint: 0xdcebf6,
-            baseSprite: "player-base-02.img",
-            handTint: 0x79acd6,
-            handSprite: "player-hands-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-mountain-cousin.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-mountain-cousin.img",
             footTint: 0x79acd6,
-            footSprite: "player-feet-02.img",
+            footSprite: "player-feet-01.img",
             backpackTint: 0xd8323c,
-            backpackSprite: "player-circle-base-02.img",
+            backpackSprite: "player-circle-base-01.img",
         },
     }),
     outfitEmberFox: defineOutfitSkin("outfitBase", {
@@ -583,14 +583,14 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Epic,
         lore: "Stole the last fire of the evening, and has been keeping it warm ever since.",
         skinImg: {
-            baseTint: 0xe06428,
-            baseSprite: "player-base-02.img",
-            handTint: 0x2f2321,
-            handSprite: "player-hands-02.img",
-            footTint: 0x2f2321,
-            footSprite: "player-feet-02.img",
-            backpackTint: 0x7a3a1c,
-            backpackSprite: "player-circle-base-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-ember-fox.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-ember-fox.img",
+            footTint: 0x3a2b28,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-bag-ember-fox.img",
         },
     }),
     outfitSnowOwl: defineOutfitSkin("outfitBase", {
@@ -598,14 +598,14 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Epic,
         lore: "You will not hear them coming. You will only wonder why it got so quiet.",
         skinImg: {
-            baseTint: 0xf6f5f1,
-            baseSprite: "player-base-02.img",
-            handTint: 0x6a6472,
-            handSprite: "player-hands-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-snow-owl.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-snow-owl.img",
             footTint: 0xe2a838,
-            footSprite: "player-feet-02.img",
+            footSprite: "player-feet-01.img",
             backpackTint: 0x8f8b96,
-            backpackSprite: "player-circle-base-02.img",
+            backpackSprite: "player-circle-base-01.img",
         },
     }),
     outfitWindUpGuard: defineOutfitSkin("outfitBase", {
@@ -613,14 +613,14 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Rare,
         lore: "Twelve turns of the key are good for one match. Please do not ask about the thirteenth.",
         skinImg: {
-            baseTint: 0xd11f2c,
-            baseSprite: "player-base-02.img",
-            handTint: 0xfbf7ee,
-            handSprite: "player-hands-02.img",
-            footTint: 0x15161b,
-            footSprite: "player-feet-02.img",
-            backpackTint: 0x1f2d5c,
-            backpackSprite: "player-circle-base-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-clockwork-guard.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-clockwork-guard.img",
+            footTint: 0x22242c,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-bag-clockwork-guard.img",
         },
     }),
     outfitPolarNap: defineOutfitSkin("outfitBase", {
@@ -628,14 +628,14 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Rare,
         lore: "Was going to sleep through all of it. Then somebody landed next door.",
         skinImg: {
-            baseTint: 0xeef3f8,
-            baseSprite: "player-base-02.img",
-            handTint: 0xeef3f8,
-            handSprite: "player-hands-02.img",
-            footTint: 0x7cc4ee,
-            footSprite: "player-feet-02.img",
-            backpackTint: 0x5fb2e6,
-            backpackSprite: "player-circle-base-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-polar-nap.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-polar-nap.img",
+            footTint: 0xeef3f8,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0x3f5fb0,
+            backpackSprite: "player-circle-base-01.img",
         },
     }),
     outfitAfterglow: defineOutfitSkin("outfitBase", {
@@ -643,14 +643,14 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Epic,
         lore: "The last one down the mountain, and the only one you could see from the top.",
         skinImg: {
-            baseTint: 0x171a24,
-            baseSprite: "player-base-02.img",
-            handTint: 0x262b3a,
-            handSprite: "player-hands-02.img",
-            footTint: 0x1a1d28,
-            footSprite: "player-feet-02.img",
-            backpackTint: 0x262b3a,
-            backpackSprite: "player-circle-base-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-afterglow.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-afterglow.img",
+            footTint: 0x262b3a,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-bag-afterglow.img",
         },
     }),
     outfitLongNight: defineOutfitSkin("outfitBase", {
@@ -658,14 +658,14 @@ const SkinDefs: Record<string, OutfitDef> = {
         rarity: Rarity.Mythic,
         lore: "Once a year it comes down to see who is still awake.",
         skinImg: {
-            baseTint: 0x19205a,
-            baseSprite: "player-base-02.img",
-            handTint: 0xdfe6f7,
-            handSprite: "player-hands-02.img",
-            footTint: 0x1a2160,
-            footSprite: "player-feet-02.img",
-            backpackTint: 0x1f3f8a,
-            backpackSprite: "player-circle-base-02.img",
+            baseTint: 0xffffff,
+            baseSprite: "player-base-long-night.img",
+            handTint: 0xffffff,
+            handSprite: "player-hands-long-night.img",
+            footTint: 0xdfe6f7,
+            footSprite: "player-feet-01.img",
+            backpackTint: 0xffffff,
+            backpackSprite: "player-bag-long-night.img",
         },
     }),
     // Prismfall's boss, the Frost Golem (roleDefs.ts frost_golem): not a skin players unlock
@@ -1777,21 +1777,7 @@ const SkinDefs: Record<string, OutfitDef> = {
 
 export const OutfitDefs = { ...BaseDefs, ...SkinDefs };
 
-// Prismfall 3D players: the plain body, hands and feet are Blender-rendered
-// (client/art/prismfall3d/players.py) in neutral grey, so each outfit's tints
-// colour a shaded 3D character instead of a flat circle.
+// a picture of the player who wears it instead of a shirt in their colour
 for (const [name, def] of Object.entries(OutfitDefs)) {
-    // a portrait of the character instead of a shirt in their colour
     Object.assign(def.lootImg, { sprite: `${skinPicture(name)}.img`, tint: 0xffffff, innerScale: 0.84 });
-    const img = def.skinImg;
-    if (!img) continue;
-    if (img.baseSprite === "player-base-01.img") img.baseSprite = "player-base-3d.img";
-    if (img.footSprite === "player-feet-01.img") img.footSprite = "player-feet-3d.img";
-    const hands = img.handSprite;
-    if (hands === "player-hands-01.img") {
-        img.handSprite = "player-hands-3d.img";
-    } else if (hands && typeof hands === "object") {
-        if (hands.left === "player-hands-01.img") hands.left = "player-hands-3d.img";
-        if (hands.right === "player-hands-01.img") hands.right = "player-hands-3d.img";
-    }
 }

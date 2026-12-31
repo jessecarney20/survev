@@ -116,5 +116,13 @@ test("the pictures are on the sheets of every map", () => {
                 if (img) expect(sprites.has(img.sprite), `${map}: ${id}`).toBe(true);
             }
         }
+        // what a circle is made of: its body, fists, feet and backpack
+        for (const [id, { skinImg }] of Object.entries(OutfitDefs)) {
+            const hands = skinImg.handSprite;
+            const fists = typeof hands === "string" ? [hands] : [hands.left, hands.right];
+            for (const part of [skinImg.baseSprite, ...fists, skinImg.footSprite, skinImg.backpackSprite]) {
+                expect(sprites.has(part), `${map}: ${part} of ${id}`).toBe(true);
+            }
+        }
     }
 });

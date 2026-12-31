@@ -1,12 +1,11 @@
 import * as PIXI from "pixi.js-legacy";
 import { type AuraDef, AuraDefs, type AuraKind } from "../../../shared/defs/gameObjects/auraDefs.ts";
 import { MAX_AURA_LEVEL } from "../../../shared/utils/aura.ts";
-import { HAND_Z } from "../people/pose.ts";
-import { TILT } from "../people/shaders.ts";
-import { auraFragment, auraVertex, NOISE_SIZE, weaveNoise } from "./shaders.ts";
+import { auraFragment, auraVertex, NOISE_SIZE, REACH, weaveNoise } from "./shaders.ts";
 
 //
-// What burns, blows or glows round a player: two halves, one to draw before them and one after.
+// What burns, blows or glows round a player, seen from above. It goes under them. Over them
+// there is only the flash on their edge when it grows.
 //
 
 export interface AuraMood {
@@ -20,22 +19,20 @@ export interface AuraMood {
     dusk: number;
     /** where they are: it trails behind when they run. Nothing: they are not going anywhere */
     pos?: { x: number; y: number };
-    /** how the space they stand in lies on the screen: a step away from you, one up */
-    flat?: number;
-    high?: number;
-    /** just the half behind them, for slow computers */
+    /** just what goes under them, for slow computers */
     simple?: boolean;
-    /** how much is seen of the half in front of them, 0..1: a portrait is about who wears it */
-    front?: number;
+    /** how wide what it goes round is: a player is 1 */
+    wide?: number;
 }
 
 /** how much there is of it, and how high it goes, at each level */
 const POWER = [0.3, 0.58, 0.8, 1];
 const HEIGHT = [1.5, 2.5, 3.4, 4.4];
-/** how far from the middle of the player it stands */
-const RADIUS = 1.34;
-/** seconds that the air a unit above the ground is behind them */
-const LAG = 0.03;
+/** how far from the middle of the player it begins: just under the edge of their circle */
+const RADIUS = 1;
+/** seconds that the air a unit above the ground is behind them, and the most that this may bend it */
+const LAG = 0.026;
+const BEND = REACH * 0.88;
 
 let noise: PIXI.BaseTexture | undefined;
 let quad: PIXI.Geometry | undefined;
@@ -66,13 +63,12 @@ const rgb = (hex: string) => {
 
 export const auraProgram = (kind: AuraKind) => PIXI.Program.from(auraVertex, auraFragment(kind), `aura-${kind}`);
 
-/** `half`: 1 behind them, -1 before them */
-function makeHalf(def: AuraDef, half: number, seed: number) {
+function makeHalf(def: AuraDef, over: boolean, seed: number) {
     const { colors } = def.look;
     const shader = new PIXI.Shader(auraProgram(def.look.kind), {
         uNoise: noiseTexture(),
         uTime: 0,
-        uHalf: half,
+        uOver: over ? 1 : 0,
         uPower: 0,
         uHigh: 1,
         uWide: 1,
@@ -80,8 +76,6 @@ function makeHalf(def: AuraDef, half: number, seed: number) {
         uDusk: 0,
         uBurst: 0,
         uFade: 1,
-        uLevel: HAND_Z,
-        uAxes: new Float32Array([1, TILT]),
         uLean: new Float32Array(2),
         uBox: new Float32Array(4),
         uDeep: rgb(colors[0]),
@@ -98,7 +92,7 @@ function makeHalf(def: AuraDef, half: number, seed: number) {
 type Half = ReturnType<typeof makeHalf>;
 
 export class AuraArt {
-    /** goes behind the player, and before them */
+    /** goes under the player, and over them */
     readonly under = new PIXI.Container();
     readonly over = new PIXI.Container();
 
@@ -153,7 +147,7 @@ export class AuraArt {
         this.type = type;
         const { def } = this;
         if (!def) return;
-        this.halves = [makeHalf(def, 1, this.seed), makeHalf(def, -1, this.seed)];
+        this.halves = [makeHalf(def, false, this.seed), makeHalf(def, true, this.seed)];
         this.under.addChild(this.halves[0]);
         this.over.addChild(this.halves[1]);
         this.level = -1;
@@ -193,34 +187,38 @@ export class AuraArt {
         this.lean.y += ((far ? 0 : (pos!.y - this.last!.y) * step * LAG) - this.lean.y) * slow;
         this.last = pos && { x: pos.x, y: pos.y };
 
-        const flat = mood.flat ?? 1;
-        const up = mood.high ?? TILT;
-        const wide = RADIUS * (look.width ?? 1);
+        const wide = RADIUS * (look.width ?? 1) * (mood.wide ?? 1);
         const high = this.high * (1 + 0.35 * this.burst);
+        // (it never bends so far that it would lie before them)
+        const bent = Math.hypot(this.lean.x, this.lean.y);
+        const bend = bent > BEND ? BEND / bent : 1;
+        const leanX = this.lean.x * bend;
+        const leanY = this.lean.y * bend;
         this.fade = mood.alpha;
         const shown = mood.alpha > 0.01 && this.power + this.burst > 0.02;
         for (const [i, mesh] of halves.entries()) {
-            mesh.visible = shown && (i === 0 || !mood.simple);
+            mesh.visible = shown && (i === 0 || (!mood.simple && this.burst > 0.01));
             if (!mesh.visible) continue;
             const { uniforms } = mesh.shader;
             uniforms.uTime = this.time;
             uniforms.uPower = Math.min(1, this.power + this.burst * 0.4);
-            uniforms.uFade = mood.alpha * Math.min(1, (this.power + this.burst) * 6) * (i === 1 ? mood.front ?? 1 : 1);
+            uniforms.uFade = mood.alpha * Math.min(1, (this.power + this.burst) * 6);
             uniforms.uHigh = high;
             uniforms.uWide = wide;
             uniforms.uDusk = mood.dusk;
             uniforms.uBurst = this.burst;
-            uniforms.uAxes[0] = flat;
-            uniforms.uAxes[1] = up;
-            uniforms.uLean[0] = this.lean.x;
-            uniforms.uLean[1] = this.lean.y * flat;
+            uniforms.uLean[0] = leanX;
+            uniforms.uLean[1] = leanY;
             // as much of the screen as it can reach
-            const out = wide * (this.burst > 0 ? 3.6 : 2.7);
-            const top = high * 1.3;
-            uniforms.uBox[0] = -out - Math.max(0, this.lean.x * top);
-            uniforms.uBox[2] = out + Math.max(0, -this.lean.x * top);
-            uniforms.uBox[1] = -out * flat - HAND_Z * up - Math.max(0, this.lean.y * flat * top);
-            uniforms.uBox[3] = out * flat + (top - HAND_Z) * up + Math.max(0, -this.lean.y * flat * top);
+            const top = high * 1.35 + 0.6;
+            const out = i === 1
+                ? 1.15
+                : Math.max(wide * (this.burst > 0 ? 4 : 1.9), wide * 1.15 + top * REACH + 0.2);
+            const trail = i === 1 ? 0 : top;
+            uniforms.uBox[0] = -out - Math.max(0, leanX * trail);
+            uniforms.uBox[2] = out + Math.max(0, -leanX * trail);
+            uniforms.uBox[1] = -out - Math.max(0, leanY * trail);
+            uniforms.uBox[3] = out + Math.max(0, -leanY * trail);
         }
     }
 

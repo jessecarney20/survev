@@ -3,7 +3,7 @@
 //
 //     node client/art/prismfall3d/aura_look.mjs FIGURES.png OUT.png '<looks as JSON, or @file>' ['<options as JSON>']
 //
-// FIGURES.png: characters next to each other with nothing behind them (people_look.mjs … '{"bare":true}').
+// FIGURES.png: characters next to each other with nothing behind them (skin_icons.ts with STRIP=100).
 // With "icon" and "icons" in the options, each is written to the folder "icons" as well, "icon" pixels wide.
 //
 // looks: [{ "type": "aura_blaze", "level": 3, "dusk": 1, "figure": 0, "label": "…" }, …] (see aura_page.ts)
@@ -25,7 +25,7 @@ const options = {
     px: 40,
     columns: Math.min(looks.length, 7),
     units: 6,
-    figurePx: 96,
+    figurePx: 100,
     figureUnits: 5.2,
     day: "#e6edf8",
     night: "#1c2550",

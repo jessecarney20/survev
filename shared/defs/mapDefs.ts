@@ -137,14 +137,16 @@ export interface MapDef {
          * A seamless image tiled over the land (not the minimap), e.g. snow drifts.
          * Lit from the top-left like the map art.
          */
-        /** shade players like lit spheres and give them a soft ground shadow (Prismfall) */
-        playerShading?: boolean;
         groundTexture?: {
             url: string;
             /** game units covered by one tile */
             unitsPerTile: number;
             alpha: number;
         };
+        /** a soft shadow under the players (Prismfall) */
+        playerShadow?: boolean;
+        /** the picture gets the colours and the dark corners of a film (client/src/cinematic.ts) */
+        cinematic?: boolean;
         ambience: {
             music: string;
             wind: string;

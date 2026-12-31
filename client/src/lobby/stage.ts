@@ -1,25 +1,26 @@
 import type { Vec2 } from "../../../shared/utils/v2.ts";
 import type { Camera } from "../camera.ts";
 import type { Player } from "../objects/player.ts";
-import { Avatar, FEET, VIEW } from "../people/avatar.ts";
-import { people } from "../people/people.ts";
-import { besideWindow, type Frame, frameFor, type Spot, TALL } from "./framing.ts";
-import { LobbyScene } from "./lobbyScene.ts";
+import { CampScene } from "./campScene.ts";
+import { besideWindow, type Frame, frameFor, inBox, type Spot } from "./framing.ts";
+import { type MoveName, Moves } from "./moves.ts";
 
 //
-// Your character in the clearing: where on the screen it stands, what it looks at, and what it
-// does when something happens. The start screen, the Loadout and the battle pass are views of the
-// same place: going from one to the other moves the camera.
+// Your character on the rug in the winter camp: where on the screen that is, what they look at,
+// and what they do when something happens. The start screen, the Loadout and the battle pass are
+// views of the same place: going from one to the other moves the camera.
 //
 
-/** what says where the character stands (css/lobby.css), and the window that it stands beside */
+/** what says where the character stands (css/lobby.css), and the window that they stand beside */
 const SPOTS = { lobby: "lobby-spot", loadout: "modal-content-left", pass: "pass-spot" } as const;
 export type Place = keyof typeof SPOTS;
 
-/** the light of the stone, unless a rare skin brings its own */
-const CYAN = 0x80eeff;
+/** down the screen and a little to the side: they look at you */
+export const FRONT = -Math.PI * 0.44;
+/** seconds without the mouse or a finger until they look somewhere else */
+const PATIENCE = 6;
 
-const { exp, min, hypot, atan2, PI } = Math;
+const { exp, min, max, atan2, hypot, sin, cos } = Math;
 
 /** eases in and out, and may be sent somewhere else at any time */
 class Glide {
@@ -42,35 +43,38 @@ class Glide {
 }
 
 export class LobbyStage {
-    readonly avatar = new Avatar();
-    readonly scene: LobbyScene;
+    readonly scene: CampScene;
+    readonly moves = new Moves();
     place: Place = "lobby";
     frame: Frame | undefined;
+    /** which way they look, in radians */
+    heading = FRONT;
     private readonly glide = { x: new Glide(), y: new Glide(), unit: new Glide() };
     private goal: Spot | undefined;
     private look = 0;
-    /** the mouse on the screen, and for how long it has not moved */
+    /** the mouse or the finger on the screen, and for how long it has not moved */
     private readonly mouse = { x: 0, y: 0, still: Infinity };
-    /** how much of the character is there: it comes when its model has loaded */
+    /** what they look at when there is no mouse, and for how much longer */
+    private glance = FRONT;
+    private glanceTime = 2;
+    private dim = 1;
+    /** how much of them is there: they come when their pictures have come */
     private appear = 0;
     private greeted = false;
-    private inAir = false;
-    private dim = 1;
 
-    constructor(calm: boolean) {
-        this.scene = new LobbyScene(calm);
-        this.scene.glow(CYAN);
+    constructor(calm: boolean, canvas: boolean) {
+        this.scene = new CampScene(calm, canvas);
         window.addEventListener("pointermove", this.onPointer, { passive: true });
+        window.addEventListener("pointerdown", this.onPointer, { passive: true });
     }
 
     free() {
         window.removeEventListener("pointermove", this.onPointer);
+        window.removeEventListener("pointerdown", this.onPointer);
         this.scene.free();
     }
 
     private readonly onPointer = (e: PointerEvent) => {
-        // (a finger is not something to look at: it is on the character itself)
-        if (e.pointerType !== "mouse") return;
         this.mouse.x = e.clientX;
         this.mouse.y = e.clientY;
         this.mouse.still = 0;
@@ -78,24 +82,21 @@ export class LobbyStage {
 
     /** the colour of a skin that is worth it, as "#rrggbb", or nothing */
     wear(color: string | undefined) {
-        const n = color ? Number.parseInt(color.slice(1), 16) : CYAN;
-        this.scene.glow(n);
+        this.scene.glow(color ? Number.parseInt(color.slice(1), 16) : undefined);
     }
 
-    celebrate() {
-        this.scene.celebrate();
+    /** (in the colour of the skin, or in gold) */
+    celebrate(color?: string) {
+        this.scene.celebrate(color ? Number.parseInt(color.slice(1), 16) : undefined);
     }
 
     private measure(width: number, height: number): Spot {
         const box = document.getElementById(SPOTS[this.place])?.getBoundingClientRect();
         if (!box || box.height < 20) {
             // (the page is not ready: in the middle)
-            return this.goal ?? { x: width / 2, y: height * 0.8, unit: (height * 0.42) / TALL };
+            return this.goal ?? inBox({ left: 0, top: height * 0.25, width, height: height * 0.45 });
         }
-        if (this.place !== "loadout") {
-            return { x: box.left + box.width / 2, y: box.bottom, unit: box.height / TALL };
-        }
-        return besideWindow(width, height, box);
+        return this.place === "loadout" ? besideWindow(width, height, box) : inBox(box);
     }
 
     /** the screen has another size: be there at once */
@@ -103,9 +104,9 @@ export class LobbyStage {
         this.frame = undefined;
     }
 
-    /** Before the character moves. `heading`: which way it stands. */
+    /** Before the character is drawn: `home` is where in the world they stand. */
     update(dt: number, width: number, height: number, camera: Camera, home: Vec2) {
-        const { glide, scene, avatar, mouse } = this;
+        const { glide, scene, mouse, moves } = this;
         this.look -= dt;
         if (this.look < 0 || !this.goal || !this.frame) {
             this.goal = this.measure(width, height);
@@ -123,56 +124,69 @@ export class LobbyStage {
         });
 
         mouse.still += dt;
-        const awake = mouse.still < 6;
+        const awake = mouse.still < PATIENCE;
+        this.heading = this.turn(dt, awake, frame);
+        moves.update(dt);
+
         const eye = awake
             ? { x: (mouse.x / width) * 2 - 1, y: (mouse.y / height) * 2 - 1 }
             : { x: 0, y: 0 };
-        this.dim += ((this.place === "loadout" ? 0.6 : 1) - this.dim) * (1 - exp(-dt * 5));
-        scene.update(dt, width, height, frame, eye, this.dim);
+        this.dim += ((this.place === "loadout" ? 0.8 : 1) - this.dim) * (1 - exp(-dt * 5));
+        scene.update(dt, frame, eye, this.heading, this.dim);
+        if (moves.landed) scene.land();
 
-        // they look at the mouse, or at you
         const { unit } = frame;
-        const across = awake ? (mouse.x - frame.x) / unit : 0;
-        const up = awake ? (frame.y - 2.3 * VIEW.high * unit - mouse.y) / unit : 0;
-        avatar.look.heading = -PI / 2 + atan2(across, 4.4);
-        avatar.look.up = atan2(up, hypot(across, 5.5)) * 0.8;
-        const [r, g, b] = Array.from(scene.ringColor);
-        avatar.night(scene.fire, r * 0.62, g * 0.62, b * 0.62);
-
         camera.m_zoom = camera.m_targetZoom = unit / camera.m_ppu;
         camera.m_pos.x = home.x - (frame.x - width / 2) / unit;
-        camera.m_pos.y = home.y + (frame.y - FEET * unit - height / 2) / unit;
+        camera.m_pos.y = home.y + (frame.y - height / 2) / unit;
     }
 
-    /** After it has been put on the screen. */
+    /** They look at the mouse as in a match, and round about when nobody is there. */
+    private turn(dt: number, awake: boolean, frame: Frame) {
+        const { mouse } = this;
+        let goal = this.glance;
+        if (awake) {
+            const [x, y] = [mouse.x - frame.x, frame.y - mouse.y];
+            // (right on top of them there is nowhere to look)
+            goal = hypot(x, y) > frame.unit * 0.5 ? atan2(y, x) : this.heading;
+            this.glance = FRONT;
+            this.glanceTime = 1.5;
+        } else {
+            this.glanceTime -= dt;
+            if (this.glanceTime < 0) {
+                // most of the time at you
+                this.glance = this.glance === FRONT ? FRONT + (Math.random() - 0.5) * 2.6 : FRONT;
+                this.glanceTime = this.glance === FRONT ? 2.5 + Math.random() * 4 : 0.8 + Math.random() * 1.4;
+            }
+        }
+        const gap = atan2(sin(goal - this.heading), cos(goal - this.heading));
+        const next = this.heading + gap * (1 - exp(-dt * (awake ? 16 : 5)));
+        return atan2(sin(next), cos(next));
+    }
+
+    /** After they have been put on the screen. */
     after(dt: number, player: Player) {
-        const { scene, avatar, frame } = this;
-        const { person } = player;
-        const { hero } = avatar;
-        const here = person.shown && scene.ready;
-        this.appear = here ? min(1, this.appear + dt * 2.6) : 0;
-        player.container.alpha = this.appear;
-        player.container.visible = here;
-        player.glow.under.alpha = player.glow.over.alpha = this.appear;
-        if (!here || !frame) return;
-        if (!this.greeted) {
+        const { container, glow, bodySprite, dropShadowSprite, auraContainer } = player;
+        const here = this.scene.shown > 0.3 && bodySprite.texture.baseTexture.valid;
+        this.appear = here ? min(1, this.appear + dt * 3) : 0;
+        if (here && !this.greeted) {
             this.greeted = true;
-            scene.celebrate();
-            hero.play("wave");
+            this.moves.play("hop");
         }
-        const { heading } = person.stance;
-        scene.ground(person, player.container, avatar.pose, heading, this.appear);
-        scene.breath(dt, heading + avatar.pose.turn, hero.blowing);
-        const { hop } = avatar.pose;
-        if (hop > 0.05) this.inAir = true;
-        else if (this.inAir && hop < 0.01) {
-            this.inAir = false;
-            scene.land();
-        }
+        const { lift } = this.moves.shift;
+        // they come towards you, and their shadow stays where it is
+        const size = 1 + 0.28 * max(0, lift);
+        container.scale.set(container.scale.x * size);
+        container.alpha = this.appear;
+        glow.under.scale.set(glow.under.scale.x * (1 + 0.12 * lift));
+        glow.under.visible &&= this.appear > 0.5;
+        auraContainer.visible &&= this.appear > 0.5;
+        dropShadowSprite.position.set(3.5 + 11 * lift, 4.5 + 14 * lift);
+        dropShadowSprite.alpha = 1 - 0.45 * min(1, lift);
+        dropShadowSprite.scale.set(0.3 * (1 + 0.1 * lift));
     }
 
-    /** whether this browser can show it */
-    static get possible() {
-        return people.supported;
+    play(name: MoveName) {
+        this.moves.play(name);
     }
 }

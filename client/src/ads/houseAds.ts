@@ -5,13 +5,13 @@ export type Places = Partial<Record<"pass" | "aura" | "market" | "watch" | "guid
 
 /** what the game has to offer, in the order in which they take turns */
 const ADS: Array<{ id: string; to: keyof Places; focus: string }> = [
-    { id: "pass", to: "pass", focus: "82% 7%" },
+    { id: "pass", to: "pass", focus: "75% 50%" },
     { id: "dragon", to: "guide", focus: "58% 60%" },
-    { id: "aura", to: "aura", focus: "82% 7%" },
+    { id: "aura", to: "aura", focus: "72% 50%" },
     { id: "snowcat", to: "guide", focus: "70% 60%" },
     { id: "market", to: "market", focus: "71% 45%" },
     { id: "husky", to: "guide", focus: "85% 15%" },
-    { id: "watch", to: "watch", focus: "50% 50%" },
+    { id: "watch", to: "watch", focus: "95% 45%" },
 ];
 
 /** `follow`: they can go there now. Not on the way back to their team: the others wait for them */

@@ -26,7 +26,6 @@ import { InputHandler } from "./input.ts";
 import { InputBinds, InputBindUi } from "./inputBinds.ts";
 import { Lobby } from "./lobby/lobby.ts";
 import { menuReady, offline, ownPage, prepareMatch } from "./offline.ts";
-import { people } from "./people/people.ts";
 import { perfMode } from "./perfMode.ts";
 import { PingTest } from "./pingTest.ts";
 import { proxy } from "./proxy.ts";
@@ -454,7 +453,6 @@ export class Application {
             }
             this.pixi = pixi;
             const { renderer } = pixi;
-            people.init(renderer);
             if (renderer instanceof PIXI.Renderer) {
                 this.sharpness = new AutoSharpness(rendererRes, (resolution) => {
                     renderer.resolution = resolution;
@@ -1208,8 +1206,7 @@ export class Application {
         if (this.active && this.loadoutDisplay && this.game && !this.game.initialized) {
             this.lobby!.update();
             const { active: inPass } = this.passScreen;
-            // (without the scene there is a picture of it, and only the Loadout is drawn)
-            if (this.loadoutMenu.active || (this.lobby!.on && !this.lobby!.flat)) {
+            if (this.loadoutMenu.active || this.lobby!.on) {
                 if (!this.loadoutDisplay.initialized) {
                     this.loadoutDisplay.init();
                 }

@@ -1,21 +1,18 @@
 """
-The start screen: a clearing in the winter woods at night, seen at eye level. Your own
-character stands on the stone in the middle (drawn live by the game, client/src/lobby/),
-a cabin with its lights on behind them, a fire with a husky beside it, a decorated tree,
-and far off the mountains and the Heart glowing in the valley.
+A clearing in the winter woods at night, seen at eye level: a stone in the middle, a cabin
+with its lights on behind it, a fire with a husky beside it, a decorated tree, and far off
+the mountains and the Heart glowing in the valley. The pictures of the maps and of the
+game's own ads (map_cards.py, keyart.py) are built from its parts.
 
     python3 -m venv ENV && ENV/bin/pip install bpy          (once; it has the denoiser)
     ENV/bin/python client/art/prismfall3d/lobby.py OUT_DIR [near|far|depth|lights …] [--percent N]
-    python3 client/art/prismfall3d/finish_lobby.py OUT_DIR
+    python3 client/art/prismfall3d/finish_lobby.py OUT_DIR OUT.jpg
 
-Two layers with a see-through sky, so the game can move them against each other: `far` with
-the mountains, `near` with everything from the forest forward. `depth` is how far away
-everything in `near` is: for the haze that finish_lobby.py lays over it, and for the game, where
-near things move against far ones. `lights` only writes down where everything shines.
+Two layers with a see-through sky: `far` with the mountains, `near` with everything from the
+forest forward. `depth` is how far away everything in `near` is, for the haze that
+finish_lobby.py lays over it. `lights` only writes down where everything shines.
 
-The character stands at (0, 0) on the stone, whose top is at STONE; x is right, y away
-from you, z up. The light falls on them as the game's painter lights a character who is
-tipped back by TIP (client/src/people/pose.ts), so both match.
+The stone is at (0, 0), its top at STONE; x is right, y away from you, z up.
 """
 
 import json

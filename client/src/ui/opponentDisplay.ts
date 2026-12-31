@@ -18,25 +18,21 @@ import { debugLines } from "../debug/debugLines.ts";
 import { device } from "../device.ts";
 import type { Game } from "../game.ts";
 import type { InputBinds } from "../inputBinds.ts";
-import { LobbyStage, type Place } from "../lobby/stage.ts";
+import { DUSK } from "../lobby/campScene.ts";
+import { FRONT, LobbyStage, type Place } from "../lobby/stage.ts";
 import { Map } from "../map.ts";
 import { DecalBarn } from "../objects/decal.ts";
 import { Creator } from "../objects/objectPool.ts";
 import { ParticleBarn } from "../objects/particles.ts";
 import { type Player, PlayerBarn } from "../objects/player.ts";
 import { SmokeBarn } from "../objects/smoke.ts";
-import { PORTRAIT } from "../people/person.ts";
-import { tipped } from "../people/pose.ts";
 import { perfMode } from "../perfMode.ts";
 import { Renderer } from "../renderer.ts";
-import { DUSK, LoadoutScene } from "./loadoutScene.ts";
 import { RarityColors } from "./rarity.ts";
 import type { UiManager2 } from "./ui2.ts";
 
 /** the middle of the rug */
 const HOME = v2.create(50, 50);
-/** the character looks at you, a little to the side */
-const FRONT = -Math.PI * 0.44;
 
 export class LoadoutDisplay {
     active = false;
@@ -52,10 +48,8 @@ export class LoadoutDisplay {
     smokeBarn!: SmokeBarn;
     objectCreator!: Creator;
     debugDisplay!: PIXI.Graphics;
-    /** the clearing at night, on the start screen and here (holiday theme) */
+    /** the winter camp, on the start screen and here (holiday theme) */
     stage: LobbyStage | null = null;
-    /** the winter camp from above, for browsers that cannot draw people in 3D */
-    scene: LoadoutScene | null = null;
 
     loadout!: Loadout;
     view!: string;
@@ -74,10 +68,6 @@ export class LoadoutDisplay {
 
     activeId = 98;
     activePlayer!: Player;
-    /** which way the character looks, in radians: dragging turns it */
-    private heading = FRONT;
-    private spin = 0;
-    private untouched = 0;
 
     constructor(
         public pixi: PIXI.Application,
@@ -120,17 +110,16 @@ export class LoadoutDisplay {
         // Render ordering
         this.debugDisplay = new PIXI.Graphics();
         const holiday = document.body.classList.contains("theme-holiday");
-        this.stage = holiday && LobbyStage.possible ? new LobbyStage(perfMode.enabled) : null;
-        this.scene = holiday && !this.stage ? new LoadoutScene() : null;
+        this.stage = holiday ? new LobbyStage(perfMode.enabled, this.canvasMode) : null;
 
         const pixiContainers = [
-            this.stage?.scene.back ?? this.scene?.ground ?? this.map.display.ground,
+            this.stage?.scene.back ?? this.map.display.ground,
             this.renderer.layers[0],
             this.renderer.ground,
             this.renderer.layers[1],
             this.renderer.layers[2],
             this.renderer.layers[3],
-            this.stage?.scene.front ?? this.scene?.air,
+            this.stage?.scene.front,
             this.debugDisplay,
         ];
         for (let i = 0; i < pixiContainers.length; i++) {
@@ -212,8 +201,7 @@ export class LoadoutDisplay {
 
         this.activePlayer.layer = this.activePlayer.m_netData.m_layer;
         this.activePlayer.isLoadoutAvatar = true;
-        this.activePlayer.alwaysShaded = !!this.scene;
-        this.activePlayer.person.avatar = this.stage?.avatar;
+        this.activePlayer.alwaysShadow = !!this.stage;
         this.renderer.setActiveLayer(this.activePlayer.layer);
         this.audioManager.activeLayer = this.activePlayer.layer;
 
@@ -237,8 +225,6 @@ export class LoadoutDisplay {
 
     free() {
         if (this.initialized) {
-            this.scene?.free();
-            this.scene = null;
             this.stage?.free();
             this.stage = null;
             this.map.m_free();
@@ -271,11 +257,16 @@ export class LoadoutDisplay {
         }
         if (this.activePlayer?.currentAnim() === GameConfig.Anim.None) {
             // (time to get into it, for somebody who was only standing there)
-            this.animIdleTicker = this.stage ? 0.35 : 0;
+            this.animIdleTicker = this.stage ? 0.5 : 0;
         }
+        this.stage?.wear(this.rareColor);
+    }
+
+    /** the colour of a skin that is worth it */
+    private get rareColor() {
         const outfit = GameObjectDefs.typeToDefSafe(this.loadout.outfit) as OutfitDef | undefined;
         const rarity = outfit?.rarity ?? 0;
-        this.stage?.wear(rarity > 1 ? RarityColors[rarity] : undefined);
+        return rarity > 1 ? RarityColors[rarity] : undefined;
     }
 
     setView(view: string) {
@@ -342,8 +333,8 @@ export class LoadoutDisplay {
             dropSeat: 0,
             dropTime: 0,
             auraLevel: 0,
-            pos: this.place(),
-            dir: v2.create(Math.cos(this.heading), Math.sin(this.heading)),
+            pos: v2.copy(HOME),
+            dir: this.facing(),
         };
 
         this.objectCreator.m_updateObjFull(ObjectType.Player, 98, obj, ctx);
@@ -361,23 +352,27 @@ export class LoadoutDisplay {
         });
     }
 
-    /** where the character is: its feet stay in the middle of the rug however it turns */
-    private place() {
-        if (this.stage) return v2.copy(HOME);
-        return v2.create(HOME.x, HOME.y - tipped(PORTRAIT, this.heading).up);
+    /** which way they look */
+    private facing() {
+        const heading = this.stage ? this.stage.heading + this.stage.moves.shift.turn : FRONT;
+        return v2.create(Math.cos(heading), Math.sin(heading));
     }
 
-    /** by a finger or the mouse: how far to the right, in pixels, and whether that was all */
-    turn(dx: number, done = false) {
-        if (done) {
-            this.untouched = 0;
-            return;
+    /** they show how what they hold is used */
+    swing() {
+        let animType = GameConfig.Anim.Melee;
+        const meleeDef = GameObjectDefs.typeToDef(this.loadout.melee, "melee");
+        // force the deploy anim if we just switched to that melee
+        // otherwise have a 50% chance of playing the idle anim instead of attack
+        if (this.meleeOld !== this.loadout.melee && meleeDef.anim.deployAnims) {
+            animType = GameConfig.Anim.DeployMelee;
+        } else if (Math.random() < 0.5 && meleeDef.anim.idleAnims) {
+            animType = GameConfig.Anim.IdleMelee;
         }
-        this.spin = 0;
-        this.untouched = -Infinity;
-        const by = (dx / device.screenHeight) * 9;
-        this.heading += by;
-        this.spin = by;
+        this.meleeOld = this.loadout.melee;
+
+        this.animSeq = (this.animSeq + 1) % 8;
+        this.updateCharDisplay({ animType, animSeq: this.animSeq });
     }
 
     getCameraTargetZoom() {
@@ -454,19 +449,6 @@ export class LoadoutDisplay {
     update(dt: number, hasFocus: boolean) {
         const debug = {} as DebugRendererOpts;
 
-        // let go, it turns on for a moment, and after a while it looks at you again
-        this.untouched += dt;
-        if (this.untouched > 0) {
-            this.heading += this.spin;
-            this.spin *= Math.exp(-dt * 4);
-            if (this.untouched > 4) {
-                const back = math.angleDiff(this.heading, FRONT);
-                this.heading += back * (1 - Math.exp(-dt * 2.5));
-            }
-        }
-        this.activePlayer.m_netData.m_pos = this.place();
-        this.activePlayer.m_netData.m_dir = v2.create(Math.cos(this.heading), Math.sin(this.heading));
-
         // Camera
         if (this.stage) {
             this.stage.update(dt, this.camera.m_screenWidth, this.camera.m_screenHeight, this.camera, HOME);
@@ -478,6 +460,8 @@ export class LoadoutDisplay {
                 this.camera.m_targetZoom,
             );
         }
+        this.activePlayer.m_netData.m_pos = v2.copy(HOME);
+        this.activePlayer.m_netData.m_dir = this.facing();
 
         this.audioManager.cameraPos = v2.copy(this.camera.m_pos);
 
@@ -485,14 +469,10 @@ export class LoadoutDisplay {
         // DebugLines.addCircle(this.m_activePlayer.pos, 1.5, 0xff0000, 0.0);
 
         // Throw out an idle anim once in a while
-        // (in the clearing they pose, and only show how a weapon swings when one is chosen)
+        // (on the start screen they only stand there, until somebody pokes them)
         const showing = !this.stage || this.stage.place !== "lobby";
+        const swings = this.view != "emote" && this.view != "crosshair";
         this.activePlayer.silent = !showing;
-        const swings = this.stage ? this.view === "melee" : this.view != "emote" && this.view != "crosshair";
-        if (this.stage) {
-            const busy = this.activePlayer.currentAnim() !== GameConfig.Anim.None;
-            this.stage.avatar.playing = showing && swings && (busy || this.animIdleTicker < 0.35);
-        }
         if (hasFocus && showing) {
             if (
                 this.view != this.viewOld
@@ -526,23 +506,7 @@ export class LoadoutDisplay {
                     this.updateCharDisplay(options);
                     this.animIdleTicker = 2 + Math.random();
                 } else if (swings) {
-                    let animType = GameConfig.Anim.Melee;
-                    const meleeDef = GameObjectDefs.typeToDef(this.loadout.melee, "melee");
-                    // force the deploy anim if we just switched to that melee
-                    // otherwise have a 50% chance of playing the idle anim instead of attack
-                    if (this.meleeOld !== this.loadout.melee && meleeDef.anim.deployAnims) {
-                        animType = GameConfig.Anim.DeployMelee;
-                    } else if (Math.random() < 0.5 && meleeDef.anim.idleAnims) {
-                        animType = GameConfig.Anim.IdleMelee;
-                    }
-                    this.meleeOld = this.loadout.melee;
-
-                    this.animSeq = (this.animSeq + 1) % 8;
-                    const options = {
-                        animType: animType,
-                        animSeq: this.animSeq,
-                    };
-                    this.updateCharDisplay(options);
+                    this.swing();
                     this.animIdleTicker = (this.stage ? 2.6 : 1.5) + Math.random();
                 }
             }
@@ -558,8 +522,8 @@ export class LoadoutDisplay {
                     channel: "ui",
                 });
             }
-            this.stage?.celebrate();
-            this.stage?.avatar.hero.play("hop");
+            if (this.rareColor) this.stage?.celebrate(this.rareColor);
+            this.stage?.play("hop");
         }
         this.playerBarn.m_update(
             dt,
@@ -587,7 +551,6 @@ export class LoadoutDisplay {
         this.decalBarn.m_update(dt, this.camera, this.renderer);
         this.renderer.m_update(dt, this.camera, this.map, false);
         this.activePlayer.playActionStartSfx = false;
-        this.scene?.update(dt, this.camera, HOME);
 
         this.render(dt, debug);
     }
@@ -597,7 +560,7 @@ export class LoadoutDisplay {
             ? this.map.getMapDef().biome.colors.grass
             : 0x80af49;
 
-        this.pixi.renderer.background.color = this.scene || this.stage ? DUSK : grassColor;
+        this.pixi.renderer.background.color = this.stage ? DUSK : grassColor;
 
         // Module rendering
         this.playerBarn.m_render(this.camera, debug);

@@ -1873,7 +1873,7 @@ export class Game {
                 this.m_particleBarn.onMapLoad(this.m_map);
                 this.m_uiManager.onMapLoad(this.m_map, this.m_camera);
                 this.m_ui2Manager.starfall = !!this.m_map.getMapDef().biome.particles.camera?.includes("snow");
-                this.cinematic.setEnabled(!!this.m_map.getMapDef().biome.playerShading);
+                this.cinematic.setEnabled(!!this.m_map.getMapDef().biome.cinematic);
                 const frostVignette = document.getElementById("frost-vignette");
                 if (frostVignette) {
                     const frost = perfMode.enabled ? 0 : this.m_map.getMapDef().biome.frostVignette ?? 0;

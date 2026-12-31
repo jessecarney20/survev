@@ -396,27 +396,19 @@ export class LoadoutMenu {
         this.modal.hide();
     }
 
-    /** beside the window: dragging turns the character, a click closes the window */
+    /** beside the window: a click closes it, but a finger that they look after does not */
     private listenForTurning() {
         const stage = this.modalCustomize[0];
-        let last: number | null = null;
+        const from = { x: 0, y: 0 };
         let way = 0;
         stage.addEventListener("pointerdown", (e) => {
+            from.x = e.clientX;
+            from.y = e.clientY;
             way = 0;
-            last = e.target === stage ? e.clientX : null;
         });
-        window.addEventListener("pointermove", (e) => {
-            if (last === null || !this.loadoutDisplay?.initialized) return;
-            way += Math.abs(e.clientX - last);
-            if (way > 5) this.loadoutDisplay.turn(e.clientX - last);
-            last = e.clientX;
+        stage.addEventListener("pointermove", (e) => {
+            way = Math.max(way, Math.hypot(e.clientX - from.x, e.clientY - from.y));
         });
-        for (const end of ["pointerup", "pointercancel"]) {
-            window.addEventListener(end, () => {
-                if (last !== null && way > 5) this.loadoutDisplay?.turn(0, true);
-                last = null;
-            });
-        }
         // (the click that follows a drag is not one)
         for (const click of ["click", "touchend"]) {
             stage.addEventListener(click, (e) => {

@@ -31,7 +31,6 @@
     "**/node_modules",
     "**/*-lock.json",
     "**/*.svg",
-    "client/src/lobby/lights.json",
     "server/src/api/db/drizzle/meta"
   ],
   "plugins": [

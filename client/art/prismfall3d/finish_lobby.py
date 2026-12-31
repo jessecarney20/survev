@@ -1,15 +1,13 @@
 """
-Turns the layers rendered by lobby.py into the pictures of the start screen
-(client/public/img/lobby/) and writes down where its lights are.
+Puts the layers rendered by lobby.py in front of a painted sky, to look at:
 
-    python3 client/art/prismfall3d/finish_lobby.py RENDER_DIR [--look OUT.jpg]
+    python3 client/art/prismfall3d/finish_lobby.py RENDER_DIR OUT.jpg
 
 The wood behind the clearing sinks into blue haze, and everything that shines gets a soft
-glow. `depth.webp` says how much each part of the picture moves when the eye does.
-`--look` puts it all in front of a painted sky instead, to look at.
+glow. The pictures of the maps and of the ads (finish_map_cards.py, finish_keyart.py) are
+finished with the same helpers.
 """
 
-import json
 import os
 import sys
 
@@ -56,18 +54,6 @@ def near(d):
     return np.clip(rgb, 0, 1), alpha
 
 
-def moves(d):
-    """0 where the character stands, 1 endlessly far away (far_away in lobby.py)"""
-    im = Image.open(os.path.join(d, "lobby-depth.png")).convert("RGBA")
-    a = np.asarray(im).astype(np.float32) / 255
-    dist = np.where(a[..., 3] > 0.5, 14 + a[..., 0] * 76, 90)
-    much = np.clip(1 - 14.8827 / dist, 0, 1)
-    small = Image.fromarray((much * 255 + 0.5).astype(np.uint8)).resize((880, 400), Image.BOX)
-    # What is near takes a little of what is behind it along: edges move as one piece.
-    small = small.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(1.6))
-    return np.asarray(small, np.float32)[..., None] / 255
-
-
 def distant(d):
     rgb, alpha = load(os.path.join(d, "lobby-far.png"))
     h = rgb.shape[0]
@@ -108,21 +94,11 @@ def save(name, rgb, alpha, scale=1.0, quality=86):
 
 
 def main():
-    d = sys.argv[1]
+    d, out = sys.argv[1:3]
     n, na = near(d)
     f, fa = distant(d)
-    if "--look" in sys.argv:
-        a = over(over(sky(n.shape[1], n.shape[0]), f, fa), n, na)
-        Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(sys.argv[sys.argv.index("--look") + 1], quality=90)
-        return
-    save("near.webp", n, na)
-    save("near-small.webp", n, na, 0.5)
-    save("far.webp", f, fa, 0.75)
-    save("far-small.webp", f, fa, 0.4)
-    m = moves(d)
-    save("depth.webp", np.repeat(m, 3, 2), np.ones_like(m), quality=88)
-    info = json.load(open(os.path.join(d, "lobby.json")))
-    json.dump(info, open(os.path.join(ROOT, "client", "src", "lobby", "lights.json"), "w"), separators=(",", ":"))
+    a = over(over(sky(n.shape[1], n.shape[0]), f, fa), n, na)
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(out, quality=90)
 
 
 if __name__ == "__main__":
