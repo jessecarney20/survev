@@ -5,6 +5,8 @@ import type { ConfigKey, ConfigManager } from "../config.ts";
 // page again, is up to main.ts; the sticks of phones are up to ui/touch.ts.
 
 const SWITCHES = "#settings .switch:not(#perfModeToggle), #ui-game-menu .switch[data-setting]";
+// (the admin menu has sliders like these, too, and they count other things)
+const VOLUMES = "#settings .setting-volume, #ui-game-menu .setting-volume";
 
 const settingOf = (box: HTMLInputElement) => (box.dataset.setting ?? box.id) as ConfigKey;
 
@@ -26,7 +28,7 @@ export class SettingsWindow {
             box.checked = !!this.config.get(settingOf(box));
         }
         const mute = !!this.config.get("muteAudio");
-        for (const row of document.querySelectorAll<HTMLElement>(".setting-volume")) {
+        for (const row of document.querySelectorAll<HTMLElement>(VOLUMES)) {
             const slider = row.querySelector("input")!;
             slider.style.setProperty("--at", `${Number(slider.value) / 100}`);
             row.querySelector("output")!.textContent = `${Math.round(Number(slider.value))}%`;
