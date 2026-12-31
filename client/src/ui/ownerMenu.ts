@@ -211,6 +211,12 @@ class OwnerMenu {
                 this.toggle(false);
             }
         }, true);
+        // on the start screen a press beside it closes it: whatever they open there would be hidden behind it.
+        // (In a match it stays: they go on playing while it is open. And the crown closes it by itself)
+        window.addEventListener("pointerdown", ({ target }) => {
+            if (!this.open || this.playing || !(target instanceof Element)) return;
+            if (!el.contains(target) && !target.closest(".account-details-button-admin")) this.toggle(false);
+        }, true);
 
         const btn = document.createElement("button");
         btn.id = "owner-menu-btn";
