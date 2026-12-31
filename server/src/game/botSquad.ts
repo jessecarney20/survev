@@ -23,6 +23,8 @@ const LOST = 40;
 const CLOSE = 8;
 /** how far they go to help somebody up, or in a fight */
 const HELP = 70;
+/** so much closer somebody else has to be to take over from whoever is on the way */
+const AHEAD = 4;
 /** nobody goes further than this from the others for something to pick up */
 const REACH = 30;
 /** what lies this close to a real player is theirs for so many seconds */
@@ -86,6 +88,7 @@ export class BotSquad {
         const { bot } = this;
         const { game, player: p, clock } = bot;
         this.foes.clear();
+        const going = this.patient;
         this.patient = null;
         const { mates } = this;
         for (const mate of mates) {
@@ -103,22 +106,32 @@ export class BotSquad {
         if (this.gift && (clock > this.gift.until || this.gift.to.dead)) this.gift = null;
 
         // somebody is down: whoever is closest and not busy goes there
-        if (bot.visible || clock - bot.hurtTime < 1.4) return;
+        if (this.busy) return;
         const { gas } = game;
         for (const mate of mates) {
             const dist = v2.distance(mate.pos, p.pos);
             if (!mate.downed || dist > HELP || !util.sameLayer(mate.layer, p.layer)) continue;
             if (mate.actionType === GameConfig.Action.Revive && p.playerBeingRevived !== mate) continue;
             if (v2.distance(mate.pos, gas.currentPos) > gas.currentRad + 4) continue;
+            // (whoever is on the way goes on, unless somebody else is a lot closer)
+            const way = dist - (going === mate ? AHEAD : 0);
             const closer = mates.some((m) => {
-                const other = game.botBarn.of(m);
-                return other && !m.downed && !other.visible && v2.distance(m.pos, mate.pos) < dist - 1;
+                const other = game.botBarn.of(m)?.squad;
+                if (!other || m.downed || other.busy) return false;
+                const theirs = v2.distance(m.pos, mate.pos) - (other.patient === mate ? AHEAD : 0);
+                return theirs < way || (theirs === way && m.__id < p.__id);
             });
             if (closer) continue;
             this.patient = mate;
             if (dist > 8) this.say("ping_coming", mate.pos);
             return;
         }
+    }
+
+    /** in a fight ourselves */
+    private get busy() {
+        const { bot } = this;
+        return bot.visible || bot.clock - bot.hurtTime < 1.4;
     }
 
     /** who somebody of us is fighting right now */

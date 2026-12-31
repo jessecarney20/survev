@@ -1132,7 +1132,7 @@ export class AiBot {
                 ? this.hands.keys(this.way, (dir) => this.clearAt(v2.add(p.pos, v2.mul(dir, 1.6))))
                 : this.steer(desired);
         }
-        if (this.way && this.goal && this.path.door(dt, this.way)) msg.addInput(GameConfig.Input.Interact);
+        if (this.way && this.goal && this.path.door(dt, this.way)) this.openDoor(msg);
         let move = v2.length(desired) > 0.05 ? this.steerDir : v2.create(0, 0);
         if (p.vehicle) {
             move = rider.drive(dt, msg, flee);
@@ -1145,7 +1145,7 @@ export class AiBot {
         if (this.stuckTicker > 0.7) {
             this.stuckTicker = 0;
             if (v2.length(move) > 0.1 && v2.distance(p.pos, this.lastPos) < 0.8) {
-                msg.addInput(GameConfig.Input.Interact);
+                this.openDoor(msg);
                 this.path.stuck();
                 this.stuckCount++;
                 const giveUp = !this.way || this.stuckCount > 2;
@@ -1229,6 +1229,12 @@ export class AiBot {
         this.hush = 6;
         this.game.playerBarn.addEmote(botEmote(this.player.name, this.emoting.mood), this.player.__id);
         this.emoting = null;
+    }
+
+    /** the key for doors picks things up too: not what one of the others wants */
+    private openDoor(msg: net.InputMsg) {
+        const loot = this.player.getClosestLoot();
+        if (!loot || !this.squad.taken(loot)) msg.addInput(GameConfig.Input.Interact);
     }
 
     /** a real player right here sends an emote: some answer */

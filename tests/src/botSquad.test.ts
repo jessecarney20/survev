@@ -4,6 +4,7 @@ import type { Game } from "../../server/src/game/game.ts";
 import type { Player } from "../../server/src/game/objects/player.ts";
 import { GameConfig, TeamMode } from "../../shared/gameConfig.ts";
 import { EmoteMsg } from "../../shared/net/emoteMsg.ts";
+import { InputMsg } from "../../shared/net/inputMsg.ts";
 import { DropState } from "../../shared/utils/sleighDrop.ts";
 import { v2, type Vec2 } from "../../shared/utils/v2.ts";
 import { createGame } from "./gameTestHelpers.ts";
@@ -179,6 +180,34 @@ describe("staying together", () => {
         // (they don't seem to want it)
         const got = () => bots.some((b) => b.player.weapons.some((w) => w.type === "ak47"));
         expect(until(got, 12)).toBeLessThan(12);
+    });
+
+    test("nobody takes it by accident either", () => {
+        const { me, bots: [bot, second] } = squad();
+        for (const type of ["ak47", "helmet02"]) {
+            game.lootBarn.addLoot(type, v2.add(me.pos, v2.create(-2, 0)), 0, 1, {});
+        }
+        const [loot, helmet] = ["ak47", "helmet02"].map((type) => game.lootBarn.loots.find((l) => l.type === type)!);
+        second.player.helmet = "";
+        // (they stand on it, and look for a door there: the same key)
+        const keys: number[] = [];
+        until(() => {
+            put(bot.player, loot.pos);
+            put(second.player, helmet.pos);
+            const msg = new InputMsg();
+            bot["openDoor"](msg);
+            keys.push(...msg.inputs);
+            return false;
+        }, 5);
+        expect(keys).toEqual([]);
+        expect([loot.destroyed, helmet.destroyed]).toEqual([false, false]);
+        // (nobody minds later on)
+        const got = until(() => {
+            put(bot.player, loot.pos);
+            put(second.player, helmet.pos);
+            return loot.destroyed && helmet.destroyed;
+        }, 8);
+        expect(got).toBeLessThan(8);
     });
 
     test("further away it is anybody's", () => {

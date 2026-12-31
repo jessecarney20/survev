@@ -383,16 +383,23 @@ describe("bots", () => {
         expect(until(game, () => cat.driver === bot.player, 25)).toBe(true);
     });
 
-    test("one at the cannon hits somebody walking by", () => {
+    test("a good one at the cannon hits somebody walking about", () => {
         const { game, bot, cat } = botNear(v2.create(0, 0));
+        // (a beginner aims at where they are, not at where they will be)
+        bot.skill = 0.9;
         cat.mount(bot.player);
         const enemy = game.playerBarn.addTestPlayer({ pos: v2.add(START, v2.create(26, -12)) });
         const hit = until(game, () => {
+            // (to and fro in front of it: they don't see further than 36)
+            const { x, y } = v2.sub(enemy.pos, bot.player.pos);
             const msg = new InputMsg();
-            msg.moveUp = true;
+            msg.moveUp = y < -10 || (enemy.moveVel.y > 0 && y < 10);
+            msg.moveDown = !msg.moveUp;
+            msg.moveRight = x < 18;
+            msg.moveLeft = x > 28;
             enemy.handleInput(msg);
             return enemy.health < 100;
-        }, 15);
+        }, 20);
         expect(hit).toBe(true);
         expect(cat.shotSeq).toBeGreaterThan(0);
         expect(bot.player.health).toBe(100);

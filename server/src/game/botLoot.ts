@@ -192,6 +192,8 @@ export class BotLoot {
     take(loot: Loot): boolean {
         const closest = this.bot.player.getClosestLoot();
         if (!closest || (closest !== loot && this.worth(closest) <= 0)) return false;
+        // (the player in our squad was faster)
+        if (this.bot.squad.taken(closest)) return false;
         const trade = this.trade(closest);
         if (!trade) return true;
         this.bot.equip(trade.slot);

@@ -2182,7 +2182,8 @@ export class Player extends BaseGameObject {
         if (this.isMobile && this.mobileDropTicker <= 0 && !this.downed && !this.dead) {
             const closestLoot = this.getClosestLoot();
 
-            if (closestLoot) {
+            // (bots walk past what lies at the feet of a real player in their squad)
+            if (closestLoot && !this.game.botBarn.of(this)?.squad.taken(closestLoot)) {
                 const itemDef = GameObjectDefs.typeToDef(closestLoot.type);
                 switch (itemDef.type) {
                     case "gun":
