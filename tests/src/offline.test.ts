@@ -276,7 +276,7 @@ describe("the match without a server", () => {
     });
 
     describe("the admin menu on the start screen", () => {
-        const key = Config.secrets.SURVEV_OWNER_KEY;
+        const key = Config.secrets.SURVEV_OWNER_KEY = "the owner's own key";
 
         test("changes the bots, also those of the match that is ready already", async () => {
             const ready = host.spare!.match;

@@ -105,12 +105,14 @@ export function getConfig(isProduction: boolean, dir: string) {
 
     let localConfig: PartialConfig = {};
 
-    if (fs.existsSync(configPath)) {
+    // the tests run with the settings above, whatever the owner has set, and leave the file alone
+    const inTest = !!process.env.VITEST;
+
+    if (!inTest && fs.existsSync(configPath)) {
         console.log(`Sourcing config ${configPath}`);
         const configText = fs.readFileSync(configPath).toString();
         localConfig = hjson.parse(configText);
     } else {
-        console.log("Config file doesn't exist... creating");
         localConfig = {
             // always specify default random keys..
             secrets: {
@@ -118,7 +120,10 @@ export function getConfig(isProduction: boolean, dir: string) {
                 SURVEV_IP_SECRET: randomBytes(32).toString("base64"),
             },
         };
+    }
 
+    if (!inTest && !fs.existsSync(configPath)) {
+        console.log("Config file doesn't exist... creating");
         fs.writeFileSync(
             configPath,
             hjson.stringify(localConfig, { bracesSameLine: true }),
