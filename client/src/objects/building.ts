@@ -640,6 +640,8 @@ export class Building implements AbstractObject {
                 const vel = v2.randomUnit(util.random(0, 15));
                 particleBarn.addParticle(def.particle, this.layer, pos, vel);
             }
+            const middle = v2.mul(v2.add(aabb.min, aabb.max), 0.5);
+            particleBarn.addRest(def.particle, this.layer, middle, v2.sub(aabb.max, middle));
 
             // Only use the first collider for now;
             // the shack looks weird with the front step being used

@@ -6,6 +6,10 @@ import { gunValue, pairValue } from "../../server/src/game/botLoot.ts";
 import type { Game } from "../../server/src/game/game.ts";
 import type { Player } from "../../server/src/game/objects/player.ts";
 import { MapDefs } from "../../shared/defs/mapDefs.ts";
+import {
+    NorthPoleObstacleDefs,
+    PrismfallObstacleDefs,
+} from "../../shared/defs/mapObjects/obstacles/prismfallObstacleDefs.ts";
 import { GameObjectDefs } from "../../shared/defs/register.ts";
 import { GameConfig, TeamMode } from "../../shared/gameConfig.ts";
 import { v2, type Vec2 } from "../../shared/utils/v2.ts";
@@ -300,5 +304,13 @@ test("our own guns, snipers and drinks can be found on every winter map", () => 
         expect(medical.soda + medical.painkiller, map).toBeGreaterThan(medical.bandage);
         // (and none of them leads nowhere)
         for (const { name } of tables.tier_winter_melee) expect(GameObjectDefs.typeToDef(name).type).toBe("melee");
+    }
+});
+
+test("no crate of the snow maps holds the same gun over and over", () => {
+    for (const [type, def] of Object.entries({ ...PrismfallObstacleDefs, ...NorthPoleObstacleDefs })) {
+        const things = (def.loot ?? []).flatMap((it) => it.type ?? []);
+        const guns = things.filter((thing) => GameObjectDefs.typeToDef(thing).type === "gun");
+        expect(guns.length, type).toBe(new Set(guns).size);
     }
 });

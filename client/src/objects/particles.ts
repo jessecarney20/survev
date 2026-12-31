@@ -4,8 +4,10 @@ import { util } from "../../../shared/utils/util.ts";
 import { v2, type Vec2 } from "../../../shared/utils/v2.ts";
 import type { Camera } from "../camera.ts";
 import type { Map } from "../map.ts";
+import { perfMode } from "../perfMode.ts";
 import type { Renderer } from "../renderer.ts";
 import { SDK } from "../sdk/sdk.ts";
+import { Flight, LOOKS } from "./bits.ts";
 import { ICE_SHARDS, nameShards } from "./frostArt.ts";
 
 class Range {
@@ -62,6 +64,9 @@ export class Particle {
     emitterIdx!: number;
     valueAdjust!: number;
 
+    /** something solid that flies, turns over and lands (bits.ts) */
+    flight: Flight | null = null;
+
     constructor() {
         this.sprite.anchor.set(0.5, 0.5);
         this.sprite.scale.set(1, 1);
@@ -79,6 +84,7 @@ export class Particle {
         parent: PIXI.Container | null,
         zOrd: number,
         valueAdjust: number,
+        solid: boolean,
     ) {
         const def = ParticleDefs[type];
         this.active = true;
@@ -124,11 +130,23 @@ export class Particle {
         } else {
             this.sprite.renderable = true;
         }
+
+        const look = solid && !parent ? LOOKS[type] : undefined;
+        if (!look) return;
+        this.flight ??= new Flight();
+        if (!this.flight.start(look, scale, this.sprite, renderer, layer)) return;
+        if (look.color) this.setColor(look.color());
+        // it has to get down, and to lie there for a moment
+        this.life = this.life * 1.35 + 0.2;
+        this.drag = math.min(this.drag, 3.5);
+        this.rotVel = util.random(1.5, 7) * (Math.random() < 0.5 ? 1 : -1);
+        this.rotDrag = 0.8;
     }
 
     free() {
         this.active = false;
         this.sprite.visible = false;
+        this.flight?.stop();
     }
 
     setDelay(delay: number) {
@@ -588,6 +606,8 @@ export class ParticleBarn {
     particles: Particle[] = [];
     emitters: Emitter[] = [];
     valueAdjust = 1;
+    /** the snow maps have real pieces (bits.ts) in place of the flat ones */
+    solid = false;
 
     constructor(public renderer: Renderer) {
         drawPuffs();
@@ -597,11 +617,14 @@ export class ParticleBarn {
     }
 
     onMapLoad(map: Map) {
-        this.valueAdjust = map.getMapDef().biome.valueAdjust;
+        const { biome } = map.getMapDef();
+        this.valueAdjust = biome.valueAdjust;
+        this.solid = !!biome.snowFx;
     }
 
     m_free() {
         for (let i = 0; i < this.particles.length; i++) {
+            this.particles[i].flight?.free();
             const sprite = this.particles[i].sprite;
             sprite.parent?.removeChild(sprite);
             sprite.destroy({
@@ -646,8 +669,26 @@ export class ParticleBarn {
             parent!,
             zOrd,
             this.valueAdjust,
+            this.solid,
         );
         return particle;
+    }
+
+    /** the large pieces of something that bursts come from all over it, not from its middle */
+    startOf(center: Vec2, extent: Vec2, vel: Vec2) {
+        if (!this.solid) return center;
+        const way = v2.mul(v2.normalizeSafe(vel, v2.create(1, 0)), 0.7 * Math.random());
+        return v2.add(center, v2.create(way.x * extent.x, way.y * extent.y));
+    }
+
+    /** and what flies along with them: crumbs, shreds of paper, a cloud of dust */
+    addRest(type: string, layer: number, center: Vec2, extent: Vec2) {
+        for (const [rest, count] of (this.solid && LOOKS[type]?.rest) || []) {
+            for (let i = 0; i < (perfMode.enabled ? count / 3 : count); i++) {
+                const vel = v2.randomUnit(rest.endsWith("Dust") ? util.random(1, 5) : util.random(4, 13));
+                this.addParticle(rest, layer, this.startOf(center, extent, vel), vel);
+            }
+        }
     }
 
     /** a blast clears the air around it: what hangs there (`light` in its def) is swept outward and gone */
@@ -790,6 +831,15 @@ export class ParticleBarn {
                 if (p.emitterIdx >= 0) {
                     alpha *= this.emitters[p.emitterIdx].alpha;
                 }
+                if (p.flight?.active) {
+                    // it slides a little way when it is down
+                    const rub = 1 / (1 + dt * 14 * (1 - Flight.slides(t)));
+                    p.vel = v2.mul(p.vel, rub);
+                    p.rotVel *= rub;
+                    p.flight.draw(t, alpha, p.pos, p.rot, p.sprite, camera);
+                    if (t >= 1) p.free();
+                    continue;
+                }
                 if (!p.hasParent) {
                     scale = camera.m_pixels(scale);
                 }
@@ -808,7 +858,55 @@ export class ParticleBarn {
     }
 }
 
+/** pieces that only the snow maps have (bits.ts); this is what flies while their pictures are on the way */
+const piece = (color: number, large = false): ParticleDef => ({
+    image: [large ? "part-plate-01.img" : "part-woodchip-01.img"],
+    life: large ? new Range(0.9, 1.4) : new Range(0.5, 0.9),
+    drag: new Range(1, 4),
+    rotVel: new Range(Math.PI, Math.PI * 3),
+    scale: {
+        start: large ? new Range(0.08, 0.14) : new Range(0.04, 0.08),
+        end: large ? new Range(0.06, 0.1) : 0.02,
+        lerp: new Range(0, 1),
+    },
+    alpha: { start: 1, end: 0, lerp: new Range(0.88, 1) },
+    color,
+});
+
+/** what rises where something burst, under everybody's feet */
+const dust = (...colors: number[]): ParticleDef => ({
+    image: SOFT_SMOKE,
+    zOrd: 9.7,
+    life: new Range(0.6, 1.2),
+    drag: new Range(2, 4),
+    rotVel: new Range(-0.8, 0.8),
+    scale: { start: new Range(0.1, 0.16), end: new Range(0.26, 0.42), lerp: new Range(0, 1) },
+    alpha: { start: 0.42, end: 0, lerp: new Range(0.15, 1) },
+    color: () => util.randomItem(colors),
+});
+
 const ParticleDefs: Record<string, ParticleDef> = {
+    // --- the snow maps' own (their looks are in bits.ts) ---
+    violetChip: piece(0x8a55e6),
+    violetBreak: piece(0x8a55e6, true),
+    cyanChip: piece(0x8fe6f7),
+    cyanBreak: piece(0x8fe6f7, true),
+    turquoiseChip: piece(0x5fe0cf),
+    turquoiseBreak: piece(0x5fe0cf, true),
+    obsidianChip: piece(0x3a3c50),
+    obsidianBreak: piece(0x3a3c50, true),
+    candyChip: piece(0xe8343f),
+    candyBreak: piece(0xe8343f, true),
+    ornamentRedChip: piece(0xd8343c),
+    ornamentRedBreak: piece(0xd8343c, true),
+    ornamentGoldChip: piece(0xf0b93c),
+    ornamentGoldBreak: piece(0xf0b93c, true),
+    snowmanBreak: piece(0xf4f8ff, true),
+    giftRibbon: piece(0xf2bd3a, true),
+    woodDust: dust(0xd9c3a6, 0xcab193, 0xe6d6c0),
+    stoneDust: dust(0xc9cfda, 0xb9c0cf, 0xdde2ea),
+    snowDust: dust(0xffffff, 0xeaf2fb, 0xdce8f5),
+
     archwayBreak: {
         image: ["part-panel-01.img"],
         life: new Range(0.5, 1.5),

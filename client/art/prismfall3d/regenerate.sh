@@ -16,6 +16,7 @@
 #   bash client/art/prismfall3d/regenerate.sh snowcat          # the Snowcat: body, turret, wreck, ball, its pad
 #   bash client/art/prismfall3d/regenerate.sh drop             # both sleighs, the reindeer and the parachutes
 #   bash client/art/prismfall3d/regenerate.sh smoke            # the clouds of smoke grenades (seconds)
+#   bash client/art/prismfall3d/regenerate.sh bits             # the pieces that fly when something breaks
 #   bash client/art/prismfall3d/regenerate.sh icewall          # the Ice Wall: its blocks, cracks and core
 #   bash client/art/prismfall3d/regenerate.sh dragon           # the Ice Dragon: body, head, eight wing pictures
 #   bash client/art/prismfall3d/regenerate.sh camp             # the winter camp on the start screen
@@ -118,6 +119,13 @@ drop() {
     python3 "$HERE/finish_drop.py" "$OUT/drop"
 }
 
+# (all pieces are on one sheet: with names, only those are rendered again, and the rest comes from the last run)
+bits() {
+    blend "$HERE/bits.py" -- "$OUT/bits" "$@"
+    python3 "$HERE/finish_bits.py" "$OUT/bits"
+    (cd "$HERE/../../.." && npx dprint fmt client/src/objects/bitSheet.ts > /dev/null)
+}
+
 icewall() {
     blend "$HERE/render_all.py" -- "$OUT/icewall" ice-wall-1 ice-wall-2 ice-wall-3
     python3 "$HERE/finish.py" "$OUT/icewall"
@@ -199,6 +207,7 @@ case "$WHAT" in
     snowcat) snowcat "$@" ;;
     drop) drop "$@" ;;
     smoke) python3 "$HERE/smoke.py" ;;
+    bits) bits "$@" ;;
     icewall) icewall ;;
     dragon) dragon "$@" ;;
     camp) camp ;;
@@ -218,6 +227,7 @@ case "$WHAT" in
         snowcat
         drop
         python3 "$HERE/smoke.py"
+        bits
         icewall_core
         dragon
         camp
@@ -230,7 +240,7 @@ case "$WHAT" in
         circle_ads
         ;;
     *)
-        echo "usage: regenerate.sh [all|golem|skins|auras|cards [maps...]|keyart [names...]|ads|map [names...]|ground|guns|arsenal [names...]|melee [names...]|gear [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|smoke|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
+        echo "usage: regenerate.sh [all|golem|skins|auras|cards [maps...]|keyart [names...]|ads|map [names...]|ground|guns|arsenal [names...]|melee [names...]|gear [names...]|vehicles [names...]|snowcat [names...]|drop [names...]|smoke|bits [names...]|icewall|dragon [names...]|camp|blast|husky [poses...]|frostmaw]" >&2
         exit 1
         ;;
 esac

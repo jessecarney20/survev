@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js-legacy";
 import type { MapDef } from "../../shared/defs/mapDefs.ts";
 import { device } from "./device.ts";
+import { SHEET as BITS } from "./objects/bitSheet.ts";
 import { SHEET as BLASTS } from "./objects/blastSheet.ts";
 import { SHEET as FROST } from "./objects/frostSheet.ts";
 import { HUSKY_SHEET as HUSKY } from "./objects/huskySheet.ts";
@@ -13,7 +14,8 @@ import { sheets, When } from "./sheets.ts";
 //
 
 /** `low`: half the size, for phones and slow computers */
-const PICTURES: Record<"blasts" | "frost" | "husky" | "ferns", { url: string; low?: string }> = {
+const PICTURES: Record<"bits" | "blasts" | "frost" | "husky" | "ferns", { url: string; low?: string }> = {
+    bits: BITS,
     blasts: BLASTS,
     frost: FROST,
     husky: HUSKY,
@@ -45,6 +47,7 @@ export function openPictures(map: MapDef) {
     bigPicture("blasts");
     bigPicture("frost");
     if (snowFx) {
+        bigPicture("bits");
         bigPicture("husky");
         bigPicture("ferns");
     }

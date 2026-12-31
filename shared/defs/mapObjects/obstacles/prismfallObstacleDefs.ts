@@ -193,6 +193,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
         sound: { bullet: "stone_bullet", punch: "stone_bullet" },
     }),
     prism_heart_spire: createCrystal({
+        hitParticle: "turquoiseChip",
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 1.9),
         map: { display: true, color: 0x6fe0d4, scale: 1.5 },
@@ -242,12 +243,15 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
         sound: { bullet: "wood_prop_bullet", punch: "wood_prop_bullet", explode: "wall_break_01" },
     }),
     prism_cutblock: createCrystal({
+        hitParticle: "iceChip",
+        explodeParticle: "iceShard",
         health: 300,
         collision: collider.createAabbExtents(v2.create(0.06, 0.25), v2.create(1.5, 1.2)),
         map: { color: 0xa5ecf5 },
         img: { sprite: "prismfall3d-cutblock-0.img", scale: 0.5 },
     }),
     prism_orrery_core: createCrystal({
+        hitParticle: "violetChip",
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 2.5),
         map: { display: true, color: 0xa660e8, scale: 1 },
@@ -268,6 +272,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
         sound: { bullet: "barrel_bullet", punch: "barrel_bullet" },
     }),
     prism_span_post: createCrystal({
+        hitParticle: "violetChip",
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 0.95),
         map: { display: false },
@@ -279,53 +284,78 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
             glow: { sprite: "prismfall-glow.img", scale: 0.7, alpha: 0.3, tint: 0xc9a2ff, pulse: 1.1 },
         },
     }),
-    prism_fence: createCrystal({
-        health: 120,
-        collision: collider.createAabbExtents(v2.create(0, 0), v2.create(3.7, 0.4)),
-        hitParticle: "woodChip",
-        explodeParticle: "woodPlank",
-        map: { display: false },
-        img: { sprite: "prismfall3d-fence-0.img", scale: 0.5 },
-        sound: { bullet: "wood_prop_bullet", punch: "wood_prop_bullet", explode: "wall_break_01" },
-    }),
-    prism_crystal_obsidian_01: createCrystal({
-        collision: collider.createCircle(v2.create(0, 0), 1.5),
-        hitParticle: "blackChip",
-        map: { color: 0x2e303b },
-        img: { sprite: "prismfall3d-crystal-obsidian-0.img", bands: bands3d("crystal-obsidian") },
-    }),
+    prism_fence: broken(
+        createCrystal({
+            health: 120,
+            collision: collider.createAabbExtents(v2.create(0, 0), v2.create(3.7, 0.4)),
+            hitParticle: "woodChip",
+            explodeParticle: "woodPlank",
+            map: { display: false },
+            img: { sprite: "prismfall3d-fence-0.img", scale: 0.5 },
+            sound: { bullet: "wood_prop_bullet", punch: "wood_prop_bullet", explode: "wall_break_01" },
+        }),
+        "rubble-fence",
+    ),
+    prism_crystal_obsidian_01: broken(
+        createCrystal({
+            collision: collider.createCircle(v2.create(0, 0), 1.5),
+            hitParticle: "obsidianChip",
+            explodeParticle: "obsidianBreak",
+            map: { color: 0x2e303b },
+            img: { sprite: "prismfall3d-crystal-obsidian-0.img", bands: bands3d("crystal-obsidian") },
+        }),
+        "rubble-crystal-obsidian",
+    ),
 
     // --- crystals around the island ---
-    prism_crystal_cyan_01: createCrystal({
-        collision: collider.createCircle(v2.create(0, 0), 1.5),
-        map: { color: 0xa5ecf5 },
-        img: { sprite: "prismfall3d-crystal-cyan-0.img", bands: bands3d("crystal-cyan") },
-    }),
-    prism_crystal_violet_01: createCrystal({
-        collision: collider.createCircle(v2.create(0, 0), 1.5),
-        map: { color: 0x8a55e6 },
-        img: { sprite: "prismfall3d-crystal-violet-0.img", bands: bands3d("crystal-violet") },
-    }),
-    prism_crystal_turquoise_01: createCrystal({
-        collision: collider.createCircle(v2.create(0, 0), 1.5),
-        map: { color: 0x6fe0d4 },
-        img: { sprite: "prismfall3d-crystal-turquoise-0.img", bands: bands3d("crystal-turquoise") },
-    }),
+    prism_crystal_cyan_01: broken(
+        createCrystal({
+            hitParticle: "cyanChip",
+            explodeParticle: "cyanBreak",
+            collision: collider.createCircle(v2.create(0, 0), 1.5),
+            map: { color: 0xa5ecf5 },
+            img: { sprite: "prismfall3d-crystal-cyan-0.img", bands: bands3d("crystal-cyan") },
+        }),
+        "rubble-crystal-cyan",
+    ),
+    prism_crystal_violet_01: broken(
+        createCrystal({
+            hitParticle: "violetChip",
+            explodeParticle: "violetBreak",
+            collision: collider.createCircle(v2.create(0, 0), 1.5),
+            map: { color: 0x8a55e6 },
+            img: { sprite: "prismfall3d-crystal-violet-0.img", bands: bands3d("crystal-violet") },
+        }),
+        "rubble-crystal-violet",
+    ),
+    prism_crystal_turquoise_01: broken(
+        createCrystal({
+            hitParticle: "turquoiseChip",
+            explodeParticle: "turquoiseBreak",
+            collision: collider.createCircle(v2.create(0, 0), 1.5),
+            map: { color: 0x6fe0d4 },
+            img: { sprite: "prismfall3d-crystal-turquoise-0.img", bands: bands3d("crystal-turquoise") },
+        }),
+        "rubble-crystal-turquoise",
+    ),
 
     // --- giant formations: the island's silhouette. Collision is the rock base only. ---
     prism_formation_cyan: createCrystal({
+        hitParticle: "cyanChip",
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 6.4),
         map: { display: true, color: 0xa5ecf5, scale: 1.2 },
         img: { sprite: "prismfall3d-formation-cyan-0.img", scale: 0.8, zIdx: 12, bands: bands3d("formation-cyan") },
     }),
     prism_formation_violet: createCrystal({
+        hitParticle: "violetChip",
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 6.4),
         map: { display: true, color: 0xa660e8, scale: 1.2 },
         img: { sprite: "prismfall3d-formation-violet-0.img", scale: 0.8, zIdx: 12, bands: bands3d("formation-violet") },
     }),
     prism_formation_turquoise: createCrystal({
+        hitParticle: "turquoiseChip",
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 6.4),
         map: { display: true, color: 0x6fe0d4, scale: 1.2 },
@@ -339,7 +369,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_formation_obsidian: createCrystal({
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 6.4),
-        hitParticle: "blackChip",
+        hitParticle: "obsidianChip",
         map: { display: true, color: 0x2e303b, scale: 1.2 },
         img: {
             sprite: "prismfall3d-formation-obsidian-0.img",
@@ -378,7 +408,10 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_crate_wood: broken(render3d(CrateDefs.crate_01x, "crate-wood", 32, 1), "rubble-crate"),
     prism_crate_strong: broken(render3d(CrateDefs.crate_02x, "crate-strong", 32, 1), "rubble-crate-strong"),
     prism_crate_ammo: broken(render3d(CrateDefs.crate_03, "crate-ammo", 32, 1), "rubble-crate-ammo"),
-    prism_crate_snowball: broken(render3d(CrateDefs.crate_03x, "crate-snowball", 32, 1), "rubble-crate-snowball"),
+    prism_crate_snowball: broken(
+        render3d(CrateDefs.crate_03x, "crate-snowball", 32, 1, { hitParticle: "iceChip", explodeParticle: "iceShard" }),
+        "rubble-crate-snowball",
+    ),
     // what is inside the presents of a supply drop (airdrop_crate_holiday_01 and _02 in crateDefs.ts)
     prism_cargo_01: broken(render3d(CrateDefs.crate_10, "supply-cargo", 32, 1), "supply-rubble"),
     prism_cargo_02: broken(render3d(CrateDefs.crate_11, "supply-cargo-gold", 32, 1), "supply-rubble-gold"),
@@ -417,7 +450,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_table_01x: broken(render3d(FurnitureDefs.table_01x, "furn-table", 32, 1), "rubble-furniture"),
     prism_toilet_01: broken(render3d(FurnitureDefs.toilet_01, "furn-toilet", 32, 1), "rubble-china"),
     prism_toilet_02: broken(render3d(FurnitureDefs.toilet_02, "furn-toilet", 32, 1), "rubble-china"),
-    prism_oven_01: render3d(FurnitureDefs.oven_01, "furn-oven", 32, 1),
+    prism_oven_01: broken(render3d(FurnitureDefs.oven_01, "furn-oven", 32, 1), "rubble-oven"),
     prism_refrigerator_01: render3d(FurnitureDefs.refrigerator_01, "furn-fridge", 32, 1),
     prism_bookshelf_01: broken(render3d(FurnitureDefs.bookshelf_01, "furn-bookshelf", 32, 1), "rubble-furniture"),
     // the loot variants share the same pieces (same size, their own loot)
@@ -432,23 +465,26 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_woodpile_03: broken(render3d(MapObstacleDefs.woodpile_03, "furn-woodpile", 32, 1), "rubble-logs"),
     // the police station and the bank (furniture.py, round 10), swapped in by the
     // map's spawnReplacements; lit from above, so they turn with the floor plan
-    prism_locker_01: render3d(FurnitureDefs.locker_01, "furn-locker", 32, 1),
-    prism_locker_02: render3d(FurnitureDefs.locker_02, "furn-locker-gold", 32, 1),
+    prism_locker_01: broken(render3d(FurnitureDefs.locker_01, "furn-locker", 32, 1), "rubble-locker"),
+    prism_locker_02: broken(render3d(FurnitureDefs.locker_02, "furn-locker-gold", 32, 1), "rubble-locker"),
     prism_toilet_03: broken(render3d(FurnitureDefs.toilet_03, "furn-toilet-steel", 32, 1), "rubble-china-steel"),
     prism_toilet_04: broken(render3d(FurnitureDefs.toilet_04, "furn-toilet-stash", 32, 1), "rubble-china-steel"),
     prism_vending_01: broken(render3d(FurnitureDefs.vending_01, "furn-vending", 32, 1), "rubble-vending"),
-    prism_control_panel_01: render3d(InteractableDefs.control_panel_01, "furn-console", 32, 1, {
-        // pressed, its red button goes dark
-        button: {
-            useImg: "prismfall3d-furn-console-used-0.img",
-            useBands: bands3d("furn-console-used"),
-        },
-    }),
+    prism_control_panel_01: broken(
+        render3d(InteractableDefs.control_panel_01, "furn-console", 32, 1, {
+            // pressed, its red button goes dark
+            button: {
+                useImg: "prismfall3d-furn-console-used-0.img",
+                useBands: bands3d("furn-console-used"),
+            },
+        }),
+        "rubble-console",
+    ),
     prism_crate_06: broken(render3d(CrateDefs.crate_06, "furn-crate-police", 32, 1), "rubble-furniture", 0.85),
     prism_fire_ext_01: broken(render3d(FurnitureDefs.fire_ext_01, "furn-extinguisher", 32, 1), "rubble-extinguisher"),
     prism_sandbags_01: render3d(MapObstacleDefs.sandbags_01, "furn-sandbags", 32, 1),
-    prism_deposit_box_01: render3d(FurnitureDefs.deposit_box_01, "furn-deposit", 32, 1),
-    prism_deposit_box_02: render3d(FurnitureDefs.deposit_box_02, "furn-deposit-gold", 32, 1),
+    prism_deposit_box_01: broken(render3d(FurnitureDefs.deposit_box_01, "furn-deposit", 32, 1), "rubble-deposit"),
+    prism_deposit_box_02: broken(render3d(FurnitureDefs.deposit_box_02, "furn-deposit-gold", 32, 1), "rubble-deposit"),
     prism_crate_05: render3d(CrateDefs.crate_05, "furn-gold-crate", 32, 1),
     // the small fruiting trees at camps keep their loot, drawn as the juniper
     prism_tree_02: render3d(MapObstacleDefs.tree_02, "shrub", 32, 1, {
@@ -463,6 +499,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     // pirate chest, each with the stock object's collision, loot and sounds
     prism_sleigh: render3d(CrateDefs.sleigh_crate_01, "sleigh", 32, 1, {
         scale: { destroy: 0.85 },
+        explodeParticle: ["redPlank", "giftBreak"],
         img: { residue: "prismfall3d-sleigh-empty-0.img" },
     }),
     // (no glow sprite: on bright snow it reads as a grey disk; the embers glow in the render)
@@ -491,7 +528,7 @@ export const PrismfallObstacleDefs: Record<string, ObstacleDef> = {
     prism_meteor: createCrystal({
         destructible: false,
         collision: collider.createCircle(v2.create(0, 0), 3.0),
-        hitParticle: "blackChip",
+        hitParticle: "obsidianChip",
         map: { display: true, color: 0x2a2233, scale: 1.2 },
         img: {
             sprite: "prismfall3d-meteor-0.img",
@@ -621,7 +658,7 @@ const circle = (r: number) => collider.createCircle(v2.create(0, 0), r);
 const glass = { bullet: "glass_bullet", punch: "glass_bullet", explode: "window_break_01" };
 
 export const NorthPoleObstacleDefs: Record<string, ObstacleDef> = {
-    np_candycane: npObject(MapObstacleDefs.candycane_01, "np-candycane", 32, circle(0.45)),
+    np_candycane: broken(npObject(MapObstacleDefs.candycane_01, "np-candycane", 32, circle(0.45)), "rubble-candycane"),
     np_snowman: broken(npObject(MapObstacleDefs.snowman_01, "np-snowman", 32, circle(1.15)), "rubble-snowman"),
     np_present_01: broken(
         npObject(
@@ -655,32 +692,35 @@ export const NorthPoleObstacleDefs: Record<string, ObstacleDef> = {
     ),
     np_ornament_01: broken(
         npObject(CrateDefs.crate_gift_02, "np-ornament-01", 32, circle(1.05), {
-            hitParticle: "glassChip",
+            hitParticle: "ornamentRedChip",
+            explodeParticle: "ornamentRedBreak",
             sound: glass,
         }),
         "rubble-ornament-red",
     ),
     np_ornament_02: broken(
         npObject(CrateDefs.crate_gift_01, "np-ornament-02", 32, circle(1.05), {
-            hitParticle: "glassChip",
+            hitParticle: "ornamentGoldChip",
+            explodeParticle: "ornamentGoldBreak",
             sound: glass,
         }),
         "rubble-ornament-gold",
     ),
     np_crate: broken(
         npObject(
-            CrateDefs.mil_crate_02,
+            CrateDefs.mil_crate_04,
             "np-crate",
             32,
             collider.createAabbExtents(v2.create(0, 0), v2.create(1.15, 1.15)),
+            { loot: [tierLoot("tier_guns", 1, 1), tierLoot("tier_throwables", 1, 2), tierLoot("tier_medical", 1, 1)] },
         ),
         "rubble-crate-ammo",
         0.8,
     ),
     np_ice: broken(
         npObject(MapObstacleDefs.stone_01, "np-ice", 32, circle(1.35), {
-            hitParticle: "glassChip",
-            explodeParticle: "glassPlank",
+            hitParticle: "iceChip",
+            explodeParticle: "iceShard",
             sound: glass,
         }),
         "rubble-ice",

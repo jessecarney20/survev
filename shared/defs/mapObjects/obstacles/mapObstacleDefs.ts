@@ -1632,6 +1632,8 @@ export const MapObstacleDefs: Record<string, ObstacleDef> = {
         },
     }),
     barrel_holiday_01: createBarrel({
+        hitParticle: "candyChip",
+        explodeParticle: "candyBreak",
         map: { color: 0xd42a35 },
         img: { sprite: "map-holiday-barrel-01.img" },
     }),
@@ -1640,7 +1642,7 @@ export const MapObstacleDefs: Record<string, ObstacleDef> = {
         collision: collider.createCircle(v2.create(0, 0), 1.7),
         health: 120,
         hitParticle: "snowball_impact",
-        explodeParticle: "snowball_impact",
+        explodeParticle: "snowmanBreak",
         loot: [autoLoot("snowball", 4), tierLoot("tier_holiday_snowman", 0, 1)],
         map: { display: true, color: 0xeef3f8, scale: 1.2 },
         img: {
@@ -1688,8 +1690,8 @@ export const MapObstacleDefs: Record<string, ObstacleDef> = {
         scale: { createMin: 0.9, createMax: 1.1, destroy: 0.6 },
         collision: collider.createCircle(v2.create(0, 0), 0.8),
         health: 80,
-        hitParticle: "barrelChip",
-        explodeParticle: "giftBreak",
+        hitParticle: "candyChip",
+        explodeParticle: "candyBreak",
         map: { display: false },
         img: {
             sprite: "map-holiday-candycane-01.img",

@@ -459,6 +459,41 @@ def ice():
     dust(14, 2.0, snow(), rng, big=0.12)
 
 
+def crystal(kind, throw=""):
+    """One of the island's crystals: the rock it stood on in lumps, low enough to walk over, a few stumps
+    still in it, and what was on top of them all around. (Another `throw` lies differently.)"""
+    import assets as A
+
+    rng = random.Random(f"crystal rubble {kind}{throw}")
+    gem, stone = A.crystal_material(kind), A.stone_material()
+    for i in range(9):
+        a, d = math.tau * i / 8 + rng.uniform(-0.3, 0.3), rng.uniform(0.75, 1.25) if i < 8 else 0
+        big = rng.uniform(0.6, 1.05) if i < 8 else 1.1
+        chunk(f"Rock_{i}", (big, big * rng.uniform(0.65, 0.9), rng.uniform(0.26, 0.42)), stone, (math.cos(a) * d, math.sin(a) * d, 0.0), rng, turn=rng.uniform(0, 3), points=9)
+
+    def broken(name, r, length, tip):
+        """a crystal that ends in a rough break at its foot"""
+        o = L.crystal(name, gem, r, length, tip, rng)
+        for v in o.data.vertices:
+            if v.co.z < 0:
+                v.co.z += rng.uniform(-0.9, 0.9) * r
+        return o
+
+    for i in range(5):
+        a, d, r = math.tau * i / 5 + rng.uniform(-0.4, 0.4), rng.uniform(0.3, 0.85), rng.uniform(0.22, 0.36)
+        o = L.crystal(f"Stump_{i}", gem, r, 0.5, 0.0, rng)
+        for v in o.data.vertices:
+            if v.co.z > 0:
+                v.co.z = rng.uniform(0.3, 0.56)
+        L.place(o, (math.cos(a) * d, math.sin(a) * d, 0.08), tilt=math.radians(rng.uniform(15, 45)), toward=a)
+    for i in range(6):
+        a, d, r = math.tau * i / 6 + rng.uniform(-0.45, 0.45), rng.uniform(1.45, 2.6), rng.uniform(0.14, 0.33)
+        L.place(broken(f"Lost_{i}", r, r * rng.uniform(1.0, 3.0), r * rng.uniform(1.1, 1.9)), (math.cos(a) * d, math.sin(a) * d, r * 0.75), tilt=math.radians(rng.uniform(80, 95)), toward=rng.uniform(0, math.tau))
+    for i in range(30):
+        a, d = rng.uniform(0, math.tau), rng.uniform(0.8, 3.0)
+        chunk(f"Sliver_{i}", (rng.uniform(0.16, 0.42), rng.uniform(0.09, 0.2), 0.12), gem if i % 4 else stone, (math.cos(a) * d, math.sin(a) * d, 0.0), rng, turn=rng.uniform(0, 3), points=7, bevel=0)
+
+
 # ------------------------------------------------------------------ out in the snow
 
 
@@ -530,6 +565,81 @@ def lamp():
         a = rng.uniform(0, math.tau)
         flake(f"Heap_{i}", rng.uniform(0.12, 0.26), (math.cos(a) * 0.45, math.sin(a) * 0.45, 0.04), white, rng)
     dust(8, 1.4, white, rng)
+
+
+def candycane():
+    """The candy cane, snapped: a stub in the snow, its crook, pieces of the stick, crumbs and the bow."""
+    rng = random.Random("candy cane rubble")
+    white, red = S.mat_paint("M_Rubble_Candy", "#fbf4f2", rough=0.2, coat=1.0), S.mat_paint("M_Rubble_CandyRed", "#d3192a", rough=0.2, coat=1.0)
+    r = 0.3
+
+    def stick(name, long, loc, turn, tilt=math.pi / 2, bend=0.0):
+        """a piece of it: the stripes run round it like a screw, both ends broken off rough"""
+        bm = bmesh.new()
+        sides, steps = 28, max(6, int(long * 22))
+        ends = [[rng.uniform(-0.09, 0.09) for _ in range(sides)] for _ in range(2)]
+        rows = []
+        for k in range(steps + 1):
+            t = k / steps
+            ring = []
+            for a in range(sides):
+                w = math.tau * a / sides
+                z = long * (t - 0.5) + (ends[0][a] * max(0, 1 - 6 * t) + ends[1][a] * max(0, 6 * t - 5))
+                p = Vector((math.cos(w) * r, math.sin(w) * r, z))
+                if bend:
+                    # wound round a circle in the x-z plane
+                    turned = z * bend
+                    p = Vector((1 / bend - (1 / bend - p.x) * math.cos(turned), p.y, (1 / bend - p.x) * math.sin(turned)))
+                ring.append(bm.verts.new(p))
+            rows.append(ring)
+        for k, (r0, r1) in enumerate(zip(rows, rows[1:])):
+            for a in range(sides):
+                f = bm.faces.new((r0[a], r0[(a + 1) % sides], r1[(a + 1) % sides], r1[a]))
+                f.material_index = 1 if (a / sides + long * k / steps * 1.05) % 0.5 < 0.24 else 0
+                f.smooth = True
+        for ring, back in ((rows[0], True), (rows[-1], False)):
+            middle = bm.verts.new(sum((v.co for v in ring), Vector()) / sides)
+            for a in range(sides):
+                f = bm.faces.new((ring[a], ring[(a + 1) % sides], middle) if not back else (ring[(a + 1) % sides], ring[a], middle))
+                f.material_index = 0
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = L.new_object(name, bm, white)
+        o.data.materials.append(red)
+        return _place(o, loc, turn, tilt)
+
+    stick("Stub", 0.42, (0.0, 0.0, 0.16), 0.4, 0.12)
+    # (the crook lies flat on its side)
+    _place(stick("Crook", 1.75, (0, 0, 0), 0.0, 0.0, bend=1.75), (1.05, 0.95, r), 0.7, 0.0, math.pi / 2)
+    stick("Stick_0", 1.35, (0.95, -0.85, r), -0.75)
+    stick("Stick_1", 0.85, (-1.15, -0.55, r), 0.5)
+    stick("Stick_2", 0.6, (-0.6, 1.1, r), 2.1)
+    for i in range(16):
+        a, d = rng.uniform(0, math.tau), rng.uniform(0.4, 1.9)
+        chunk(f"Crumb_{i}", (rng.uniform(0.1, 0.26), rng.uniform(0.08, 0.18), 0.12), red if i % 3 == 0 else white, (math.cos(a) * d, math.sin(a) * d, 0.0), rng, turn=rng.uniform(0, 3), points=8, bevel=0.01)
+    green = S.mat_paint("M_Rubble_CandyBow", "#1d7a3e", rough=0.4, coat=0.3)
+    for k in range(2):
+        a = 2.4 + k * 0.7
+        ribbon(f"Bow_{k}", [(0.1 + math.cos(a + 0.5 * j) * 0.22 * j, -1.2 + math.sin(a + 0.5 * j) * 0.2 * j, 0.05 + 0.03 * (j % 2)) for j in range(4)], 0.16, green)
+    dust(9, 1.5, snow(), rng)
+
+
+def fence():
+    """The village fence, trampled: rails and pickets across each other, their snow beside them."""
+    rng = random.Random("fence rubble")
+    wood = S.mat_paint("M_Fence_Wood", "#8a5c3a", rough=0.8)
+    white = snow()
+    for i, (x, long, turn) in enumerate(((-2.35, 2.3, 0.09), (0.15, 2.0, -0.13), (2.45, 1.9, 0.06), (-0.9, 1.7, -0.3))):
+        plank(f"Rail_{i}", long, 0.2, 0.13, wood, (x, rng.uniform(-0.28, 0.28), 0.08), turn, rng)
+    for i in range(10):
+        x = -3.3 + i * 0.733 + rng.uniform(-0.2, 0.2)
+        stands = i in (0, 5, 9)
+        if stands:
+            plank(f"Stub_{i}", 0.34, 0.34, 0.2, wood, (x, 0, 0.1), 0.0, rng, tilt=-math.pi / 2 + 0.1, torn=(False, True))
+        else:
+            plank(f"Picket_{i}", rng.uniform(0.7, 1.15), 0.32, 0.14, wood, (x, rng.uniform(-0.5, 0.5), 0.2), math.pi / 2 + rng.uniform(-0.9, 0.9), rng, tilt=rng.uniform(-0.08, 0.08), torn=(True, False))
+        flake(f"Cap_{i}", rng.uniform(0.12, 0.22), (x + rng.uniform(-0.3, 0.3), rng.uniform(-0.75, 0.75), 0.03), white, rng)
+    for i in range(14):
+        plank(f"Splinter_{i}", rng.uniform(0.18, 0.44), rng.uniform(0.05, 0.1), 0.05, wood, (rng.uniform(-3.6, 3.6), rng.uniform(-0.9, 0.9), 0.02), rng.uniform(0, 3), rng, bevel=0)
 
 
 def bench():
@@ -683,6 +793,103 @@ def couch():
         flake(f"Fluff_{i}", rng.uniform(0.06, 0.14), (math.cos(a) * d, math.sin(a) * d * 0.65, 0.04), cotton, rng)
 
 
+def dented(name, wide, deep, outside, inside, loc, rng, turn=0.0, tilt=0.0, deepness=0.17):
+    """A panel of sheet metal that has been hit: it bulges, and its edge shows the bare inside."""
+    bm = bmesh.new()
+    nx, ny = 14, 10
+    seed = rng.uniform(0, 30)
+    rows = [[bm.verts.new((wide * (a / nx - 0.5), deep * (b / ny - 0.5), deepness * noise.noise(Vector((a * 0.3, b * 0.3, seed))))) for a in range(nx + 1)] for b in range(ny + 1)]
+    for r0, r1 in zip(rows, rows[1:]):
+        for a in range(nx):
+            bm.faces.new((r0[a], r0[a + 1], r1[a + 1], r1[a]))
+    o = L.new_object(name, bm, outside, smooth=True)
+    o.data.materials.append(inside)
+    wall = o.modifiers.new("Wall", "SOLIDIFY")
+    wall.thickness, wall.material_offset_rim = 0.08, 1
+    return _place(o, loc, turn, tilt)
+
+
+def folded(name, wide, deep, outside, inside, loc, rng, turn=0.0, tilt=0.0, corners=2):
+    """A steel door or wall, bent for good: a sharp crease across it, some of its corners folded up, and the
+    rim that was turned down all round."""
+    a = rng.uniform(-0.5, 0.5) + (0 if wide > deep else math.pi / 2)
+    crease = (math.cos(a), math.sin(a), rng.uniform(-0.2, 0.2) * wide, rng.uniform(0.28, 0.5))
+    folds = []
+    for sx, sy in rng.sample([(-1, -1), (-1, 1), (1, -1), (1, 1)], corners):
+        # the line runs across that corner; what is beyond it stands up by `up`
+        n = Vector((sx * rng.uniform(0.5, 1.0), sy * rng.uniform(0.5, 1.0), 0)).normalized()
+        corner = Vector((sx * wide / 2, sy * deep / 2, 0))
+        folds.append((n, corner.dot(n) - rng.uniform(0.3, 0.5) * deep, rng.uniform(0.6, 1.25)))
+
+    def bent(x, y, down):
+        p = Vector((x, y, -down))
+        for n, d, up in folds:
+            if x * n.x + y * n.y > d:
+                p = Matrix.Rotation(-up, 4, n.cross(Vector((0, 0, 1)))) @ (p - n * d) + n * d
+        c, s, d, k = crease
+        p.z += k * abs(p.x * c + p.y * s - d)
+        return p
+
+    nx, ny = max(6, round(wide * 22)), max(6, round(deep * 22))
+    bm = bmesh.new()
+    rows = []
+    for b in range(-1, ny + 2):
+        row = []
+        for a in range(-1, nx + 2):
+            # (the outermost ring of points is the lower edge of the rim)
+            x, y = wide * (min(max(a, 0), nx) / nx - 0.5), deep * (min(max(b, 0), ny) / ny - 0.5)
+            rim = a in (-1, nx + 1) or b in (-1, ny + 1)
+            row.append(bm.verts.new(bent(x * (1.012 if rim else 1), y * (1.012 if rim else 1), 0.1 if rim else 0)))
+        rows.append(row)
+    for r0, r1 in zip(rows, rows[1:]):
+        for a in range(len(r0) - 1):
+            bm.faces.new((r0[a], r0[a + 1], r1[a + 1], r1[a]))
+    low = min(v.co.z for v in bm.verts)
+    o = L.new_object(name, bm, outside)
+    for p in o.data.polygons:
+        p.use_smooth = False
+    o.data.materials.append(inside)
+    wall = o.modifiers.new("Wall", "SOLIDIFY")
+    wall.thickness, wall.material_offset, wall.material_offset_rim = 0.035, 1, 0
+    return _place(o, (loc[0], loc[1], loc[2] - low), turn, tilt)
+
+
+def steelwork(kind):
+    """Lockers, a deposit box, an oven or a console: doors and walls bent apart, screws, and what was in it."""
+    F._indoor()
+    rng = random.Random(f"steelwork {kind}")
+    paint, dark, extra = {
+        "locker": ("#958c76", "#4a463e", "#c0392f"),
+        "deposit": ("#8b939d", "#3d434b", "#d9c9a4"),
+        "oven": ("#cfd5db", "#454b54", "#2b2f36"),
+        "console": ("#59646f", "#272d35", "#4fd07a"),
+    }[kind]
+    outside, inside = S.mat_paint(f"M_Rubble_{kind}", paint, rough=0.62), S.mat_paint(f"M_Rubble_{kind}_In", dark, rough=0.7)
+    chrome = S.mat_paint("M_Rubble_Bolt", "#79828e", rough=0.4)
+    for i, (x, y, w, d, t, tilt, z) in enumerate(((-0.75, 0.25, 1.7, 0.95, 0.35, 0.04, 0.1), (0.7, -0.3, 1.6, 0.9, -0.5, -0.12, 0.22), (0.35, 0.95, 1.25, 0.7, 0.85, 0.0, 0.06), (-0.55, -0.95, 1.1, 0.6, 1.25, 0.09, 0.08), (1.35, 0.75, 0.8, 0.55, -1.1, 0.0, 0.05))):
+        panel = folded(f"Panel_{i}", w, d, outside if i != 3 else inside, inside, (x, y, z - 0.05), rng, t, tilt)
+        if kind == "locker" and i < 3:
+            # the slits in a door, following its folds
+            for j in range(3):
+                at = (0.3 + 0.15 * j) * w / 1.7
+                line = [v.co for v in panel.data.vertices if abs(v.co.x - at) < 0.045 and abs(v.co.y) < 0.26]
+                strip = [Vector((at, y, max(c.z for c in line if abs(c.y - y) < 0.05) + 0.012)) for y in (-0.2, -0.1, 0.0, 0.1, 0.2)]
+                slit = ribbon(f"Slit_{i}{j}", strip, 0.07, inside, steps=3)
+                slit.matrix_world = panel.matrix_world.copy()
+    rest = S.mat_paint(f"M_Rubble_{kind}_Rest", extra, rough=0.6)
+    for i in range(5):
+        a, d = rng.uniform(0, math.tau), rng.uniform(1.4, 1.95)
+        at = (math.cos(a) * d, math.sin(a) * d, 0.03)
+        if kind in ("locker", "deposit"):
+            white = S.mat_paint("M_Rubble_Sheet", "#eef1f4", rough=0.8)
+            paper(f"Sheet_{i}", rng.uniform(0.3, 0.5), rng.uniform(0.25, 0.4), white if i % 2 else rest, white, at, rng, turn=rng.uniform(0, 3))
+        else:
+            chunk(f"Bit_{i}", (rng.uniform(0.2, 0.42), rng.uniform(0.14, 0.26), 0.12), rest if i % 2 else inside, at, rng, turn=rng.uniform(0, 3), points=8)
+    for i in range(12):
+        a, d = rng.uniform(0, math.tau), rng.uniform(0.5, 1.95)
+        _place(F._cyl(f"Bolt_{i}", 0.055, 0.05, (0, 0, 0), chrome, verts=6, smooth=False), (math.cos(a) * d, math.sin(a) * d, 0.03 if d > 1.2 else 0.3), rng.uniform(0, 3))
+
+
 def machine():
     """The vending machine: dented panels, the glass, and the cans that were in it."""
     F._indoor()
@@ -690,18 +897,7 @@ def machine():
     body, dark = S.mat_paint("M_Rubble_Vending", "#5b63d8", rough=0.4, coat=0.3), S.mat_paint("M_Rubble_VendingIn", "#23264a", rough=0.6)
     glass = S.mat_paint("M_Rubble_Window", "#bfe6f5", rough=0.08, coat=1.0)
     for i, (x, y, w, d, t, tilt, z) in enumerate(((-0.55, 0.3, 2.0, 1.35, 0.25, 0.05, 0.1), (0.85, -0.35, 1.5, 1.1, -0.4, -0.14, 0.24), (0.55, 1.15, 1.2, 0.6, 0.9, 0.0, 0.05), (-1.25, -0.95, 0.9, 0.6, 1.3, 0.08, 0.08))):
-        bm = bmesh.new()
-        nx, ny = 14, 10
-        seed = rng.uniform(0, 30)
-        rows = [[bm.verts.new((w * (a / nx - 0.5), d * (b / ny - 0.5), 0.17 * noise.noise(Vector((a * 0.3, b * 0.3, seed))))) for a in range(nx + 1)] for b in range(ny + 1)]
-        for r0, r1 in zip(rows, rows[1:]):
-            for a in range(nx):
-                bm.faces.new((r0[a], r0[a + 1], r1[a + 1], r1[a]))
-        o = L.new_object(f"Panel_{i}", bm, body if i != 3 else dark, smooth=True)
-        o.data.materials.append(dark)
-        wall = o.modifiers.new("Wall", "SOLIDIFY")
-        wall.thickness, wall.material_offset_rim = 0.08, 1
-        _place(o, (x, y, z + 0.1), t, tilt)
+        dented(f"Panel_{i}", w, d, body if i != 3 else dark, dark, (x, y, z + 0.1), rng, t, tilt)
     for i in range(12):
         a, d = rng.uniform(0, math.tau), rng.uniform(0.3, 1.7)
         chunk(f"Glass_{i}", (rng.uniform(0.1, 0.3), rng.uniform(0.08, 0.18), 0.04), glass, (math.cos(a) * d, math.sin(a) * d, 0.03 if d > 1 else 0.32), rng, turn=rng.uniform(0, 3), points=7, bevel=0)
@@ -782,7 +978,13 @@ RUBBLE_ASSETS = {
     "rubble-ornament-red": (lambda: ornament("#c81f34"), 6, [0, 99], 32),
     "rubble-ornament-gold": (lambda: ornament("#e2a62c"), 6, [0, 99], 32),
     "rubble-ice": (ice, 6, [0, 99], 32),
+    "rubble-crystal-cyan": (lambda: crystal("cyan"), 9, [0, 99], 32),
+    "rubble-crystal-violet": (lambda: crystal("violet", "b"), 9, [0, 99], 32),
+    "rubble-crystal-turquoise": (lambda: crystal("turquoise"), 9, [0, 99], 32),
+    "rubble-crystal-obsidian": (lambda: crystal("obsidian"), 9, [0, 99], 32),
     "rubble-snowman": (snowman, 6, [0, 99], 32),
+    "rubble-candycane": (candycane, 6, [0, 99], 32),
+    "rubble-fence": (fence, 9, [0, 99], 32),
     "rubble-lamp": (lamp, 9, [0, 99], 32),
     "rubble-bench": (bench, 6, [0, 99], 32),
     "rubble-chest": (chest, 8, [0, 99], 32),
@@ -793,6 +995,10 @@ RUBBLE_ASSETS = {
     "rubble-logs": (logs, 6, [0, 99], 32),
     "rubble-couch": (couch, 7, [0, 99], 32),
     "rubble-vending": (machine, 6, [0, 99], 32),
+    "rubble-locker": (lambda: steelwork("locker"), 6, [0, 99], 32),
+    "rubble-deposit": (lambda: steelwork("deposit"), 6, [0, 99], 32),
+    "rubble-oven": (lambda: steelwork("oven"), 6, [0, 99], 32),
+    "rubble-console": (lambda: steelwork("console"), 6, [0, 99], 32),
     "rubble-extinguisher": (extinguisher, 5, [0, 99], 32),
     "rubble-tree-indoor": (tree_indoor, 6, [0, 99], 32),
     "supply-rubble": (cargo, 9, [0, 99], 32),

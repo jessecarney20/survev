@@ -528,6 +528,7 @@ export class Obstacle implements AbstractObject {
                         center,
                         vel,
                     );
+                    particleBarn.addRest(def.button.useParticle, this.layer, center, extent);
                 }
                 const sound = this.button.onOff
                     ? def.button?.sound.on
@@ -632,8 +633,10 @@ export class Obstacle implements AbstractObject {
                     const particle = Array.isArray(this.explodeParticle)
                         ? util.randomItem(this.explodeParticle)
                         : this.explodeParticle;
-                    particleBarn.addParticle(particle, this.layer, center, vel);
+                    particleBarn.addParticle(particle, this.layer, particleBarn.startOf(center, extent, vel), vel);
                 }
+                const main = Array.isArray(this.explodeParticle) ? this.explodeParticle[0] : this.explodeParticle;
+                particleBarn.addRest(main, this.layer, center, extent);
                 audioManager.playSound(def.sound.explode!, {
                     channel: "sfx",
                     soundPos: center,

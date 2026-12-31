@@ -1,8 +1,11 @@
 {
   "$schema": "https://www.schemastore.org/tsconfig.json",
   "extends": "../tsconfig.base.json",
-  "include": ["./src/", "../shared/", "../client/global.d.ts"],
+  "include": ["./src/", "../shared/", "../client/global.d.ts", "../client/src/vite-env.d.ts"],
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "@/sdk.ts": ["../client/src/sdk/sdk-manager.ts"]
+    }
   }
 }
