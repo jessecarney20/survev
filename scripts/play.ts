@@ -114,8 +114,13 @@ function toolScript(workspace: string, pkg: string, bin: string): string {
     return path.join(path.dirname(pkgJson), rel);
 }
 
-// hides a harmless notice vite prints about how it loads its config
-const toolEnv = { ...process.env, VITE_CONFIG_NATIVE_IGNORE_WARNING: "true" };
+const toolEnv = {
+    ...process.env,
+    // hides a harmless notice vite prints about how it loads its config
+    VITE_CONFIG_NATIVE_IGNORE_WARNING: "true",
+    // the owner sits here: signed in as admin on this computer, they get the admin menu without its key
+    SURVEV_OWN_COMPUTER: "1",
+};
 
 function runStep(args: string[], cwd: string): Promise<boolean> {
     return new Promise((resolve) => {

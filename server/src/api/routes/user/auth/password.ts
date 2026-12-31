@@ -82,9 +82,16 @@ async function enter(c: Context, userId: string) {
 const guesses = new Guesses();
 const ipOf = (c: Context) => getHonoIp(c, Config.apiServer.proxyIPHeader) ?? "";
 
+const localAuthId = (username: string) => `local:${username.toLowerCase()}`;
+
+/** is it one of the accounts in the config that own everything? */
+export function isOwnersAccount(authId: string) {
+    return !!Config.localAccounts?.some((it) => it.unlockAll && localAuthId(it.username) === authId);
+}
+
 /** the configured accounts: the first time one signs in it is made */
 async function enterLocalAccount(c: Context, account: NonNullable<typeof Config.localAccounts>[number]) {
-    const authId = `local:${account.username.toLowerCase()}`;
+    const authId = localAuthId(account.username);
     let user = await db.query.usersTable.findFirst({
         where: eq(usersTable.authId, authId),
         columns: { id: true },

@@ -185,10 +185,12 @@ There are four ways in:
 You see these buttons if you are signed in as `admin`, if this browser knows the owner key,
 or if you sit at the computer that the game runs on. Nobody else does.
 
-`pnpm play` makes the owner key and prints it when the game starts. It is saved in
-`survev-config.hjson` as `secrets.SURVEV_OWNER_KEY`; keep it private. The menu asks for it
-once, and your browser remembers it. Whoever does not have it can press F8, but the server
-does nothing for them, and after a few wrong tries they have to wait.
+Signed in as `admin` at the computer that the game runs on, the menu opens right away. Anywhere
+else, also through a link you shared, it asks for the owner key once, and your browser
+remembers it. `pnpm play` makes the key and prints it when the game starts. It is saved in
+`survev-config.hjson` as `secrets.SURVEV_OWNER_KEY`; keep it private. Whoever does not have it
+can press F8, but the server does nothing for them, and after a few wrong tries they have to
+wait.
 
 What is in it:
 

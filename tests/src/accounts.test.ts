@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import npath from "node:path";
-import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { Config } from "../../server/src/config.ts";
 import { passwordProblem, settingsSchema, SYNCED_KEYS } from "../../shared/types/account.ts";
@@ -46,13 +46,14 @@ class Browser {
     cookies = new Map<string, string>();
     address = `10.0.0.${ip++}`;
 
-    async post(path: string, body: object = {}) {
+    async post(path: string, body: object = {}, headers: Record<string, string> = {}) {
         const [part, ...rest] = path.split("/");
         const res = await routers[part].request(`/${rest.join("/")}`, {
             method: "POST",
             headers: {
                 "content-type": "application/json",
                 cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "),
+                ...headers,
             },
             body: JSON.stringify(body),
         }, { incoming: { socket: { remoteAddress: this.address } } });
@@ -209,6 +210,56 @@ describe("signing in", () => {
         const profile = await b.post("user/profile");
         expect(profile.profile).toMatchObject({ username: "Boss", hasPassword: false });
         expect(profile.items.length).toBeGreaterThan(100);
+    });
+
+    describe("the owner at home gets the admin menu without its key:", () => {
+        const HOME = { origin: "http://127.0.0.1:3000" };
+
+        beforeEach(() => {
+            vi.stubEnv("SURVEV_OWN_COMPUTER", "1");
+            Config.secrets.SURVEV_OWNER_KEY = "the owner's own key";
+        });
+        afterEach(() => {
+            vi.unstubAllEnvs();
+            Config.vite.host = "127.0.0.1";
+        });
+
+        /** signs in there and says which key comes with the account */
+        async function key(address: string, headers: Record<string, string>, name = "Boss", password = "the-boss-1") {
+            const b = new Browser();
+            b.address = address;
+            const { success } = await b.signIn(name, password);
+            expect(success).toBe(true);
+            return (await b.post("user/profile", {}, headers)).ownerKey;
+        }
+
+        test("at the computer the game runs on", async () => {
+            expect(await key("127.0.0.1", HOME)).toBe("the owner's own key");
+            expect(await key("::ffff:127.0.0.1", { origin: "http://localhost:3000" })).toBe("the owner's own key");
+            expect(await key("::1", { origin: "http://[::1]:3000" })).toBe("the owner's own key");
+        });
+
+        test("nobody else there", async () => {
+            await new Browser().signUp("Not the boss", "some-password-5");
+            expect(await key("127.0.0.1", HOME, "Not the boss", "some-password-5")).toBeUndefined();
+        });
+
+        test("not from anywhere else, and not through a link that was shared", async () => {
+            expect(await key("192.168.0.20", HOME)).toBeUndefined();
+            expect(await key("127.0.0.1", { origin: "https://some-words.trycloudflare.com" })).toBeUndefined();
+            for (const header of ["cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded"]) {
+                expect(await key("127.0.0.1", { ...HOME, [header]: "203.0.113.5" }), header).toBeUndefined();
+            }
+            expect(await key("127.0.0.1", {})).toBeUndefined();
+        });
+
+        test("not when the whole network can open the page, and not on a real host", async () => {
+            Config.vite.host = "0.0.0.0";
+            expect(await key("127.0.0.1", HOME)).toBeUndefined();
+            Config.vite.host = "127.0.0.1";
+            vi.stubEnv("SURVEV_OWN_COMPUTER", "");
+            expect(await key("127.0.0.1", HOME)).toBeUndefined();
+        });
     });
 
     test("leaving", async () => {

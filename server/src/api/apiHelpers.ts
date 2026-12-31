@@ -16,6 +16,24 @@ export function getHonoIp(c: Context, proxyHeader?: string): string | undefined 
     return ip;
 }
 
+const THIS_COMPUTER = /^(?:localhost|127(?:\.\d{1,3}){3}|\[?::1\]?)$/;
+/** what a shared link or a web server in between adds: where somebody really comes from */
+const PASSED_ON = ["cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded"];
+
+/**
+ * Do they sit at the very computer that the game runs on, with the page open there? Only `pnpm play` runs it on
+ * somebody's own computer, and says so (SURVEV_OWN_COMPUTER).
+ */
+export function atThisComputer(c: Context): boolean {
+    const origin = c.req.header("origin") ?? "";
+    return !!process.env.SURVEV_OWN_COMPUTER
+        // (open to the whole network? Then everybody in it comes through the page's server on this computer)
+        && THIS_COMPUTER.test(Config.vite.host)
+        && THIS_COMPUTER.test(getHonoIp(c) ?? "")
+        && !PASSED_ON.some((name) => c.req.header(name))
+        && URL.canParse(origin) && THIS_COMPUTER.test(new URL(origin).hostname);
+}
+
 export async function verifyTurnsStile(token: string, ip: string): Promise<boolean> {
     const url = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
     const result = await fetch(url, {

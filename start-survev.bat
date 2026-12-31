@@ -94,7 +94,7 @@ echo.
 echo   !LINK!
 echo ============================================================
 echo.
-echo Admin menu: press F8 (or tap Owner on a phone), key: admin123
+echo Admin menu: press the crown on the start screen, or F8. Its key: admin123
 echo Keep both new windows open while you play.
 echo To stop: close the "Survev game" and "Survev link" windows.
 echo The link changes every time you run this.
@@ -110,7 +110,7 @@ echo     https://something.trycloudflare.com
 echo shows up there, that is your link to send to friends.
 echo If it never shows up, copy what that window says to Claude.
 echo.
-echo Admin menu: press F8 (or tap Owner on a phone), key: admin123
+echo Admin menu: press the crown on the start screen, or F8. Its key: admin123
 pause
 exit /b 0
 

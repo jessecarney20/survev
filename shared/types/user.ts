@@ -25,7 +25,7 @@ export type ProfileResponse =
         wallet: Wallet;
         /** how many of their offers in the market found a buyer since they last looked */
         sold: number;
-        /** (without a server, for the owner's account: it opens the owner menu of their own match) */
+        /** for the owner's account, without a server or at the computer the game runs on: it opens the admin menu */
         ownerKey?: string;
     };
 

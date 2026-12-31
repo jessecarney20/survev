@@ -328,21 +328,26 @@ class OwnerMenu {
     }
 
     private keyHtml() {
-        // (without a server everybody has an admin account of their own, in their own browser)
+        const where = "You find it in the window that starts the game, and in survev-config.hjson.";
+        // without a server everybody has an admin account of their own, in their own browser.
+        // And at the computer the game runs on, the key comes with the admin's account
+        const signIn = !this.playing && !this.ownerAccount && (offline || this.ownPage);
         const how = offline
             ? "It opens by itself once you are signed in with the admin account: the name is <b>admin</b>, the password <b>admin123</b>."
-            : "Type the owner key once, and this browser remembers it. You find it in the window that starts the game, and in survev-config.hjson.";
+            : signIn
+            ? "At this computer it opens by itself once you are signed in as <b>admin</b>."
+            : `Type the owner key once, and this browser remembers it. ${where}`;
         return `<div class="win-body">
             <p class="om-note">${how}</p>
             ${
-            offline && !this.playing
+            signIn
                 ? `<button type="button" id="om-signin" class="market-button main">Sign in</button>
-                    <p class="om-note">Or type the owner key:</p>`
+                    <p class="om-note">Or type the owner key${offline ? ":" : `. ${where}`}</p>`
                 : ""
         }
             <form id="om-unlock" class="om-find">
                 <input type="password" id="om-key" class="market-search" placeholder="Owner key" autocomplete="off">
-                <button id="om-save" class="market-button${offline ? "" : " main"}">Unlock</button>
+                <button id="om-save" class="market-button${signIn ? "" : " main"}">Unlock</button>
             </form>
             <p class="om-wrong" role="alert">${this.wrong}</p>
         </div>`;

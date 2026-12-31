@@ -21,8 +21,10 @@ import {
 } from "../../../../../shared/types/economy.ts";
 import { type ProfileResponse, type UsernameResponse } from "../../../../../shared/types/user.ts";
 import loadout, { ItemStatus } from "../../../../../shared/utils/loadout.ts";
+import { Config } from "../../../config.ts";
 import { validateUserName } from "../../../utils/badWords.ts";
 import { HTTPRateLimit } from "../../../utils/rateLimit.ts";
+import { atThisComputer } from "../../apiHelpers.ts";
 import { server } from "../../apiServer.ts";
 import {
     authMiddleware,
@@ -50,6 +52,7 @@ import {
     logoutUser,
     sanitizeSlug,
 } from "./auth/authUtils.ts";
+import { isOwnersAccount } from "./auth/password.ts";
 import { MarketRouter } from "./MarketRouter.ts";
 import { PassRouter } from "./PassRouter.ts";
 
@@ -110,6 +113,9 @@ export const UserRouter = new Hono<Context>()
                 ),
             );
 
+        // the owner at home needs no key for the admin menu
+        const ownerKey = isOwnersAccount(user.authId) && atThisComputer(c) && Config.secrets.SURVEV_OWNER_KEY;
+
         return c.json<ProfileResponse>(
             {
                 success: true,
@@ -125,6 +131,7 @@ export const UserRouter = new Hono<Context>()
                 items: items,
                 wallet: await getWallet(user.id),
                 sold: await countFreshSales(user.id),
+                ...ownerKey && { ownerKey },
             },
             200,
         );
