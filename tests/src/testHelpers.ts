@@ -19,7 +19,7 @@ interface GameTestHelpers<R = unknown> {
     toBeValidMapObjOrNone: (type?: MapObjectDef["type"][]) => R;
     toBeValidGameObj: (type?: GameObjectDef["type"][]) => R;
     toBeValidLoot: (type?: GameObjectDef["type"][]) => R;
-    toBeValidLootTier: () => R;
+    toBeValidLootTier: (table?: object) => R;
 
     toBeSamePlayer: (expected: Player) => R;
 }
@@ -237,7 +237,8 @@ export const predicates: {
         return { pass: true, message: () => "" };
     },
 
-    toBeValidLootTier: (received) => {
+    // (on a map with loot of its own: in that one)
+    toBeValidLootTier: (received, table: object = Main.lootTable) => {
         if (typeof received !== "string") {
             return {
                 message: () => `Expected '${received}' to be a string`,
@@ -245,7 +246,7 @@ export const predicates: {
             };
         }
 
-        if (!(received in Main.lootTable)) {
+        if (!(received in table)) {
             return {
                 message: () => `Expected '${received}' to be a valid loot table`,
                 pass: false,

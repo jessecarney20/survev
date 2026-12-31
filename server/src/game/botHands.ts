@@ -25,6 +25,8 @@ const TAP = 0.14;
 const INNER = 2;
 /** a bot looks at whoever it follows this often: 30 pictures a second are enough */
 const FRAME = 0.033;
+/** up to here the hand is off by the same angle, beyond it more and more by the same distance */
+const FAR = 16;
 
 export class BotHands {
     /** on a phone: thumbs on two sticks */
@@ -155,8 +157,10 @@ export class BotHands {
         this.spray = firing ? Math.min(1.5, this.spray + dt) : Math.max(0, this.spray - dt * 2);
         const spread = math.lerp(skill ** 0.6, 0.27, 0.03) + this.spray * math.lerp(skill, 0.06, 0.02);
 
+        // (on a screen an inch is an inch: further out it is less of an angle)
+        const far = Math.min(dist, FAR + (dist - FAR) * 0.45);
         const to = v2.sub(at, p.pos);
-        this.want = v2.add(to, v2.mul(v2.perp(to), this.slip * spread));
+        this.want = v2.add(to, v2.mul(v2.perp(v2.normalizeSafe(to)), this.slip * spread * far));
         this.move(dt, quick);
     }
 

@@ -20,8 +20,10 @@ const RINGS = [2.4, 4.6];
 const AROUND = 10;
 /** something to hide behind is worth a few steps */
 const NOOKS = 7;
-/** loading or pumping a gun for longer than this: out of sight, or the other gun */
+/** loading or pumping a gun for longer than this: out of sight */
 const SLOW = 0.45;
+/** this close, with nothing that shoots: a knife is faster than loading */
+const BLADE = 4.2;
 
 /** how far something that blows up when it breaks really hurts (none more than 11 units) */
 export function blastReach(explosion: string) {
@@ -42,8 +44,15 @@ export class BotFight {
     private shiftWay = v2.create(0, 0);
     /** since when it can't hit them */
     private blocked = 0;
-    /** seconds since it last changed guns */
+    /** seconds since it last changed guns, and since this fight began */
     private inHand = 9;
+    private lasted = 0;
+    /** how long after a shot the hand gets to the other gun: a new one every time */
+    private lag = 0.2;
+    /** the gun in their hands, and what was in it when it got there: did they shoot with it yet? */
+    private taken = { slot: -1, ammo: 0 };
+    /** how much longer the knife stays out */
+    private bladeTicker = 0;
     /** a barrel next to them, and the ones it did not think of */
     private bomb: Obstacle | null = null;
     private bombTicker = 0;
@@ -54,6 +63,7 @@ export class BotFight {
     /** somebody new: think again */
     begin() {
         this.spot = null;
+        this.lasted = 0;
         this.ducking = false;
         this.rhythm = util.random(0.6, 1.8);
         this.blocked = 0;
@@ -69,11 +79,62 @@ export class BotFight {
         const p = bot.player;
         const guns = bot.guns();
         this.inHand += dt;
-        const best = bot.chooseGun(dist, guns);
+        this.lasted += dt;
+        // (an empty one is no choice as long as the other one shoots)
+        const loaded = guns.filter((g) => p.weapons[g.slot].ammo > 0);
+        const best = bot.chooseGun(dist, loaded.length ? loaded : guns);
         const held = guns.find((g) => g.slot === p.curWeapIdx);
+        const inIt = held ? p.weapons[held.slot].ammo : 0;
+        if (this.taken.slot !== p.curWeapIdx || inIt > this.taken.ammo) {
+            this.taken = { slot: p.curWeapIdx, ammo: inIt };
+        }
+        if (this.blade(dt, dist, guns, held)) return null;
         const pick = this.pick(dist, guns, best, held);
-        if (pick && pick !== held) this.inHand = 0;
+        if (pick && pick !== held) {
+            this.inHand = 0;
+            this.lag = math.lerp(bot.skill, 0.45, 0.04) * util.random(0.6, 1.5);
+        }
         return pick;
+    }
+
+    /** right in front of them, and nothing in their hands that shoots: the knife, or the fists */
+    private blade(dt: number, dist: number, guns: GunInfo[], held?: GunInfo): boolean {
+        const { bot } = this;
+        const p = bot.player;
+        this.bladeTicker -= dt;
+        // (not at a Snowcat)
+        if (!guns.length || !bot.manner.blades || bot.target?.shielded || dist > BLADE + 1.3) {
+            this.bladeTicker = 0;
+            return false;
+        }
+        if (this.bladeTicker > 0) return true;
+        const ready = guns.map((g) =>
+            p.weapons[g.slot].ammo <= 0 ? 9 : g === held ? p.weapons[g.slot].cooldown : this.readyIn(g, held)
+        );
+        if (dist > BLADE || Math.min(...ready) < 0.7) return false;
+        this.bladeTicker = util.random(0.8, 1.5);
+        return true;
+    }
+
+    /** seconds until `next` could shoot, if they changed to it right now (weaponManager.ts) */
+    private readyIn(next: GunInfo, held?: GunInfo): number {
+        const p = this.bot.player;
+        const gun = (g: GunInfo) => GameObjectDefs.typeToDef(p.weapons[g.slot].type, "gun");
+        const { switchDelay, deployGroup } = gun(next);
+        // (two pump guns: no tricks with those)
+        const stiff = !!held && deployGroup !== undefined && gun(held).deployGroup === deployGroup
+            && p.weapons[held.slot].cooldown > 0;
+        return p.freeSwitchTimer < 0 && !stiff ? GameConfig.player.baseSwitchDelay : switchDelay;
+    }
+
+    /**
+     * In a moment changing guns goes a lot faster than right now. (Not much faster: then now is
+     * better. The game lets them change fast once a second, and that is best kept for the shot
+     * after the next one: two shots at once, a breath, and two again.)
+     */
+    private tooSoon(next: GunInfo, held: GunInfo): boolean {
+        const soon = Math.max(0, this.bot.player.freeSwitchTimer) + GameConfig.player.baseSwitchDelay;
+        return this.readyIn(next, held) > soon + 0.3;
     }
 
     private pick(dist: number, guns: GunInfo[], best: GunInfo | null, held?: GunInfo): GunInfo | null {
@@ -81,19 +142,32 @@ export class BotFight {
         const p = bot.player;
         if (!held || !best) return best;
         const mine = p.weapons[held.slot];
+        const loading = p.actionType === GameConfig.Action.Reload;
         const other = guns.find((g) => g !== held);
-        const spare = other && p.weapons[other.slot].ammo > 0 && dist < Math.min(24, other.reach) ? other : null;
+        const spare = other && p.weapons[other.slot].ammo > 0
+                && dist < Math.min(other.longRange ? 60 : 24, other.reach)
+            ? other
+            : null;
         if (spare && bot.manner.swaps) {
             // empty, and they are right here: the other gun is out faster than this one is loaded
-            if (mine.ammo === 0 || p.actionType === GameConfig.Action.Reload) return spare;
-            // while this one is being pumped, the other one can shoot
-            if (mine.cooldown > SLOW && this.inHand > 0.3 && !(spare.close && dist > 13)) return spare;
+            if (mine.ammo === 0 || loading) return spare;
+            // a shot, and while this one is being pumped another one with the other gun
+            const { fireDelay } = GameObjectDefs.typeToDef(mine.type, "gun");
+            const shot = mine.ammo < this.taken.ammo && fireDelay - mine.cooldown > this.lag;
+            const quicker = shot && mine.cooldown > this.readyIn(spare, held) + 0.1;
+            if (quicker && !(spare.close && dist > 13) && !this.tooSoon(spare, held)) return spare;
+            // the sniper is out and loaded: one shot with that first, and then the other gun
+            const fresh = mine.ammo > 0 && mine.ammo >= this.taken.ammo && mine.cooldown < 0.5;
+            const soon = Math.min(this.inHand, this.lasted) < 3;
+            if (held.longRange && fresh && soon && dist > 9 && dist < held.reach) return held;
         }
-        // nobody changes guns all the time
-        if (best !== held && mine.ammo > 0 && dist < held.reach && this.inHand < 1.2) return held;
         // (loading this one: get it done)
-        if (p.actionType === GameConfig.Action.Reload && dist > 7) return held;
-        return best;
+        if (loading && dist > 7) return held;
+        if (best === held || mine.ammo <= 0 || dist > held.reach) return best;
+        // nobody changes guns all the time, or to an empty one, or to one just like it
+        const alike = best.close === held.close && best.longRange === held.longRange && best.power < held.power * 1.5;
+        const settled = this.inHand > math.lerp(bot.skill, 1.5, 0.7);
+        return !settled || alike || p.weapons[best.slot].ammo <= 0 || this.tooSoon(best, held) ? held : best;
     }
 
     /** something right next to them that blows up: a shot at that is worth ten at them */

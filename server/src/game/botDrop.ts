@@ -16,6 +16,9 @@ const REACH = 100;
 const CROWD = 2;
 /** a squad comes down this far apart */
 const SPREAD = 9;
+/** above this temper they jump where the others go, below that one where nobody does */
+const BOLD = 0.7;
+const SHY = 0.3;
 
 export class BotDrop {
     /** where to come down */
@@ -54,7 +57,10 @@ export class BotDrop {
         const others = game.botBarn.bots.filter((b) => b.drop && b.player.teamId !== this.bot.player.teamId);
         const taken = others.map((b) => b.drop!.target);
         const loots = game.lootBarn.loots.filter((l) => l.layer === 0);
+        const around = (at: Vec2, rad: number) => taken.filter((t) => v2.distance(t, at) < rad).length;
+        const { temper } = this.bot;
         let pick: Vec2 | undefined;
+        let best = -Infinity;
         for (let i = 0; i < 24; i++) {
             // mostly to where the loot is, and it lies thickest in the towns
             const place = loots.length && Math.random() < 0.85
@@ -65,8 +71,19 @@ export class BotDrop {
                 );
             const { along, off } = sleigh.passes(place);
             if (off > REACH || along < sleigh.jumpFrom || along > sleigh.jumpUntil + 45) continue;
-            pick = place;
-            if (taken.filter((t) => v2.distance(t, place) < 16).length < CROWD) break;
+            // the bold ones want company (next door, not in the same room), the careful ones none
+            const crowd = Math.max(0, around(place, 16) + 1 - CROWD);
+            const score = temper > BOLD
+                ? Math.min(around(place, 45), 5) - crowd * 3 - around(place, 7) * 2
+                : temper < SHY
+                ? -around(place, 60) - crowd * 3
+                : -crowd;
+            if (score > best) {
+                best = score;
+                pick = place;
+            }
+            // (everybody else takes the first place that is not full)
+            if (temper <= BOLD && temper >= SHY && !crowd) break;
         }
         return pick ?? v2.copy(map.center);
     }

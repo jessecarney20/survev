@@ -2,6 +2,7 @@ import { util } from "../../utils/util.ts";
 import type { MapDef } from "../mapDefs.ts";
 import type { PartialMapDef } from "./baseDefs.ts";
 import { Snow } from "./snowDefs.ts";
+import { WinterLoot } from "./winterLoot.ts";
 
 //
 // Holiday map: a snowy night with decorated pines, gift box crates,
@@ -52,6 +53,8 @@ const mapDef: PartialMapDef = {
         },
     },
     lootTable: {
+        // (Prismfall and the North Pole build on this map: they have the same)
+        ...WinterLoot,
         tier_airdrop_outfits: [
             { name: "", count: 1, weight: 3 },
             { name: "outfitElf", count: 1, weight: 1 },

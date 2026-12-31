@@ -3,6 +3,7 @@ import { GameConfig } from "../../../shared/gameConfig.ts";
 import { util } from "../../../shared/utils/util.ts";
 import { v2 } from "../../../shared/utils/v2.ts";
 import type { AiBot } from "./botBarn.ts";
+import type { Kit } from "./botLooks.ts";
 import type { Loot } from "./objects/loot.ts";
 
 //
@@ -50,11 +51,25 @@ export function gunValue(type: string): GunValue {
     return value;
 }
 
-/** how good two guns are together: one of each is better than two of a kind */
-function pairValue(a: GunValue | null, b: GunValue | null): number {
-    if (!a || !b) return (a ?? b)?.power ?? 0;
-    const twins = a.kind === b.kind && a.kind !== "other";
-    return a.power + b.power - (twins ? Math.min(a.power, b.power) * 0.5 : 0);
+/** what a melee weapon does to somebody in a second; a long reach is worth something too */
+function blow(type: string): number {
+    const { damage, attack } = GameObjectDefs.typeToDef(type, "melee");
+    return (damage * attack.damageTimes.length) / attack.cooldownTime * (1 + attack.rad * 0.25);
+}
+
+/** what a gun is worth to somebody who likes to play that way */
+const TASTE: Record<Kit, Record<Kind, number>> = {
+    any: { shotgun: 1, sniper: 1, other: 1 },
+    rush: { shotgun: 1.25, sniper: 0.6, other: 1.1 },
+    hunt: { shotgun: 1.1, sniper: 1.5, other: 0.85 },
+    snipe: { shotgun: 0.8, sniper: 2, other: 0.85 },
+};
+
+/** how good two guns are together: one of each is better than two of a kind, unless that is the plan */
+export function pairValue(a: GunValue | null, b: GunValue | null, kit: Kit = "any"): number {
+    const [first, second] = [a, b].map((gun) => gun ? gun.power * TASTE[kit][gun.kind] : 0);
+    const twins = a?.kind === b?.kind && a?.kind !== "other" && !(kit === "snipe" && a?.kind === "sniper");
+    return first + second - (twins ? Math.min(first, second) * 0.5 : 0);
 }
 
 export class BotLoot {
@@ -99,8 +114,9 @@ export class BotLoot {
         const value = gunValue(loot.type);
         const its = loaded ? value : { ...value, power: value.power * EMPTY };
         const [a, b] = GUN_SLOTS.map((s) => this.held(s));
-        const now = pairValue(a, b);
-        const [first, second] = [pairValue(its, b), pairValue(a, its)];
+        const { kit } = this.bot.manner;
+        const now = pairValue(a, b, kit);
+        const [first, second] = [pairValue(its, b, kit), pairValue(a, its, kit)];
         const best = Math.max(first, second);
         // a clear step up, or it isn't worth the time
         if (best < now * 1.1 || best < now + 10) return null;
@@ -150,7 +166,8 @@ export class BotLoot {
             case "scope":
                 return this.spaceFor(type) > 0 && def.level > this.scopeLevel() ? 0.6 : 0;
             case "melee":
-                return p.weapons[GameConfig.WeaponSlot.Melee].type === "fists" ? 0.7 : 0;
+                // (not for the looks: only something that hits harder than what they have)
+                return blow(type) > blow(p.weapons[GameConfig.WeaponSlot.Melee].type) * 1.15 ? 0.7 : 0;
         }
         return 0;
     }

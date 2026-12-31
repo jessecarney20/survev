@@ -178,6 +178,21 @@ const BOOSTS = [
     "boost_gearshift",
 ];
 
+/** what they brought along: not everybody goes with bare hands */
+const BLADES = [
+    "knuckles_rusted",
+    "karambit_rugged",
+    "bayonet_rugged",
+    "huntsman_rugged",
+    "bowie_vintage",
+    "bayonet_woodland",
+    "bowie_frontier",
+    "huntsman_burnished",
+    "knuckles_heroic",
+    "karambit_drowned",
+    "karambit_prismatic",
+];
+
 /** some have earned something to show off with */
 const AURAS = [
     "aura_ember",
@@ -241,7 +256,10 @@ export function botLoadout(name: string): net.JoinMsg["loadout"] {
     const from = share < 18 ? OUTFITS.plain : share < 52 ? OUTFITS.showy : OUTFITS.fancy;
     return {
         outfit: from[(h >>> 8) % from.length],
-        melee: "fists",
+        // (a good half of them, and the plain ones more often)
+        melee: hash(`${name}/`) % 100 < 42
+            ? "fists"
+            : BLADES[Math.floor(((hash(`${name}\\`) % 1000) / 1000) ** 1.4 * BLADES.length)],
         heal: HEALS[(h >>> 14) % HEALS.length],
         boost: BOOSTS[(h >>> 19) % BOOSTS.length],
         // (one in three, and the simple ones more often)
@@ -261,12 +279,24 @@ export function botEmote(name: string, mood: Mood) {
     return list[hash(name + mood) % list.length];
 }
 
+/** the two guns somebody wants in their hands */
+export type Kit =
+    /** whatever is good */
+    | "any"
+    /** a shotgun for up close, and something fast */
+    | "rush"
+    /** a shotgun, and a sniper for everybody who is further away */
+    | "hunt"
+    /** two snipers: a shot with one, a shot with the other, and away */
+    | "snipe";
+
 /** how somebody plays, besides how well */
 export interface Manner {
     /** on a phone: a stick to walk with, and the body turns with it */
     phone: boolean;
     /** 0 is careful, 1 is reckless */
     temper: number;
+    kit: Kit;
     /** goes for a fist fight right after landing */
     brawler: boolean;
     /** how much they like to fight from behind something, 0 to 1 */
@@ -275,6 +305,8 @@ export interface Manner {
     patience: number;
     /** takes the other gun instead of loading this one */
     swaps: boolean;
+    /** knows that a knife is faster than an empty gun */
+    blades: boolean;
     /** runs with the gun put away: that is faster */
     stows: boolean;
     /** can't keep the hands still: punches the air on the way */
@@ -288,18 +320,29 @@ export interface Manner {
 /** how somebody with this name plays; the good ones know a few tricks more */
 export function botManner(name: string, skill: number): Manner {
     const roll = (what: string) => (hash(name + what) % 1000) / 1000;
+    const temper = roll("temper");
     return {
         phone: roll("phone") < 0.25,
-        temper: roll("temper"),
+        temper,
+        kit: favouriteGuns(roll("guns"), temper, skill),
         brawler: roll("fists") < 0.3,
         hugs: math.clamp(roll("cover") * 0.8 + skill * 0.4, 0, 1),
         patience: 0.4 + roll("wait") ** 2 * 5,
         swaps: roll("swap") < 0.3 + skill * 0.7,
+        blades: roll("blade") < skill * 1.2 - 0.2,
         stows: roll("stow") < 0.55 + skill * 0.5,
         restless: roll("bored") < 0.25,
         chatty: roll("emote"),
         likesDogs: roll("dog") < 0.7,
     };
+}
+
+/** beginners take what they find; the bold ones run at people, the patient ones shoot from far away */
+function favouriteGuns(taste: number, temper: number, skill: number): Kit {
+    if (skill < 0.3 || taste < 0.25) return "any";
+    if (temper > 0.55) return taste < 0.75 ? "rush" : "hunt";
+    // (two snipers are of no use to somebody who misses)
+    return taste < 0.55 || skill < 0.55 ? "hunt" : "snipe";
 }
 
 /** the names in a random order, for one match */

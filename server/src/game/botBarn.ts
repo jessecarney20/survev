@@ -639,6 +639,11 @@ export class AiBot {
         return this.clock > 90 && this.guns().length > 1 && !!p.helmet && !!p.chest;
     }
 
+    /** two guns are enough for the bold ones: from now on they look for people, not for things */
+    get hunter(): boolean {
+        return this.aggression > 0.7 && this.clock > 20 && this.guns().length > 1;
+    }
+
     /** the gas is small or few are left: everyone has to fight now */
     lateGame(): boolean {
         const { startedTime, playerBarn, botBarn } = this.game;
@@ -647,9 +652,11 @@ export class AiBot {
 
     /** how far away a ready bot starts fights, by the guns it carries */
     fightRange(guns: GunInfo[]): number {
+        // (whoever knows what a scope is for)
+        const far = this.skill > 0.5 ? Math.max(34, this.player.zoom * 0.85) : 34;
         let range = 12;
         for (const g of guns) {
-            range = Math.max(range, g.longRange ? 34 : g.close ? 12 : g.auto ? 24 : 20);
+            range = Math.max(range, g.longRange ? Math.min(far, g.reach) : g.close ? 12 : g.auto ? 24 : 20);
         }
         return range * (0.75 + this.aggression * 0.5);
     }
@@ -820,7 +827,7 @@ export class AiBot {
             const dir = v2.normalizeSafe(v2.sub(target.pos, p.pos), v2.create(1, 0));
             const gun = this.fight.gun(dt, dist);
             // (not while a grenade is out: switching would drop it at our feet)
-            if (gun && !this.nade) this.equip(gun.slot);
+            if (!this.nade) this.equip(gun?.slot ?? GameConfig.WeaponSlot.Melee);
             const weap = p.weapons[p.curWeapIdx];
             const holdingGun = !!gun && p.curWeapIdx === gun.slot;
 
@@ -1373,7 +1380,7 @@ export class AiBot {
         const late = this.lateGame();
         const { pace } = this.game.botBarn;
         // (too many are out already: carry on looting instead of going after the rest)
-        const ready = late || (pace > 0.7 && (this.clock > this.lootUntil || this.geared()));
+        const ready = late || (pace > 0.7 && (this.clock > this.lootUntil || this.geared() || this.hunter));
 
         // pick a fight, or someone to stay away from
         let fight: Player | null = null;
@@ -1608,9 +1615,22 @@ export class AiBot {
         const { health, boost, inventory: inv } = this.player;
         if (health < 55 && inv.healthkit > 0) return "healthkit";
         if (health < 86 && inv.bandage > 0) return "bandage";
-        if (boost < 50 && inv.soda > 0) return "soda";
-        if (boost < 50 && inv.painkiller > 0) return "painkiller";
+        const want = this.boostGoal();
+        if (boost < Math.min(want, 55) && inv.painkiller > 0) return "painkiller";
+        if (boost < Math.min(want, 78) && inv.soda > 0) return "soda";
         return null;
+    }
+
+    /**
+     * How full they like the yellow bar. It heals, and from the middle on they run faster: the
+     * good ones never let it fall below that. For the last fights everybody empties the bag.
+     */
+    private boostGoal(): number {
+        const { inventory: inv } = this.player;
+        const many = inv.soda + inv.painkiller * 2;
+        if (this.lateGame()) return this.skill < 0.3 ? 50 : 90;
+        if (this.skill < 0.3) return 30;
+        return this.skill < 0.6 || many < 3 ? 55 : 80;
     }
 
     tryHeal() {
@@ -1621,7 +1641,7 @@ export class AiBot {
         const msg = new net.InputMsg();
         // (the "use bandage" key is the client's business, the server wants the item)
         msg.useItem = item;
-        msg.toMouseDir = v2.copy(p.dir);
+        this.hands.write(msg);
         p.handleInput(msg);
     }
 

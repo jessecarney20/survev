@@ -9,6 +9,7 @@ import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
 import { math } from "../../shared/utils/math.ts";
 import { v2, type Vec2 } from "../../shared/utils/v2.ts";
 import type { AiBot } from "./game/botBarn.ts";
+import { gunValue } from "./game/botLoot.ts";
 import type { Game } from "./game/game.ts";
 import type { Player } from "./game/objects/player.ts";
 import { onScreen } from "./game/sight.ts";
@@ -23,6 +24,10 @@ interface Watched {
     houses: Set<number>;
     /** the last few places they walked through */
     swings: number;
+    /** the gun they fired last, and when */
+    fired: { slot: number; at: number };
+    /** their first moments on the ground are over */
+    landed: boolean;
 }
 
 export class LifeMeter {
@@ -30,6 +35,11 @@ export class LifeMeter {
     private readonly lists = new Map<string, number[]>();
     private readonly bots = new Map<AiBot, Watched>();
     private readonly down = new Set<Player>();
+    /** the guns each of them had last, and what kind they are */
+    private readonly guns = new Map<AiBot, string>();
+    private readonly pairs = new Map<AiBot, string>();
+    /** soda, pills, bandages, med kits and the scope after two and a half minutes */
+    private readonly bags = new Map<AiBot, [number, number, number, number, string]>();
 
     constructor(private readonly game: Game) {}
 
@@ -85,8 +95,34 @@ export class LifeMeter {
                     sample: 0,
                     houses: new Set(),
                     swings: 0,
+                    fired: { slot: -1, at: -99 },
+                    landed: false,
                 };
                 this.bots.set(bot, w);
+            }
+            const good = bot.skill > 0.7 ? "good ones" : "the others";
+            if (!w.landed) {
+                w.landed = true;
+                const others = game.botBarn.bots.filter((b) =>
+                    b !== bot && !b.player.dead && b.player.teamId !== p.teamId
+                    && v2.distance(b.drop?.target ?? b.player.pos, p.pos) < 25
+                );
+                const kind = bot.aggression > 0.65 ? "the bold" : bot.aggression < 0.35 ? "the careful" : "the rest";
+                this.share(`come down with somebody else within 25, ${kind}`, others.length > 0, 1);
+            }
+            if (now > 150 && !this.bags.has(bot)) {
+                const { soda, painkiller, bandage, healthkit } = p.inventory;
+                this.bags.set(bot, [soda, painkiller, bandage, healthkit, p.scope]);
+            }
+            if (now > 120) {
+                const drinks = p.inventory.soda + p.inventory.painkiller > 0;
+                this.share(
+                    `boost bar under half with something to drink in the bag, ${good}`,
+                    p.boost < 50 && drinks,
+                    dt,
+                );
+                this.share(`boost bar at half or more after two minutes, ${good}`, p.boost >= 50, dt);
+                this.share(`boost bar nearly full after two minutes, ${good}`, p.boost >= 75, dt);
             }
             const speed = v2.distance(p.pos, w.pos) / dt;
             w.pos = v2.copy(p.pos);
@@ -140,6 +176,8 @@ export class LifeMeter {
             const weap = p.weapons[p.curWeapIdx];
             const gun = GameObjectDefs.typeToDefSafe(weap?.type ?? "");
             if (w.weapon === p.curWeapIdx && gun?.type === "gun" && weap.ammo < w.ammo && target) {
+                if (w.fired.slot !== p.curWeapIdx && now - w.fired.at < 0.6) this.note("double shots", 1);
+                w.fired = { slot: p.curWeapIdx, at: now };
                 this.share("shots at somebody who is not on their screen", !onScreen(p, target.pos), 1);
                 const seen = w.seen.get(target.__id);
                 if (seen && !seen.shot) {
@@ -157,9 +195,17 @@ export class LifeMeter {
                 this.share("weapon changes in a fight from gun to gun", from < 2 && to < 2, 1);
                 this.note("changes", 1);
             }
-            if (fighting) this.note("fighting", dt);
+            if (fighting) {
+                this.note("fighting", dt);
+                if (guns.some((s) => p.weapons[s].type)) {
+                    this.share("of a fight: the knife out, guns in the bag", melee, dt);
+                }
+            }
             w.weapon = p.curWeapIdx;
             w.ammo = weap?.ammo ?? 0;
+            const held = guns.map((s) => p.weapons[s].type).filter((type) => type);
+            this.guns.set(bot, held.join("+"));
+            this.pairs.set(bot, held.map((type) => gunValue(type).kind).sort().join("+") || "nothing");
 
             for (const other of game.playerBarn.livingPlayers) {
                 if (other === p || other.teamId === p.teamId || other.aloft || other.layer !== p.layer) continue;
@@ -206,6 +252,40 @@ export class LifeMeter {
             `${
                 (total("changes") / Math.max(1, total("fighting") / 60)).toFixed(1).padStart(5)
             }  weapon changes per minute of fighting`,
+        );
+        lines.push(
+            `${
+                total("double shots").toFixed(0).padStart(5)
+            }  times a shot with one gun, and less than 0.6 s later one with the other`,
+        );
+        const best = [...this.bots.keys()].sort((a, b) => b.player.kills - a.player.kills).slice(0, 5);
+        lines.push(
+            `most kills: ${
+                best.map((bot) => {
+                    const { player: p, manner, skill } = bot;
+                    return `${p.kills} (skill ${skill.toFixed(2)}, bold ${bot.aggression.toFixed(1)}, ${manner.kit} ${
+                        this.guns.get(bot) ?? ""
+                    })`;
+                }).join(", ")
+            }`,
+        );
+        const bags = [...this.bags.values()];
+        const each = (i: 0 | 1 | 2 | 3) =>
+            (bags.reduce((a, bag) => a + bag[i], 0) / Math.max(1, bags.length)).toFixed(1);
+        const scopes = bags.map((bag) => bag[4]).sort();
+        lines.push(
+            `in the bag after 2m30s: ${each(0)} soda, ${each(1)} pills, ${each(2)} bandages, ${
+                each(3)
+            } med kits; scopes ${
+                [...new Set(scopes)].map((s) => `${s} ${scopes.filter((x) => x === s).length}`).join(", ")
+            }`,
+        );
+        const pairs = new Map<string, number>();
+        for (const pair of this.pairs.values()) pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
+        lines.push(
+            `what they carried last: ${
+                [...pairs].sort((a, b) => b[1] - a[1]).map(([pair, n]) => `${pair} ${n}`).join(", ")
+            }`,
         );
         if (this.game.isTeamMode) {
             lines.push(`  ${total("knocked down")} knocked down, ${total("helped up")} of them helped up again`);

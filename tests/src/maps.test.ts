@@ -21,7 +21,7 @@ describe.for(maps)("Map %s", (map) => {
             for (const item of table) {
                 itemsSet.add(item.name);
                 if (item.name.startsWith("tier_")) {
-                    expect(item.name).toBeValidLootTier();
+                    expect(item.name).toBeValidLootTier(mapDef.lootTable);
                 } else if (item.name !== "") {
                     expect(item.name).toBeValidLoot();
                 }
@@ -30,7 +30,9 @@ describe.for(maps)("Map %s", (map) => {
                 table.length,
             );
 
-            expect(tableId).toBeValidLootTier();
+            // (one that only this map has must be in use, or the name is wrong)
+            const used = Object.values(mapDef.lootTable).flat().some((item) => item.name === tableId);
+            if (!used) expect(tableId).toBeValidLootTier();
         });
     });
 

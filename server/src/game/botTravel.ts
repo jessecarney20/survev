@@ -80,6 +80,9 @@ export class Houses {
 
 type Why = "house" | "drop" | "shots" | "hold" | "roam";
 
+/** shots this long ago are still worth a look, for whoever is out for people */
+const TRAIL = 25;
+
 export class BotTravel {
     why: Why = "roam";
     /** the house they are going to */
@@ -153,7 +156,7 @@ export class BotTravel {
         const { bot } = this;
         const { pace } = bot.game.botBarn;
         return bot.guns().length > 0 && bot.player.health > 60 && pace > 0.75
-            && (bot.clock > bot.lootUntil || bot.geared() || bot.aggression > 0.8);
+            && (bot.clock > bot.lootUntil || bot.geared() || bot.hunter);
     }
 
     /** where to next */
@@ -176,6 +179,12 @@ export class BotTravel {
         if (noise && bot.clock - noise.at < 3 && this.wentTo === bot.clock) return go("shots", noise.pos);
         const drop = this.supplyDrop();
         if (drop) return go("drop", drop);
+        // whoever is out for people goes where the last shots came from
+        const trail = noise && noise.at > this.wentTo && bot.clock - noise.at < TRAIL;
+        if (trail && bot.hunter && this.hunting() && v2.distance(noise.pos, gas.posNew) < gas.radNew) {
+            this.wentTo = bot.clock;
+            return go("shots", noise.pos);
+        }
 
         // the last few minutes: something to stand behind, not far from the middle. The bold ones
         // go looking for whoever is left (without a gun they go on looking for one instead)
