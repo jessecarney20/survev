@@ -27,6 +27,7 @@ import type { ParticleBarn } from "./objects/particles.ts";
 import type { Player } from "./objects/player.ts";
 import { perfMode } from "./perfMode.ts";
 import type { Renderer } from "./renderer.ts";
+import { cardOf, sheets } from "./sheets.ts";
 import { Silhouettes } from "./silhouettes.ts";
 
 //
@@ -86,6 +87,8 @@ export class IceDragon {
 
     // the pictures
     private built = false;
+    /** the graphics card they are on */
+    private card = -1;
     private container = new PIXI.Container();
     private bodyPoints: PIXI.Point[] = [];
     private body: PIXI.SimpleRope | null = null;
@@ -380,9 +383,16 @@ export class IceDragon {
 
     /** make the pictures, once the atlas is loaded */
     private build() {
-        if (this.built) return true;
-        const sheet = PIXI.Texture.from("prismfall3d-dragon-body.img");
-        if (!sheet.baseTexture.valid || sheet.width <= 1) return false;
+        const card = cardOf(this.renderer);
+        // (once the browser has taken the card away, they are gone)
+        if (this.built && card === this.card) return true;
+        const wings = Array.from({ length: WING_FRAMES }, (_, k) => `wing-${k}`);
+        const here = (name: string) => {
+            const { width, baseTexture } = PIXI.Texture.from(`prismfall3d-dragon-${name}.img`);
+            return width > 1 && sheets.here(baseTexture);
+        };
+        if (!["body", "body-glow", "head", "head-glow", ...wings].every(here)) return false;
+        this.card = card;
         this.silhouettes ??= new Silhouettes(this.renderer);
 
         // the body bends: that needs a picture of its own, not a piece of the atlas
@@ -435,7 +445,7 @@ export class IceDragon {
         this.shadowStage.addChild(...this.shadowWings, this.shadowBody, this.shadowHead);
         for (const s of this.shadowStage.children) (s as PIXI.Sprite).tint = 0;
         const size = SHADOW_SIZE * SHADOW_PPU;
-        this.shadowTexture = PIXI.RenderTexture.create({ width: size, height: size });
+        this.shadowTexture ??= PIXI.RenderTexture.create({ width: size, height: size });
         this.shadow.texture = this.shadowTexture;
         this.built = true;
         return true;

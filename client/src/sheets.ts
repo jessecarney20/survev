@@ -124,6 +124,10 @@ function writeStrip(gl: WebGL2RenderingContext, picture: ImageBitmap, width: num
     gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
 }
 
+/** which graphics card this is: another one as soon as the browser has taken it away and given it back */
+export const cardOf = (renderer: PIXI.IRenderer) =>
+    renderer.type === PIXI.RENDERER_TYPE.WEBGL ? (renderer as PIXI.Renderer).CONTEXT_UID : -1;
+
 export class Sheets {
     /** the ones that come first are first */
     private readonly sheets: Sheet[] = [];
@@ -178,6 +182,13 @@ export class Sheets {
             count++;
         }
         return count ? sum / count : 1;
+    }
+
+    /** can it be drawn from? (After a lost card everything is still `valid`, but comes back bit by bit) */
+    here(base: PIXI.BaseTexture) {
+        const sheet = this.sheets.find((it) => it.base === base);
+        if (!sheet) return base.valid;
+        return sheet.step === "done" && (!this.webgl || this.card === this.webgl.CONTEXT_UID);
     }
 
     /** nothing is on its way, late ones included */

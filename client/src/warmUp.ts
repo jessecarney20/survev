@@ -6,6 +6,7 @@ import { frostProgram } from "./chillScreen.ts";
 import { drawPads, padSheet } from "./objects/lootPads.ts";
 import { drawPuffs } from "./objects/particles.ts";
 import { perfMode } from "./perfMode.ts";
+import { sweepProgram } from "./shadowSweep.ts";
 import { trackProgram } from "./sledTracks.ts";
 
 //
@@ -110,6 +111,7 @@ export class WarmUp {
             if (!perfMode.enabled) {
                 add(trackProgram);
                 add(frostProgram);
+                add(sweepProgram);
             }
             for (const kind of auraKinds) add(() => auraProgram(kind));
         }

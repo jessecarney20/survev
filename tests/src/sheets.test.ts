@@ -334,12 +334,21 @@ describe("what goes wrong", () => {
         expect([base.valid, late.valid]).toEqual([true, true]);
         const { dirtyId } = base;
 
+        expect([sheets.here(base), sheets.here(late)]).toEqual([true, true]);
+
         card.lost = true;
         await frames(sheets, 3);
         card.lost = false;
         card.strips.length = 0;
         renderer.CONTEXT_UID++;
+        // (it still calls itself valid, but there is nothing on the new card yet)
+        expect([base.valid, sheets.here(base)]).toEqual([true, false]);
+        slow = 20;
+        await frames(sheets, 3);
+        expect(sheets.here(base)).toBe(false);
+        slow = 0;
         await frames(sheets, 10);
+        expect([sheets.here(base), sheets.here(late)]).toEqual([true, true]);
         for (const name of ["a.webp", "late.webp"]) {
             expect(card.strips.filter((strip) => strip.name === name).map(({ from }) => from)).toEqual([
                 0,

@@ -8,26 +8,42 @@ import { HUSKY_PPU } from "./objects/huskySheet.ts";
 import type { PlayerBarn } from "./objects/player.ts";
 import type { VehicleBarn } from "./objects/vehicle.ts";
 import type { Renderer } from "./renderer.ts";
+import { OVERLAP, pieces, ShadowSweep, STEPS, stepsTint } from "./shadowSweep.ts";
 import type { Silhouettes } from "./silhouettes.ts";
 
 //
 // Long shadows as the sun goes down (daylight.ts). The 3D objects are kept as
-// slices at known heights, so a shadow is each slice's outline moved along the
-// ground by its height times the sun's angle: a pine throws a pointed shadow, a
-// house a broad one. They fall the same way as the shadows painted into the art.
+// slices at known heights, so a shadow is each slice's outline swept along the
+// ground (shadowSweep.ts) from its lower end to its upper one, times the sun's
+// angle: a pine throws a pointed shadow, a house a broad one. They fall the same
+// way as the shadows painted into the art.
 //
 
 /** which way shadows fall on the screen: right and down, like the painted ones */
 const DIR = { x: 0.8, y: 0.6 };
-/** outlines closer together than this (units) read as one shape */
-const MAX_GAP = 1.1;
-/** things thinner than this (lamp posts, signs) get a solid bar for their shadow */
-const THIN = 1.5;
+/** round things thinner than this (units) are posts: a thin line, and what is up there at its end */
+const POST = 1.2;
+/** and that is as high as this */
+const POST_TOP = 0.5;
 /** walls and roofs with no slices of their own */
 const ROOF_HEIGHT = 3.2;
 /** over the ground, floors and most decals, under everything that stands on them */
 const Z_ORDER = 9;
+/** the picture of the shadows has about this many pixels, so big screens cost no more than small ones */
+const PIXELS = 6e5;
 
+/** an outline, and where it stands */
+class Stamp {
+    texture = PIXI.Texture.EMPTY;
+    x = 0;
+    y = 0;
+    sx = 1;
+    sy = 1;
+    rotation = 0;
+}
+
+/** its radius, in a picture of 64 pixels */
+const DISC = 30;
 let discTexture: PIXI.Texture | null = null;
 function getDisc() {
     if (!discTexture) {
@@ -36,7 +52,7 @@ function getDisc() {
         const g = canvas.getContext("2d")!;
         g.fillStyle = "#fff";
         g.beginPath();
-        g.arc(32, 32, 30, 0, Math.PI * 2);
+        g.arc(32, 32, DISC, 0, Math.PI * 2);
         g.fill();
         discTexture = PIXI.Texture.from(canvas);
     }
@@ -46,11 +62,13 @@ function getDisc() {
 export class SunShadows {
     private sprite = new PIXI.Sprite();
     private stage = new PIXI.Container();
-    private fill = new PIXI.Sprite(PIXI.Texture.WHITE);
-    private shapes = new PIXI.Container();
+    private sweep: ShadowSweep | undefined;
+    private outlines = new PIXI.Container();
     private indoors = new PIXI.Graphics();
     private pool: PIXI.Sprite[] = [];
-    private used = 0;
+    /** the outlines of this frame, by the steps their shadows go on from there */
+    private stamps: Stamp[][] = Array.from({ length: STEPS + 1 }, () => []);
+    private spare: Stamp[] = [];
     private texture: PIXI.RenderTexture | null = null;
 
     constructor(
@@ -59,7 +77,6 @@ export class SunShadows {
     ) {
         this.sprite.blendMode = PIXI.BLEND_MODES.MULTIPLY;
         this.sprite.visible = false;
-        this.stage.addChild(this.fill, this.shapes, this.indoors);
     }
 
     hide() {
@@ -70,6 +87,7 @@ export class SunShadows {
         this.sprite.parent?.removeChild(this.sprite);
     }
 
+    /** `texture` standing at (x, y) in the picture, whose shadow reaches `from` one place `to` another (in pixels) */
     private add(
         texture: PIXI.Texture,
         x: number,
@@ -77,39 +95,51 @@ export class SunShadows {
         sx: number,
         sy: number,
         rotation: number,
-        tint: number,
-        alpha: number,
+        from: number,
+        to: number,
     ) {
-        let s = this.pool[this.used];
-        if (!s) {
-            s = new PIXI.Sprite();
-            s.anchor.set(0.5, 0.5);
-            this.pool.push(s);
-            this.shapes.addChild(s);
+        if (texture === PIXI.Texture.EMPTY) return;
+        const long = Math.max(0, to - from);
+        const count = pieces(long);
+        const same = this.stamps[Math.min(STEPS, Math.ceil(long / count + OVERLAP))];
+        for (let i = 0; i < count; i++) {
+            const at = from + (long * i) / count;
+            const stamp = this.spare.pop() ?? new Stamp();
+            stamp.texture = texture;
+            stamp.x = x + DIR.x * at;
+            stamp.y = y + DIR.y * at;
+            stamp.sx = sx;
+            stamp.sy = sy;
+            stamp.rotation = rotation;
+            same.push(stamp);
         }
-        this.used++;
-        s.visible = true;
-        s.texture = texture;
-        s.position.set(x, y);
-        s.scale.set(sx, sy);
-        s.rotation = rotation;
-        s.tint = tint;
-        s.alpha = alpha;
     }
 
-    /** a straight shadow from (x, y) */
-    private bar(x: number, y: number, length: number, width: number, tint: number) {
-        const white = PIXI.Texture.WHITE;
-        this.add(
-            white,
-            x + (DIR.x * length) / 2,
-            y + (DIR.y * length) / 2,
-            length / white.width,
-            width / white.height,
-            Math.atan2(DIR.y, DIR.x),
-            tint,
-            1,
-        );
+    /** all outlines in one picture: where two of them meet, the one with the longer shadow counts */
+    private drawOutlines() {
+        const { margin } = this.sweep!;
+        let used = 0;
+        for (let steps = 0; steps <= STEPS; steps++) {
+            const tint = stepsTint(steps);
+            for (const stamp of this.stamps[steps]) {
+                let s = this.pool[used];
+                if (!s) {
+                    s = this.pool[used] = new PIXI.Sprite();
+                    s.anchor.set(0.5, 0.5);
+                    this.outlines.addChild(s);
+                }
+                used++;
+                s.visible = true;
+                s.texture = stamp.texture;
+                s.position.set(margin.x + stamp.x, margin.y + stamp.y);
+                s.scale.set(stamp.sx, stamp.sy);
+                s.rotation = stamp.rotation;
+                s.tint = tint;
+                this.spare.push(stamp);
+            }
+            this.stamps[steps].length = 0;
+        }
+        for (let i = used; i < this.pool.length; i++) this.pool[i].visible = false;
     }
 
     /** `length`: how far a shadow reaches for each unit of height; `strength`: 0 none to 1 full */
@@ -125,21 +155,21 @@ export class SunShadows {
     ) {
         const w = camera.m_screenWidth;
         const h = camera.m_screenHeight;
-        const scale = 0.5;
+        const scale = Math.min(1, Math.sqrt(PIXELS / Math.max(1, w * h)));
         const lw = Math.max(1, Math.ceil(w * scale));
         const lh = Math.max(1, Math.ceil(h * scale));
         if (!this.texture || this.texture.width !== lw || this.texture.height !== lh) {
             this.texture?.destroy(true);
-            this.texture = PIXI.RenderTexture.create({ width: lw, height: lh });
+            this.texture = PIXI.RenderTexture.create({ width: lw, height: lh, resolution: 1 });
             this.sprite.texture = this.texture;
         }
-        this.fill.width = lw;
-        this.fill.height = lh;
+        if (!this.sweep) {
+            this.sweep = new ShadowSweep(this.renderer, DIR);
+            this.stage.addChild(this.sweep.shade, this.indoors);
+        }
         // cool shade against the warm evening light
-        const shade = (c: number) => Math.round(math.lerp(strength, 1, c) * 255);
-        const tint = (shade(0.52) << 16) | (shade(0.58) << 8) | shade(0.8);
+        const shade = (c: number) => math.lerp(strength, 1, c);
 
-        this.used = 0;
         const z = camera.m_z() * scale;
         const reach = 24 * length * camera.m_z();
         const visible = (x: number, y: number, size: number) =>
@@ -169,20 +199,8 @@ export class SunShadows {
                 if (!visible(s.x, s.y, Math.max(Math.abs(s.width), Math.abs(s.height)))) continue;
                 const outline = this.silhouettes.get(s.texture);
                 const k = scale / this.silhouettes.scale;
-                const steps = math.clamp(Math.ceil((ROOF_HEIGHT * length) / 0.6), 1, 14);
-                for (let n = 0; n <= steps; n++) {
-                    const d = ((ROOF_HEIGHT * length * n) / steps) * z;
-                    this.add(
-                        outline,
-                        s.x * scale + DIR.x * d,
-                        s.y * scale + DIR.y * d,
-                        s.scale.x * k,
-                        s.scale.y * k,
-                        s.rotation,
-                        tint,
-                        1,
-                    );
-                }
+                const high = ROOF_HEIGHT * length * z;
+                this.add(outline, s.x * scale, s.y * scale, s.scale.x * k, s.scale.y * k, s.rotation, 0, high);
             }
         }
 
@@ -201,70 +219,30 @@ export class SunShadows {
             const sy = (o.sprite.scale.y * scale) / this.silhouettes.scale;
             const slices = o.bandSprites.filter((band) => band.visible);
             const c = o.collider;
-            const width = c.type === collider.Type.Circle
-                ? c.rad * 2
-                : Math.min(c.max.x - c.min.x, c.max.y - c.min.y);
-            if (width < THIN) {
+            const x = p.x * scale;
+            const y = p.y * scale;
+            const slice = (texture: PIXI.Texture, from: number, to: number) => {
+                const outline = this.silhouettes.get(texture);
+                this.add(outline, x, y, sx, sy, o.sprite.rotation, from * length * z, to * length * z);
+            };
+            if (c.type === collider.Type.Circle && c.rad * 2 < POST) {
                 const top = slices.length ? o.bandHeights[slices.length - 1] * o.scale : o.height >= 5 ? 3 : 1;
-                this.bar(p.x * scale, p.y * scale, top * length * z, width * 0.6 * z, tint);
-                if (slices.length) {
-                    const outline = this.silhouettes.get(slices[slices.length - 1].texture);
-                    const d = top * length * z;
-                    this.add(
-                        outline,
-                        p.x * scale + DIR.x * d,
-                        p.y * scale + DIR.y * d,
-                        sx,
-                        sy,
-                        o.sprite.rotation,
-                        tint,
-                        1,
-                    );
-                }
+                const size = (c.rad * 0.6 * z) / DISC;
+                this.add(getDisc(), x, y, size, size, 0, 0, top * length * z);
+                if (slices.length) slice(slices[slices.length - 1].texture, Math.max(0, top - POST_TOP), top);
                 continue;
             }
             if (!slices.length) {
                 // a flat picture: stand it up a little
-                const tall = (o.height >= 5 ? 2 : 1) * o.scale;
-                const steps = Math.max(1, Math.ceil((tall * length) / MAX_GAP));
-                for (let n = 1; n <= steps; n++) {
-                    const d = ((tall * length * n) / steps) * z;
-                    const outline = this.silhouettes.get(o.sprite.texture);
-                    this.add(
-                        outline,
-                        p.x * scale + DIR.x * d,
-                        p.y * scale + DIR.y * d,
-                        sx,
-                        sy,
-                        o.sprite.rotation,
-                        tint,
-                        1,
-                    );
-                }
+                slice(o.sprite.texture, 0, (o.height >= 5 ? 2 : 1) * o.scale);
                 continue;
             }
             let from = 0;
-            for (let b = 0; b < slices.length; b++) {
-                const to = o.bandHeights[b] * o.scale;
-                // the slices of a tree get smaller towards its top, so they go closer together
-                const gap = MAX_GAP * (1 - (0.65 * b) / slices.length);
-                const steps = Math.min(8, Math.max(1, Math.ceil(((to - from) * length) / gap)));
-                const outline = this.silhouettes.get(slices[b].texture);
-                for (let n = 1; n <= steps; n++) {
-                    const d = (from + ((to - from) * n) / steps) * length * z;
-                    this.add(
-                        outline,
-                        p.x * scale + DIR.x * d,
-                        p.y * scale + DIR.y * d,
-                        sx,
-                        sy,
-                        o.sprite.rotation,
-                        tint,
-                        1,
-                    );
-                }
+            slices.forEach((band, i) => {
+                const to = o.bandHeights[i] * o.scale;
+                slice(band.texture, from, to);
                 from = to;
-            }
+            });
         }
 
         // what one rides: its outlines, from the ground up
@@ -277,21 +255,9 @@ export class SunShadows {
                 const at = camera.m_pointToScreen(part.at);
                 if (!visible(at.x, at.y, 200)) break;
                 const outline = this.silhouettes.get(part.texture);
-                const tall = part.to - part.from;
-                const steps = Math.max(2, Math.ceil((tall * length) / 0.7));
-                for (let n = 0; n <= steps; n++) {
-                    const d = (lift + part.from + (tall * n) / steps) * length * z;
-                    this.add(
-                        outline,
-                        at.x * scale + DIR.x * d,
-                        at.y * scale + DIR.y * d,
-                        size,
-                        size,
-                        part.rotation,
-                        tint,
-                        1,
-                    );
-                }
+                const from = (lift + part.from) * length * z;
+                const to = (lift + part.to) * length * z;
+                this.add(outline, at.x * scale, at.y * scale, size, size, part.rotation, from, to);
             }
         }
 
@@ -303,20 +269,7 @@ export class SunShadows {
             if (!visible(at.x, at.y, 60)) continue;
             const outline = this.silhouettes.get(part.texture);
             const size = (camera.m_pixels(16 / HUSKY_PPU) * dog.build * scale) / this.silhouettes.scale;
-            const steps = Math.max(2, Math.ceil((part.to * length) / 0.6));
-            for (let n = 0; n <= steps; n++) {
-                const d = ((part.to * n) / steps) * length * z;
-                this.add(
-                    outline,
-                    at.x * scale + DIR.x * d,
-                    at.y * scale + DIR.y * d,
-                    size,
-                    size,
-                    part.rotation,
-                    tint,
-                    1,
-                );
-            }
+            this.add(outline, at.x * scale, at.y * scale, size, size, part.rotation, 0, part.to * length * z);
         }
 
         // people: shoulders, then a head
@@ -329,16 +282,14 @@ export class SunShadows {
             // (on the Snowcat they stand as high as its deck)
             const foot = p.vehicle?.def.tracked ? 1.6 : 0;
             const tall = 1.7 * p.m_rad;
-            const steps = Math.max(3, Math.ceil((tall * length) / 0.7));
-            for (let n = 1; n <= steps; n++) {
-                const t = n / steps;
-                const rad = p.m_rad * (t < 0.72 ? 0.85 : 0.6);
-                const d = (foot + tall * t) * length * z;
-                const size = (rad * z) / 30;
-                this.add(getDisc(), at.x * scale + DIR.x * d, at.y * scale + DIR.y * d, size, size, 0, tint, 1);
-            }
+            const part = (rad: number, from: number, to: number) => {
+                const size = (p.m_rad * rad * z) / DISC;
+                const reach = (t: number) => (foot + tall * t) * length * z;
+                this.add(getDisc(), at.x * scale, at.y * scale, size, size, 0, reach(from), reach(to));
+            };
+            part(0.85, 0, 0.72);
+            part(0.6, 0.72, 1);
         }
-        for (let i = this.used; i < this.pool.length; i++) this.pool[i].visible = false;
 
         // looking into a room: no sun in there
         this.indoors.clear();
@@ -356,6 +307,8 @@ export class SunShadows {
             this.indoors.endFill();
         }
 
+        this.drawOutlines();
+        this.sweep.run(this.outlines, lw, lh, [shade(0.52), shade(0.58), shade(0.8)]);
         this.renderer.render(this.stage, { renderTexture: this.texture, clear: true });
         this.sprite.visible = true;
         this.sprite.position.set(0, 0);
