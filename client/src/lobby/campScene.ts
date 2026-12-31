@@ -412,6 +412,8 @@ export class CampScene {
                 sprite.tint = 0xe8f0ff;
                 break;
         }
+        // (one that is made between two updates has no size yet: it would fill the whole screen once)
+        sprite.visible = false;
         this.floaters.push(f);
         this.front.addChild(sprite);
     }
@@ -530,6 +532,7 @@ export class CampScene {
             f.sprite.position.set(f.pos.x, -f.pos.y);
             f.sprite.width = f.sprite.height = math.lerp(t, f.from, f.to);
             f.sprite.alpha = f.alpha * Math.min(1, t * 6) * (1 - t) ** 0.8;
+            f.sprite.visible = true;
         }
     }
 }
